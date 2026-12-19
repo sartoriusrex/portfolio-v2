@@ -2,19 +2,36 @@
 // for up to 50 sounds, playback with the original timing, and WAV export
 // rendered offline.
 
-export const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
-export const MAX_SOUNDS = 50;
+/** US QWERTY rows, top to bottom, with each row's left offset in key widths. */
+export const ROWS = [
+	{ keys: '1234567890', offset: 0 },
+	{ keys: 'QWERTYUIOP', offset: 0.5 },
+	{ keys: 'ASDFGHJKL', offset: 0.75 },
+	{ keys: 'ZXCVBNM', offset: 1.25 },
+];
+export const MAX_SOUNDS = 100;
 const STORAGE_KEY = 'alphabet-kazoo-orchestra:recording';
-const TAIL_SECONDS = 0.8;
+const TAIL_SECONDS = 1.6;
 
 // ---------------------------------------------------------------------------
 // Sound design
 // ---------------------------------------------------------------------------
 
-const PENTA = [0, 2, 4, 7, 9];
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const midiToHz = (m) => 440 * 2 ** ((m - 69) / 12);
-/** The nth note of a C major pentatonic scale, starting at `baseMidi`. */
-const penta = (n, baseMidi) => midiToHz(baseMidi + 12 * Math.floor(n / 5) + PENTA[n % 5]);
+export const noteName = (m) => `${NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
+
+/**
+ * Like a piano turned on its side: the bottom row is the lowest, notes rise
+ * left to right, and each row up carries on where the one below stopped.
+ * White keys of C major from C2 (Z) to C7 (0); Shift or the Sharp button
+ * plays the black key just above.
+ */
+export const KEY_MIDI = {};
+[...ROWS].reverse().flatMap((r) => [...r.keys]).forEach((key, n) => {
+	KEY_MIDI[key] = 36 + 12 * Math.floor(n / 7) + MAJOR[n % 7];
+});
 
 const noiseBuffers = new WeakMap();
 function noise(ctx) {
@@ -50,171 +67,70 @@ function osc(ctx, type, freq, t, dur, dest) {
 	return o;
 }
 
-/** Row 1 (A-I): soft triangle "marimba". */
-function marimba(freq) {
-	return (ctx, out, t) => {
-		const g = env(ctx, out, t, { peak: 0.6, decay: 0.35 });
-		osc(ctx, 'triangle', freq, t, 0.4, g);
-		const g2 = env(ctx, out, t, { peak: 0.15, decay: 0.08 });
-		osc(ctx, 'sine', freq * 4, t, 0.1, g2);
-	};
-}
-
-/** Row 2 (J-R): chiptune square blip. */
-function chip(freq) {
-	return (ctx, out, t) => {
-		const g = env(ctx, out, t, { peak: 0.22, attack: 0.002, decay: 0.22 });
-		const o = osc(ctx, 'square', freq, t, 0.25, g);
-		o.frequency.setValueAtTime(freq * 2, t + 0.04);
-	};
-}
-
-/** Row 3 (S-Z): FM bell. */
-function bell(freq) {
-	return (ctx, out, t) => {
-		const g = env(ctx, out, t, { peak: 0.45, attack: 0.003, decay: 0.55 });
-		const carrier = osc(ctx, 'sine', freq, t, 0.6, g);
-		const modGain = ctx.createGain();
-		modGain.gain.setValueAtTime(freq * 2.5, t);
-		modGain.gain.exponentialRampToValueAtTime(1, t + 0.5);
-		modGain.connect(carrier.frequency);
-		osc(ctx, 'sine', freq * 3.5, t, 0.6, modGain);
-	};
-}
-
-function kazoo(ctx, out, t) {
-	const filter = ctx.createBiquadFilter();
-	filter.type = 'bandpass';
-	filter.frequency.value = 1400;
-	filter.Q.value = 2;
-	const g = env(ctx, out, t, { peak: 0.5, attack: 0.03, decay: 0.5 });
-	filter.connect(g);
-	const o = osc(ctx, 'sawtooth', 300, t, 0.55, filter);
-	o.frequency.linearRampToValueAtTime(360, t + 0.15);
-	o.frequency.linearRampToValueAtTime(330, t + 0.5);
-	const vib = ctx.createGain();
-	vib.gain.value = 14;
-	vib.connect(o.frequency);
-	osc(ctx, 'sine', 7, t, 0.55, vib);
-	// The buzz
-	const buzz = env(ctx, out, t, { peak: 0.08, attack: 0.03, decay: 0.45 });
+/** Piano-ish: a few decaying harmonics plus a soft hammer tap. */
+function piano(ctx, out, t, freq) {
+	const len = Math.max(0.5, Math.min(2.2, 260 / freq));
+	[
+		[1, 0.55],
+		[2, 0.22],
+		[3, 0.1],
+		[4, 0.05],
+	].forEach(([h, peak], i) => {
+		const g = env(ctx, out, t, { peak, attack: 0.004, decay: len / (1 + i * 0.6) });
+		osc(ctx, i ? 'sine' : 'triangle', freq * h * (1 + i * 0.0007), t, len, g);
+	});
 	const hp = ctx.createBiquadFilter();
-	hp.type = 'highpass';
-	hp.frequency.value = 3000;
-	hp.connect(buzz);
+	hp.type = 'bandpass';
+	hp.frequency.value = Math.min(freq * 6, 9000);
+	hp.connect(env(ctx, out, t, { peak: 0.05, attack: 0.001, decay: 0.03 }));
 	const n = noise(ctx);
 	n.connect(hp);
 	n.start(t);
-	n.stop(t + 0.55);
+	n.stop(t + 0.05);
 }
 
-function boing(ctx, out, t) {
-	const g = env(ctx, out, t, { peak: 0.55, decay: 0.55 });
-	const o = osc(ctx, 'sine', 140, t, 0.6, g);
-	o.frequency.exponentialRampToValueAtTime(520, t + 0.08);
-	const wob = ctx.createGain();
-	wob.gain.setValueAtTime(120, t);
-	wob.gain.exponentialRampToValueAtTime(5, t + 0.55);
-	wob.connect(o.frequency);
-	osc(ctx, 'sine', 18, t, 0.6, wob);
+function marimba(ctx, out, t, freq) {
+	osc(ctx, 'triangle', freq, t, 0.4, env(ctx, out, t, { peak: 0.6, decay: 0.35 }));
+	osc(ctx, 'sine', freq * 4, t, 0.1, env(ctx, out, t, { peak: 0.15, decay: 0.08 }));
 }
 
-function laser(ctx, out, t) {
-	const g = env(ctx, out, t, { peak: 0.25, attack: 0.002, decay: 0.3 });
-	const o = osc(ctx, 'sawtooth', 2400, t, 0.32, g);
-	o.frequency.exponentialRampToValueAtTime(90, t + 0.3);
+function chip(ctx, out, t, freq) {
+	const o = osc(ctx, 'square', freq, t, 0.25, env(ctx, out, t, { peak: 0.2, attack: 0.002, decay: 0.22 }));
+	o.frequency.setValueAtTime(freq * 2, t + 0.04);
+	o.frequency.setValueAtTime(freq, t + 0.08);
 }
 
-function coin(ctx, out, t) {
-	const g = env(ctx, out, t, { peak: 0.2, attack: 0.002, decay: 0.4 });
-	const o = osc(ctx, 'square', midiToHz(83), t, 0.45, g);
-	o.frequency.setValueAtTime(midiToHz(88), t + 0.07);
+function bell(ctx, out, t, freq) {
+	const g = env(ctx, out, t, { peak: 0.4, attack: 0.003, decay: 0.9 });
+	const carrier = osc(ctx, 'sine', freq, t, 1, g);
+	const modGain = ctx.createGain();
+	modGain.gain.setValueAtTime(freq * 2.5, t);
+	modGain.gain.exponentialRampToValueAtTime(1, t + 0.8);
+	modGain.connect(carrier.frequency);
+	osc(ctx, 'sine', freq * 3.5, t, 1, modGain);
 }
 
-function kick(ctx, out, t) {
-	const g = env(ctx, out, t, { peak: 1, attack: 0.002, decay: 0.4 });
-	const o = osc(ctx, 'sine', 160, t, 0.45, g);
-	o.frequency.exponentialRampToValueAtTime(40, t + 0.25);
+function kazoo(ctx, out, t, freq) {
+	const filter = ctx.createBiquadFilter();
+	filter.type = 'bandpass';
+	filter.frequency.value = Math.max(1400, freq * 3);
+	filter.Q.value = 2;
+	filter.connect(env(ctx, out, t, { peak: 0.5, attack: 0.03, decay: 0.5 }));
+	const o = osc(ctx, 'sawtooth', freq * 0.97, t, 0.55, filter);
+	o.frequency.linearRampToValueAtTime(freq, t + 0.08);
+	const vib = ctx.createGain();
+	vib.gain.value = freq * 0.03;
+	vib.connect(o.frequency);
+	osc(ctx, 'sine', 6.5, t, 0.55, vib);
 }
 
-function noiseHit(type, freq, decay, peak) {
-	return (ctx, out, t) => {
-		const g = env(ctx, out, t, { peak, attack: 0.001, decay });
-		const f = ctx.createBiquadFilter();
-		f.type = type;
-		f.frequency.value = freq;
-		f.connect(g);
-		const n = noise(ctx);
-		n.connect(f);
-		n.start(t);
-		n.stop(t + decay + 0.05);
-	};
-}
+export const INSTRUMENTS = { piano, marimba, chiptune: chip, bell, kazoo };
 
-function snare(ctx, out, t) {
-	noiseHit('highpass', 1200, 0.2, 0.6)(ctx, out, t);
-	const g = env(ctx, out, t, { peak: 0.35, attack: 0.001, decay: 0.12 });
-	const o = osc(ctx, 'triangle', 220, t, 0.15, g);
-	o.frequency.exponentialRampToValueAtTime(140, t + 0.1);
+/** Play one recorded/live note: { k, s (sharp), i (instrument) }. */
+function playNote(ctx, out, when, { k, s, i }) {
+	const m = KEY_MIDI[k] + (s ? 1 : 0);
+	(INSTRUMENTS[i] || piano)(ctx, out, when, midiToHz(m));
 }
-
-function clap(ctx, out, t) {
-	for (const offset of [0, 0.012, 0.026]) noiseHit('bandpass', 1500, 0.09, 0.7)(ctx, out, t + offset);
-}
-
-function tom(freq) {
-	return (ctx, out, t) => {
-		const g = env(ctx, out, t, { peak: 0.7, attack: 0.002, decay: 0.35 });
-		const o = osc(ctx, 'sine', freq, t, 0.4, g);
-		o.frequency.exponentialRampToValueAtTime(freq * 0.6, t + 0.3);
-	};
-}
-
-function cowbell(ctx, out, t) {
-	const g = env(ctx, out, t, { peak: 0.2, attack: 0.001, decay: 0.3 });
-	const f = ctx.createBiquadFilter();
-	f.type = 'bandpass';
-	f.frequency.value = 800;
-	f.connect(g);
-	osc(ctx, 'square', 540, t, 0.32, f);
-	osc(ctx, 'square', 800, t, 0.32, f);
-}
-
-function blip(ctx, out, t) {
-	const g = env(ctx, out, t, { peak: 0.25, attack: 0.001, decay: 0.08 });
-	osc(ctx, 'sine', 1800, t, 0.1, g);
-}
-
-function powerUp(ctx, out, t) {
-	const g = env(ctx, out, t, { peak: 0.18, attack: 0.002, decay: 0.5 });
-	const o = osc(ctx, 'square', midiToHz(60), t, 0.5, g);
-	[60, 64, 67, 72, 76, 79].forEach((m, i) => o.frequency.setValueAtTime(midiToHz(m), t + i * 0.07));
-}
-
-/** key -> { name, play(ctx, destination, when) } */
-const SOUNDS = {};
-KEYS.forEach((key, i) => {
-	if (i < 9) SOUNDS[key] = { name: 'marimba', play: marimba(penta(i, 60)) };
-	else if (i < 18) SOUNDS[key] = { name: 'chiptune', play: chip(penta(i - 9, 60)) };
-	else if (i < 26) SOUNDS[key] = { name: 'bell', play: bell(penta(i - 18, 72)) };
-});
-Object.assign(SOUNDS, {
-	B: { name: 'boing', play: boing },
-	K: { name: 'kazoo', play: kazoo },
-	X: { name: 'coin', play: coin },
-	Z: { name: 'laser zap', play: laser },
-	0: { name: 'kick drum', play: kick },
-	1: { name: 'snare', play: snare },
-	2: { name: 'closed hi-hat', play: noiseHit('highpass', 7000, 0.05, 0.35) },
-	3: { name: 'open hi-hat', play: noiseHit('highpass', 6000, 0.35, 0.25) },
-	4: { name: 'clap', play: clap },
-	5: { name: 'low tom', play: tom(110) },
-	6: { name: 'high tom', play: tom(200) },
-	7: { name: 'cowbell', play: cowbell },
-	8: { name: 'blip', play: blip },
-	9: { name: 'power-up', play: powerUp },
-});
-export { SOUNDS };
 
 /** Master volume plus a compressor so stacked sounds don't clip. */
 function masterChain(ctx) {
@@ -240,7 +156,7 @@ export async function renderRecording(recording, sampleRate = 44100) {
 	const end = (recording.length ? recording[recording.length - 1].t / 1000 : 0) + TAIL_SECONDS;
 	const ctx = new OfflineAudioContext(1, Math.ceil(end * sampleRate), sampleRate);
 	const out = masterChain(ctx);
-	for (const { k, t } of recording) SOUNDS[k]?.play(ctx, out, t / 1000 + 0.01);
+	for (const r of recording) playNote(ctx, out, r.t / 1000 + 0.01, r);
 	return ctx.startRendering();
 }
 
@@ -290,7 +206,10 @@ export function init() {
 	const counter = document.getElementById('counter');
 	const sequenceEl = document.getElementById('sequence');
 	const statusEl = document.getElementById('status');
+	const sharpBtn = document.getElementById('sharp');
+	const instrumentSel = document.getElementById('instrument');
 	if (!palette) return;
+	let sharpLatched = false;
 
 	/** @type {AudioContext | null} */
 	let ctx = null;
@@ -301,17 +220,24 @@ export function init() {
 	let playTimers = [];
 
 	const buttons = {};
-	for (const key of KEYS) {
-		const btn = document.createElement('button');
-		btn.type = 'button';
-		btn.className = `pad ${/\d/.test(key) ? 'drum' : ''} row${KEYS.indexOf(key) < 9 ? 1 : KEYS.indexOf(key) < 18 ? 2 : KEYS.indexOf(key) < 26 ? 3 : 4}`;
-		btn.dataset.key = key;
-		btn.setAttribute('aria-label', `${key}: ${SOUNDS[key].name}`);
-		btn.innerHTML = `<span class="pad-key" aria-hidden="true">${key}</span><span class="pad-name" aria-hidden="true">${SOUNDS[key].name}</span>`;
-		btn.addEventListener('click', () => hit(key));
-		palette.append(btn);
-		buttons[key] = btn;
-	}
+	ROWS.forEach((row, r) => {
+		const rowEl = document.createElement('div');
+		rowEl.className = `key-row row${r + 1}`;
+		rowEl.style.setProperty('--offset', String(row.offset));
+		for (const key of row.keys) {
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'pad';
+			btn.dataset.key = key;
+			btn.setAttribute('aria-label', `${key}: ${noteName(KEY_MIDI[key])}`);
+			btn.innerHTML = `<span class="pad-key" aria-hidden="true">${key}</span><span class="pad-name" aria-hidden="true">${noteName(KEY_MIDI[key])}</span>`;
+			btn.addEventListener('click', (e) => hit(key, e.shiftKey || sharpLatched));
+			rowEl.append(btn);
+			buttons[key] = btn;
+		}
+		palette.append(rowEl);
+	});
+	const label = (r) => noteName(KEY_MIDI[r.k] + (r.s ? 1 : 0));
 
 	function audio() {
 		if (!ctx) {
@@ -331,14 +257,15 @@ export function init() {
 		btn._t = setTimeout(() => btn.classList.remove('lit'), 180);
 	}
 
-	function hit(key) {
+	function hit(key, sharp) {
 		const c = audio();
-		SOUNDS[key].play(c, master, c.currentTime + 0.005);
+		const note = { k: key, s: sharp ? 1 : 0, i: instrumentSel.value };
+		playNote(c, master, c.currentTime + 0.005, note);
 		flash(key);
 		if (recordingOn) {
 			const now = performance.now();
 			if (!recording.length) recordStart = now;
-			recording.push({ k: key, t: Math.round(now - recordStart) });
+			recording.push({ ...note, t: Math.round(now - recordStart) });
 			if (recording.length >= MAX_SOUNDS) {
 				setRecording(false);
 				say(`Recording full: ${MAX_SOUNDS} sounds.`);
@@ -377,12 +304,12 @@ export function init() {
 		if (recordingOn) setRecording(false);
 		const c = audio();
 		const start = c.currentTime + 0.05;
-		for (const { k, t } of recording) {
-			SOUNDS[k].play(c, master, start + t / 1000);
-			playTimers.push(setTimeout(() => flash(k), 50 + t));
+		for (const r of recording) {
+			playNote(c, master, start + r.t / 1000, r);
+			playTimers.push(setTimeout(() => flash(r.k), 50 + r.t));
 		}
 		const last = recording[recording.length - 1].t;
-		playTimers.push(setTimeout(stopPlayback, last + 600));
+		playTimers.push(setTimeout(stopPlayback, last + 1200));
 		playBtn.textContent = '■ Stop';
 		say('Playing your masterpiece.');
 	}
@@ -417,7 +344,7 @@ export function init() {
 
 	function render() {
 		counter.textContent = `${recording.length} / ${MAX_SOUNDS}`;
-		sequenceEl.textContent = recording.length ? recording.map((r) => r.k).join(' ') : '(nothing yet)';
+		sequenceEl.textContent = recording.length ? recording.map(label).join(' ') : '(nothing yet)';
 		recordBtn.setAttribute('aria-pressed', String(recordingOn));
 		recordBtn.textContent = recordingOn ? '■ Stop recording' : '● Record';
 		playBtn.disabled = !recording.length;
@@ -436,7 +363,8 @@ export function init() {
 			const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 			if (Array.isArray(data)) {
 				return data
-					.filter((r) => r && SOUNDS[r.k] && Number.isFinite(r.t) && r.t >= 0)
+					.filter((r) => r && KEY_MIDI[r.k] && Number.isFinite(r.t) && r.t >= 0)
+					.map((r) => ({ k: r.k, t: r.t, s: r.s ? 1 : 0, i: INSTRUMENTS[r.i] ? r.i : 'piano' }))
 					.slice(0, MAX_SOUNDS);
 			}
 		} catch {}
@@ -455,6 +383,13 @@ export function init() {
 		render();
 	});
 
+	sharpBtn.addEventListener('click', () => {
+		sharpLatched = !sharpLatched;
+		sharpBtn.setAttribute('aria-pressed', String(sharpLatched));
+		palette.classList.toggle('sharp', sharpLatched);
+	});
+
+	// Physical key positions (event.code), so Shift+1 is still "1", sharp.
 	document.addEventListener('keydown', (e) => {
 		if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
 		const target = e.target;
@@ -464,10 +399,10 @@ export function init() {
 		) {
 			return;
 		}
-		const key = e.key.length === 1 ? e.key.toUpperCase() : '';
-		if (SOUNDS[key]) {
+		const m = /^(?:Key|Digit)([A-Z0-9])$/.exec(e.code);
+		if (m && KEY_MIDI[m[1]]) {
 			e.preventDefault();
-			hit(key);
+			hit(m[1], e.shiftKey || sharpLatched);
 		}
 	});
 

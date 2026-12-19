@@ -4,17 +4,29 @@ import Roll from '../layouts/Roll.astro';
 
 <Roll
 	slug="alphabet-kazoo-orchestra"
-	description="36 silly synthesized sounds. Play them, record a tune, save it as a WAV."
-	about="A sound palette: every letter and digit makes a noise. Click the buttons or just type. Press Record to capture up to 50 sounds, then Play them back or Export a WAV. Your last recording is kept in this browser's localStorage so it survives a reload (nothing leaves your computer)."
+	description="Your computer keyboard is now a piano. Play a tune, record it, save it as a WAV."
+	about="Your keyboard is a piano turned on its side: Z is the lowest note, notes climb left to right, and each row up keeps going (Z row C2 to B2, A row from C3, Q row from E4, number row up to C7). Hold Shift for the black key (sharp). Pick an instrument, press Record to capture up to 100 notes, then Play them back or Export a WAV. Your last recording is kept in this browser's localStorage so it survives a reload (nothing leaves your computer)."
 	background="#05050C"
 >
 	<main class="orchestra">
 		<header class="top">
 			<h1>Alphabet orchestra</h1>
-			<p class="tagline">Click a key or just type. Every letter and number makes a noise. (Turn your sound on!)</p>
+			<p class="tagline">Type or click. Low notes bottom left, high notes top right. Hold Shift for sharps. (Turn your sound on!)</p>
+			<div class="options">
+				<label>Instrument
+					<select id="instrument">
+						<option value="piano" selected>Piano</option>
+						<option value="marimba">Marimba</option>
+						<option value="chiptune">Chiptune</option>
+						<option value="bell">Bell</option>
+						<option value="kazoo">Kazoo</option>
+					</select>
+				</label>
+				<button id="sharp" type="button" class="ctl" aria-pressed="false">♯ Sharp</button>
+			</div>
 		</header>
 
-		<div id="palette" class="palette" role="group" aria-label="Sound keys A to Z and 0 to 9"></div>
+		<div id="palette" class="palette" role="group" aria-label="Piano keys laid out like a US keyboard, lowest note Z, highest 0"></div>
 
 		<section class="deck" aria-labelledby="deck-title">
 			<h2 id="deck-title" class="roll-sr-only">Recorder</h2>
@@ -23,7 +35,7 @@ import Roll from '../layouts/Roll.astro';
 				<button id="play" type="button" class="ctl" disabled>▶ Play</button>
 				<button id="export" type="button" class="ctl" disabled>⬇ Export WAV</button>
 				<button id="clear" type="button" class="ctl" disabled>✕ Clear</button>
-				<p class="counter"><span class="roll-sr-only">Sounds recorded: </span><span id="counter">0 / 50</span></p>
+				<p class="counter"><span class="roll-sr-only">Sounds recorded: </span><span id="counter">0 / 100</span></p>
 			</div>
 			<p class="sequence-wrap">
 				<span class="label">Tape:</span>
@@ -74,21 +86,58 @@ import Roll from '../layouts/Roll.astro';
 		color: #acacac;
 	}
 
-	.palette {
-		display: grid;
-		grid-template-columns: repeat(9, 1fr);
-		gap: 8px;
+	.options {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 12px;
+		margin-top: 14px;
+		font-size: 1.4rem;
 	}
 
-	@media (max-width: 760px) {
-		.palette {
-			grid-template-columns: repeat(6, 1fr);
-		}
+	.options select {
+		margin-left: 6px;
+		padding: 4px 8px;
+		border: 2px solid #fefefe;
+		border-radius: 6px;
+		background: #222;
+		color: #fefefe;
+		font: inherit;
+	}
+
+	#sharp[aria-pressed='true'] {
+		background: #ff3cf0;
+		border-color: #ff3cf0;
+		color: #05050c;
+	}
+
+	/* Keys sized so the widest row (10 keys + half a key of offset) fits. */
+	.palette {
+		--gap: 8px;
+		container-type: inline-size;
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap);
+	}
+
+	.palette :global(.key-row) {
+		--k: min(84px, calc((100cqi - 10 * var(--gap)) / 10.5));
+		display: flex;
+		gap: var(--gap);
+		padding-left: calc(var(--offset) * (var(--k) + var(--gap)));
 	}
 
 	@media (max-width: 420px) {
 		.palette {
-			gap: 6px;
+			--gap: 4px;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.palette {
+			width: calc(10.5 * 84px + 10 * var(--gap));
+			margin: 0 auto;
 		}
 	}
 
@@ -99,7 +148,8 @@ import Roll from '../layouts/Roll.astro';
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		min-width: 0;
+		flex: 0 0 var(--k);
+		width: var(--k);
 		aspect-ratio: 1;
 		padding: 4px 2px;
 		border: 3px solid var(--c);
@@ -116,16 +166,24 @@ import Roll from '../layouts/Roll.astro';
 			color 120ms;
 	}
 
-	.palette :global(.row2) {
+	.palette :global(.row1 .pad) {
 		--c: #ff3cf0;
 	}
 
-	.palette :global(.row3) {
+	.palette :global(.row2 .pad) {
+		--c: #fff700;
+	}
+
+	.palette :global(.row3 .pad) {
 		--c: #39ff14;
 	}
 
-	.palette :global(.row4) {
-		--c: #ff9500;
+	.palette :global(.row4 .pad) {
+		--c: #00ffff;
+	}
+
+	.palette:global(.sharp) :global(.pad) {
+		background: #2a0f33;
 	}
 
 	.palette :global(.pad:hover) {
@@ -141,7 +199,7 @@ import Roll from '../layouts/Roll.astro';
 	}
 
 	.palette :global(.pad-key) {
-		font-size: clamp(1.8rem, 5vw, 2.8rem);
+		font-size: clamp(1.1rem, 5vw, 2.6rem);
 		line-height: 1;
 	}
 
