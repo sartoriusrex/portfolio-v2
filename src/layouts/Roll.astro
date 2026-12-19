@@ -104,15 +104,16 @@ const consoleNote = {
 			/* The way out: invisible, but selectable, focusable and announced. */
 			.roll-escape {
 				position: fixed;
-				left: 2px;
-				bottom: 2px;
+				left: 4px;
+				/* Pages that scroll sideways raise this to clear the scrollbar. */
+				bottom: var(--roll-escape-bottom, 4px);
 				z-index: 2147483647;
 				display: flex;
-				gap: 6px;
+				gap: 12px;
 				margin: 0;
 				padding: 0;
 				list-style: none;
-				font: 8px/1.2 monospace;
+				font: 12px/1.2 monospace;
 			}
 
 			.roll-escape a {
