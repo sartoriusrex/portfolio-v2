@@ -4,7 +4,7 @@ import { enableScroll, disableScroll } from './enableDisableScrolling';
 starAnimation.pause();
 
 /*
-	The arcade hero: a pixel-art dodecahedron drawn on a tiny 192x144 canvas that CSS
+	The arcade hero: a pixel-art d20 (icosahedron) drawn on a tiny 192x144 canvas that CSS
 	scales up with crisp, chunky pixels. Around it: a scrolling starfield, two little
 	critters, and 0/1 "bits" that pop off the corners. Clicking the screen fires a burst.
 	"Insert coin" opens the old Cat Facts box.
@@ -25,20 +25,22 @@ const coinButton = document.querySelector('.insert-coin');
 // Set by the layout from the visitor's choice or their system's reduced-motion setting.
 const motionIsOff = () => document.documentElement.classList.contains('motion-off');
 
-// ---------- dodecahedron geometry ----------
+// ---------- icosahedron (d20) geometry ----------
 
+// 12 vertices: (0, ±1, ±φ) and its cyclic permutations. Scaled so the die is
+// the same size the old dodecahedron was (circumradius √3).
 const PHI = (1 + Math.sqrt(5)) / 2;
-const INV = 1 / PHI;
+const SCALE = Math.sqrt(3) / Math.sqrt(1 + PHI * PHI);
 const vertices = [];
-for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) vertices.push([x, y, z]);
-for (const a of [-INV, INV]) {
+for (const a of [-1, 1]) {
 	for (const b of [-PHI, PHI]) {
 		vertices.push([0, a, b], [a, b, 0], [b, 0, a]);
 	}
 }
+for (const v of vertices) for (let k = 0; k < 3; k++) v[k] *= SCALE;
 
-// Edges join vertices exactly 2/phi apart: 30 of them.
-const EDGE_SQ = (2 * INV) ** 2;
+// Edges join vertices exactly 2 apart (before scaling): 30 of them.
+const EDGE_SQ = (2 * SCALE) ** 2;
 const edges = [];
 for (let i = 0; i < vertices.length; i++) {
 	for (let j = i + 1; j < vertices.length; j++) {

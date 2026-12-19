@@ -15,7 +15,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		<title>Rolling… // Dennis Mai</title>
 		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
 		<style is:global>
-			html { background: #05050c; }
+			html { background: #05050c; overflow: hidden; }
 			body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: #08f7fe; font: 1.25rem/1.4 monospace; text-align: center; }
 			a { color: #fe53bb; }
 			.die { position: relative; width: 9rem; height: 9rem; margin: 0 auto 1rem; }
@@ -101,46 +101,88 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 				setTimeout(() => location.replace(target), crit ? 2400 : 1350);
 			} else {
 				// Thrown from a random direction in the top half: 0° = from the left,
-				// 90° = from straight above, 180° = from the right. It lands, bounces
-				// twice (lower each time), and rolls to a stop, spinning the way it travels.
-				const angle = Math.random() * Math.PI;
-				const dist = Math.max(innerWidth, innerHeight) * 0.6;
-				const sx = -Math.cos(angle) * dist;
-				const sy = -Math.sin(angle) * dist;
-				const dir = Math.cos(angle) > 0.15 ? 1 : Math.cos(angle) < -0.15 ? -1 : Math.random() < 0.5 ? 1 : -1;
-				const turns = (2 + Math.floor(Math.random() * 3)) * 360 * dir;
-				const roll = 30 * dir; // a little roll along the table after landing
+				// 90° = from the far side of the table (top of the screen), 180° = from
+				// the right. A tiny physics model: it falls under gravity, bounces three
+				// times (each bounce keeps ~45% of its height), squashes on impact,
+				// slides to a stop with friction, and its spin dies down the same way.
+				// The top of the screen is the far side of the table, so it also grows
+				// as it comes toward you, and its shadow tracks it on the felt.
 				const die = document.getElementById('die') as HTMLElement;
 				const shadow = document.getElementById('shadow') as HTMLElement;
-				const t = (x: number, y: number, r: number, s = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`;
-				die.animate(
-					[
-						{ transform: t(sx, sy, -turns, 0.6), offset: 0, easing: 'cubic-bezier(0.4, 0, 1, 1)' },
-						{ transform: t(-roll * 1.4, 0, -40 * dir, 1), offset: 0.45, easing: 'ease-out' },
-						{ transform: t(-roll * 0.8, -48, -18 * dir, 1), offset: 0.6, easing: 'ease-in' },
-						{ transform: t(-roll * 0.4, 0, -6 * dir, 1), offset: 0.72, easing: 'ease-out' },
-						{ transform: t(-roll * 0.15, -14, 4 * dir, 1), offset: 0.82, easing: 'ease-in' },
-						{ transform: t(0, 0, 0, 1), offset: 1 },
-					],
-					{ duration: 900, fill: 'both' },
-				);
-				shadow.animate(
-					[
-						{ transform: 'scale(0.2)', opacity: 0, offset: 0 },
-						{ transform: 'scale(1)', opacity: 1, offset: 0.45 },
-						{ transform: 'scale(0.6)', opacity: 0.6, offset: 0.6 },
-						{ transform: 'scale(1)', opacity: 1, offset: 0.72 },
-						{ transform: 'scale(0.85)', opacity: 0.85, offset: 0.82 },
-						{ transform: 'scale(1)', opacity: 1, offset: 1 },
-					],
-					{ duration: 900, fill: 'both' },
-				);
-				const flicker = setInterval(() => (face.textContent = String(1 + Math.floor(Math.random() * 20))), 60);
-				setTimeout(() => {
-					clearInterval(flicker);
-					land();
-				}, 820);
-				setTimeout(() => location.replace(target), crit ? 3300 : 2250);
+				const svg = die.querySelector('svg') as SVGElement;
+				const DUR = 1400;
+				const angle = Math.random() * Math.PI;
+				const reach = Math.min(innerWidth, innerHeight * 1.4) * 0.55;
+				const x0 = -Math.cos(angle) * reach; // across the table
+				const z0 = Math.sin(angle) * reach; // depth: far side = up the screen
+				const drop = innerHeight * (0.35 + Math.random() * 0.15); // height above the felt
+				// Bounce schedule (fractions of DUR): fall, then three shrinking hops, then roll.
+				const e = 0.45;
+				const fall = 0.4;
+				const hops = [fall * 2 * Math.sqrt(e), fall * 2 * e, fall * 2 * e * Math.sqrt(e)];
+				const hopsTotal = hops.reduce((a, b) => a + b, 0);
+				const k = Math.min(1, 0.85 / (fall + hopsTotal)); // leave ~15% for the final roll
+				const segs = [fall * k, ...hops.map((h) => h * k)];
+				const dir = Math.cos(angle) > 0.1 ? 1 : Math.cos(angle) < -0.1 ? -1 : Math.random() < 0.5 ? 1 : -1;
+				const spin = (720 + Math.random() * 540) * dir; // total degrees still to turn
+				const tumbleX = (300 + Math.random() * 400) * (Math.random() < 0.5 ? -1 : 1);
+				const tumbleY = (300 + Math.random() * 400) * (Math.random() < 0.5 ? -1 : 1);
+				svg.style.transformOrigin = '50% 55%';
+				die.style.perspective = '400px';
+
+				const height = (u: number) => {
+					// u in [0, 1] of the whole throw; parabolic arcs per segment.
+					if (u < segs[0]) {
+						const v = u / segs[0];
+						return drop * (1 - v * v);
+					}
+					let t0 = segs[0];
+					for (let i = 1; i < segs.length; i++) {
+						if (u < t0 + segs[i]) {
+							const v = (u - t0) / segs[i];
+							return drop * e ** i * 4 * v * (1 - v);
+						}
+						t0 += segs[i];
+					}
+					return 0;
+				};
+				const impacts = segs.map((_, i) => segs.slice(0, i + 1).reduce((a, b) => a + b, 0));
+				const squash = (u: number) => {
+					let s = 0;
+					impacts.forEach((t, i) => {
+						const d = Math.abs(u - t);
+						if (d < 0.035) s = Math.max(s, (1 - d / 0.035) * 0.22 * e ** i);
+					});
+					return s;
+				};
+				const slide = (u: number) => (1 - u) ** 2.6; // friction: fast, then slow
+				const flicker = { next: 0 };
+				const startAt = performance.now();
+				const frame = (now: number) => {
+					const u = Math.min(1, (now - startAt) / DUR);
+					const h = height(u);
+					const sl = slide(u);
+					const x = x0 * sl;
+					const z = z0 * sl;
+					const scale = 1 - (z / reach) * 0.35;
+					const sq = squash(u);
+					die.style.transform = `translate(${x}px, ${-z * 0.55 - h}px) scale(${scale})`;
+					svg.style.transform =
+						`rotate(${-spin * sl}deg) rotateX(${40 * sl * Math.sin((tumbleX * sl * Math.PI) / 180)}deg) rotateY(${40 * sl * Math.sin((tumbleY * sl * Math.PI) / 180)}deg) ` +
+						`scale(${1 + sq * 0.6}, ${1 - sq})`;
+					const lift = Math.min(1, h / drop);
+					shadow.style.transform = `translate(${x}px, ${-z * 0.55}px) scale(${scale * (1 - lift * 0.6)})`;
+					shadow.style.opacity = String(0.35 + 0.65 * (1 - lift));
+					// The number changes while it tumbles, slower as it slows down.
+					if (u < 0.92 && now >= flicker.next) {
+						face.textContent = String(1 + Math.floor(Math.random() * 20));
+						flicker.next = now + 50 + 250 * u * u;
+					}
+					if (u < 1) requestAnimationFrame(frame);
+				};
+				requestAnimationFrame(frame);
+				setTimeout(land, DUR * 0.93);
+				setTimeout(() => location.replace(target), crit ? 3800 : 2750);
 			}
 		</script>
 	</body>

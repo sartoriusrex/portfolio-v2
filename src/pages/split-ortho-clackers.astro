@@ -70,7 +70,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 <Roll
 	slug="split-ortho-clackers"
 	description="A drawing of the Keebio Nyquist, a split ortholinear mechanical keyboard. Type to light up the keys."
-	about="This is the Keebio Nyquist: a 60% split ortholinear keyboard. Two halves, five rows of six keys each, no stagger, joined by a TRRS cable. Type on your own keyboard (or click the keys) and the matching keys light up."
+	about="This is the Keebio Nyquist: a 60% split ortholinear keyboard. Two halves, five rows of six keys each, no stagger, joined by a TRRS cable. Type on your own keyboard (or click the keys) and the matching keys light up. Psst: try typing dennis."
 	background="#05050C"
 >
 	<Fragment set:html={`<style>${fontFace}</style>`} />
@@ -136,6 +136,10 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			<figcaption>
 				<strong>Keebio Nyquist</strong>, a split ortholinear keyboard.
 				<span class="hint">Type on your keyboard (or tap a key) to light it up.</span>
+				<span class="links">
+					<a href="https://keeb.io/collections/nyquist-keyboard-collection" target="_blank" rel="noopener">See the Nyquist at Keebio</a>
+				</span>
+				<small class="credits">Sounds via Wikimedia Commons: goose by Jonathon Jongsma (<a href="https://commons.wikimedia.org/wiki/File:Branta_canadensis_-_Canada_Goose_XC127624.ogg">CC BY-SA 3.0</a>), fart by Commander Keane (<a href="https://commons.wikimedia.org/wiki/File:En-au-armpit_fart.ogg">CC BY-SA 4.0</a>), goats and cat in the public domain.</small>
 			</figcaption>
 			<p class="roll-sr-only" aria-live="polite" id="last-key"></p>
 		</figure>
@@ -329,6 +333,48 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		color: #acacac;
 	}
 
+	:global(.shake) {
+		animation: clack-shake 0.6s;
+	}
+
+	@keyframes clack-shake {
+		0%, 100% { transform: translate(0); }
+		20% { transform: translate(-8px, 2px) rotate(-1deg); }
+		40% { transform: translate(8px, -2px) rotate(1deg); }
+		60% { transform: translate(-6px, 1px); }
+		80% { transform: translate(4px, -1px); }
+	}
+
+	:global(html.motion-off) :global(.shake) {
+		animation: none;
+	}
+
+	.credits {
+		display: block;
+		margin-top: 8px;
+		font: 11px/1.4 'Fira Mono', monospace;
+		color: #777;
+	}
+
+	.credits a {
+		color: inherit;
+	}
+
+	.links {
+		display: block;
+		margin-top: 10px;
+		font-size: 0.75em;
+	}
+
+	.links a {
+		color: #08f7fe;
+	}
+
+	.links a:focus-visible {
+		outline: 2px solid #f5d300;
+		outline-offset: 2px;
+	}
+
 	figcaption strong {
 		color: #fe53bb;
 		font-weight: normal;
@@ -373,7 +419,28 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			);
 		};
 
+		// Type "dennis" and something loud happens: a goose, a goat, a cat or a fart.
+		const SECRET = 'dennis';
+		const NOISES = ['goose', 'goat', 'meow', 'fart'];
+		let typed = '';
+		const honk = () => {
+			const name = NOISES[Math.floor(Math.random() * NOISES.length)];
+			const audio = new Audio(`/sounds/${name}.mp3`);
+			audio.volume = 1;
+			audio.play().catch(() => {});
+			// After the key handler's own 'Pressed S' update.
+			setTimeout(() => (status.textContent = { goose: 'HONK!', goat: 'Baaaaah!', meow: 'Meow!', fart: 'Pffffrt. Excuse me.' }[name] ?? ''));
+			board.classList.add('shake');
+			setTimeout(() => board.classList.remove('shake'), 600);
+		};
 		document.addEventListener('keydown', (e) => {
+			if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+				typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
+				if (typed === SECRET) {
+					typed = '';
+					honk();
+				}
+			}
 			const hits = keys.filter((k) => k.dataset.code && k.dataset.code === e.code);
 			// Right-hand modifiers light their left-hand twins.
 			if (!hits.length) {

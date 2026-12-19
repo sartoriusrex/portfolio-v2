@@ -1,3 +1,5 @@
+import './konami.js';
+
 // Runs on every page: the motion toggle and the nav's contrast switch.
 
 const root = document.documentElement;
