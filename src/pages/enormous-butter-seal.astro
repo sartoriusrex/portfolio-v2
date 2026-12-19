@@ -36,6 +36,8 @@ import Roll from '../layouts/Roll.astro';
 </Roll>
 
 <script>
+	import { goFullscreen } from '../scripts/roll/fullscreen.js';
+	let tookOver = false;
 	const VIRUS = [
 		'VIRUS DETECTED: 3,482 threats found.',
 		'Your computer has been infected with Trojan.Win32.Gouda.',
@@ -157,6 +159,10 @@ import Roll from '../layouts/Roll.astro';
 		const close = () => {
 			ok.removeEventListener('click', close);
 			box.removeEventListener('keydown', onKey);
+			if (!tookOver) {
+				tookOver = true;
+				goFullscreen();
+			}
 			if (step.kind !== 'virus') box.remove();
 			else {
 				box.removeAttribute('role');

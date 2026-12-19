@@ -1,3 +1,5 @@
+import { goFullscreen } from './fullscreen.js';
+
 // Liquid neon: a full-screen domain-warped noise shader that follows the
 // pointer and ripples where you click. Falls back to a 2D gradient when
 // WebGL isn't available.
@@ -241,7 +243,10 @@ export function init() {
 	}
 
 	playBtn.addEventListener('click', () => setPlaying(!playing));
-	bigPlay.addEventListener('click', () => setPlaying(true));
+	bigPlay.addEventListener('click', () => {
+		goFullscreen();
+		setPlaying(true);
+	});
 
 	document.addEventListener('visibilitychange', () => {
 		if (document.hidden) stop();
@@ -270,6 +275,7 @@ export function init() {
 	});
 
 	canvas.addEventListener('pointerdown', (e) => {
+		goFullscreen();
 		const p = pointerPos(e);
 		mouse.tx = p.x;
 		mouse.ty = p.y;

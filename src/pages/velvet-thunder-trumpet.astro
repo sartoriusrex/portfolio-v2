@@ -46,6 +46,8 @@ import Roll from '../layouts/Roll.astro';
 </Roll>
 
 <script>
+	import { goFullscreen } from '../scripts/roll/fullscreen.js';
+
 	const screen = document.getElementById('leak-screen');
 	const button = document.getElementById('leak-play');
 	const status = document.getElementById('leak-status');
@@ -60,12 +62,17 @@ import Roll from '../layouts/Roll.astro';
 		frame.referrerPolicy = 'strict-origin-when-cross-origin';
 		frame.className = 'player__frame';
 		screen.replaceChildren(frame);
+		goFullscreen(screen);
 		frame.focus();
 		if (status) status.textContent = 'Now playing. You just got rickrolled.';
 	});
 </script>
 
 <style>
+	.player__screen:fullscreen {
+		background: #000;
+	}
+
 	.yt-out {
 		color: #08f7fe;
 	}

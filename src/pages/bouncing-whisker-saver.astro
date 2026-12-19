@@ -112,6 +112,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 </style>
 
 <script>
+	import { goFullscreen } from '../scripts/roll/fullscreen.js';
+
 	const stage = document.querySelector<HTMLElement>('.stage');
 	const button = document.querySelector<HTMLButtonElement>('.toggle');
 	const els = Array.from(document.querySelectorAll<HTMLElement>(".kitty"));
@@ -227,7 +229,12 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		scatter();
 		if (!motionOff()) start();
 
-		button.addEventListener('click', () => (running ? stop() : start()));
+		button.addEventListener('click', () => {
+			if (running) return stop();
+			goFullscreen();
+			start();
+		});
+		stage.addEventListener('click', () => goFullscreen());
 		document.addEventListener('motionchange', () => (motionOff() ? stop() : start()));
 		window.addEventListener('resize', clampAll);
 	}
