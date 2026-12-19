@@ -1,0 +1,120 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import { MAP, PALETTE } from '../scripts/roll/strider-pixel-ranger-sprite.js';
+
+// Turn the character map into one <rect> per horizontal run of equal color.
+const W = MAP[0].length;
+const H = MAP.length;
+const FIRE = new Set(['F', 'f']);
+const rects: { x: number; y: number; w: number; fill: string; fire: boolean }[] = [];
+MAP.forEach((row, y) => {
+	let x = 0;
+	while (x < row.length) {
+		const ch = row[x];
+		let end = x + 1;
+		while (end < row.length && row[end] === ch) end++;
+		rects.push({ x, y, w: end - x, fill: PALETTE[ch as keyof typeof PALETTE], fire: FIRE.has(ch) });
+		x = end;
+	}
+});
+const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: url('${vt323}') format('woff2'); }`;
+---
+
+<Roll
+	slug="strider-pixel-ranger"
+	description="Pixel art of Aragorn, the ranger called Strider, sword in hand by a campfire."
+	about="Strider! Original pixel art of Aragorn, son of Arathorn: a weathered ranger with his sword raised, keeping watch by a campfire outside Bree."
+	background="#070a1f"
+>
+	<Fragment set:html={`<style>${fontFace}</style>`} />
+	<main class="ranger">
+		<h1 class="roll-sr-only">Strider, the ranger</h1>
+		<figure>
+			<svg
+				class="pixels"
+				viewBox={`0 0 ${W} ${H}`}
+				width={W * 8}
+				height={H * 8}
+				shape-rendering="crispEdges"
+				role="img"
+				aria-label="Pixel art of Aragorn, also called Strider: a rugged ranger with dark shoulder-length hair and stubble, wrapped in a weathered green cloak, holding a sword point-up in front of him. Behind him is a starry night sky with a crescent moon, dark pine trees and a small campfire."
+			>
+				{rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} class={r.fire ? 'fire' : undefined} />)}
+			</svg>
+			<figcaption>
+				<span class="name">Strider.</span>
+				<span class="sub">(Aragorn, son of Arathorn. Ranger, rightful king, excellent campfire company.)</span>
+			</figcaption>
+		</figure>
+	</main>
+</Roll>
+
+<style>
+	.ranger {
+		min-height: 100vh;
+		padding: 20px 16px 24px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: radial-gradient(ellipse at 70% 100%, #2a1712 0%, #070a1f 55%);
+		color: #fefefe;
+	}
+
+	figure {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 16px;
+	}
+
+	.pixels {
+		display: block;
+		/* 4:5 portrait that fits the viewport either way. */
+		width: min(92vw, calc((100vh - 200px) * 0.8), 640px);
+		height: auto;
+		image-rendering: pixelated;
+		border: 4px solid #33135c;
+		box-shadow:
+			0 0 0 4px #070a1f,
+			0 0 0 8px #652ec7,
+			0 0 40px rgba(255, 149, 0, 0.25);
+	}
+
+	.fire {
+		animation: flicker 0.5s steps(2) infinite alternate;
+	}
+
+	@keyframes flicker {
+		to {
+			fill: #fe53bb;
+		}
+	}
+
+	:global(html.motion-off) .fire {
+		animation: none;
+	}
+
+	figcaption {
+		text-align: center;
+		max-width: 46ch;
+		font-family: 'VT323', monospace;
+		line-height: 1.1;
+	}
+
+	.name {
+		display: block;
+		font-size: clamp(36px, 7vw, 56px);
+		color: #09fbd3;
+		text-shadow:
+			3px 3px 0 #33135c,
+			0 0 12px #12b296;
+	}
+
+	.sub {
+		display: block;
+		font-size: clamp(18px, 3.5vw, 24px);
+		color: #acacac;
+	}
+</style>

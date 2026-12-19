@@ -1,0 +1,251 @@
+---
+import Roll from '../layouts/Roll.astro';
+import { decorative } from '../lib/svg.js';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import cat1 from '../images/cat1.svg?raw';
+import cat2 from '../images/cat2.svg?raw';
+import cat3 from '../images/cat3.svg?raw';
+import cat4 from '../images/cat4.svg?raw';
+import cat5 from '../images/cat5.svg?raw';
+import cat6 from '../images/cat6.svg?raw';
+
+// The cat SVGs share inner ids (layer1, ...). Nothing references them, so drop
+// them all to keep the page's ids unique.
+const cats = [cat1, cat2, cat3, cat4, cat5, cat6].map((svg) => decorative(svg.replace(/\sid="[^"]*"/g, '')));
+const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: url('${vt323}') format('woff2'); }`;
+---
+
+<Roll
+	slug="bouncing-whisker-saver"
+	description="The six Cat Facts cats, bouncing around the screen like an old-school screen saver."
+	about="Remember screen savers? These are the six cats from the Cat Facts section of the home page, bouncing off the edges of your screen and changing color every time they hit a wall. Moving the mouse won't stop them. Use the button in the corner to pause."
+	background="#000"
+>
+	<Fragment set:html={`<style>${fontFace}</style>`} />
+	<main class="saver">
+		<h1 class="roll-sr-only">Cat saver: six cartoon cats bouncing around a black screen</h1>
+		<p class="title" aria-hidden="true">Cat Facts!</p>
+		<div
+			class="stage"
+			role="img"
+			aria-label="Six cartoon cats in different colors drift diagonally across a black screen, bouncing off the edges like an old DVD logo screen saver and changing color each time they hit a wall."
+		>
+			{cats.map((svg, i) => <div class="kitty" data-cat={i} set:html={svg} />)}
+		</div>
+		<div class="controls">
+			<button type="button" class="toggle">Start screen saver</button>
+			<p class="credit"><a href="https://www.vecteezy.com/free-vector/isolated">Isolated Vectors by Vecteezy</a></p>
+		</div>
+	</main>
+</Roll>
+
+<style>
+	.saver {
+		position: fixed;
+		inset: 0;
+		overflow: hidden;
+		background: #000;
+		color: #fefefe;
+	}
+
+	.title {
+		position: absolute;
+		top: 12px;
+		left: 0;
+		right: 0;
+		margin: 0;
+		text-align: center;
+		font: clamp(28px, 6vw, 56px) / 1 'VT323', monospace;
+		color: #fe53bb;
+		text-shadow:
+			3px 3px 0 #652ec7,
+			0 0 12px #fe53bb;
+		opacity: 0.55;
+		pointer-events: none;
+		user-select: none;
+	}
+
+	.stage {
+		position: absolute;
+		inset: 0;
+	}
+
+	.kitty {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: clamp(72px, 13vw, 150px);
+		will-change: transform;
+		transition: filter 0.25s;
+	}
+
+	.kitty :global(svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.controls {
+		position: absolute;
+		right: 12px;
+		bottom: 10px;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 6px;
+		z-index: 2;
+	}
+
+	.toggle {
+		font: 20px/1 'VT323', monospace;
+		color: #000;
+		background: #09fbd3;
+		border: 2px outset #fefefe;
+		padding: 6px 12px;
+		cursor: pointer;
+	}
+
+	.toggle:hover {
+		background: #08f7fe;
+	}
+
+	.toggle:active {
+		border-style: inset;
+	}
+
+	.credit {
+		margin: 0;
+		font: 12px/1.2 sans-serif;
+	}
+
+	.credit a {
+		color: #acacac;
+	}
+
+	.credit a:hover,
+	.credit a:focus-visible {
+		color: #fefefe;
+	}
+</style>
+
+<script>
+	const stage = document.querySelector<HTMLElement>('.stage');
+	const button = document.querySelector<HTMLButtonElement>('.toggle');
+	const els = Array.from(document.querySelectorAll<HTMLElement>(".kitty"));
+
+	if (stage && button && els.length) {
+		type Cat = { el: HTMLElement; x: number; y: number; vx: number; vy: number; w: number; h: number; hue: number };
+
+		// Different speeds (px/s) and angles for each cat.
+		const speeds = [140, 95, 180, 120, 75, 160];
+		const angles = [35, 125, 210, 300, 55, 160];
+
+		const cats: Cat[] = els.map((el, i) => {
+			const a = (angles[i] * Math.PI) / 180;
+			return { el, x: 0, y: 0, vx: Math.cos(a) * speeds[i], vy: Math.sin(a) * speeds[i], w: 0, h: 0, hue: 0 };
+		});
+
+		const bounds = () => ({ W: stage.clientWidth, H: stage.clientHeight });
+
+		const measure = () => {
+			for (const c of cats) {
+				c.w = c.el.offsetWidth;
+				c.h = c.el.offsetHeight;
+			}
+		};
+
+		const draw = (c: Cat) => {
+			c.el.style.transform = `translate(${c.x}px, ${c.y}px)`;
+			c.el.style.filter = c.hue ? `hue-rotate(${c.hue}deg) saturate(1.4)` : '';
+		};
+
+		// Static, scattered layout: a loose 3x2 grid with a little jitter.
+		const scatter = () => {
+			measure();
+			const { W, H } = bounds();
+			const cols = W > H ? 3 : 2;
+			const rows = Math.ceil(cats.length / cols);
+			const jitter = [0.2, -0.25, 0.1, -0.1, 0.25, -0.2];
+			cats.forEach((c, i) => {
+				const cw = W / cols;
+				const rh = H / rows;
+				const col = i % cols;
+				const row = Math.floor(i / cols);
+				c.x = Math.max(0, Math.min(W - c.w, col * cw + (cw - c.w) / 2 + jitter[i] * (cw - c.w) * 0.5));
+				c.y = Math.max(0, Math.min(H - c.h, row * rh + (rh - c.h) / 2 + jitter[(i + 2) % 6] * (rh - c.h) * 0.5));
+				draw(c);
+			});
+		};
+
+		const clampAll = () => {
+			measure();
+			const { W, H } = bounds();
+			for (const c of cats) {
+				c.x = Math.max(0, Math.min(Math.max(0, W - c.w), c.x));
+				c.y = Math.max(0, Math.min(Math.max(0, H - c.h), c.y));
+				draw(c);
+			}
+		};
+
+		let running = false;
+		let raf = 0;
+		let last = 0;
+
+		const step = (now: number) => {
+			const dt = Math.min(0.05, (now - last) / 1000 || 0);
+			last = now;
+			const { W, H } = bounds();
+			for (const c of cats) {
+				c.x += c.vx * dt;
+				c.y += c.vy * dt;
+				let hit = false;
+				if (c.x <= 0) {
+					c.x = 0;
+					c.vx = Math.abs(c.vx);
+					hit = true;
+				} else if (c.x + c.w >= W) {
+					c.x = Math.max(0, W - c.w);
+					c.vx = -Math.abs(c.vx);
+					hit = true;
+				}
+				if (c.y <= 0) {
+					c.y = 0;
+					c.vy = Math.abs(c.vy);
+					hit = true;
+				} else if (c.y + c.h >= H) {
+					c.y = Math.max(0, H - c.h);
+					c.vy = -Math.abs(c.vy);
+					hit = true;
+				}
+				// New color on every wall bounce, like the DVD logo.
+				if (hit) c.hue = (c.hue + 60 + Math.floor(Math.random() * 240)) % 360;
+				draw(c);
+			}
+			raf = requestAnimationFrame(step);
+		};
+
+		const start = () => {
+			if (running) return;
+			running = true;
+			measure();
+			last = performance.now();
+			raf = requestAnimationFrame(step);
+			button.textContent = 'Pause screen saver';
+		};
+
+		const stop = () => {
+			running = false;
+			cancelAnimationFrame(raf);
+			button.textContent = 'Start screen saver';
+		};
+
+		const motionOff = () => document.documentElement.classList.contains('motion-off');
+
+		scatter();
+		if (!motionOff()) start();
+
+		button.addEventListener('click', () => (running ? stop() : start()));
+		document.addEventListener('motionchange', () => (motionOff() ? stop() : start()));
+		window.addEventListener('resize', clampAll);
+	}
+</script>
