@@ -1,0 +1,241 @@
+---
+import Roll from '../layouts/Roll.astro';
+---
+
+<Roll
+	slug="alphabet-kazoo-orchestra"
+	description="36 silly synthesized sounds. Play them, record a tune, save it as a WAV."
+	about="A sound palette: every letter and digit makes a noise. Click the buttons or just type. Press Record to capture up to 50 sounds, then Play them back or Export a WAV. Your last recording is kept in this browser's localStorage so it survives a reload (nothing leaves your computer)."
+	background="#05050C"
+>
+	<main class="orchestra">
+		<header class="top">
+			<h1>Alphabet orchestra</h1>
+			<p class="tagline">Click a key or just type. Every letter and number makes a noise. (Turn your sound on!)</p>
+		</header>
+
+		<div id="palette" class="palette" role="group" aria-label="Sound keys A to Z and 0 to 9"></div>
+
+		<section class="deck" aria-labelledby="deck-title">
+			<h2 id="deck-title" class="roll-sr-only">Recorder</h2>
+			<div class="controls">
+				<button id="record" type="button" class="ctl rec" aria-pressed="false">● Record</button>
+				<button id="play" type="button" class="ctl" disabled>▶ Play</button>
+				<button id="export" type="button" class="ctl" disabled>⬇ Export WAV</button>
+				<button id="clear" type="button" class="ctl" disabled>✕ Clear</button>
+				<p class="counter"><span class="roll-sr-only">Sounds recorded: </span><span id="counter">0 / 50</span></p>
+			</div>
+			<p class="sequence-wrap">
+				<span class="label">Tape:</span>
+				<span id="sequence" class="sequence">(nothing yet)</span>
+			</p>
+			<p id="status" class="status" role="status" aria-live="polite"></p>
+		</section>
+	</main>
+</Roll>
+
+<style>
+	@font-face {
+		font-family: 'VT323';
+		font-style: normal;
+		font-weight: 400;
+		font-display: swap;
+		src: url('../fonts/VT323/VT323-Regular.woff2') format('woff2');
+	}
+
+	.orchestra {
+		min-height: 100vh;
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 24px 16px 48px;
+		color: #fefefe;
+		font: 16px/1.4 'VT323', monospace;
+	}
+
+	.top {
+		text-align: center;
+		margin-bottom: 20px;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: clamp(2.4rem, 7vw, 4.2rem);
+		font-weight: 400;
+		line-height: 1;
+		color: #fff700;
+		text-shadow:
+			3px 3px 0 #ff3cf0,
+			6px 6px 0 #00ffff;
+	}
+
+	.tagline {
+		margin: 10px 0 0;
+		font-size: 1.35rem;
+		color: #acacac;
+	}
+
+	.palette {
+		display: grid;
+		grid-template-columns: repeat(9, 1fr);
+		gap: 8px;
+	}
+
+	@media (max-width: 760px) {
+		.palette {
+			grid-template-columns: repeat(6, 1fr);
+		}
+	}
+
+	@media (max-width: 420px) {
+		.palette {
+			gap: 6px;
+		}
+	}
+
+	.palette :global(.pad) {
+		--c: #00ffff;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+		aspect-ratio: 1;
+		padding: 4px 2px;
+		border: 3px solid var(--c);
+		border-radius: 8px;
+		background: #12122a;
+		color: var(--c);
+		font: inherit;
+		cursor: pointer;
+		box-shadow: 0 5px 0 var(--c);
+		transition:
+			transform 60ms,
+			box-shadow 60ms,
+			background 120ms,
+			color 120ms;
+	}
+
+	.palette :global(.row2) {
+		--c: #ff3cf0;
+	}
+
+	.palette :global(.row3) {
+		--c: #39ff14;
+	}
+
+	.palette :global(.row4) {
+		--c: #ff9500;
+	}
+
+	.palette :global(.pad:hover) {
+		background: #1e1e44;
+	}
+
+	.palette :global(.pad:active),
+	.palette :global(.pad.lit) {
+		transform: translateY(4px);
+		box-shadow: 0 1px 0 var(--c);
+		background: var(--c);
+		color: #05050c;
+	}
+
+	.palette :global(.pad-key) {
+		font-size: clamp(1.8rem, 5vw, 2.8rem);
+		line-height: 1;
+	}
+
+	.palette :global(.pad-name) {
+		max-width: 100%;
+		overflow: hidden;
+		font-size: 0.95rem;
+		line-height: 1;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		opacity: 0.85;
+	}
+
+	@media (max-width: 420px) {
+		.palette :global(.pad-name) {
+			display: none;
+		}
+	}
+
+	.deck {
+		margin-top: 28px;
+		padding: 16px;
+		border: 3px dashed #7a8cff;
+		border-radius: 8px;
+		background: #0c0c1c;
+	}
+
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.ctl {
+		padding: 6px 14px;
+		border: 2px solid #fefefe;
+		border-radius: 6px;
+		background: #222;
+		color: #fefefe;
+		font: inherit;
+		font-size: 1.4rem;
+		cursor: pointer;
+	}
+
+	.ctl:hover:not(:disabled) {
+		background: #33135c;
+	}
+
+	.ctl:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+
+	.rec {
+		border-color: #ff3c5a;
+		color: #ff8c9c;
+	}
+
+	.rec[aria-pressed='true'] {
+		background: #ff3c5a;
+		color: #fff;
+	}
+
+	.counter {
+		margin: 0 0 0 auto;
+		font-size: 1.6rem;
+		color: #fff700;
+	}
+
+	.sequence-wrap {
+		margin: 14px 0 0;
+		font-size: 1.4rem;
+		overflow-wrap: anywhere;
+	}
+
+	.label {
+		color: #acacac;
+	}
+
+	.sequence {
+		color: #00ffff;
+		letter-spacing: 0.05em;
+	}
+
+	.status {
+		min-height: 1.4em;
+		margin: 8px 0 0;
+		font-size: 1.25rem;
+		color: #39ff14;
+	}
+</style>
+
+<script>
+	import { init } from '../scripts/roll/alphabet-kazoo-orchestra.js';
+	init();
+</script>
