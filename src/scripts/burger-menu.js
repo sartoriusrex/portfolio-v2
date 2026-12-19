@@ -23,3 +23,11 @@ function toggleBurger() {
 const burgerElements = document.querySelectorAll('[data-burger]');
 
 burgerElements.forEach(el => el.addEventListener('click', () => toggleBurger()));
+
+// Escape closes the open menu and returns focus to the menu button.
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && burgerButton.getAttribute('data-burger') === 'open') {
+        toggleBurger();
+        burgerButton.focus();
+    }
+});

@@ -1,7 +1,7 @@
-@import "_variables";
-@import "style";
-@import "navigation";
-@import "footer";
+@use "variables" as *;
+@use "style" as *;
+@use "navigation" as *;
+@use "footer" as *;
 
 .about-me {
     width: 100%;
@@ -48,6 +48,9 @@
     a {
         color: $neon-pink;
         padding: 0;
+        // Underlined, so links don't rely on color alone.
+        text-decoration: underline;
+        text-underline-offset: .2em;
     }
 
     em {
@@ -75,42 +78,153 @@
     }
 }
 
-.container--image {
-    position: relative;
-    padding: .25rem;
-    margin: 2rem;
-    margin-top: 1rem;
-    background-color: $about-indigo;
-    width: 100%;
-    max-width: 20rem;
-    border-radius: 50%;
-    border: .25rem solid $about-dark-purple;
+.container--wizard {
+    width: fit-content;
+    max-width: 100%;
+    align-self: center;
+    margin: 1rem auto 2rem;
+    padding: 1rem 1.25rem;
+    overflow: hidden;
+    background-color: #0b0420;
+    border: .25rem solid $about-magenta;
+    border-radius: $radius;
     box-shadow: -.2rem -.1rem 0 $pastel-dark-blue,
         -.4rem -.2rem 0 $pastel-green,
         -.6rem -.3rem 0 $pastel-orange,
-        -.8rem -.4rem 0 $pastel-yellow;
+        -.8rem -.4rem 0 $pastel-yellow,
+        0 0 2rem .1rem $neon-pink;
+}
 
-    img {
-        border-radius: 50%;
-        border: .25rem solid $about-magenta;
-        background-color: $neon-green;
-        height: 100%;
-        width: 100%;
-    }
+// Monospace grid: 1ch per column, 1.15em per row, so the fireball can be placed
+// by the orb's position in the art (row 9, just right of column 43).
+.wizard-stage {
+    position: relative;
+    font-family: 'Fira Mono', monospace;
+    font-size: clamp(.45rem, 2.1vw, .8rem);
+    line-height: 1.15;
+    padding-right: 18ch; // room for the fireball to fly
+}
 
-    &::after {
-        content: '';
-        position: absolute;
-        top: -.4rem;
-        left: -.8rem;
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        box-shadow: 0 0 2rem .1rem $neon-pink;
-        z-index: -1;
+.ascii-wizard,
+.ascii-fireball {
+    margin: 0;
+    font: inherit;
+    line-height: inherit;
+    white-space: pre;
+}
+
+.ascii-wizard {
+    color: $neon-green;
+    text-shadow: 0 0 .3rem $neon-green;
+
+    .orb {
+        color: $neon-yellow;
+        animation: orb-charge 2.4s steps(1) infinite;
     }
 }
 
+.ascii-fireball {
+    position: absolute;
+    top: calc(8 * 1.15em);
+    left: 44ch;
+    color: #FF9500;
+    text-shadow: 0 0 .4rem #FF3CF0, 0 0 .8rem #FFF700;
+    transform-origin: left center;
+    animation: fireball 2.4s linear infinite;
+}
+
+@keyframes fireball {
+    0% {
+        opacity: 0;
+        transform: translateX(-1ch) scale(.3);
+        color: #FFF700;
+    }
+
+    8% {
+        opacity: 1;
+        transform: translateX(0) scale(.8);
+        color: #FFF700;
+    }
+
+    30% {
+        color: #FF9500;
+    }
+
+    45% {
+        color: #FF3CF0;
+    }
+
+    60% {
+        opacity: 1;
+        transform: translateX(12ch) scale(1.1);
+        color: #FF9500;
+    }
+
+    66%,
+    100% {
+        opacity: 0;
+        transform: translateX(14ch) scale(1.5);
+    }
+}
+
+@keyframes orb-charge {
+    0%,
+    70% {
+        color: $neon-yellow;
+        text-shadow: 0 0 .3rem $neon-yellow;
+    }
+
+    85% {
+        color: #FFFFFF;
+        text-shadow: 0 0 .8rem #FF9500, 0 0 1.2rem #FFF700;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ascii-fireball {
+        animation: none;
+        transform: translateX(4ch);
+    }
+
+    .ascii-wizard .orb {
+        animation: none;
+    }
+}
+
+.scroller {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+
+    span {
+        display: inline-block;
+        padding-left: 100%;
+        animation: scroll-left 12s linear infinite;
+    }
+}
+
+@keyframes scroll-left {
+    to {
+        transform: translateX(-100%);
+    }
+}
+
+html.motion-off .scroller span {
+    padding-left: 0;
+    animation: none;
+    white-space: normal;
+}
+
+html.motion-off .ascii-fireball {
+    animation: none;
+    transform: translateX(4ch);
+}
+
+html.motion-off .ascii-wizard .orb {
+    animation: none;
+}
+
+.scroller,
 marquee {
     margin-bottom: 25vh;
 }

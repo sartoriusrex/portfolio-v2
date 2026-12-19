@@ -1,0 +1,32 @@
+---
+import { decorative } from '../lib/svg.js';
+import pdf from '../images/icons/pdf.svg?raw';
+import github from '../images/icons/github.svg?raw';
+import linkedin from '../images/icons/linkedin.svg?raw';
+import business from '../images/icons/mai-digital.svg?raw';
+
+const links = [
+	{ href: 'https://maidigital.dev', label: 'Mai Digital Services, my business', icon: business },
+	{ href: '/imgs/cv.pdf', label: 'My CV (PDF)', icon: pdf },
+	{ href: 'https://www.github.com/sartoriusrex', label: 'GitHub', icon: github },
+	{ href: 'https://www.linkedin.com/in/dennismai-dev', label: 'LinkedIn', icon: linkedin },
+];
+---
+
+<footer id="the-footer">
+	<ul>
+		{
+			links.map(({ href, label, icon }) => (
+				<li>
+					<a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+						<Fragment set:html={decorative(icon)} />
+					</a>
+				</li>
+			))
+		}
+		<li><a href="/changelog.html">Change Log</a></li>
+	</ul>
+	<button class="button--motion" type="button" aria-pressed="false">Pause animations</button>
+	<p class="cookies">* I don't use cookies and I don't track you.</p>
+	<p>Copyright {new Date().getFullYear()} Dennis Mai</p>
+</footer>

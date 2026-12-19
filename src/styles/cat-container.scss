@@ -1,4 +1,4 @@
-@import "_variables";
+@use "variables" as *;
 
 .container--interactive-cat {
     position: absolute;

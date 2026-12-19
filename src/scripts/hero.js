@@ -1,17 +1,300 @@
-import { heroAnimation, starAnimation, animateCat } from './animations';
+import { starAnimation, animateCat } from './animations';
 import { enableScroll, disableScroll } from './enableDisableScrolling';
 
 starAnimation.pause();
 
-const sides = ['front', 'back', 'left', 'right', 'bottom', 'top']
-const cube = {}
-const captions = {}
-const door = document.querySelector('.door');
+/*
+	The arcade hero: a pixel-art dodecahedron drawn on a tiny 192x144 canvas that CSS
+	scales up with crisp, chunky pixels. Around it: a scrolling starfield, two little
+	critters, and 0/1 "bits" that pop off the corners. Clicking the screen fires a burst.
+	"Insert coin" opens the old Cat Facts box.
+*/
+
+const W = 192;
+const H = 144;
+const FRAME_MS = 1000 / 30; // 30 fps feels more 1985 than 60
+
+// A bit brighter than the site's neon palette.
+const PALETTE = ['#00FFFF', '#FF3CF0', '#FFF700', '#39FF14', '#FF9500', '#7A8CFF'];
+const STAR_COLORS = ['#FFFFFF', '#9FFFFF', '#FFB3F7'];
+
+const canvas = document.getElementById('arcade-screen');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('arcade-score');
+const coinButton = document.querySelector('.insert-coin');
+// Set by the layout from the visitor's choice or their system's reduced-motion setting.
+const motionIsOff = () => document.documentElement.classList.contains('motion-off');
+
+// ---------- dodecahedron geometry ----------
+
+const PHI = (1 + Math.sqrt(5)) / 2;
+const INV = 1 / PHI;
+const vertices = [];
+for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) vertices.push([x, y, z]);
+for (const a of [-INV, INV]) {
+	for (const b of [-PHI, PHI]) {
+		vertices.push([0, a, b], [a, b, 0], [b, 0, a]);
+	}
+}
+
+// Edges join vertices exactly 2/phi apart: 30 of them.
+const EDGE_SQ = (2 * INV) ** 2;
+const edges = [];
+for (let i = 0; i < vertices.length; i++) {
+	for (let j = i + 1; j < vertices.length; j++) {
+		const [a, b] = [vertices[i], vertices[j]];
+		const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+		if (Math.abs(d - EDGE_SQ) < 1e-6) edges.push([i, j]);
+	}
+}
+
+function project(angleX, angleY, angleZ) {
+	const [sx, cx] = [Math.sin(angleX), Math.cos(angleX)];
+	const [sy, cy] = [Math.sin(angleY), Math.cos(angleY)];
+	const [sz, cz] = [Math.sin(angleZ), Math.cos(angleZ)];
+	return vertices.map(([x, y, z]) => {
+		let y1 = y * cx - z * sx;
+		let z1 = y * sx + z * cx;
+		let x2 = x * cy + z1 * sy;
+		let z2 = -x * sy + z1 * cy;
+		let x3 = x2 * cz - y1 * sz;
+		let y3 = x2 * sz + y1 * cz;
+		const f = 4 / (4 + z2);
+		return { x: Math.round(W / 2 + x3 * 27 * f), y: Math.round(H / 2 + y3 * 27 * f), z: z2 };
+	});
+}
+
+// ---------- pixel helpers ----------
+
+function px(x, y, color) {
+	ctx.fillStyle = color;
+	ctx.fillRect(x | 0, y | 0, 1, 1);
+}
+
+// Bresenham, optionally skipping every other pixel for a dithered look.
+function line(x0, y0, x1, y1, color, dotted) {
+	const dx = Math.abs(x1 - x0);
+	const dy = -Math.abs(y1 - y0);
+	const sx = x0 < x1 ? 1 : -1;
+	const sy = y0 < y1 ? 1 : -1;
+	let err = dx + dy;
+	let n = 0;
+	ctx.fillStyle = color;
+	for (;;) {
+		if (!dotted || n % 2 === 0) ctx.fillRect(x0, y0, 1, 1);
+		if (x0 === x1 && y0 === y1) break;
+		const e2 = 2 * err;
+		if (e2 >= dy) { err += dy; x0 += sx; }
+		if (e2 <= dx) { err += dx; y0 += sy; }
+		n++;
+	}
+}
+
+function sprite(rows, x, y, color, scale = 1) {
+	ctx.fillStyle = color;
+	rows.forEach((row, ry) => {
+		for (let rx = 0; rx < row.length; rx++) {
+			if (row[rx] === '1') ctx.fillRect((x + rx * scale) | 0, (y + ry * scale) | 0, scale, scale);
+		}
+	});
+}
+
+// 3x5 digits for the bits
+const GLYPHS = {
+	0: ['111', '101', '101', '101', '111'],
+	1: ['010', '110', '010', '010', '111'],
+};
+
+// Two original little critters, two animation frames each.
+const CRITTERS = [
+	[
+		['..1111..', '.111111.', '11.11.11', '11111111', '.1.11.1.', '1......1'],
+		['..1111..', '.111111.', '11.11.11', '11111111', '.1.11.1.', '.1....1.'],
+	],
+	[
+		['..111..', '.11111.', '1.1.1.1', '1111111', '1.1.1.1'],
+		['..111..', '.11111.', '1.1.1.1', '1111111', '.1.1.1.'],
+	],
+];
+
+// ---------- world state ----------
+
+const rand = (min, max) => min + Math.random() * (max - min);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+const stars = Array.from({ length: 70 }, () => ({
+	x: rand(0, W),
+	y: rand(0, H),
+	speed: pick([0.15, 0.35, 0.7]),
+	color: pick(STAR_COLORS),
+}));
+
+const critters = [
+	{ kind: 0, x: -10, y: 18, vx: 0.6, color: '#39FF14' },
+	{ kind: 1, x: W + 30, y: H - 22, vx: -0.45, color: '#FF9500' },
+];
+
+let bits = [];
+let score = 0;
+let angle = 0;
+let frame = 0;
+let paused = false;
+
+function spawnBit(x, y, burst = false) {
+	const speed = burst ? rand(0.6, 1.8) : rand(0.2, 0.6);
+	const dir = burst ? rand(0, Math.PI * 2) : rand(-Math.PI * 0.85, -Math.PI * 0.15);
+	bits.push({
+		x,
+		y,
+		vx: Math.cos(dir) * speed,
+		vy: Math.sin(dir) * speed,
+		glyph: Math.random() < 0.5 ? 0 : 1,
+		color: pick(PALETTE),
+		life: burst ? 45 : 70,
+	});
+}
+
+function addScore(points) {
+	score = (score + points) % 1000000;
+	scoreEl.textContent = String(score).padStart(6, '0');
+}
+
+// ---------- drawing ----------
+
+function draw() {
+	ctx.fillStyle = '#05050C';
+	ctx.fillRect(0, 0, W, H);
+
+	for (const s of stars) {
+		// twinkle: occasionally skip a star for a frame
+		if ((frame + s.x) % 47 < 1) continue;
+		px(s.x, s.y, s.color);
+	}
+
+	// pixel ground line with a moving dash, very 1983
+	for (let x = 0; x < W; x++) {
+		if ((x + frame) % 8 < 5) px(x, H - 6, '#7A8CFF');
+	}
+
+	const points = project(angle * 0.7, angle, angle * 0.3);
+	const shift = Math.floor(frame / 4);
+	edges.forEach(([a, b], i) => {
+		const p = points[a];
+		const q = points[b];
+		const back = (p.z + q.z) / 2 > 0.2;
+		const color = PALETTE[(i + shift) % PALETTE.length];
+		line(p.x, p.y, q.x, q.y, back ? color + '88' : color, back);
+	});
+
+	// blinking 2x2 corner pixels on the near side
+	points.forEach((p, i) => {
+		if (p.z < 0 && (frame + i * 3) % 20 < 14) {
+			ctx.fillStyle = '#FFFFFF';
+			ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+		}
+	});
+
+	for (const c of critters) {
+		const frames = CRITTERS[c.kind];
+		const bob = Math.floor(frame / 8) % 2;
+		sprite(frames[bob], c.x, c.y + bob, c.color);
+	}
+
+	for (const b of bits) {
+		if (b.life < 15 && b.life % 4 < 2) continue; // blink out
+		sprite(GLYPHS[b.glyph], b.x, b.y, b.color);
+	}
+
+	return points;
+}
+
+function step() {
+	frame++;
+	if (!paused) angle += 0.025;
+
+	for (const s of stars) {
+		s.x -= s.speed;
+		if (s.x < 0) {
+			s.x = W;
+			s.y = rand(0, H - 8);
+		}
+	}
+
+	for (const c of critters) {
+		c.x += c.vx;
+		if (c.vx > 0 && c.x > W + 10) c.x = -10;
+		if (c.vx < 0 && c.x < -10) c.x = W + 10;
+	}
+
+	bits = bits.filter((b) => {
+		b.x += b.vx;
+		b.y += b.vy;
+		b.life--;
+		return b.life > 0 && b.x > -4 && b.x < W && b.y > -6 && b.y < H;
+	});
+
+	const points = draw();
+
+	if (frame % 6 === 0 && bits.length < 60) {
+		const p = pick(points.filter((pt) => pt.z < 0));
+		if (p) {
+			spawnBit(p.x, p.y);
+			addScore(1);
+		}
+	}
+}
+
+// ---------- loop: paused off-screen and when motion is off ----------
+
+let visible = true;
+let running = false;
+let last = 0;
+
+function loop(time) {
+	if (!visible || motionIsOff()) {
+		running = false;
+		return;
+	}
+	if (time - last >= FRAME_MS) {
+		last = time;
+		step();
+	}
+	requestAnimationFrame(loop);
+}
+
+function start() {
+	if (running || !visible || motionIsOff()) return;
+	running = true;
+	requestAnimationFrame(loop);
+}
+
+new IntersectionObserver(([entry]) => {
+	visible = entry.isIntersecting;
+	start();
+}).observe(canvas);
+
+document.addEventListener('motionchange', () => (motionIsOff() ? draw() : start()));
+
+draw();
+start();
+
+canvas.addEventListener('click', (e) => {
+	const rect = canvas.getBoundingClientRect();
+	const x = ((e.clientX - rect.left) / rect.width) * W;
+	const y = ((e.clientY - rect.top) / rect.height) * H;
+	for (let i = 0; i < 24; i++) spawnBit(x, y, true);
+	addScore(100);
+	if (motionIsOff()) draw();
+});
+
+// ---------- Cat Facts, behind the coin slot ----------
+
 const catContainer = document.querySelector('.container--interactive-cat');
 const allCats = document.querySelectorAll('.cat');
 const factContainer = document.querySelector('#cat-fact');
-const heroContainer = document.querySelector('.container--hero');
-let currentCats;
+const catMessage = document.querySelector('#cat-message');
+const cancelBtn = document.querySelector('.cancel');
+const subscribeBtn = document.querySelector('.subscribe');
 
 const catFacts = {
     0: "A house cat’s genome is 95.6 percent tiger, and they share many behaviors with their jungle ancestors.",
@@ -118,169 +401,98 @@ const catFacts = {
 }
 
 const getFact = function () {
-    const randNum = Math.floor(Math.random() * (Object.keys(catFacts).length - 1) + 1);
-    return catFacts[randNum];
-}
+	const keys = Object.keys(catFacts);
+	return catFacts[keys[Math.floor(Math.random() * keys.length)]];
+};
 
 const updateFact = function () {
-    try {
-        const fact = getFact();
+	factContainer.innerText = getFact();
+};
 
-        factContainer.innerText = fact;
-    } catch (err) {
-        console.log(err);
-        factContainer.innerText = "Ah! We ran out of cat facts!"
-    }
-}
+const clearCatStyle = function () {
+	allCats.forEach((cat) => {
+		cat.style.cssText = '';
+	});
+};
 
-// Remove styling from all the .cat s
-const clearCatStyle = async function () {
-    currentCats = Array.from(allCats).filter(cat => cat.style.length > 0);
-    await Promise.all(currentCats.map(cat => cat.style = ""));
-}
+const animateRandomCat = function () {
+	clearCatStyle();
+	const randCat = document.querySelector(`#cat${Math.floor(Math.random() * 6) + 1}`);
+	animateCat(randCat);
+};
 
-// First return the styling to what it was before, then remove its class open and clear all cat styles, re-enable scroll and play the animation again!
-const closeCatBox = async function () {
-    catContainer.style.transform = 'scale(0)';
-    catContainer.style.borderRadius = '50%';
-    door.classList.remove('open');
+const resetCatBox = function () {
+	cancelCount = 0;
+	catMessage.innerText = 'Thank you for subscribing to Cat Facts!';
+	cancelBtn.innerText = 'No?';
+	subscribeBtn.innerText = 'Absolutely!';
+};
 
-    await clearCatStyle();
+const closeCatBox = function () {
+	catContainer.inert = true;
+	catContainer.style.transform = 'scale(0)';
+	catContainer.style.borderRadius = '50%';
+	clearCatStyle();
+	enableScroll();
+	paused = false;
+	coinButton.focus();
+};
 
-    enableScroll();
-    heroAnimation.play();
-}
+// Keep clicks inside the box from reaching anything behind it.
+catContainer.addEventListener('click', (e) => e.stopPropagation());
 
-// If we haven't already, clear all the styles from cats
-// Get a random number from 1 to 6 and grab a random cat using that number
-// ANIMATE THAT RANDOM CAT!
-const animateRandomCat = async function () {
-    await clearCatStyle();
-    let randNum = Math.floor(Math.random() * 6) + 1;
-    let randCat = document.querySelector(`#cat${randNum}`);
-
-    animateCat(randCat);
-}
-
-// Prevent any clicks when user clicks on the star or background. This could accidentally trigger cat animations.
-catContainer.addEventListener('click', function (e) { e.stopPropagation() });
-
-
-let activeSide = null;
-
-// Add click events on all sides and their captions
-sides.forEach(side => {
-    cube[side] = document.querySelector(`.side.${side}`);
-
-    // Top side doesn't have a caption. It's the cat door
-    if (side !== 'top') captions[side] = document.querySelector(`.${side} figcaption`);
-
-    //When the side of the cube is clicked, we make the caption visible by toggling the class visible
-    // Then we  pause the animation
-    // For the top side, we check if the animation is paused and toggle it each time.
-    // We also scroll the user to the very top for the best UX
-    cube[side].addEventListener('click', function (e) {
-        e.stopPropagation();
-
-        // Do nothing is the active side isn't the one already clicked
-        if (activeSide !== side && activeSide !== null) return;
-
-        // If the side has been activated, toggle it back to null, otherwise set it
-        activeSide = activeSide === side ? null : side;
-
-        let paused = heroAnimation.paused();
-
-        if (side !== 'top') {
-            captions[side].classList.toggle('visible')
-        }
-
-        if (paused) {
-            heroAnimation.play();
-        } else {
-            heroAnimation.pause();
-        }
-
-        // scroll to top of hero container
-        window.scrollTo(0, heroContainer.getBoundingClientRect.y);
-    });
-
-    if (side === 'top') {
-        // If it's the top side, we do some magic
-
-        // get the stuff and init counter
-        const catMessage = document.querySelector('#cat-message');
-        const cancelBtn = document.querySelector('.cancel');
-        const subscribeBtn = document.querySelector('.subscribe');
-        let cancelCount = 0;
-
-        // We set control flow for the user to either 'subscribe' or 'cancel' cat facts, but invert the actions.
-        // Continuosly clicking no adds a new cat fact just to annoy the user (but only 3 times to click no before letting the user go)
-        // Clicking subscribe just sends an alert.
-        cancelBtn.addEventListener('click', async function (e) {
-            e.stopPropagation();
-
-            switch (cancelCount) {
-                case 0:
-                    catMessage.innerText = "Are you crazy?! Here, have another Cat Fact! to change your mind."
-                    cancelBtn.innerText = "No!"
-                    subscribeBtn.innerText = "Shyeah!";
-
-                    await updateFact();
-                    animateRandomCat();
-                    cancelCount++;
-                    break;
-                case 1:
-                    catMessage.innerHTML = "You clicked 'No?' again? Ugh. In case you're out of the loop, check <a href='https://www.reddit.com/r/funny/comments/owx3v/so_my_little_cousin_posted_on_fb_that_he_was/' target='_blank' rel='noopener noreferrer'>this page</a> out.";
-                    cancelBtn.innerText = "..please..no..";
-                    subscribeBtn.innerText = "okay";
-
-                    await updateFact();
-                    animateRandomCat();
-                    cancelCount++;
-                    break;
-                default:
-                    cancelCount = 0;
-                    closeCatBox();
-                    catMessage.innerText = 'Thank you for subscribing to Cat Facts!';
-                    cancelBtn.innerText = "No?";
-                    subscribeBtn.innerText = "Absolutely!";
-            }
-        });
-
-        subscribeBtn.addEventListener('click', function () {
-            alert("Seriously? \n\nOkay, well, I might implement that another time.\n\nWeirdo.");
-
-            cancelCount = 0;
-            catMessage.innerText = 'Thank you for subscribing to Cat Facts!';
-            cancelBtn.innerText = "No?";
-            subscribeBtn.innerText = "Absolutely!";
-
-            closeCatBox();
-        });
-    }
+// Escape closes the box, like any dialog.
+catContainer.addEventListener('keydown', (e) => {
+	if (e.key !== 'Escape') return;
+	resetCatBox();
+	closeCatBox();
 });
 
-// When the door opens, the random cat container scales up and the cat spins out, revealing the text
-door.addEventListener('click', function (e) {
-    e.stopPropagation();
+let cancelCount = 0;
 
-    // first, make sure all the other sides' captions are off and inactive
-    if (activeSide !== null && activeSide !== 'top') {
-        captions[activeSide].classList.toggle('visible');
-    }
+// "No?" keeps serving more cat facts, twice, before letting you go.
+cancelBtn.addEventListener('click', (e) => {
+	e.stopPropagation();
 
-    activeSide = null;
+	switch (cancelCount) {
+		case 0:
+			catMessage.innerText = 'Are you crazy?! Here, have another Cat Fact! to change your mind.';
+			cancelBtn.innerText = 'No!';
+			subscribeBtn.innerText = 'Shyeah!';
+			updateFact();
+			animateRandomCat();
+			cancelCount++;
+			break;
+		case 1:
+			catMessage.innerHTML =
+				"You clicked 'No?' again? Ugh. In case you're out of the loop, check <a href='https://www.reddit.com/r/funny/comments/owx3v/so_my_little_cousin_posted_on_fb_that_he_was/' target='_blank' rel='noopener noreferrer'>this page</a> out.";
+			cancelBtn.innerText = '..please..no..';
+			subscribeBtn.innerText = 'okay';
+			updateFact();
+			animateRandomCat();
+			cancelCount++;
+			break;
+		default:
+			resetCatBox();
+			closeCatBox();
+	}
+});
 
-    heroAnimation.pause();
-    door.classList.add('open');
+subscribeBtn.addEventListener('click', () => {
+	alert('Seriously? \n\nOkay, well, I might implement that another time.\n\nWeirdo.');
+	resetCatBox();
+	closeCatBox();
+});
 
-    catContainer.style.transform = 'scale(1)';
-    catContainer.style.borderRadius = '0';
-
-    updateFact();
-
-    animateRandomCat();
-    starAnimation.play();
-
-    disableScroll();
+coinButton.addEventListener('click', () => {
+	paused = true;
+	catContainer.inert = false;
+	window.scrollTo(0, 0);
+	catContainer.style.transform = 'scale(1)';
+	catContainer.style.borderRadius = '0';
+	updateFact();
+	animateRandomCat();
+	starAnimation.play();
+	disableScroll();
+	cancelBtn.focus();
 });

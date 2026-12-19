@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import CatContainer from '../components/CatContainer.astro';
+import '../styles/index.scss';
+---
+
+<Base
+	title="Dennis Mai // Making it interesting since 1988!"
+	description="Dennis Mai, trying to make the web weirder, more original, more niche, more 90s. This is his personal and authentic web garden."
+>
+	<Fragment slot="before-main">
+		<Hero />
+		<CatContainer />
+	</Fragment>
+
+	<h1>Welcome Back to the Weird Web</h1>
+	<div class="container--byline">
+		<p>Just sit back, relax, and enjoy this site like it's 1999.</p>
+	</div>
+	<div class="container--about-this-place" data-nav-surface="light">
+		<div class="svg-hero-divider"></div>
+		<div class="container--about-text">
+			<h2>About This Place</h2>
+			<p id="my-corner">
+				This is my little corner of the web -- my digital garden <a
+					href="https://maggieappleton.com/garden-history"
+					target="_blank"
+					rel="noopener noreferrer">[0]</a
+				><a href="https://joelhooks.com/digital-garden" target="_blank" rel="noopener noreferrer">[1]</a>.
+			</p>
+			<p id="explore">I come here to have fun on the web. That's it. You should do the same!</p>
+			<p id="hope">
+				Hopefully you find a bit of <em>joy & wilderness</em> in my
+				<span>cyber cranny.</span>
+			</p>
+		</div>
+	</div>
+	<div class="container--what-you-will-find">
+		<div class="svg-what-you-find-divider"></div>
+		<div class="container--what-text">
+			<h2>What You'll Find Here</h2>
+			<div class="container--ul-what-text">
+				<ul>
+					<li>A <span id="short">short*</span> explanation of <a id="i-am" href="/about.html">who I am.</a></li>
+					<li>
+						A <a id="i-work" href="/random.html">random page</a>, where, idk, you might find anything (sfw).
+					</li>
+					<li>A <a id="i-change" href="/changelog.html">Change Log</a> of this site.</li>
+					<li>Finally, a way to <a id="i-connect" href="/contact.html">Contact Me.</a></li>
+				</ul>
+			</div>
+		</div>
+	</div>
+</Base>
+
+<script>
+	import { animateLogo, fallingParagraphs } from '../scripts/animations';
+	import '../scripts/hero';
+	import '../scripts/burger-menu';
+
+	// The logo fades in from dark; skip that when motion is off so it's never stuck dark.
+	if (!document.documentElement.classList.contains('motion-off')) animateLogo();
+	fallingParagraphs();
+</script>

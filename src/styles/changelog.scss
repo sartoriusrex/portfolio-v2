@@ -1,7 +1,7 @@
-@import "_variables";
-@import "style";
-@import "navigation";
-@import "footer";
+@use "variables" as *;
+@use "style" as *;
+@use "navigation" as *;
+@use "footer" as *;
 
 .container--change-log {
     width: 100%;
@@ -38,6 +38,8 @@
 
     a {
         color: $neon-pink;
+        text-decoration: underline;
+        text-underline-offset: .2em;
 
         &:hover {
             background: $neon-yellow;

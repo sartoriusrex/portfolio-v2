@@ -1,0 +1,48 @@
+---
+import { decorative } from '../lib/svg.js';
+import logo from '../images/logo.svg?raw';
+import menu from '../images/menu.svg?raw';
+import codemonkey from '../images/codemonkey.svg?raw';
+import dice from '../images/dice.svg?raw';
+import sob from '../images/sob.svg?raw';
+---
+
+<header>
+	<nav aria-labelledby="burger-button">
+		<a href="/" class="link--logo" aria-label="Dennis Mai, home">
+			<Fragment set:html={decorative(logo)} />
+		</a>
+		<button
+			id="burger-button"
+			class="button--burger-menu"
+			data-burger="closed"
+			aria-expanded="false"
+			aria-label="Open Menu"
+		>
+			<Fragment set:html={decorative(menu)} />
+		</button>
+		<ul class="ul--burger-menu" data-burger="closed">
+			<li class="button--close-burger-menu">
+				<button aria-label="Close Menu">Close The Menu</button>
+			</li>
+			<li>
+				<a href="/about.html">
+					<Fragment set:html={decorative(codemonkey)} />
+					Myself
+				</a>
+			</li>
+			<li>
+				<a href="/random.html">
+					<Fragment set:html={decorative(dice)} />
+					Random
+				</a>
+			</li>
+			<li>
+				<a href="/contact.html">
+					<Fragment set:html={decorative(sob)} />
+					Connect!
+				</a>
+			</li>
+		</ul>
+	</nav>
+</header>

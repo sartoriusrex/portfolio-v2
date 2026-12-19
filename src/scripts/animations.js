@@ -14,19 +14,6 @@ export function animateLogo() {
     });
 }
 
-const heroTL = gsap.timeline();
-const heroCube = document.getElementById('hero-cube');
-
-// Animations for Hero Cube
-
-export const heroAnimation = heroTL.to(heroCube, {
-    duration: 8,
-    rotationX: 360,
-    rotationY: 720,
-    ease: 'none',
-    repeat: -1,
-});
-
 // Animations for star on cat dialogue
 
 const starTL = gsap.timeline();
@@ -270,38 +257,6 @@ export const fallingParagraphs = function () {
                     window.addEventListener("resize", ieIOanimation);
                     window.addEventListener("orientationChange", ieIOanimation);
                 }
-            }
-        })
-    )
-}
-
-const projectItems = document.querySelectorAll('.project-item');
-
-export const appearingProjects = function () {
-    return (
-        document.addEventListener("DOMContentLoaded", function () {
-            if ('IntersectionObserver' in window) {
-                let cb = (entries, observer) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting) {
-                            const item = entry.target;
-
-                            item.classList.remove('hidden');
-
-                            projectObserver.unobserve(item);
-                        }
-                    })
-                }
-
-                let opts = {
-                    rootMargin: '0px 0px -250px 0px',
-                }
-
-                const projectObserver = new IntersectionObserver(cb, opts);
-
-                projectItems.forEach(item => projectObserver.observe(item));
-            } else {
-                projectItems.forEach(item => item.classList.remove('.hidden'));
             }
         })
     )
@@ -573,3 +528,12 @@ const numbersAnimations = fourZeroFour.map(num =>
 export const playNum = function (i) {
     numbersAnimations[i].progress(0)
 }
+
+// Endless loops (the walking bunny, the bouncing 404) stop when motion is off.
+const loops = [bunnyCatTL, fourZeroFourAnimation];
+function syncLoops() {
+    const off = document.documentElement.classList.contains('motion-off');
+    loops.forEach((timeline) => (off ? timeline.pause() : timeline.resume()));
+}
+syncLoops();
+document.addEventListener('motionchange', syncLoops);

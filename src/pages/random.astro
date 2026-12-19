@@ -1,0 +1,42 @@
+---
+// Both photos come from Wikimedia Commons and are free to use:
+// - "Purr Lexus persian Purebred @ 18 years of age.jpg" by Don Ramey Logan (CC0)
+// - "Cheese 36 bg 052606.jpg" (Emmi Cave Aged Gruyère) by Jon Sullivan (public domain)
+import Base from '../layouts/Base.astro';
+import '../styles/random.scss';
+
+const pictures = [
+	{
+		src: '/imgs/persian-cat.jpg',
+		width: 960,
+		height: 596,
+		alt: 'A fluffy, flat-faced Persian cat with a black-and-white coat, lying on the carpet and glaring grumpily at the camera.',
+		caption: 'This is an outrage!',
+	},
+	{
+		src: '/imgs/gruyere.jpg',
+		width: 960,
+		height: 720,
+		alt: 'A wedge of aged Gruyère cheese and a few cubes on crackers, on a dark plate.',
+		caption: 'yummmmmmm :)',
+	},
+];
+---
+
+<Base title="Dennis Mai // Random" description="A random page. Who knows what you'll find here.">
+	<section class="section--random">
+		<h1 class="visually-hidden">Random</h1>
+		{
+			pictures.map(({ src, width, height, alt, caption }) => (
+				<figure tabindex="0">
+					<img src={src} width={width} height={height} alt={alt} />
+					<figcaption>{caption}</figcaption>
+				</figure>
+			))
+		}
+	</section>
+</Base>
+
+<script>
+	import '../scripts/burger-menu';
+</script>

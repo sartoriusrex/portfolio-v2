@@ -1,0 +1,44 @@
+---
+import { decorative } from '../lib/svg.js';
+import Base from '../layouts/Base.astro';
+import four from '../images/four.svg?raw';
+import zero from '../images/zero.svg?raw';
+import shadow from '../images/404Shadow.svg?raw';
+import '../styles/404.scss';
+---
+
+<Base
+	title="Yo, that page don't exist!"
+	description="The requested page under the domain for Dennis Mai does not exist. Visit the links on the home page instead."
+>
+	<section class="container--404">
+		<div class="container--404svg" role="img" aria-label="404 text, describing page that does not exist">
+			<Fragment set:html={decorative(four)} />
+			<Fragment set:html={decorative(zero)} />
+			<Fragment set:html={decorative(four)} />
+		</div>
+		<div class="container--404shadow" role="img" aria-label="Image of shadow for 404 image above it.">
+			<Fragment set:html={decorative(shadow)} />
+		</div>
+		<h1 class="visually-hidden">404: page not found</h1>
+		<p class="lost">The page you requested doesn't exist. Wanna go somewhere else?</p>
+		<p>Here's a list of useful places to visit</p>
+		<ul>
+			<li><a href="/">The Home Page!</a></li>
+			<li><a href="/about.html">Who am I?</a></li>
+			<li><a href="/contact.html">Contact Me!</a></li>
+			<li><a href="/random.html">Somewhere random</a></li>
+		</ul>
+	</section>
+</Base>
+
+<script>
+	import '../scripts/burger-menu';
+	import { animate404, fourZeroFour, playNum } from '../scripts/animations';
+
+	animate404();
+
+	fourZeroFour.forEach((num, i) => {
+		num.addEventListener('click', () => playNum(i));
+	});
+</script>

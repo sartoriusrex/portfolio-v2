@@ -1,14 +1,14 @@
-@import "_variables";
+@use "variables" as *;
 
-@import "style";
+@use "style" as *;
 
-@import "navigation";
+@use "navigation" as *;
 
-@import "hero";
+@use "hero" as *;
 
-@import "cat-container";
+@use "cat-container" as *;
 
-@import "footer";
+@use "footer" as *;
 
 main {
     padding-top: 0;
@@ -265,7 +265,7 @@ h1 {
     }
     #i-work {
         &::after {
-            content: "Personal, fun projects, really";
+            content: "Results may vary";
             width: 20rem;
             left: -4rem;
         }
