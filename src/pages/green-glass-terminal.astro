@@ -186,8 +186,32 @@ import Roll from '../layouts/Roll.astro';
 		return t === 'are you an ai';
 	}
 
+	// Ways of saying yes. An answer counts if it starts with one of these
+	// ("sure, why not", "yes please let's play") and doesn't back out after.
+	const YES = [
+		'yes', 'y', 'ye', 'yep', 'yeah', 'yea', 'yah', 'ya', 'yup', 'yas', 'yass', 'yesss',
+		'sure', 'sure thing', 'surely', 'ok', 'okay', 'k', 'kk', 'okie', 'okey dokey', 'okie dokie',
+		'alright', 'all right', 'aight', 'fine', 'of course', 'ofc', 'absolutely', 'definitely',
+		'certainly', 'totally', 'indeed', 'affirmative', 'aye', 'roger', 'yes please', 'please',
+		'why not', 'lets go', 'lets play', 'lets do it', 'i do', 'i would', 'id love to', 'i guess',
+		'i suppose', 'sounds good', 'sounds fun', 'go ahead', 'go for it', 'bring it on', 'bring it',
+		'you bet', 'heck yes', 'hell yes', 'hell yeah', 'heck yeah', 'oh yeah', 'oh yes', 'duh',
+		'obviously', 'naturally', 'gladly', 'with pleasure', 'deal', 'game on', 'im in', 'count me in',
+		'okay sure', 'yes sir', 'yes maam', 'si', 'oui', 'ja', '👍',
+	];
+	const YES_RE = new RegExp(
+		`^(?:${YES.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?:\\s|$)`,
+	);
 	function isYes(text: string): boolean {
-		return /^(yes|y)[.!]*$/i.test(text);
+		const t = text
+			.toLowerCase()
+			.replace(/[’'`]/g, '')
+			.replace(/[^\p{L}\p{N}\s👍]+/gu, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+		if (!YES_RE.test(t)) return false;
+		// "ok no", "sure, not really": a later no wins. ("why not" is a yes.)
+		return !/\b(no|nope|nah|not|dont|never)\b/.test(t.replace(/\bwhy not\b/g, ''));
 	}
 
 	/** A word with two identical letters in a row (green, door, boots, cheese...). */
