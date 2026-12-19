@@ -1,0 +1,38 @@
+---
+import Roll from '../layouts/Roll.astro';
+import '../styles/fonts.scss';
+---
+
+<Roll
+	slug="armbar-coffee-portal"
+	description="A link to r/bjj. That's it."
+	about="A single link to the Brazilian jiu-jitsu subreddit, r/bjj. Nothing else here. Go roll."
+	background="#05050C"
+>
+	<main class="portal">
+		<h1 class="roll-sr-only">r/bjj</h1>
+		<a href="https://www.reddit.com/r/bjj/">r/bjj</a>
+	</main>
+</Roll>
+
+<style>
+	.portal {
+		display: grid;
+		place-items: center;
+		min-height: 100vh;
+		min-height: 100dvh;
+		padding: 16px;
+	}
+
+	a {
+		font: 700 clamp(2.5rem, 12vw, 6rem) / 1 'Fira Mono', monospace;
+		color: #09fbd3;
+		text-decoration: underline;
+		text-decoration-thickness: 0.06em;
+		text-underline-offset: 0.18em;
+	}
+
+	a:hover {
+		color: #fe53bb;
+	}
+</style>

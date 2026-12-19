@@ -1,0 +1,289 @@
+---
+import Roll from '../layouts/Roll.astro';
+import '../styles/fonts.scss';
+
+// US flag, drawn to the official proportions (Executive Order 10834), scaled so
+// the hoist (height) is 1000 units: fly 1900, union 760 × 538.5 (7 stripes),
+// stars in 9 rows alternating 6 and 5, star diameter 61.6.
+const H = 1000;
+const W = 1900;
+const stripe = H / 13;
+const union = { w: 760, h: stripe * 7 };
+const E = 54; // vertical star spacing (E = F)
+const G = 63; // horizontal star spacing (G = H)
+const r = 30.8;
+const starPoints = Array.from({ length: 10 }, (_, i) => {
+	const rad = i % 2 === 0 ? r : r * 0.382;
+	const a = -Math.PI / 2 + (i * Math.PI) / 5;
+	return `${(rad * Math.cos(a)).toFixed(2)},${(rad * Math.sin(a)).toFixed(2)}`;
+}).join(' ');
+const stars: { x: number; y: number }[] = [];
+for (let row = 0; row < 9; row++) {
+	const six = row % 2 === 0;
+	for (let col = 0; col < (six ? 6 : 5); col++) {
+		stars.push({ x: G + (six ? 2 * col : 2 * col + 1) * G, y: E + row * E });
+	}
+}
+
+const states: [string, string][] = [
+	['Alabama', 'The Montgomery bus boycott began in Alabama in 1955, after Rosa Parks refused to give up her bus seat.'],
+	['Alaska', 'Alaska is the biggest state by area. The US bought it from Russia in 1867.'],
+	['Arizona', 'Most of Arizona skips daylight saving time (the Navajo Nation is the exception).'],
+	['Arkansas', 'At Crater of Diamonds State Park in Arkansas, you can dig for diamonds and keep what you find.'],
+	['California', 'California has both the highest and lowest points in the lower 48: Mount Whitney and Badwater Basin in Death Valley.'],
+	['Colorado', 'One step of the Colorado State Capitol in Denver is marked as exactly one mile above sea level.'],
+	['Connecticut', 'Connecticut’s nickname is “the Constitution State,” after the Fundamental Orders of 1639.'],
+	['Delaware', 'Delaware was the first state to ratify the US Constitution, on December 7, 1787.'],
+	['Florida', 'Apollo 11 launched for the Moon from Kennedy Space Center in Florida in 1969.'],
+	['Georgia', 'Georgia is the largest state east of the Mississippi River by land area.'],
+	['Hawaii', 'Hawaii is the only state made up entirely of islands. It became the 50th state in 1959.'],
+	['Idaho', 'Idaho grows more potatoes than any other state.'],
+	['Illinois', 'Chicago’s Home Insurance Building (1885) is often called the world’s first skyscraper.'],
+	['Indiana', 'The Indianapolis 500 was first run in 1911.'],
+	['Iowa', 'Iowa raises more hogs than any other state.'],
+	['Kansas', 'The geographic center of the lower 48 states is near Lebanon, Kansas.'],
+	['Kentucky', 'The Kentucky Derby has been run at Churchill Downs in Louisville since 1875.'],
+	['Louisiana', 'Louisiana has parishes instead of counties.'],
+	['Maine', 'Maine is the only state that borders just one other state (New Hampshire).'],
+	['Maryland', 'Francis Scott Key wrote “The Star-Spangled Banner” in 1814 after watching the bombardment of Fort McHenry in Baltimore.'],
+	['Massachusetts', 'Harvard, founded in 1636 in Massachusetts, is the oldest institution of higher learning in the US.'],
+	['Michigan', 'Michigan touches four of the five Great Lakes.'],
+	['Minnesota', 'Minnesota calls itself the “Land of 10,000 Lakes,” but it actually has more than 11,000.'],
+	['Mississippi', 'Elvis Presley was born in Tupelo, Mississippi, in 1935.'],
+	['Missouri', 'The Gateway Arch in St. Louis is 630 feet tall: the tallest human-made monument in the US.'],
+	['Montana', 'The Battle of the Little Bighorn was fought in Montana in 1876.'],
+	['Nebraska', 'Nebraska is the only state with a one-house, nonpartisan legislature.'],
+	['Nevada', 'Hoover Dam, finished in 1936 on the Nevada–Arizona border, holds back Lake Mead.'],
+	['New Hampshire', 'New Hampshire’s state motto is “Live Free or Die.”'],
+	['New Jersey', 'New Jersey is the most densely populated state.'],
+	['New Mexico', 'The first atomic bomb test, Trinity, took place in the New Mexico desert on July 16, 1945.'],
+	['New York', 'The Statue of Liberty, a gift from France, was dedicated in New York Harbor in 1886.'],
+	['North Carolina', 'The Wright brothers made the first powered airplane flights near Kitty Hawk, North Carolina, on December 17, 1903.'],
+	['North Dakota', 'Rugby, North Dakota, claims to be the geographic center of North America.'],
+	['Ohio', 'Ohio’s flag is the only US state flag that isn’t a rectangle: it’s a swallowtail.'],
+	['Oklahoma', '39 federally recognized tribal nations are headquartered in Oklahoma.'],
+	['Oregon', 'Crater Lake in Oregon is the deepest lake in the US, at 1,949 feet.'],
+	['Pennsylvania', 'Both the Declaration of Independence and the US Constitution were signed at Independence Hall in Philadelphia.'],
+	['Rhode Island', 'Rhode Island is the smallest state by area.'],
+	['South Carolina', 'The first shots of the Civil War were fired at Fort Sumter, South Carolina, in April 1861.'],
+	['South Dakota', 'Mount Rushmore in South Dakota was carved between 1927 and 1941.'],
+	['Tennessee', 'Great Smoky Mountains, shared by Tennessee and North Carolina, is the most visited US national park.'],
+	['Texas', 'Texas was an independent country, the Republic of Texas, from 1836 to 1845.'],
+	['Utah', 'Utah’s Great Salt Lake is the largest saltwater lake in the Western Hemisphere.'],
+	['Vermont', 'Vermont makes more maple syrup than any other state.'],
+	['Virginia', 'Eight US presidents were born in Virginia, more than in any other state.'],
+	['Washington', 'Washington is the only state named after a US president.'],
+	['West Virginia', 'West Virginia split from Virginia during the Civil War and became a state in 1863.'],
+	['Wisconsin', 'Wisconsin makes more cheese than any other state.'],
+	['Wyoming', 'Wyoming gave women the right to vote in 1869, the first US state or territory to do so.'],
+];
+
+// Flag thumbnail sizes (from Wikimedia Commons renders, 120 px wide).
+const dims: Record<string, [number, number]> = {
+	Alaska: [120, 85], Connecticut: [120, 95], Georgia: [120, 75], Hawaii: [120, 60], Idaho: [120, 95],
+	Illinois: [120, 72], Kansas: [120, 72], Kentucky: [120, 63], Louisiana: [120, 78], Maine: [120, 95],
+	Massachusetts: [120, 72], Minnesota: [120, 72], Mississippi: [120, 72], Missouri: [120, 70],
+	Nebraska: [120, 72], 'New Jersey': [120, 72], 'New York': [120, 60], 'North Dakota': [120, 95],
+	Ohio: [120, 74], Pennsylvania: [120, 88], 'Rhode Island': [120, 105], 'South Dakota': [120, 75],
+	Tennessee: [120, 72], Utah: [120, 72], Vermont: [120, 72], Washington: [120, 71],
+	'West Virginia': [120, 63], Wyoming: [120, 84],
+};
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, '-');
+const list = states.map(([name]) => {
+	const [w, h] = dims[name] ?? [120, 80];
+	return { name, src: `/imgs/roll/star-spangled-pickle-jar/${slugify(name)}.webp`, w, h };
+});
+---
+
+<Roll
+	slug="star-spangled-pickle-jar"
+	description="The US flag, a random fact about one of the 50 states, and every state flag."
+	about="The US flag, a random fact about one of the 50 states (press “Another fact” for more), and all 50 state flags. Flags from Wikimedia Commons."
+	background="#0a0f24"
+>
+	<main class="usa">
+		<header>
+			<svg class="flag" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="us-flag-title">
+				<title id="us-flag-title">Flag of the United States: 13 red and white stripes and 50 white stars on a blue field</title>
+				<rect width={W} height={H} fill="#FFFFFF"></rect>
+				{
+					Array.from({ length: 7 }, (_, i) => (
+						<rect y={i * 2 * stripe} width={W} height={stripe} fill="#B22234" />
+					))
+				}
+				<rect width={union.w} height={union.h} fill="#3C3B6E"></rect>
+				<defs>
+					<polygon id="us-star" points={starPoints} fill="#FFFFFF"></polygon>
+				</defs>
+				{stars.map((s) => <use href="#us-star" x={s.x} y={s.y} />)}
+			</svg>
+			<h1>The 50 states</h1>
+		</header>
+
+		<section class="fact" aria-labelledby="fact-heading">
+			<h2 id="fact-heading">Random state fact</h2>
+			<div aria-live="polite" class="fact-body">
+				<p class="fact-state" id="fact-state">{states[0][0]}</p>
+				<p class="fact-text" id="fact-text">{states[0][1]}</p>
+			</div>
+			<button type="button" id="fact-next">Another fact</button>
+		</section>
+
+		<section aria-labelledby="flags-heading">
+			<h2 id="flags-heading">Every state flag</h2>
+			<ul class="flags">
+				{
+					list.map((s) => (
+						<li>
+							<img src={s.src} width={s.w} height={s.h} alt={`Flag of ${s.name}`} loading="lazy" decoding="async" />
+							<span>{s.name}</span>
+						</li>
+					))
+				}
+			</ul>
+			<p class="credit">
+				State flags: <a href="https://commons.wikimedia.org/wiki/Category:SVG_flags_of_states_of_the_United_States">Wikimedia Commons</a>
+				(public domain; Mississippi:
+				<a href="https://commons.wikimedia.org/wiki/File:Flag_of_Mississippi.svg">copyrighted free use</a>, design by Rocky
+				Vaughn, Sue Anna Joe, Dominique Pugh, Clay Moss, Kara Giles, Micah Whitson and the Mississippi Department of Archives
+				and History).
+			</p>
+		</section>
+	</main>
+</Roll>
+
+<script is:inline define:vars={{ states }}>
+	(function () {
+		var nameEl = document.getElementById('fact-state');
+		var textEl = document.getElementById('fact-text');
+		var btn = document.getElementById('fact-next');
+		var current = -1;
+		function show() {
+			var i;
+			do {
+				i = Math.floor(Math.random() * states.length);
+			} while (i === current && states.length > 1);
+			current = i;
+			nameEl.textContent = states[i][0];
+			textEl.textContent = states[i][1];
+		}
+		show();
+		btn.addEventListener('click', show);
+	})();
+</script>
+
+<style>
+	.usa {
+		--red: #b22234;
+		--blue: #3c3b6e;
+		--paper: #fefefe;
+		--muted: #b9bdd6;
+
+		max-width: 72rem;
+		margin: 0 auto;
+		padding: clamp(32px, 6vw, 64px) 16px 72px;
+		color: var(--paper);
+		font: 1rem/1.55 'Fira Mono', monospace;
+	}
+
+	header {
+		text-align: center;
+	}
+
+	.flag {
+		display: block;
+		width: min(100%, 38rem);
+		height: auto;
+		margin: 0 auto 1.5rem;
+		box-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
+	}
+
+	h1 {
+		margin: 0 0 2rem;
+		font-size: clamp(1.75rem, 6vw, 3rem);
+		line-height: 1.1;
+	}
+
+	h2 {
+		font-size: 1rem;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+		color: #f5d300;
+		margin: 0 0 1rem;
+	}
+
+	.fact {
+		max-width: 38rem;
+		margin: 0 auto 4rem;
+		padding: 1.25rem;
+		border: 2px solid var(--paper);
+		box-shadow: 6px 6px 0 var(--red);
+		background: var(--blue);
+	}
+
+	.fact-body p {
+		margin: 0;
+	}
+
+	.fact-state {
+		font-weight: bold;
+		font-size: 1.25rem;
+	}
+
+	.fact-text {
+		margin-top: 0.4rem !important;
+		min-height: 4.65em;
+	}
+
+	button {
+		margin-top: 1rem;
+		font: inherit;
+		font-weight: bold;
+		color: var(--blue);
+		background: var(--paper);
+		border: 2px solid var(--paper);
+		padding: 0.4rem 1rem;
+		cursor: pointer;
+	}
+
+	button:hover {
+		background: #f5d300;
+		border-color: #f5d300;
+	}
+
+	.flags {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+		gap: 20px 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.flags li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		text-align: center;
+		font-size: 0.85rem;
+	}
+
+	.flags img {
+		display: block;
+		width: 120px;
+		max-width: 100%;
+		height: auto;
+		box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+	}
+
+	.credit {
+		margin-top: 2.5rem;
+		font-size: 0.75rem;
+		color: var(--muted);
+	}
+
+	a {
+		color: #08f7fe;
+	}
+</style>
