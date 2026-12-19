@@ -1,0 +1,384 @@
+---
+import Roll from '../layouts/Roll.astro';
+
+// Checked by hand on Dec 19, 2026 (curl + headless Chrome, following redirects).
+// `url` = still up and still the same thing (or an official successor/archive by the same owner).
+// `wayback` = gone; link a Wayback Machine snapshot instead.
+// Left out on purpose (not safe for work, or too wild to link from a résumé site):
+// Rotten.com, Something Awful, eBaum's World, Fark, bash.org, YTMND, Hot or Not.
+const sites = [
+	{ name: 'Homestar Runner', year: 2000, url: 'https://homestarrunner.com/', memory: 'Everybody! Everybody! Strong Bad still checks his email.' },
+	{ name: 'Neopets', year: 1999, url: 'https://www.neopets.com/', memory: 'Feed your pet. Please. It has been 20 years.' },
+	{ name: 'Newgrounds', year: 1995, url: 'https://www.newgrounds.com/', memory: 'The home of Flash animations and games, still kicking.' },
+	{ name: 'Albino Blacksheep', year: 1999, url: 'https://www.albinoblacksheep.com/', memory: 'Flash videos, games and music. It even has a "2001" theme.' },
+	{ name: 'Space Jam', year: 1996, url: 'https://www.spacejam.com/1996/', memory: 'The original movie site, frozen in 1996 and proud of it.' },
+	{ name: 'The Million Dollar Homepage', year: 2005, url: 'https://milliondollarhomepage.com/', memory: 'A million pixels at $1 each. Sold out.' },
+	{ name: 'Snopes', year: 1994, url: 'https://www.snopes.com/', memory: 'Where you checked that chain email before forwarding it.' },
+	{ name: 'Slashdot', year: 1997, url: 'https://slashdot.org/', memory: 'News for nerds. Stuff that matters. First post!' },
+	{ name: 'deviantART', year: 2000, url: 'https://www.deviantart.com/', memory: 'Your sketchbook, scanned at 72 dpi.' },
+	{ name: 'LiveJournal', year: 1999, url: 'https://www.livejournal.com/', memory: 'Current mood: angsty. Current music: Dashboard Confessional.' },
+	{ name: 'Myspace', year: 2003, url: 'https://myspace.com/', memory: 'Top 8 drama. Tom was everyone\'s first friend.' },
+	{ name: 'Xanga', year: 1999, url: 'https://xanga.com/', memory: 'Blogs with eProps. Relaunched by its old crew as Xanga 2.0.' },
+	{ name: 'Miniclip', year: 2001, url: 'https://www.miniclip.com/', memory: 'Games for the school computer lab.' },
+	{ name: 'Addicting Games', year: 2002, url: 'https://www.addictinggames.com/', memory: 'It said so right in the name.' },
+	{ name: "Weebl's Stuff", year: 2002, url: 'https://weebls-stuff.com/', memory: 'Badger badger badger badger. Mushroom, mushroom!' },
+	{ name: 'Orisinal', year: 2000, url: 'https://orisinal.com/', memory: 'Ferry Halim\'s gentle little games. Winterbells forever.' },
+	{ name: 'JibJab', year: 1999, url: 'https://www.jibjab.com/', memory: '"This Land" made the 2004 election a cartoon.' },
+	{ name: 'StumbleUpon', year: 2001, url: 'https://www.stumbleupon.com/', memory: 'One button, one random website. Now a "Stumble!" button run by its successor, Mix.' },
+	{ name: 'Digg', year: 2004, url: 'https://digg.com/', memory: 'Digg it! Back again, relaunched by its founder.' },
+	{ name: 'del.icio.us', year: 2003, url: 'https://del.icio.us/', memory: 'Social bookmarking with the best domain hack. Now a read-only archive.' },
+	{ name: 'Winamp', year: 1997, url: 'https://winamp.com/', memory: 'Skins, visualizations and a llama.' },
+	{ name: 'Hampster Dance', year: 1998, wayback: 'http://www.hampsterdance.com/', memory: 'Rows of dancing hamsters and one very sped-up song. Now a parked domain.' },
+	{ name: 'Zombo.com', year: 1999, wayback: 'http://www.zombo.com/', memory: 'Welcome to Zombo.com. You can do anything. (Different owner now.)' },
+	{ name: 'GeoCities', year: 1994, wayback: 'http://www.geocities.com/', memory: 'Free homepages, neighborhoods and a lot of under-construction GIFs. Closed 2009.' },
+	{ name: 'Ask Jeeves', year: 1996, wayback: 'http://www.askjeeves.com/', memory: 'Ask a butler a question. Ask.com finally closed in 2026.' },
+	{ name: 'AltaVista', year: 1995, wayback: 'http://www.altavista.com/', memory: 'The search engine before the search engine. Closed 2013.' },
+	{ name: 'Napster', year: 1999, wayback: 'http://www.napster.com/', memory: 'The original file-sharing app. The name now belongs to something else entirely.' },
+	{ name: 'Friendster', year: 2002, wayback: 'http://www.friendster.com/', memory: 'Social network before it was cool. Closed 2015; the name now belongs to a new app.' },
+	{ name: 'AIM', year: 1997, wayback: 'http://www.aim.com/', memory: 'Away messages full of song lyrics. Signed off 2017.' },
+	{ name: 'ICQ', year: 1996, wayback: 'http://www.icq.com/', memory: 'Uh-oh! Nine-digit numbers. Switched off 2024.' },
+	{ name: 'Bonzi Buddy', year: 1999, wayback: 'http://www.bonzi.com/', memory: 'A friendly purple gorilla. Also adware. Gone.' },
+].map((s) => ({
+	...s,
+	wayback: s.wayback ? `https://web.archive.org/web/2003/${s.wayback}` : undefined,
+}));
+
+const upCount = sites.filter((s) => s.url).length;
+---
+
+<Roll
+	slug="dial-up-time-capsule"
+	description="Kool links from the early 2000s: which ones are still online?"
+	about="A links page from the early 2000s web: famous sites from back then, with a link if they are still up (checked Dec 2026). The gone ones link to the Wayback Machine. All links open in a new tab."
+	background="#000033"
+>
+	<div class="page">
+		<div class="construction" aria-hidden="true"></div>
+
+		<header class="masthead">
+			<h1>~*~ Dennis's Kool Links ~*~</h1>
+			<p class="masthead__sub">The web, circa 2003. Which ones are still online?</p>
+			<div class="marquee" aria-hidden="true">
+				<span>
+					Welcome to my links page!!! ☆ Sign my guestbook!!! ☆ Best viewed in Netscape Navigator 4 at 800x600 ☆ No hotlinking!!! ☆
+				</span>
+			</div>
+		</header>
+
+		<table class="links">
+			<caption>
+				{upCount} of {sites.length} sites are still online. Links checked on December 19, 2026.
+			</caption>
+			<thead>
+				<tr>
+					<th scope="col">Site</th>
+					<th scope="col">Since</th>
+					<th scope="col">Status</th>
+					<th scope="col">What it was</th>
+				</tr>
+			</thead>
+			<tbody>
+				{
+					sites.map((s) => (
+						<tr>
+							<th scope="row" class="links__name">
+								{s.url ? (
+									<a href={s.url} target="_blank" rel="noopener noreferrer">
+										{s.name}
+										<span class="roll-sr-only"> (opens in a new tab)</span>
+									</a>
+								) : (
+									<span>
+										{s.name} <span class="links__gone-tag">(gone)</span>
+									</span>
+								)}
+							</th>
+							<td class="links__year">{s.year}</td>
+							<td>
+								<span class={`badge ${s.url ? 'badge--up' : 'badge--gone'}`}>{s.url ? 'ONLINE' : 'GONE'}</span>
+							</td>
+							<td class="links__memory">
+								{s.memory}
+								{s.wayback && (
+									<>
+										{' '}
+										<a href={s.wayback} target="_blank" rel="noopener noreferrer">
+											Wayback Machine<span class="roll-sr-only"> snapshot of {s.name} (opens in a new tab)</span>
+										</a>
+									</>
+								)}
+							</td>
+						</tr>
+					))
+				}
+			</tbody>
+		</table>
+
+		<footer class="foot">
+			<p class="counter">
+				You are visitor number
+				<span class="counter__digits" aria-hidden="true">
+					{'000317'.split('').map((d) => <span>{d}</span>)}
+				</span>
+				<span class="roll-sr-only">317 (not a real counter)</span>
+			</p>
+			<p>This page is under construction. It always will be.</p>
+			<p class="foot__small">
+				Left out on purpose: sites that weren't safe for work. Links open in a new tab. Gone sites link to the
+				Internet Archive's Wayback Machine.
+			</p>
+		</footer>
+
+		<div class="construction" aria-hidden="true"></div>
+	</div>
+</Roll>
+
+<style>
+	.page {
+		min-height: 100vh;
+		padding: 16px;
+		color: #fefefe;
+		font: 14px/1.45 Verdana, Tahoma, Geneva, sans-serif;
+		background-color: #000033;
+		background-image:
+			radial-gradient(1px 1px at 10px 14px, #fefefe 50%, transparent 51%),
+			radial-gradient(1px 1px at 37px 41px, #08f7fe 50%, transparent 51%),
+			radial-gradient(1px 1px at 52px 8px, #f5d300 50%, transparent 51%);
+		background-size: 64px 64px;
+	}
+
+	.construction {
+		height: 14px;
+		max-width: 900px;
+		margin: 0 auto;
+		background: repeating-linear-gradient(-45deg, #f5d300 0 12px, #111 12px 24px);
+		border: 2px solid #111;
+		image-rendering: pixelated;
+	}
+
+	.masthead {
+		max-width: 900px;
+		margin: 16px auto;
+		text-align: center;
+	}
+
+	.masthead h1 {
+		margin: 0;
+		font-family: 'Comic Sans MS', 'Comic Neue', Verdana, sans-serif;
+		font-size: clamp(1.5rem, 6vw, 2.4rem);
+		color: #f5d300;
+		text-shadow:
+			2px 2px 0 #fe53bb,
+			4px 4px 0 #652ec7;
+	}
+
+	.masthead__sub {
+		margin: 6px 0 12px;
+		color: #09fbd3;
+	}
+
+	.marquee {
+		overflow: hidden;
+		padding: 4px 0;
+		color: #39ff14;
+		background: #000;
+		border: 2px inset #808080;
+		white-space: nowrap;
+		font-weight: bold;
+	}
+
+	.marquee span {
+		display: inline-block;
+		padding-left: 100%;
+		animation: marquee 22s linear infinite;
+	}
+
+	@keyframes marquee {
+		to {
+			transform: translateX(-100%);
+		}
+	}
+
+	:global(html.motion-off) .marquee span {
+		padding-left: 0;
+		animation: none;
+		white-space: normal;
+	}
+
+	.links {
+		width: 100%;
+		max-width: 900px;
+		margin: 0 auto;
+		border-collapse: separate;
+		border-spacing: 2px;
+		color: #000;
+		background: #c0c0c0;
+		border: 3px outset #dfdfdf;
+	}
+
+	.links caption {
+		padding: 6px;
+		font-size: 12px;
+		color: #fefefe;
+		background: #000080;
+		border: 3px outset #dfdfdf;
+		border-bottom: 0;
+		text-align: left;
+	}
+
+	.links th,
+	.links td {
+		padding: 6px 8px;
+		text-align: left;
+		vertical-align: top;
+		background: #ececec;
+		border: 1px inset #808080;
+	}
+
+	.links thead th {
+		color: #fefefe;
+		background: #000080;
+	}
+
+	.links tbody tr:nth-child(even) th,
+	.links tbody tr:nth-child(even) td {
+		background: #dcdcf0;
+	}
+
+	.links__name {
+		font-weight: bold;
+		white-space: nowrap;
+	}
+
+	.links__gone-tag {
+		font-weight: normal;
+		color: #555;
+	}
+
+	.links__year {
+		font-family: 'Courier New', monospace;
+	}
+
+	.links__memory {
+		font-size: 12px;
+	}
+
+	.links a {
+		color: #0000ee;
+	}
+
+	.links a:visited {
+		color: #551a8b;
+	}
+
+	.links a:hover {
+		color: #ff0000;
+	}
+
+	.badge {
+		display: inline-block;
+		padding: 1px 5px;
+		font: bold 11px/1.4 'Courier New', monospace;
+		border: 1px solid #000;
+	}
+
+	.badge--up {
+		color: #000;
+		background: #39ff14;
+	}
+
+	.badge--gone {
+		color: #fefefe;
+		background: #a00000;
+	}
+
+	.foot {
+		max-width: 900px;
+		margin: 16px auto;
+		text-align: center;
+		color: #acacac;
+	}
+
+	.foot p {
+		margin: 8px 0;
+	}
+
+	.foot__small {
+		font-size: 11px;
+	}
+
+	.counter {
+		color: #fefefe;
+	}
+
+	.counter__digits {
+		display: inline-flex;
+		gap: 1px;
+		margin-left: 4px;
+		vertical-align: middle;
+	}
+
+	.counter__digits span {
+		padding: 1px 4px;
+		font: bold 15px/1.2 'Courier New', monospace;
+		color: #39ff14;
+		background: #000;
+		border: 1px solid #555;
+	}
+
+	@media (max-width: 600px) {
+		.links thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		.links,
+		.links tbody,
+		.links tr,
+		.links th,
+		.links td {
+			display: block;
+		}
+
+		.links caption {
+			display: block;
+		}
+
+		.links tr {
+			margin-bottom: 4px;
+			background: #ececec;
+			border: 2px outset #dfdfdf;
+		}
+
+		.links tbody tr:nth-child(even) {
+			background: #dcdcf0;
+		}
+
+		.links tbody th,
+		.links tbody td,
+		.links tbody tr:nth-child(even) th,
+		.links tbody tr:nth-child(even) td {
+			background: transparent;
+			border: 0;
+		}
+
+		.links__name {
+			white-space: normal;
+		}
+
+		.links tbody td.links__year,
+		.links tbody td:nth-child(3) {
+			display: inline-block;
+			padding-top: 0;
+			padding-bottom: 0;
+		}
+
+		.links__year::before {
+			content: 'Since ';
+			font-family: Verdana, sans-serif;
+		}
+	}
+</style>
