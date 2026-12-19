@@ -1,0 +1,248 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+---
+
+<Roll
+	slug="banana-raptor-sprint"
+	description="Banana Raptor Sprint: a tiny pixel-art runner game. Jump the rocks, the cats and the cars, grab the fruit, and watch out for velociraptors."
+	about="Banana Raptor Sprint: an endless pixel runner. Press Start (or Enter), then jump with Space, Arrow Up, a click or a tap on the game. Press twice quickly to double jump. Rocks, birds, chickens, cats, dogs, fences, cars and boulders cost you 3 to 40 health; velociraptors cost 50 and arrive every 20 seconds, on the dot (20 s, 40 s, 60 s and so on). Bananas give +5 health, pineapples +10. Your score is how long you survive. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere."
+	background="#05050C"
+>
+	<style set:html={fontFace}></style>
+	<main class="brs">
+		<h1 class="brs-title">Banana Raptor Sprint</h1>
+		<p class="brs-rules" id="brs-rules">Avoid obstacles. Stay alive. Eat fruit to regain health.</p>
+		<p class="brs-controls">
+			Jump: <kbd>Space</kbd>, <kbd>↑</kbd>, click or tap. Press twice quickly to double jump.
+		</p>
+
+		<div class="brs-cabinet" id="brs-game" tabindex="0" aria-describedby="brs-rules brs-status">
+			<canvas
+				id="brs-canvas"
+				width="320"
+				height="180"
+				role="img"
+				aria-label="Game screen: a small pixel runner dashes right while the ground, trees and clouds rush past. Obstacles come from the right; fruit hangs from some trees. Health and time are written below the game."
+			></canvas>
+
+			<div class="brs-overlay" id="brs-start">
+				<p class="brs-big">Ready?</p>
+				<button type="button" class="brs-button" id="brs-start-button">Start</button>
+			</div>
+
+			<div class="brs-overlay" id="brs-paused" hidden>
+				<p class="brs-big">Paused</p>
+				<button type="button" class="brs-button" id="brs-resume-button">Resume</button>
+			</div>
+
+			<div class="brs-overlay" id="brs-over" hidden>
+				<p class="brs-big">Game over</p>
+				<p class="brs-result" id="brs-result"></p>
+				<button type="button" class="brs-button" id="brs-again-button">Play again</button>
+			</div>
+		</div>
+
+		<p class="brs-status" id="brs-status">
+			<span>Health: <strong id="brs-health">100</strong> / 100</span>
+			<span>Time: <strong id="brs-time">0.0 s</strong></span>
+		</p>
+		<p class="roll-sr-only" id="brs-live" aria-live="polite"></p>
+
+		<section class="brs-scores" aria-labelledby="brs-scores-heading">
+			<h2 id="brs-scores-heading">Best runs this week</h2>
+			<ol id="brs-score-list"></ol>
+			<p class="brs-empty" id="brs-score-empty">No runs yet. Be the first!</p>
+			<p class="brs-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+		</section>
+	</main>
+</Roll>
+
+<style>
+	.brs {
+		width: min(100%, 960px);
+		margin: 0 auto;
+		padding: 16px 16px 48px;
+		color: #fefefe;
+		font-family: 'VT323', monospace;
+		font-size: 1.35rem;
+		line-height: 1.25;
+	}
+
+	.brs-title {
+		margin: 0.2em 0 0.1em;
+		font-size: clamp(2rem, 7vw, 3.4rem);
+		font-weight: 400;
+		line-height: 1;
+		color: #fff700;
+		text-shadow:
+			3px 3px 0 #ff3cf0,
+			6px 6px 0 #33135c;
+	}
+
+	.brs-rules {
+		margin: 0.4em 0 0.1em;
+		font-size: 1.5rem;
+		color: #00ffff;
+	}
+
+	.brs-controls {
+		margin: 0 0 0.8em;
+		color: #acacac;
+	}
+
+	kbd {
+		padding: 0 0.3em;
+		border: 1px solid #7a8cff;
+		border-bottom-width: 3px;
+		border-radius: 3px;
+		font-family: inherit;
+		color: #fefefe;
+	}
+
+	.brs-cabinet {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border: 3px solid #ff3cf0;
+		box-shadow:
+			0 0 0 3px #05050c,
+			0 0 0 6px #7a8cff;
+		background: #05050c;
+		touch-action: manipulation;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.brs-cabinet:focus-visible {
+		outline: 3px solid #f5d300;
+		outline-offset: 8px;
+	}
+
+	canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+	}
+
+	.brs-overlay {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3em;
+		padding: 8px;
+		text-align: center;
+		background: rgba(5, 5, 12, 0.62);
+	}
+
+	.brs-overlay[hidden] {
+		display: none;
+	}
+
+	.brs-big {
+		margin: 0;
+		font-size: clamp(1.8rem, 7vw, 3.6rem);
+		line-height: 1;
+		color: #fff700;
+		text-shadow: 3px 3px 0 #ff3cf0;
+	}
+
+	.brs-result {
+		margin: 0;
+		font-size: clamp(1.1rem, 3.6vw, 1.8rem);
+		line-height: 1.1;
+	}
+
+	.brs-button {
+		margin-top: 0.2em;
+		padding: 0.15em 0.9em 0.25em;
+		border: 3px solid #05050c;
+		box-shadow:
+			0 0 0 3px #00ffff,
+			5px 5px 0 3px #ff3cf0;
+		background: #fff700;
+		color: #05050c;
+		font: inherit;
+		font-size: clamp(1.3rem, 4.5vw, 2rem);
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.brs-button:hover {
+		background: #39ff14;
+	}
+
+	.brs-button:active {
+		transform: translate(3px, 3px);
+		box-shadow:
+			0 0 0 3px #00ffff,
+			2px 2px 0 3px #ff3cf0;
+	}
+
+	.brs-button:focus-visible {
+		outline: 3px solid #fefefe;
+		outline-offset: 7px;
+	}
+
+	.brs-status {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.2em 1em;
+		margin: 0.9em 0 0;
+		font-size: 1.5rem;
+	}
+
+	.brs-status strong {
+		font-weight: 400;
+		color: #39ff14;
+	}
+
+	.brs-scores {
+		margin-top: 1.2em;
+		padding: 0.6em 1em 0.8em;
+		border: 2px dashed #652ec7;
+	}
+
+	.brs-scores h2 {
+		margin: 0 0 0.3em;
+		font-size: 1.7rem;
+		font-weight: 400;
+		color: #ff3cf0;
+	}
+
+	.brs-scores ol {
+		margin: 0;
+		padding-left: 1.6em;
+	}
+
+	.brs-scores li::marker {
+		color: #7a8cff;
+	}
+
+	.brs-empty,
+	.brs-note {
+		margin: 0.3em 0 0;
+		color: #acacac;
+	}
+
+	.brs-empty[hidden] {
+		display: none;
+	}
+
+	.brs-note {
+		font-size: 1.1rem;
+	}
+</style>
+
+<script>
+	import '../scripts/roll/banana-raptor-sprint.js';
+</script>

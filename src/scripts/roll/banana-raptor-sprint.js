@@ -1,0 +1,937 @@
+/*
+	Banana Raptor Sprint: a tiny endless runner on a 320x180 canvas that CSS scales up
+	with chunky pixels. The runner stays put; the world scrolls right to left.
+
+	- Fixed 60 Hz simulation step, so speed doesn't depend on the monitor's refresh rate.
+	- Velociraptors arrive on a fixed schedule: every RAPTOR_EVERY seconds of survival.
+	- Best scores live in localStorage for 7 days, nowhere else.
+*/
+
+const W = 320;
+const H = 180;
+const GROUND = 156; // y of the floor surface (runner's feet)
+const STEP = 1 / 60;
+
+const SPEED_START = 90; // px per second
+const SPEED_GAIN = 2.2; // px per second, per second alive
+const SPEED_MAX = 260;
+
+const GRAVITY = 700;
+const JUMP_V = -230;
+const DOUBLE_V = -210;
+const DOUBLE_WINDOW = 0.5; // seconds after the first jump in which a second press double jumps
+const JUMP_BUFFER = 0.1; // a press just before landing still counts
+
+const RAPTOR_EVERY = 20; // velociraptors at 20 s, 40 s, 60 s, ...
+const RAPTOR_EXTRA = 120; // how much faster than the scrolling ground they run
+const RAPTOR_WARN = 1.2;
+
+const MAX_HEALTH = 100;
+const SCORE_KEY = 'banana-raptor-sprint.scores';
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const SCORES_KEPT = 10;
+const SCORES_SHOWN = 5;
+
+const C = {
+	screen: '#05050C',
+	white: '#FEFEFE',
+	gray: '#ACACAC',
+	cyan: '#00FFFF',
+	pink: '#FF3CF0',
+	yellow: '#FFF700',
+	green: '#39FF14',
+	orange: '#FF9500',
+	periwinkle: '#7A8CFF',
+	indigo: '#652EC7',
+	purple: '#33135C',
+	teal: '#12B296',
+	mint: '#09FBD3',
+	red: '#FF3B3B',
+};
+
+// ---------- DOM ----------
+
+const game = document.getElementById('brs-game');
+const canvas = document.getElementById('brs-canvas');
+const ctx = canvas.getContext('2d');
+const startOverlay = document.getElementById('brs-start');
+const pausedOverlay = document.getElementById('brs-paused');
+const overOverlay = document.getElementById('brs-over');
+const startButton = document.getElementById('brs-start-button');
+const resumeButton = document.getElementById('brs-resume-button');
+const againButton = document.getElementById('brs-again-button');
+const resultEl = document.getElementById('brs-result');
+const healthEl = document.getElementById('brs-health');
+const timeEl = document.getElementById('brs-time');
+const liveEl = document.getElementById('brs-live');
+const scoreList = document.getElementById('brs-score-list');
+const scoreEmpty = document.getElementById('brs-score-empty');
+
+const motionIsOff = () => document.documentElement.classList.contains('motion-off');
+
+// ---------- helpers ----------
+
+const rand = (min, max) => min + Math.random() * (max - min);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const smooth = (x) => x * x * (3 - 2 * x);
+
+function rect(x, y, w, h, color) {
+	ctx.fillStyle = color;
+	ctx.fillRect(Math.round(x), Math.round(y), w, h);
+}
+
+// Sprites are rows of characters; each character maps to a color, '.' is transparent.
+function sprite(rows, colors, x, y) {
+	x = Math.round(x);
+	y = Math.round(y);
+	for (let ry = 0; ry < rows.length; ry++) {
+		const row = rows[ry];
+		for (let rx = 0; rx < row.length; rx++) {
+			const color = colors[row[rx]];
+			if (!color) continue;
+			ctx.fillStyle = color;
+			ctx.fillRect(x + rx, y + ry, 1, 1);
+		}
+	}
+}
+
+// 3x5 pixel font for the HUD and the little +5 / -12 popups.
+const FONT = {
+	0: ['111', '101', '101', '101', '111'],
+	1: ['010', '110', '010', '010', '111'],
+	2: ['111', '001', '111', '100', '111'],
+	3: ['111', '001', '111', '001', '111'],
+	4: ['101', '101', '111', '001', '001'],
+	5: ['111', '100', '111', '001', '111'],
+	6: ['111', '100', '111', '101', '111'],
+	7: ['111', '001', '010', '010', '010'],
+	8: ['111', '101', '111', '101', '111'],
+	9: ['111', '101', '111', '001', '111'],
+	'.': ['0', '0', '0', '0', '1'],
+	'+': ['000', '010', '111', '010', '000'],
+	'-': ['000', '000', '111', '000', '000'],
+	'!': ['1', '1', '1', '0', '1'],
+	H: ['101', '101', '111', '101', '101'],
+	P: ['110', '101', '110', '100', '100'],
+	' ': ['00', '00', '00', '00', '00'],
+};
+
+function textWidth(str, scale = 1) {
+	let w = 0;
+	for (const ch of str) w += ((FONT[ch] || FONT[' '])[0].length + 1) * scale;
+	return w - scale;
+}
+
+function text(str, x, y, color, scale = 1, shadow = C.screen) {
+	const draw = (ox, oy, col) => {
+		let cx = Math.round(x) + ox;
+		ctx.fillStyle = col;
+		for (const ch of str) {
+			const g = FONT[ch] || FONT[' '];
+			for (let gy = 0; gy < 5; gy++) {
+				for (let gx = 0; gx < g[gy].length; gx++) {
+					if (g[gy][gx] === '1') ctx.fillRect(cx + gx * scale, Math.round(y) + oy + gy * scale, scale, scale);
+				}
+			}
+			cx += (g[0].length + 1) * scale;
+		}
+	};
+	if (shadow) draw(1, 1, shadow);
+	draw(0, 0, color);
+}
+
+// ---------- sprites ----------
+
+const RUNNER_COLORS = { c: C.cyan, s: '#FFC89A', e: C.screen, t: C.pink, p: C.periwinkle, b: C.white };
+const RUNNER_HURT = { c: C.red, s: C.red, e: C.white, t: C.red, p: C.red, b: C.red };
+const RUNNER_TOP = [
+	'...cccc...',
+	'..cccccc..',
+	'..cccccccc',
+	'..sssse...',
+	'..sssss...',
+	'...ss.....',
+];
+const RUNNER_FRAMES = [
+	[...RUNNER_TOP, '..tttt....', '.ttttts...', 's.tttt....', '..pppp....', '..pp.pp...', '.pp...pp..', '.p.....p..', 'bb.....bb.'],
+	[...RUNNER_TOP, '..tttt....', '..tttt....', '..ttts....', '..pppp....', '..ppp.....', '...pp.....', '...pp.....', '...bbb....'],
+];
+const RUNNER_JUMP = [...RUNNER_TOP, '.ttttts...', 's.tttt....', '..tttt....', '..pppp....', '.ppppp....', 'pp..pp....', 'bb..bb....', '..........'];
+
+// Obstacles, from least to most damaging. All face left, toward the runner.
+const TYPES = {
+	rock: {
+		dmg: 3,
+		extra: 0,
+		frames: [['..gggg..', '.gggGgg.', 'gggggGgg', 'gGgggggg', 'gggggggg']],
+		colors: { g: C.gray, G: '#6B6B7B' },
+	},
+	bird: {
+		dmg: 6,
+		extra: 30,
+		frames: [
+			['..w...w..', '...w.w...', 'oebbbbb..', '.bbbbbbbb', '...bbbb..'],
+			['.........', '.........', 'oebbbbb..', '.bbbbbbbb', '..ww.ww..'],
+		],
+		colors: { w: C.white, b: C.yellow, o: C.orange, e: C.screen },
+	},
+	chicken: {
+		dmg: 9,
+		extra: 12,
+		frames: [
+			['..rr.....', '.rwww....', 'oewww....', '.wwww....', '..www.ww.', '..wwwwwww', '..wwwwwww', '...wwwww.', '....y.y..', '...yy.yy.'],
+			['..rr.....', '.rwww....', 'oewww....', '.wwww....', '..www.ww.', '..wwwwwww', '..wwwwwww', '...wwwww.', '.....y...', '....yyy..'],
+		],
+		colors: { r: C.red, w: C.white, o: C.orange, e: C.screen, y: C.orange },
+	},
+	cat: {
+		dmg: 12,
+		extra: 0,
+		frames: [
+			['k.k.........', 'kkk........k', 'eke.......k.', 'kkkkkkkkkk..', '.kkkkkkkkk..', '.kkkkkkkkk..', '.k.k...k.k..', '.k.k...k.k..'],
+			['k.k.........', 'kkk.........', 'eke.......kk', 'kkkkkkkkkk..', '.kkkkkkkkk..', '.kkkkkkkkk..', '.k.k...k.k..', '.k.k...k.k..'],
+		],
+		colors: { k: '#FFAA01', e: C.green },
+	},
+	dog: {
+		dmg: 16,
+		extra: 20,
+		frames: [
+			['.aa...........', 'dddd..........', 'nedd.........t', 'dddd........t.', '..dddddddddd..', '..dddddddddd..', '..dddddddddd..', '..d.d....d.d..', '..d.d....d.d..', '.dd.dd..dd.dd.'],
+			['.aa...........', 'dddd..........', 'nedd..........', 'dddd.........t', '..dddddddddd..', '..dddddddddd..', '..dddddddddd..', '...dd....dd...', '...dd....dd...', '..dd.d..dd.d..'],
+		],
+		colors: { d: '#D9A066', a: '#8B5A2B', n: C.screen, e: C.screen, t: '#D9A066' },
+	},
+	fence: { dmg: 20, extra: 0, w: 16, h: 14, draw: drawFence },
+	car: { dmg: 30, extra: 25, w: 28, h: 14, draw: drawCar },
+	boulder: { dmg: 40, extra: 15, w: 18, h: 18, draw: drawBoulder },
+	raptor: {
+		dmg: 50,
+		extra: RAPTOR_EXTRA,
+		frames: [
+			['..ggggg...............', '.gegggggg.............', 'ggggggggg.............', 'wgwgggg...............', '....gggg..............', '.....gggg.............', '.....ggggggggg........', '....gggggggggggg......', '....c.gggggggggggggg..', '......gggggggggg.ggggg', '.......ggggggg......gg', '........gg..gg........', '.......gg....gg.......', '......gg......gg......', '....kkk......kkk......'],
+			['..ggggg...............', '.gegggggg.............', 'ggggggggg.............', 'wgwgggg...............', '....gggg..............', '.....gggg.............', '.....ggggggggg........', '....gggggggggggg......', '....c.gggggggggggggg..', '......gggggggggg.ggggg', '.......ggggggg......gg', '........ggggg.........', '.........ggg..........', '........gg.gg.........', '.......kkk.kkk........'],
+		],
+		colors: { g: C.green, e: C.red, w: C.white, c: C.white, k: C.white },
+	},
+};
+
+for (const t of Object.values(TYPES)) {
+	if (t.frames) {
+		t.w = Math.max(...t.frames[0].map((r) => r.length));
+		t.h = t.frames[0].length;
+	}
+}
+
+// Regular obstacles; harder ones join the mix as time goes on.
+const POOL_EARLY = ['rock', 'rock', 'bird', 'chicken', 'cat'];
+const POOL_MID = [...POOL_EARLY, 'dog', 'fence', 'bird'];
+const POOL_LATE = [...POOL_MID, 'car', 'boulder', 'dog', 'fence'];
+
+function drawFence(o) {
+	const x = Math.round(o.x);
+	const y = Math.round(o.y);
+	for (const px of [1, 5, 9, 13]) {
+		rect(x + px, y + 1, 2, 13, C.white);
+		rect(x + px, y, 2, 1, C.gray);
+	}
+	rect(x, y + 4, 16, 2, C.white);
+	rect(x, y + 9, 16, 2, C.white);
+	rect(x, y + 6, 16, 1, C.gray);
+	rect(x, y + 11, 16, 1, C.gray);
+}
+
+function drawCar(o) {
+	const x = Math.round(o.x);
+	const y = Math.round(o.y);
+	rect(x + 7, y, 14, 2, C.pink);
+	rect(x + 5, y + 2, 18, 4, C.pink);
+	rect(x + 7, y + 2, 6, 3, C.cyan);
+	rect(x + 15, y + 2, 6, 3, C.cyan);
+	rect(x, y + 6, 28, 5, C.pink);
+	rect(x, y + 7, 2, 2, C.yellow); // headlight, facing the runner
+	rect(x + 26, y + 7, 2, 2, C.red);
+	rect(x + 2, y + 10, 24, 1, '#B02AA6');
+	for (const wx of [3, 19]) {
+		rect(wx + x, y + 10, 6, 4, '#1A1A22');
+		rect(wx + x + 1, y + 9, 4, 1, '#1A1A22');
+		rect(wx + x + 2, y + 11, 2, 2, C.gray);
+	}
+}
+
+function drawBoulder(o) {
+	const x = Math.round(o.x);
+	const y = Math.round(o.y);
+	const r = 8.6;
+	// The shading pattern turns as it rolls.
+	const spin = Math.floor(o.roll || 0) % 4;
+	for (let py = 0; py < 18; py++) {
+		for (let px = 0; px < 18; px++) {
+			const dx = px - 8.5;
+			const dy = py - 8.5;
+			const d = Math.hypot(dx, dy);
+			if (d > r) continue;
+			let color = '#8C8CA0';
+			if (dx + dy > 6) color = '#55556A';
+			else if (dx + dy < -8) color = '#C4C4D4';
+			if ((px + py * 2 + spin) % 7 === 0 && d < r - 2) color = '#55556A';
+			ctx.fillStyle = color;
+			ctx.fillRect(x + px, y + py, 1, 1);
+		}
+	}
+}
+
+const BANANA = ['...n..', '...yy.', '..yy..', '.yy...', '.yy...', '..yy..', '...yyy'];
+const PINEAPPLE = ['..g.g..', '.ggggg.', '..ggg..', '.ooooo.', 'odoodoo', 'ooodooo', 'odoodoo', 'ooodooo', 'odoodoo', '.ooooo.'];
+const FRUIT = {
+	banana: { rows: BANANA, colors: { n: '#8B5A2B', y: C.yellow }, heal: 5, w: 6, h: 7 },
+	pineapple: { rows: PINEAPPLE, colors: { g: C.green, o: '#FFAA01', d: '#B0600A' }, heal: 10, w: 7, h: 10 },
+};
+
+// ---------- static background (sky, stars, moon), drawn once ----------
+
+const sky = document.createElement('canvas');
+sky.width = W;
+sky.height = H;
+(function paintSky() {
+	const s = sky.getContext('2d');
+	const bands = ['#05050C', '#0B0820', '#140D33', '#1F1046', '#33135C'];
+	const bandH = GROUND / bands.length;
+	for (let y = 0; y < GROUND; y++) {
+		const f = y / bandH;
+		const i = Math.min(bands.length - 1, Math.floor(f));
+		const next = Math.min(bands.length - 1, i + 1);
+		// dither the top quarter of each band into the next one
+		const into = f - i > 0.75 && (y % 2 === 0);
+		for (let x = 0; x < W; x++) {
+			s.fillStyle = into && (x + y) % 2 === 0 ? bands[next] : bands[i];
+			s.fillRect(x, y, 1, 1);
+		}
+	}
+	let seed = 7;
+	const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+	for (let i = 0; i < 60; i++) {
+		s.fillStyle = pick(['#FFFFFF', '#9FFFFF', '#FFB3F7']);
+		s.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * 100), 1, 1);
+	}
+	// moon
+	s.fillStyle = '#FFF7C2';
+	for (let y = -7; y <= 7; y++) {
+		for (let x = -7; x <= 7; x++) {
+			if (x * x + y * y <= 49 && (x + 3) * (x + 3) + (y - 2) * (y - 2) > 30) s.fillRect(262 + x, 26 + y, 1, 1);
+		}
+	}
+})();
+
+// Distant hills: a periodic height profile, so it tiles.
+const HILLS = Array.from({ length: W }, (_, x) => {
+	const a = (x / W) * Math.PI * 2;
+	return Math.round(22 + 9 * Math.sin(a * 2 + 1) + 6 * Math.sin(a * 5) + 3 * Math.sin(a * 11 + 2));
+});
+
+// Background trees, a repeating strip 400 px wide.
+const BG_TREES = [];
+(function () {
+	let x = 0;
+	while (x < 400) {
+		BG_TREES.push({ x, kind: pick(['pine', 'round', 'pine']), h: Math.round(rand(16, 30)) });
+		x += Math.round(rand(18, 40));
+	}
+})();
+
+const CLOUD = [
+	'.....wwww.........',
+	'...wwwwwwww..ww...',
+	'.wwwwwwwwwwwwwwww.',
+	'wwwwwwwwwwwwwwwwww',
+	'.ssssssssssssssss.',
+];
+const CLOUDS = [
+	{ x: 20, y: 18 },
+	{ x: 120, y: 40 },
+	{ x: 210, y: 12 },
+	{ x: 300, y: 50 },
+];
+
+// ---------- game state ----------
+
+let state = 'idle'; // idle | running | paused | over
+let s; // the current run
+
+function newRun() {
+	return {
+		t: 0,
+		speed: SPEED_START,
+		dist: 0,
+		health: MAX_HEALTH,
+		runner: { x: 44, y: GROUND, vy: 0, onGround: true, jumps: 0, lastJumpAt: -10, phase: 0 },
+		bufferedJump: -10,
+		obstacles: [],
+		trees: [],
+		popups: [],
+		sinceSpawn: 0,
+		nextGap: 260,
+		sinceTree: 120,
+		nextTreeGap: 200,
+		nextRaptor: RAPTOR_EVERY,
+		hurt: 0,
+		shake: 0,
+		off: { cloud: 0, hill: 0, tree: 0, floor: 0 },
+	};
+}
+
+s = newRun();
+
+function inRaptorQuiet(t) {
+	// No regular obstacles shortly before and after a velociraptor, so it's always dodgeable.
+	const k = Math.round(t / RAPTOR_EVERY);
+	if (k < 1) return false;
+	const tr = k * RAPTOR_EVERY;
+	return t > tr - 4 && t < tr + 1;
+}
+
+function spawnObstacle(type) {
+	const def = TYPES[type];
+	const o = { type, x: W + 8, y: GROUND - def.h, w: def.w, h: def.h, hit: false, roll: 0 };
+	if (type === 'bird') o.y = 70;
+	s.obstacles.push(o);
+}
+
+function spawnTree() {
+	const tree = { x: W + 30, fruits: [] };
+	const count = pick([1, 1, 2, 2, 3]);
+	const slots = [-12, 0, 12].sort(() => Math.random() - 0.5).slice(0, count);
+	for (const dx of slots) {
+		const kind = Math.random() < 0.28 ? 'pineapple' : 'banana';
+		// Bananas dangle low (one jump), pineapples sit up in the leaves (double jump).
+		const y = kind === 'banana' ? pick([104, 108]) : pick([82, 85]);
+		tree.fruits.push({ kind, dx, y, taken: false });
+	}
+	s.trees.push(tree);
+}
+
+function popup(str, x, y, color) {
+	s.popups.push({ str, x, y, color, life: 0.9 });
+}
+
+// ---------- input ----------
+
+function jump() {
+	if (state !== 'running') return;
+	const r = s.runner;
+	if (r.onGround) {
+		r.vy = JUMP_V;
+		r.onGround = false;
+		r.jumps = 1;
+		r.lastJumpAt = s.t;
+	} else if (r.jumps === 1 && s.t - r.lastJumpAt <= DOUBLE_WINDOW) {
+		r.vy = DOUBLE_V;
+		r.jumps = 2;
+	} else {
+		s.bufferedJump = s.t;
+	}
+}
+
+game.addEventListener('keydown', (e) => {
+	if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'ArrowUp') {
+		if (state === 'running') {
+			e.preventDefault();
+			if (!e.repeat) jump();
+		} else if (e.target === game) {
+			e.preventDefault();
+		}
+		return;
+	}
+	if (e.target !== game) return; // let buttons handle their own Enter
+	if (e.key === 'Enter' && (state === 'idle' || state === 'over')) {
+		e.preventDefault();
+		start();
+	} else if (e.key === 'Enter' && state === 'paused') {
+		e.preventDefault();
+		resume();
+	} else if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && state === 'running') {
+		e.preventDefault();
+		pause();
+	}
+});
+
+// If focus wandered to the page body mid-run (e.g. a click outside), keys still work.
+document.addEventListener('keydown', (e) => {
+	if (state !== 'running' || game.contains(document.activeElement)) return;
+	if (document.activeElement && document.activeElement !== document.body) return;
+	if (e.key === ' ' || e.key === 'ArrowUp') {
+		e.preventDefault();
+		if (!e.repeat) jump();
+	}
+});
+
+game.addEventListener('pointerdown', (e) => {
+	if (state !== 'running') return;
+	if (e.button !== undefined && e.button !== 0) return;
+	e.preventDefault();
+	game.focus({ preventScroll: true });
+	jump();
+});
+
+startButton.addEventListener('click', start);
+againButton.addEventListener('click', start);
+resumeButton.addEventListener('click', resume);
+
+document.addEventListener('visibilitychange', () => {
+	if (document.hidden && state === 'running') pause();
+});
+
+// ---------- states ----------
+
+let raf = 0;
+let last = 0;
+let acc = 0;
+let lastTextUpdate = 0;
+
+function show(overlay) {
+	for (const o of [startOverlay, pausedOverlay, overOverlay]) o.hidden = o !== overlay;
+}
+
+function start() {
+	s = newRun();
+	state = 'running';
+	show(null);
+	game.focus({ preventScroll: true });
+	announce('Go! Jump with Space, Arrow Up, a click or a tap.');
+	updateText(true);
+	loop();
+}
+
+function pause() {
+	state = 'paused';
+	cancelAnimationFrame(raf);
+	show(pausedOverlay);
+	if (game.contains(document.activeElement) || document.activeElement === document.body) {
+		resumeButton.focus({ preventScroll: true });
+	}
+	announce('Paused.');
+	render();
+}
+
+function resume() {
+	if (state !== 'paused') return;
+	state = 'running';
+	show(null);
+	game.focus({ preventScroll: true });
+	loop();
+}
+
+function gameOver() {
+	state = 'over';
+	cancelAnimationFrame(raf);
+	const score = Math.round(s.t * 10) / 10;
+	scores = loadScores(); // another tab may have changed them
+	const prevBest = scores.length ? scores[0].score : 0;
+	recordScore(score);
+	const best = scores[0].score;
+	const isBest = score >= best && score > prevBest;
+	resultEl.textContent = isBest ? `${fmt(score)}. New best!` : `${fmt(score)} · Best: ${fmt(best)}`;
+	show(overOverlay);
+	againButton.focus({ preventScroll: true });
+	updateText(true);
+	announce(
+		`Game over. You lasted ${score.toFixed(1)} seconds.` +
+			(isBest ? ' That is your best run this week!' : ` Your best this week: ${best.toFixed(1)} seconds.`),
+	);
+	render();
+}
+
+function loop() {
+	last = performance.now();
+	acc = 0;
+	cancelAnimationFrame(raf);
+	raf = requestAnimationFrame(frame);
+}
+
+function frame(now) {
+	if (state !== 'running') return;
+	acc += Math.min(0.25, (now - last) / 1000);
+	last = now;
+	while (acc >= STEP && state === 'running') {
+		update(STEP);
+		acc -= STEP;
+	}
+	if (state !== 'running') return;
+	render();
+	updateText();
+	raf = requestAnimationFrame(frame);
+}
+
+// ---------- simulation ----------
+
+function overlaps(a, b) {
+	return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function runnerBox() {
+	const r = s.runner;
+	return { x: r.x + 2, y: r.y - 13, w: 6, h: 13 };
+}
+
+function update(dt) {
+	s.t += dt;
+	s.speed = Math.min(SPEED_MAX, SPEED_START + SPEED_GAIN * s.t);
+	const move = s.speed * dt;
+	s.dist += move;
+	s.off.cloud += move * 0.12;
+	s.off.hill += move * 0.05;
+	s.off.tree += move * 0.45;
+	s.off.floor += move;
+	s.hurt = Math.max(0, s.hurt - dt);
+	s.shake = Math.max(0, s.shake - dt);
+
+	// runner
+	const r = s.runner;
+	r.phase += move;
+	if (!r.onGround) {
+		r.vy += GRAVITY * dt;
+		r.y += r.vy * dt;
+		if (r.y >= GROUND) {
+			r.y = GROUND;
+			r.vy = 0;
+			r.onGround = true;
+			r.jumps = 0;
+			if (s.t - s.bufferedJump <= JUMP_BUFFER) {
+				s.bufferedJump = -10;
+				jump();
+			}
+		}
+	}
+
+	// velociraptors, on schedule
+	if (s.t >= s.nextRaptor) {
+		spawnObstacle('raptor');
+		s.nextRaptor += RAPTOR_EVERY;
+	}
+
+	// regular obstacles, spaced by distance
+	s.sinceSpawn += move;
+	if (s.sinceSpawn >= s.nextGap && !inRaptorQuiet(s.t)) {
+		const pool = s.t < 15 ? POOL_EARLY : s.t < 35 ? POOL_MID : POOL_LATE;
+		spawnObstacle(pick(pool));
+		s.sinceSpawn = 0;
+		s.nextGap = rand(150, 290) + s.speed * 0.45;
+	}
+
+	// fruit trees
+	s.sinceTree += move;
+	if (s.sinceTree >= s.nextTreeGap) {
+		spawnTree();
+		s.sinceTree = 0;
+		s.nextTreeGap = rand(260, 520);
+	}
+
+	const box = runnerBox();
+
+	for (const o of s.obstacles) {
+		const def = TYPES[o.type];
+		o.x -= (s.speed + def.extra) * dt;
+		if (o.type === 'boulder') o.roll += (s.speed + def.extra) * dt * 0.25;
+		if (o.type === 'bird') {
+			// Cruise high, swoop down to the runner's height, then climb away.
+			const dx = o.x - r.x;
+			const high = 70;
+			const low = GROUND - 12;
+			if (dx >= 150) o.y = high;
+			else if (dx >= 40) o.y = high + (low - high) * smooth((150 - dx) / 110);
+			else if (dx >= -10) o.y = low;
+			else o.y = low - Math.min(low - 40, (-10 - dx) * 1.2);
+		}
+		if (!o.hit) {
+			const inset = o.type === 'raptor' ? 3 : 1;
+			const hb = { x: o.x + inset, y: o.y + inset, w: o.w - inset * 2, h: o.h - inset };
+			if (overlaps(box, hb)) {
+				o.hit = true;
+				s.health = Math.max(0, s.health - def.dmg);
+				s.hurt = 0.45;
+				if (def.dmg >= 30) s.shake = 0.3;
+				popup(`-${def.dmg}`, r.x, r.y - 22, C.red);
+				if (s.health <= 0) {
+					gameOver();
+					return;
+				}
+			}
+		}
+	}
+	s.obstacles = s.obstacles.filter((o) => o.x > -40);
+
+	for (const tree of s.trees) {
+		tree.x -= move;
+		for (const f of tree.fruits) {
+			if (f.taken) continue;
+			const def = FRUIT[f.kind];
+			const fb = { x: tree.x + f.dx - 1, y: f.y - 1, w: def.w + 2, h: def.h + 2 };
+			if (overlaps(box, fb)) {
+				f.taken = true;
+				const before = s.health;
+				s.health = Math.min(MAX_HEALTH, s.health + def.heal);
+				popup(`+${s.health - before}`, tree.x + f.dx, f.y - 8, C.yellow);
+			}
+		}
+	}
+	s.trees = s.trees.filter((t) => t.x > -50);
+
+	for (const p of s.popups) {
+		p.life -= dt;
+		p.y -= 14 * dt;
+	}
+	s.popups = s.popups.filter((p) => p.life > 0);
+}
+
+// ---------- rendering ----------
+
+function mod(a, n) {
+	return ((a % n) + n) % n;
+}
+
+function drawBackground() {
+	ctx.drawImage(sky, 0, 0);
+
+	// hills
+	ctx.fillStyle = '#2A1250';
+	const ho = Math.floor(s.off.hill);
+	for (let x = 0; x < W; x++) {
+		const h = HILLS[mod(x + ho, W)];
+		ctx.fillRect(x, GROUND - h - 14, 1, h + 14);
+	}
+
+	// clouds
+	for (const c of CLOUDS) {
+		const x = mod(c.x - s.off.cloud + 40, W + 60) - 40;
+		sprite(CLOUD, { w: '#9AA6FF', s: C.periwinkle }, x, c.y);
+	}
+
+	// background trees
+	const to = s.off.tree;
+	for (const t of BG_TREES) {
+		const x = Math.round(mod(t.x - to + 30, 400) - 30);
+		if (x < -20 || x > W) continue;
+		const base = GROUND;
+		if (t.kind === 'pine') {
+			rect(x + 4, base - 4, 2, 4, '#3B2A1A');
+			for (let i = 0; i < t.h - 4; i++) {
+				const half = Math.floor(((i % 6) + 2 + i / 4) / 1.6);
+				rect(x + 5 - half, base - t.h + i, half * 2, 1, i % 6 === 5 ? '#0A5A4C' : '#0E7362');
+			}
+		} else {
+			rect(x + 4, base - 7, 2, 7, '#3B2A1A');
+			const rr = Math.floor(t.h / 3);
+			for (let yy = -rr; yy <= rr; yy++) {
+				const half = Math.floor(Math.sqrt(rr * rr - yy * yy));
+				rect(x + 5 - half, base - 7 - rr + yy, half * 2 + 1, 1, yy < -rr / 2 ? '#12B296' : '#0E7362');
+			}
+		}
+	}
+}
+
+function drawFruitTree(tree) {
+	const x = Math.round(tree.x);
+	// trunk
+	rect(x - 2, 90, 5, GROUND - 90, '#8B5A2B');
+	rect(x - 2, 90, 1, GROUND - 90, '#A8743D');
+	rect(x - 6, 104, 4, 2, '#8B5A2B');
+	rect(x + 3, 100, 5, 2, '#8B5A2B');
+	// canopy: a chunky blob
+	const blobs = [
+		[-14, 72, 14],
+		[0, 66, 16],
+		[14, 72, 14],
+		[-6, 80, 12],
+		[8, 80, 12],
+	];
+	for (const [bx, by, br] of blobs) {
+		for (let yy = -br / 2; yy <= br / 2; yy++) {
+			const half = Math.floor(Math.sqrt((br / 2) ** 2 - yy * yy) * 1.3);
+			rect(x + bx - half, by + yy, half * 2 + 1, 1, yy < -br / 4 ? C.teal : '#0E7362');
+		}
+	}
+	for (const f of tree.fruits) {
+		if (f.taken) continue;
+		const def = FRUIT[f.kind];
+		const fx = x + f.dx;
+		if (f.kind === 'banana') rect(fx + 3, 86, 1, f.y - 86, '#5C3B1A'); // stalk
+		sprite(def.rows, def.colors, fx, f.y);
+	}
+}
+
+function drawFloor() {
+	rect(0, GROUND, W, 2, C.green);
+	rect(0, GROUND + 2, W, H - GROUND - 2, C.purple);
+	const fo = Math.floor(s.off.floor);
+	ctx.fillStyle = '#4A1E85';
+	for (let row = 0; row < 3; row++) {
+		const y = GROUND + 5 + row * 7;
+		const shift = row % 2 ? 10 : 0;
+		for (let x = -mod(fo + shift, 20); x < W; x += 20) {
+			ctx.fillRect(x, y, 12, 3);
+		}
+	}
+	ctx.fillStyle = '#2BC40E';
+	for (let x = -mod(fo, 9); x < W; x += 9) ctx.fillRect(x, GROUND - 1, 1, 1);
+}
+
+function drawObstacle(o) {
+	const def = TYPES[o.type];
+	if (def.draw) {
+		def.draw(o);
+		return;
+	}
+	const flapRate = o.type === 'bird' ? 90 : 60;
+	const f = def.frames.length > 1 ? Math.floor((s.dist + o.x) / flapRate) % 2 : 0;
+	sprite(def.frames[f], def.colors, o.x, o.y);
+}
+
+function drawRunner() {
+	const r = s.runner;
+	if (s.hurt > 0 && Math.floor(s.hurt * 20) % 2 === 0) {
+		sprite(r.onGround ? RUNNER_FRAMES[0] : RUNNER_JUMP, RUNNER_HURT, r.x, r.y - 14);
+		return;
+	}
+	const rows = !r.onGround ? RUNNER_JUMP : state === 'idle' ? RUNNER_FRAMES[1] : RUNNER_FRAMES[Math.floor(r.phase / 14) % 2];
+	sprite(rows, RUNNER_COLORS, r.x, r.y - 14);
+	if (r.jumps === 2 && !r.onGround) {
+		// little sparkle under the feet on a double jump
+		rect(r.x + 1, r.y + 2, 1, 1, C.yellow);
+		rect(r.x + 5, r.y + 3, 1, 1, C.cyan);
+		rect(r.x + 8, r.y + 2, 1, 1, C.pink);
+	}
+}
+
+function drawHud() {
+	text('HP', 6, 6, C.white);
+	rect(16, 5, 52, 7, C.white);
+	rect(17, 6, 50, 5, C.screen);
+	const hpColor = s.health > 50 ? C.green : s.health > 25 ? C.yellow : C.red;
+	rect(17, 6, Math.round((50 * s.health) / MAX_HEALTH), 5, hpColor);
+	text(String(s.health), 72, 6, C.white);
+
+	const time = s.t.toFixed(1);
+	text(time, W - 6 - textWidth(time, 2), 5, C.yellow, 2);
+
+	// velociraptor warning, flashing at the right edge
+	const until = s.nextRaptor - s.t;
+	if (state === 'running' && until > 0 && until < RAPTOR_WARN && Math.floor(until * 8) % 2 === 0) {
+		text('!', W - 12, GROUND - 26, C.red, 3);
+	}
+}
+
+function render() {
+	ctx.save();
+	if (s.shake > 0 && !motionIsOff()) {
+		ctx.translate(Math.round(rand(-2, 2)), Math.round(rand(-1, 1)));
+	}
+	drawBackground();
+	for (const tree of s.trees) drawFruitTree(tree);
+	drawFloor();
+	for (const o of s.obstacles) drawObstacle(o);
+	drawRunner();
+	for (const p of s.popups) text(p.str, p.x, p.y, p.color);
+	ctx.restore();
+	drawHud();
+}
+
+// ---------- text mirror, scores ----------
+
+function fmt(seconds) {
+	return `${seconds.toFixed(1)} s`;
+}
+
+function updateText(force = false) {
+	const now = performance.now();
+	if (!force && now - lastTextUpdate < 250) return;
+	lastTextUpdate = now;
+	healthEl.textContent = String(s.health);
+	timeEl.textContent = fmt(Math.floor(s.t * 10) / 10);
+}
+
+function announce(msg) {
+	liveEl.textContent = '';
+	// a tick later, so repeated messages are announced again
+	setTimeout(() => {
+		liveEl.textContent = msg;
+	}, 50);
+}
+
+let scores = loadScores();
+
+function loadScores() {
+	let list = [];
+	let raw = null;
+	try {
+		raw = localStorage.getItem(SCORE_KEY);
+		const parsed = raw ? JSON.parse(raw) : [];
+		if (Array.isArray(parsed)) list = parsed;
+	} catch (e) {
+		list = [];
+	}
+	const now = Date.now();
+	const fresh = list
+		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK_MS && e.at <= now + 60000)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, SCORES_KEPT);
+	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
+	return fresh;
+}
+
+function save(list) {
+	try {
+		if (list.length) localStorage.setItem(SCORE_KEY, JSON.stringify(list));
+		else localStorage.removeItem(SCORE_KEY);
+	} catch (e) {
+		// storage blocked: scores just won't stick around
+	}
+}
+
+function recordScore(score) {
+	scores = loadScores();
+	scores.push({ score, at: Date.now() });
+	scores.sort((a, b) => b.score - a.score);
+	scores = scores.slice(0, SCORES_KEPT);
+	save(scores);
+	renderScores();
+}
+
+function when(at) {
+	const days = Math.floor((Date.now() - at) / 86400000);
+	if (days <= 0) return 'today';
+	if (days === 1) return 'yesterday';
+	return `${days} days ago`;
+}
+
+function renderScores() {
+	scoreList.replaceChildren(
+		...scores.slice(0, SCORES_SHOWN).map((e) => {
+			const li = document.createElement('li');
+			li.textContent = `${fmt(e.score)} (${when(e.at)})`;
+			return li;
+		}),
+	);
+	scoreEmpty.hidden = scores.length > 0;
+}
+
+// ---------- boot: one still frame, no idle animation ----------
+
+renderScores();
+render();
+updateText(true);
+
+if (new URLSearchParams(location.search).has('debug')) {
+	// Test hook, only with ?debug in the URL.
+	window.brsDebug = {
+		get state() {
+			return state;
+		},
+		get run() {
+			return s;
+		},
+		spawnObstacle,
+		spawnTree,
+		jump,
+	};
+}
