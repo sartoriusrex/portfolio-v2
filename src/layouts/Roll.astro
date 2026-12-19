@@ -1,8 +1,14 @@
 ---
 // Layout for the 20 "Roll" pages: no site chrome, just the page, plus two links
-// tucked into the bottom-left corner (invisible until focused or highlighted),
+// in the bottom-left corner: a visible die to roll again, and a home link that
+// stays invisible until focused or highlighted,
 // and a note in the browser console explaining where you are.
 import { bySlug } from '../lib/rolls.js';
+import dice from '../images/dice.svg?raw';
+
+const d20 = dice
+	.replace(/<text[\s\S]*?<\/text>/, '')
+	.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 
 interface Props {
 	slug: string;
@@ -116,17 +122,73 @@ const consoleNote = {
 				font: 12px/1.2 monospace;
 			}
 
-			.roll-escape a {
+			.roll-escape {
+				align-items: center;
+			}
+
+			.roll-escape .roll-home {
 				color: transparent;
 				text-decoration: none;
 			}
 
-			.roll-escape a::selection {
+			.roll-escape .roll-home::selection {
 				color: #fefefe;
 				background: #fe53bb;
 			}
 
-			.roll-escape a:focus-visible {
+.roll-escape.roll-hint .roll-home {
+				color: #222;
+				background: #f5d300;
+				padding: 1px 4px;
+				box-shadow: 0 0 10px #f5d300;
+			}
+
+			html:not(.motion-off) .roll-escape.roll-hint {
+				animation: roll-wiggle 0.5s ease-in-out 3;
+			}
+
+			@keyframes roll-wiggle {
+				0%, 100% { transform: rotate(0); }
+				25% { transform: rotate(-4deg) translateY(-2px); }
+				75% { transform: rotate(4deg) translateY(-2px); }
+			}
+
+			.roll-die {
+				display: block;
+				width: 40px;
+				height: 40px;
+				padding: 3px;
+				border-radius: 50%;
+				background: rgba(5, 5, 12, 0.75);
+				color: #08f7fe;
+				opacity: 0.8;
+				transition: opacity 150ms, transform 300ms;
+			}
+
+			.roll-die svg {
+				display: block;
+				width: 100%;
+				height: 100%;
+				stroke: currentColor;
+				filter: drop-shadow(0 0 4px #08f7fe);
+			}
+
+			.roll-die:hover,
+			.roll-die:focus-visible {
+				opacity: 1;
+				color: #f5d300;
+			}
+
+			html:not(.motion-off) .roll-die:hover {
+				transform: rotate(72deg);
+			}
+
+			.roll-die:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 2px;
+			}
+
+			.roll-escape .roll-home:focus-visible {
 				color: #222;
 				background: #f5d300;
 				outline-color: #222;
@@ -137,9 +199,40 @@ const consoleNote = {
 		<slot />
 		<nav aria-label="Leave this page">
 			<ul class="roll-escape">
-				<li><a href="/">Back to Dennis Mai's home page</a></li>
-				<li><a href={`/roll.html?from=${slug}`}>Roll again: go to another random page</a></li>
+				<li>
+					<a class="roll-die" href={`/roll.html?from=${slug}`} title="Roll again">
+						<Fragment set:html={d20} /><span class="roll-sr-only">Roll again: go to another random page</span>
+					</a>
+				</li>
+				<li><a class="roll-home" href="/">Back to Dennis Mai's home page</a></li>
 			</ul>
 		</nav>
+		<script define:vars={{ slug }}>
+			window.__ROLL_SLUG__ = slug;
+		</script>
+		<script>
+			import { markSeen } from '../lib/roll-progress.js';
+
+			markSeen((window as unknown as { __ROLL_SLUG__: string }).__ROLL_SLUG__);
+
+			// Stuck? After 30 s with no click, tap or key press, the hidden corner
+			// links show themselves for a few seconds, once.
+			const hint = document.querySelector('.roll-escape');
+			let timer = 0;
+			const arm = () => {
+				clearTimeout(timer);
+				timer = window.setTimeout(() => {
+					hint?.classList.add('roll-hint');
+					setTimeout(() => hint?.classList.remove('roll-hint'), 4000);
+					stop();
+				}, 30000);
+			};
+			const stop = () => {
+				clearTimeout(timer);
+				for (const e of ['pointerdown', 'keydown']) removeEventListener(e, arm, true);
+			};
+			for (const e of ['pointerdown', 'keydown']) addEventListener(e, arm, true);
+			arm();
+		</script>
 	</body>
 </html>

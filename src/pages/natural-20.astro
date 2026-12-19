@@ -1,0 +1,290 @@
+---
+// The surprise: after a visitor has found all 20 Roll pages, their next roll
+// is a natural 20 and lands here. Direct visitors who haven't earned it get a
+// polite "no peeking" and their progress so far.
+import { rolls } from '../lib/rolls.js';
+import '../styles/fonts.scss';
+
+const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="description" content="A natural 20." />
+		<title>Natural 20! // Dennis Mai</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<script is:inline>
+			(function () {
+				var c = null;
+				try { c = localStorage.getItem('motion'); } catch (e) {}
+				if (c === 'off' || (c !== 'on' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+					document.documentElement.classList.add('motion-off');
+				}
+			})();
+		</script>
+	</head>
+	<body>
+		<canvas id="confetti" aria-hidden="true"></canvas>
+		<main>
+			<section id="earned" class="cert" hidden aria-labelledby="cert-title">
+				<p class="kicker">Critical hit</p>
+				<h1 id="cert-title">Natural 20!</h1>
+				<p class="lede">This certifies that</p>
+				<p class="who">you, a person of extraordinary curiosity,</p>
+				<p class="lede">found all twenty pages hidden behind the Roll, and are hereby awarded the title of</p>
+				<p class="title">Grand Wizard of Excessive Rolling</p>
+				<dl class="stats">
+					<div><dt>Rolls</dt><dd id="s-rolls">0</dd></div>
+					<div><dt>First roll</dt><dd id="s-first">–</dd></div>
+					<div><dt>Completed</dt><dd id="s-done">–</dd></div>
+				</dl>
+				<p class="seal" aria-hidden="true">✦ 20 ✦</p>
+				<p class="sign">Signed, the wizard (and Dennis)</p>
+			</section>
+
+			<section id="peeking" hidden aria-labelledby="peek-title">
+				<h1 id="peek-title">No peeking!</h1>
+				<p class="lede">
+					Something lives here, but you have to earn it. You've found <b id="p-count">0</b> of 20 pages.
+					Keep <a href="/roll.html">rolling</a>.
+				</p>
+			</section>
+
+			<h2>Your collection</h2>
+			<ol id="list" class="list"></ol>
+
+			<p class="actions">
+				<a href="/">Home</a> · <a href="/roll.html">Roll again</a> ·
+				<button id="reset" type="button">Reset my progress</button>
+			</p>
+			<p class="fine">Your progress lives only in this browser. Nothing is sent anywhere.</p>
+		</main>
+
+		<script define:vars={{ pages }}>
+			window.__ROLL_PAGES__ = pages;
+		</script>
+		<script>
+			import { readProgress, resetProgress } from '../lib/roll-progress.js';
+
+			type Page = { n: number; slug: string; title: string };
+			const pages: Page[] = (window as unknown as { __ROLL_PAGES__: Page[] }).__ROLL_PAGES__;
+			const p = readProgress();
+			const found = pages.filter((x) => p.seen.includes(x.slug));
+			const earned = found.length === pages.length;
+			const $ = (id: string) => document.getElementById(id) as HTMLElement;
+			const day = (iso: string) =>
+				iso ? new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '–';
+
+			if (earned) {
+				$('earned').hidden = false;
+				$('s-rolls').textContent = String(p.rolls);
+				$('s-first').textContent = day(p.first);
+				$('s-done').textContent = day(p.nat20 || new Date().toISOString());
+			} else {
+				$('peeking').hidden = false;
+				$('p-count').textContent = String(found.length);
+			}
+
+			const list = $('list');
+			for (const x of pages) {
+				const li = document.createElement('li');
+				if (p.seen.includes(x.slug)) {
+					const a = document.createElement('a');
+					a.href = `/${x.slug}.html`;
+					a.textContent = x.title;
+					li.append(a);
+				} else {
+					li.className = 'missing';
+					li.textContent = '???';
+					li.setAttribute('aria-label', 'Not found yet');
+				}
+				list.append(li);
+			}
+
+			$('reset').addEventListener('click', () => {
+				if (!confirm('Forget every page you found and start over?')) return;
+				resetProgress();
+				location.reload();
+			});
+
+			// Confetti, once, for people who earned it and haven't paused animations.
+			const canvas = $('confetti') as HTMLCanvasElement;
+			if (earned && !document.documentElement.classList.contains('motion-off')) {
+				const ctx = canvas.getContext('2d');
+				const colors = ['#08f7fe', '#fe53bb', '#f5d300', '#09fbd3', '#ffaa01', '#652ec7'];
+				const resize = () => {
+					canvas.width = innerWidth;
+					canvas.height = innerHeight;
+				};
+				resize();
+				addEventListener('resize', resize);
+				const bits = Array.from({ length: 180 }, () => ({
+					x: Math.random() * innerWidth,
+					y: -20 - Math.random() * innerHeight,
+					vx: (Math.random() - 0.5) * 2,
+					vy: 2 + Math.random() * 3,
+					s: 4 + Math.random() * 6,
+					c: colors[Math.floor(Math.random() * colors.length)],
+					r: Math.random() * Math.PI,
+				}));
+				const start = performance.now();
+				const tick = (now: number) => {
+					if (!ctx) return;
+					ctx.clearRect(0, 0, canvas.width, canvas.height);
+					for (const b of bits) {
+						b.x += b.vx;
+						b.y += b.vy;
+						b.r += 0.1;
+						ctx.save();
+						ctx.translate(b.x, b.y);
+						ctx.rotate(b.r);
+						ctx.fillStyle = b.c;
+						ctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
+						ctx.restore();
+					}
+					if (now - start < 6000) requestAnimationFrame(tick);
+					else ctx.clearRect(0, 0, canvas.width, canvas.height);
+				};
+				requestAnimationFrame(tick);
+			}
+		</script>
+
+		<style is:global>
+			html {
+				background: #05050c;
+			}
+			body {
+				margin: 0;
+				color: #fefefe;
+				font: 16px/1.5 'Fira Mono', monospace;
+			}
+			#confetti {
+				position: fixed;
+				inset: 0;
+				pointer-events: none;
+				z-index: 10;
+			}
+			main {
+				max-width: 44rem;
+				margin: 0 auto;
+				padding: 2.5rem 1rem 4rem;
+				text-align: center;
+			}
+			.cert {
+				padding: 2rem 1.25rem;
+				border: 6px double #f5d300;
+				border-radius: 0.5rem;
+				background: radial-gradient(ellipse at top, #33135c, #0c0618 70%);
+				box-shadow: 0 0 30px rgba(245, 211, 0, 0.35);
+			}
+			.kicker {
+				margin: 0;
+				letter-spacing: 0.3em;
+				text-transform: uppercase;
+				color: #fe53bb;
+			}
+			h1 {
+				margin: 0.25rem 0 1rem;
+				font-size: clamp(2.4rem, 9vw, 4rem);
+				line-height: 1;
+				color: #f5d300;
+				text-shadow: 3px 3px 0 #fe53bb, 6px 6px 0 #08f7fe;
+			}
+			.lede {
+				margin: 0.5rem 0;
+				color: #c8c8c8;
+			}
+			.who {
+				margin: 0.5rem 0;
+				font-size: 1.2rem;
+				color: #09fbd3;
+			}
+			.title {
+				margin: 0.75rem 0 1.25rem;
+				font-size: clamp(1.3rem, 5vw, 1.8rem);
+				color: #fe53bb;
+			}
+			.stats {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 0.5rem 2rem;
+				margin: 0;
+			}
+			.stats dt {
+				font-size: 0.8rem;
+				color: #acacac;
+			}
+			.stats dd {
+				margin: 0;
+				color: #f5d300;
+			}
+			.seal {
+				margin: 1.5rem 0 0.25rem;
+				font-size: 1.5rem;
+				color: #f5d300;
+			}
+			.sign {
+				margin: 0;
+				font-style: italic;
+				color: #acacac;
+			}
+			h2 {
+				margin: 2.5rem 0 1rem;
+				font-size: 1.1rem;
+				color: #08f7fe;
+			}
+			.list {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+				gap: 0.4rem 1rem;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+				text-align: left;
+				counter-reset: n;
+			}
+			.list li {
+				counter-increment: n;
+			}
+			.list li::before {
+				content: counter(n) '. ';
+				color: #666;
+			}
+			.missing {
+				color: #666;
+			}
+			a {
+				color: #08f7fe;
+			}
+			a:visited {
+				color: #fe53bb;
+			}
+			.actions {
+				margin-top: 2rem;
+			}
+			button {
+				padding: 0.2rem 0.6rem;
+				border: 1px solid #acacac;
+				border-radius: 0.25rem;
+				background: #222;
+				color: #fefefe;
+				font: inherit;
+				cursor: pointer;
+			}
+			a:focus-visible,
+			button:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 2px;
+			}
+			.fine {
+				font-size: 0.8rem;
+				color: #888;
+			}
+		</style>
+	</body>
+</html>
