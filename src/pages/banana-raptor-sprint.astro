@@ -42,6 +42,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 				<p class="brs-big">Game over</p>
 				<p class="brs-result" id="brs-result"></p>
 				<button type="button" class="brs-button" id="brs-again-button">Play again</button>
+					<button type="button" class="brs-button brs-share" id="brs-share-button">Share my score</button>
 			</div>
 		</div>
 
@@ -141,6 +142,11 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		padding: 8px;
 		text-align: center;
 		background: rgba(5, 5, 12, 0.62);
+	}
+
+	.brs-share {
+		margin-top: 8px;
+		font-size: 0.85em;
 	}
 
 	.brs-overlay[hidden] {

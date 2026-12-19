@@ -221,6 +221,98 @@ import Roll from '../layouts/Roll.astro';
 			.some((word) => /([a-z])\1/i.test(word.replace(/[^a-z]/gi, '')));
 	}
 
+	// Easter-egg DOS commands. They work anywhere except mid-riddle (where a
+	// typed word is an answer), and like any other detour they start the
+	// conversation over. Return null when the input isn't a command.
+	const FILES = [
+		['AUTOEXEC', 'BAT', '   420'],
+		['CONFIG', 'SYS', '   128'],
+		['CHEESE', 'EXE', ' 1,291'],
+		['WIZARD', 'COM', ' 6,666'],
+		['RAPTOR', 'EXE', '20,000'],
+		['README', 'TXT', '    42'],
+		['SECRETS', 'TXT', '     0'],
+	];
+	const TYPED: Record<string, string[]> = {
+		'readme.txt': ['Ask me a question. A real one.'],
+		'secrets.txt': ['Access denied. Nice try, though.'],
+		'autoexec.bat': ['@ECHO OFF', 'PROMPT $P$G', 'REM Ask a question to begin.'],
+		'config.sys': ['FILES=20', 'BUFFERS=20', 'DICE=D20'],
+		'cheese.exe': ['This file is not readable. It is edible.'],
+		'wizard.com': ['     /\\', '    /* \\', '   /____\\   Fireball loaded.', '   ( o o)   Try the About page.'],
+		'raptor.exe': ['WARNING: velociraptor arrives every 20 seconds.', 'Run. (Or roll the die until you find the game.)'],
+	};
+	function command(raw: string): string[] | 'CLS' | null {
+		const [cmd = '', ...rest] = raw.trim().split(/\s+/);
+		const arg = rest.join(' ');
+		switch (cmd.toLowerCase()) {
+			case 'help':
+				return [
+					'DIR      List files',
+					'TYPE     Show a file, e.g. TYPE README.TXT',
+					'CLS      Clear the screen',
+					'ECHO     Repeat after me',
+					'DATE     Show the date',
+					'TIME     Show the time',
+					'VER      Show the version',
+					'CD       Change directory',
+					'EXIT     Leave',
+					'Or just ask me something.',
+				];
+			case 'dir':
+				return [
+					' Volume in drive C is DENNIS',
+					' Directory of C:\\',
+					'',
+					...FILES.map(([n, e, size]) => `${n.padEnd(9)}${e}  ${size}  12-19-26  4:20p`),
+					`        ${FILES.length} file(s)    640K free`,
+				];
+			case 'cls':
+				return 'CLS';
+			case 'ver':
+				return ['DennisDOS Version 20.0 (rolled a natural 20)'];
+			case 'date':
+				return [`Current date is ${new Date().toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' })}`];
+			case 'time':
+				return [`Current time is ${new Date().toLocaleTimeString('en-US')}`];
+			case 'echo':
+				return [arg || 'ECHO is on.'];
+			case 'type': {
+				const file = TYPED[arg.toLowerCase()];
+				return file ?? [arg ? 'File not found' : 'Required parameter missing'];
+			}
+			case 'cd':
+			case 'cd..':
+			case 'chdir':
+				return ['There are no directories here. Only questions.'];
+			case 'format':
+				return ['Nice try. Your hard drive says thank you.'];
+			case 'del':
+			case 'deltree':
+			case 'erase':
+			case 'rm':
+				return ['Nope. Everything here stays.'];
+			case 'sudo':
+				return ['This is DOS. There is no sudo. There is only you and me.'];
+			case 'exit':
+			case 'quit':
+				return ['There is no escape. (There is: the die in the corner.)'];
+			case 'win':
+				return ['Windows not found. Probably for the best.'];
+			case 'cheese':
+			case 'cheese.exe':
+				return ['Melting fondue... ████████████ 100%', 'Done. Bring bread.'];
+			case 'wizard':
+			case 'wizard.com':
+				return ['The wizard raises his staff. Nothing happens. He looks embarrassed.'];
+			case 'raptor':
+			case 'raptor.exe':
+				return ['You hear clicking in the kitchen. Clever girl.'];
+			default:
+				return null;
+		}
+	}
+
 	function reply(text: string): string {
 		if (stage === 'riddle') {
 			if (hasDoubleLetters(text)) {
@@ -265,7 +357,14 @@ import Roll from '../layouts/Roll.astro';
 		print(`${PROMPT}${input.value}`, 'echo');
 		input.value = '';
 		sizeInput();
-		if (text) {
+		const out = text && stage !== 'riddle' ? command(text) : null;
+		if (out === 'CLS') {
+			stage = 'start';
+			log.replaceChildren();
+		} else if (out) {
+			stage = 'start';
+			for (const line of out) print(line || '\u00a0', 'reply');
+		} else if (text) {
 			const answer = reply(text);
 			print(answer, answer === REPLY_WIN ? 'reply win' : 'reply');
 			if (answer === REPLY_WIN) {

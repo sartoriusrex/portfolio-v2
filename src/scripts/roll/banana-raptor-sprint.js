@@ -526,6 +526,44 @@ game.addEventListener('pointerdown', (e) => {
 });
 
 startButton.addEventListener('click', start);
+
+async function copyText(str) {
+	try {
+		await navigator.clipboard.writeText(str);
+	} catch {
+		// Older or stricter browsers: the classic hidden-textarea copy.
+		const area = document.createElement('textarea');
+		area.value = str;
+		area.setAttribute('readonly', '');
+		area.style.cssText = 'position:fixed;left:-9999px';
+		document.body.append(area);
+		area.select();
+		const ok = document.execCommand('copy');
+		area.remove();
+		if (!ok) throw new Error('copy failed');
+	}
+}
+
+// Share: the phone share sheet where there is one, otherwise the clipboard.
+const shareButton = document.getElementById('brs-share-button');
+let lastScore = 0;
+shareButton?.addEventListener('click', async () => {
+	const text = `I survived ${lastScore.toFixed(1)} s in Banana Raptor Sprint 🦖🍌 Can you beat it?`;
+	const url = location.origin + location.pathname;
+	try {
+		if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+			await navigator.share({ text, url });
+			return;
+		}
+		await copyText(`${text} ${url}`);
+		shareButton.textContent = 'Copied! Paste it anywhere.';
+		announce('Score copied to the clipboard.');
+	} catch (err) {
+		if (err && err.name === 'AbortError') return; // closed the share sheet
+		shareButton.textContent = 'Could not copy, sorry.';
+	}
+	setTimeout(() => (shareButton.textContent = 'Share my score'), 2500);
+});
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
 
@@ -577,6 +615,7 @@ function gameOver() {
 	state = 'over';
 	cancelAnimationFrame(raf);
 	const score = Math.round(s.t * 10) / 10;
+	lastScore = score;
 	scores = loadScores(); // another tab may have changed them
 	const prevBest = scores.length ? scores[0].score : 0;
 	recordScore(score);
