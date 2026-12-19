@@ -1,0 +1,137 @@
+---
+// Hidden site map for Dennis: every page, indented by where it lives, with a
+// one-line description. Not linked from anywhere and kept out of search engines.
+import { rolls } from '../lib/rolls.js';
+
+// Roll pages describe themselves (the `description` prop they pass to the
+// Roll layout), so new pages show up here with no extra work.
+const sources = import.meta.glob('./*.astro', { query: '?raw', import: 'default', eager: true });
+const descriptionOf = (slug) => {
+	const src = String(sources[`./${slug}.astro`] ?? '');
+	return /\bdescription="([^"]*)"/.exec(src)?.[1] ?? '';
+};
+
+const tree = [
+	{ href: '/', label: 'Home', note: 'The arcade dodecahedron, "About this place" and the latest bits.' },
+	{ href: '/about.html', label: 'About', note: 'The ASCII wizard, the facts list and the videos.' },
+	{ href: '/contact.html', label: 'Contact', note: 'E-mail, the squiggles, the business card and the egg.' },
+	{ href: '/changelog.html', label: 'Change log', note: 'Every version of the site, newest first.' },
+	{
+		href: '/roll.html',
+		label: 'Roll',
+		note: 'Jumps to one of the 20 pages below at random. (They all live at the top level; grouped here because Roll is how people reach them.)',
+		children: rolls.map((r) => ({
+			href: `/${r.slug}.html`,
+			label: `${r.n}. ${r.title}`,
+			note: descriptionOf(r.slug),
+		})),
+	},
+	{ href: '/404.html', label: '404', note: 'The "you are lost" page.' },
+	{
+		href: '/imgs/',
+		label: 'imgs/',
+		note: 'Files, not pages.',
+		folder: true,
+		children: [{ href: '/imgs/cv.pdf', label: 'cv.pdf', note: 'The CV linked from the footer.' }],
+	},
+	{ href: '/admin.html', label: 'Admin', note: 'This page.' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<title>Site map (admin)</title>
+		<style>
+			:root {
+				color-scheme: dark;
+			}
+			body {
+				margin: 0;
+				background: #222;
+				color: #fefefe;
+				font: 15px/1.5 'Fira Mono', 'Courier New', monospace;
+			}
+			main {
+				max-width: 60rem;
+				margin: 0 auto;
+				padding: 2rem 1rem 4rem;
+			}
+			h1 {
+				margin: 0 0 0.25rem;
+				font-size: 1.5rem;
+				color: #f5d300;
+			}
+			.lede {
+				margin: 0 0 1.5rem;
+				color: #acacac;
+			}
+			ul {
+				list-style: none;
+				margin: 0;
+				padding-left: 1.5rem;
+				border-left: 1px dashed #555;
+			}
+			main > ul {
+				padding-left: 0;
+				border-left: 0;
+			}
+			li {
+				margin: 0.4rem 0;
+			}
+			a {
+				color: #08f7fe;
+			}
+			a:visited {
+				color: #fe53bb;
+			}
+			a:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 2px;
+			}
+			.folder {
+				color: #f5d300;
+			}
+			.path {
+				color: #777;
+				font-size: 0.85em;
+			}
+			.note {
+				display: block;
+				color: #c8c8c8;
+				font-size: 0.9em;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Site map</h1>
+			<p class="lede">Every page on the site. Hidden: nothing links here and search engines are told to skip it.</p>
+			<ul>
+				{
+					tree.map((item) => (
+						<li>
+							{item.folder ? <span class="folder">{item.label}</span> : <a href={item.href}>{item.label}</a>}{' '}
+							<span class="path">{item.href}</span>
+							<span class="note">{item.note}</span>
+							{item.children && (
+								<ul>
+									{item.children.map((c) => (
+										<li>
+											<a href={c.href}>{c.label}</a> <span class="path">{c.href}</span>
+											{c.note && <span class="note">{c.note}</span>}
+										</li>
+									))}
+								</ul>
+							)}
+						</li>
+					))
+				}
+			</ul>
+		</main>
+	</body>
+</html>

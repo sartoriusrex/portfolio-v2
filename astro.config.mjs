@@ -8,4 +8,6 @@ export default defineConfig({
 	// Compression drops the space in text broken across lines before a tag,
 	// e.g. "in my <span>cyber cranny</span>" rendered as "mycyber".
 	compressHTML: false,
+	// Agent worktrees live under .claude/; don't let the dev server watch them.
+	vite: { server: { watch: { ignored: ['**/.claude/**'] } } },
 });

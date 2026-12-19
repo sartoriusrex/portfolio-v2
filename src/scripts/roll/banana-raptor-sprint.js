@@ -12,9 +12,9 @@ const H = 180;
 const GROUND = 156; // y of the floor surface (runner's feet)
 const STEP = 1 / 60;
 
-const SPEED_START = 90; // px per second
-const SPEED_GAIN = 2.2; // px per second, per second alive
-const SPEED_MAX = 260;
+const SPEED_START = 100; // px per second
+const SPEED_GAIN = 3.4; // px per second, per second alive
+const SPEED_MAX = 310;
 
 const GRAVITY = 700;
 const JUMP_V = -230;
@@ -176,6 +176,26 @@ const TYPES = {
 		],
 		colors: { w: C.white, b: C.yellow, o: C.orange, e: C.screen },
 	},
+	// Faster than anything but a raptor; dives at you from above.
+	falcon: {
+		dmg: 14,
+		extra: 115,
+		frames: [
+			['w.........', '.ss.......', 'oessssss..', '.sssssssss', '....ss....'],
+			['..........', '..........', 'oessssss..', '.sssssssss', '...ss.ss..'],
+		],
+		colors: { w: C.white, s: C.periwinkle, o: C.yellow, e: C.screen },
+	},
+	// Big and heavy: slower than a falcon, but it hurts.
+	eagle: {
+		dmg: 28,
+		extra: 55,
+		frames: [
+			['.....bbb.......', '....bbbbb......', 'ywwbbbbbbbbbb..', '.wwbbbbbbbbbbbb', '....bbbbbbb.bb.', '.....bbbb......', '.......ww......'],
+			['...............', '...............', 'ywwbbbbbbbbbb..', '.wwbbbbbbbbbbbb', '...bbbbbbbbb...', '..bbb.....bbb..', '...............'],
+		],
+		colors: { y: C.yellow, w: C.white, b: '#8B5A2B' },
+	},
 	chicken: {
 		dmg: 9,
 		extra: 12,
@@ -225,9 +245,30 @@ for (const t of Object.values(TYPES)) {
 }
 
 // Regular obstacles; harder ones join the mix as time goes on.
-const POOL_EARLY = ['rock', 'rock', 'bird', 'chicken', 'cat'];
-const POOL_MID = [...POOL_EARLY, 'dog', 'fence', 'bird'];
-const POOL_LATE = [...POOL_MID, 'car', 'boulder', 'dog', 'fence'];
+// Ground obstacles: [type, weight, joins at (s)]. Flyers come from their own spawner.
+const GROUND_POOL = [
+	['rock', 3, 0],
+	['chicken', 3, 0],
+	['cat', 3, 0],
+	['dog', 3, 8],
+	['fence', 2, 8],
+	['car', 2, 20],
+	['boulder', 2, 28],
+];
+// Flyers: [type, weight, joins at (s)].
+const SKY_POOL = [
+	['bird', 6, 0],
+	['falcon', 3, 10],
+	['eagle', 2, 22],
+];
+const FLYERS = new Set(['bird', 'falcon', 'eagle']);
+
+function weighted(pool, t) {
+	const open = pool.filter(([, , at]) => t >= at);
+	let n = Math.random() * open.reduce((sum, [, w]) => sum + w, 0);
+	for (const [type, w] of open) if ((n -= w) < 0) return type;
+	return open[0][0];
+}
 
 function drawFence(o) {
 	const x = Math.round(o.x);
@@ -371,9 +412,11 @@ function newRun() {
 		trees: [],
 		popups: [],
 		sinceSpawn: 0,
-		nextGap: 260,
-		sinceTree: 120,
-		nextTreeGap: 200,
+		nextGap: 240,
+		sinceBird: 0,
+		nextBird: 2.5,
+		sinceTree: 0,
+		nextTreeGap: 320,
 		nextRaptor: RAPTOR_EVERY,
 		hurt: 0,
 		shake: 0,
@@ -394,16 +437,24 @@ function inRaptorQuiet(t) {
 function spawnObstacle(type) {
 	const def = TYPES[type];
 	const o = { type, x: W + 8, y: GROUND - def.h, w: def.w, h: def.h, hit: false, roll: 0 };
-	if (type === 'bird') o.y = 70;
+	if (FLYERS.has(type)) {
+		// Every flyer picks its own cruise height, dive point and target height:
+		// knee height (jump it), head height (stay down), or none (just passing by).
+		o.high = rand(28, 80);
+		o.low = Math.random() < 0.2 ? o.high : pick([GROUND - def.h, GROUND - def.h - 3, GROUND - 24]);
+		o.diveAt = type === 'falcon' ? rand(150, 230) : rand(90, 170);
+		o.diveLen = type === 'falcon' ? rand(70, 110) : rand(90, 130);
+		o.y = o.high;
+	}
 	s.obstacles.push(o);
 }
 
 function spawnTree() {
 	const tree = { x: W + 30, fruits: [] };
-	const count = pick([1, 1, 2, 2, 3]);
+	const count = pick([1, 1, 1, 2]);
 	const slots = [-12, 0, 12].sort(() => Math.random() - 0.5).slice(0, count);
 	for (const dx of slots) {
-		const kind = Math.random() < 0.28 ? 'pineapple' : 'banana';
+		const kind = Math.random() < 0.2 ? 'pineapple' : 'banana';
 		// Bananas dangle low (one jump), pineapples sit up in the leaves (double jump).
 		const y = kind === 'banana' ? pick([104, 108]) : pick([82, 85]);
 		tree.fruits.push({ kind, dx, y, taken: false });
@@ -613,18 +664,28 @@ function update(dt) {
 	// regular obstacles, spaced by distance
 	s.sinceSpawn += move;
 	if (s.sinceSpawn >= s.nextGap && !inRaptorQuiet(s.t)) {
-		const pool = s.t < 15 ? POOL_EARLY : s.t < 35 ? POOL_MID : POOL_LATE;
-		spawnObstacle(pick(pool));
+		spawnObstacle(weighted(GROUND_POOL, s.t));
 		s.sinceSpawn = 0;
-		s.nextGap = rand(150, 290) + s.speed * 0.45;
+		// Uneven spacing: sometimes a breather, sometimes two in quick succession.
+		const roll = Math.random();
+		s.nextGap =
+			roll < 0.18 ? rand(70, 95) + s.speed * 0.18 : roll < 0.85 ? rand(130, 260) + s.speed * 0.35 : rand(280, 380);
 	}
 
-	// fruit trees
+	// birds, on their own clock, more often as time goes on
+	s.sinceBird += dt;
+	if (s.sinceBird >= s.nextBird && !inRaptorQuiet(s.t)) {
+		spawnObstacle(weighted(SKY_POOL, s.t));
+		s.sinceBird = 0;
+		s.nextBird = Math.max(0.6, 2.6 - s.t * 0.025) * rand(0.5, 1.5);
+	}
+
+	// fruit trees, now rarer and less loaded
 	s.sinceTree += move;
 	if (s.sinceTree >= s.nextTreeGap) {
 		spawnTree();
 		s.sinceTree = 0;
-		s.nextTreeGap = rand(260, 520);
+		s.nextTreeGap = rand(480, 900);
 	}
 
 	const box = runnerBox();
@@ -633,15 +694,15 @@ function update(dt) {
 		const def = TYPES[o.type];
 		o.x -= (s.speed + def.extra) * dt;
 		if (o.type === 'boulder') o.roll += (s.speed + def.extra) * dt * 0.25;
-		if (o.type === 'bird') {
-			// Cruise high, swoop down to the runner's height, then climb away.
+		if (FLYERS.has(o.type)) {
+			// Cruise, swoop down to the target height, then climb away.
 			const dx = o.x - r.x;
-			const high = 70;
-			const low = GROUND - 12;
-			if (dx >= 150) o.y = high;
-			else if (dx >= 40) o.y = high + (low - high) * smooth((150 - dx) / 110);
+			const { high, low, diveAt, diveLen } = o;
+			const bottom = diveAt - diveLen;
+			if (dx >= diveAt) o.y = high;
+			else if (dx >= bottom) o.y = high + (low - high) * smooth((diveAt - dx) / diveLen);
 			else if (dx >= -10) o.y = low;
-			else o.y = low - Math.min(low - 40, (-10 - dx) * 1.2);
+			else o.y = low - Math.min(low - 20, (-10 - dx) * 1.2);
 		}
 		if (!o.hit) {
 			const inset = o.type === 'raptor' ? 3 : 1;
