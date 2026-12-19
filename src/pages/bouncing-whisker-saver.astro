@@ -24,7 +24,6 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	<Fragment set:html={`<style>${fontFace}</style>`} />
 	<main class="saver">
 		<h1 class="roll-sr-only">Cat saver: six cartoon cats bouncing around a black screen</h1>
-		<p class="title" aria-hidden="true">Cat Facts!</p>
 		<div
 			class="stage"
 			role="img"
@@ -48,22 +47,6 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		color: #fefefe;
 	}
 
-	.title {
-		position: absolute;
-		top: 12px;
-		left: 0;
-		right: 0;
-		margin: 0;
-		text-align: center;
-		font: clamp(28px, 6vw, 56px) / 1 'VT323', monospace;
-		color: #fe53bb;
-		text-shadow:
-			3px 3px 0 #652ec7,
-			0 0 12px #fe53bb;
-		opacity: 0.55;
-		pointer-events: none;
-		user-select: none;
-	}
 
 	.stage {
 		position: absolute;

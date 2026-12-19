@@ -39,8 +39,8 @@ import Roll from '../layouts/Roll.astro';
 		</div>
 
 		<p class="leak__fine">
-			Video plays from YouTube (privacy-enhanced mode) only after you click. 100% authentic. Probably.
-		</p>
+			Video plays from YouTube (privacy-enhanced mode) only after you click. 100% authentic. Probably. Player acting up? <a class="yt-out" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener">Watch it on YouTube</a>.
+</p>
 		<p class="roll-sr-only" aria-live="polite" id="leak-status"></p>
 	</main>
 </Roll>
@@ -66,6 +66,10 @@ import Roll from '../layouts/Roll.astro';
 </script>
 
 <style>
+	.yt-out {
+		color: #08f7fe;
+	}
+
 	.leak {
 		min-height: 100vh;
 		display: flex;
