@@ -1,0 +1,98 @@
+---
+// One big photo, centered on a dark page, with an optional hover/focus caption
+// and a credit line underneath.
+interface Props {
+	src: string;
+	width: number;
+	height: number;
+	alt: string;
+	/** Shown over the photo on hover, keyboard focus or tap. */
+	caption?: string;
+	/** Visible heading for screen readers (kept visually hidden). */
+	heading: string;
+	credit?: string;
+	creditHref?: string;
+}
+const { src, width, height, alt, caption, heading, credit, creditHref } = Astro.props;
+---
+
+<main class="photo-page">
+	<h1 class="roll-sr-only">{heading}</h1>
+	<figure tabindex={caption ? 0 : undefined}>
+		<img src={src} width={width} height={height} alt={alt} />
+		{caption && <figcaption class="photo-caption">{caption}</figcaption>}
+	</figure>
+	{
+		credit && (
+			<p class="photo-credit">
+				Photo: {creditHref ? <a href={creditHref}>{credit}</a> : credit}
+			</p>
+		)
+	}
+</main>
+
+<style>
+	.photo-page {
+		min-height: 100vh;
+		padding: 2rem 1rem 3rem;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1rem;
+	}
+
+	figure {
+		position: relative;
+		margin: 0;
+		width: min(100%, 60rem);
+		outline: none;
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border: 0.25rem dashed #fe53bb;
+		border-radius: 0.5rem;
+		box-shadow: 0 0 1.5rem #08f7fe;
+	}
+
+	.photo-caption {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		padding: 0.5rem 1rem;
+		font: clamp(1.5rem, 6vw, 3.25rem) / 1.1 monospace;
+		white-space: nowrap;
+		color: #f5d300;
+		background: rgba(34, 34, 34, 0.85);
+		border: 0.2rem solid #fe53bb;
+		box-shadow: 0 0 1rem #fe53bb;
+		opacity: 0;
+		transform: translate(-50%, -50%) rotate(-4deg) scale(0.6);
+		transition: opacity 150ms ease-out, transform 150ms ease-out;
+		pointer-events: none;
+	}
+
+	figure:hover .photo-caption,
+	figure:focus .photo-caption {
+		opacity: 1;
+		transform: translate(-50%, -50%) rotate(-4deg) scale(1);
+	}
+
+	figure:focus-visible {
+		outline: 2px solid #f5d300;
+		outline-offset: 6px;
+	}
+
+	.photo-credit {
+		margin: 0;
+		font: 0.75rem monospace;
+		color: #acacac;
+	}
+
+	.photo-credit a {
+		color: inherit;
+	}
+</style>

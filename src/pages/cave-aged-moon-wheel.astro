@@ -1,0 +1,22 @@
+---
+import Roll from '../layouts/Roll.astro';
+import Photo from '../components/roll/Photo.astro';
+---
+
+<Roll
+	slug="cave-aged-moon-wheel"
+	description="Cave-aged Gruyère."
+	about="Cave-aged Gruyère, the best cheese for fondue (fight me). Hover over (or tap) the photo."
+	background="#222"
+>
+	<Photo
+		heading="Gruyère cheese"
+		src="/imgs/gruyere.jpg"
+		width={960}
+		height={720}
+		alt="A wedge of aged Gruyère cheese and a few cubes on crackers, on a dark plate."
+		caption="yummmmmmm :)"
+		credit="Jon Sullivan, public domain, via Wikimedia Commons"
+		creditHref="https://commons.wikimedia.org/wiki/File:Cheese_36_bg_052606.jpg"
+	/>
+</Roll>

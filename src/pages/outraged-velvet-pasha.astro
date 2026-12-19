@@ -1,0 +1,22 @@
+---
+import Roll from '../layouts/Roll.astro';
+import Photo from '../components/roll/Photo.astro';
+---
+
+<Roll
+	slug="outraged-velvet-pasha"
+	description="A very grumpy Persian cat."
+	about="A Persian cat, deeply unimpressed with you. Hover over (or tap) the photo to hear what he thinks."
+	background="#222"
+>
+	<Photo
+		heading="A grumpy Persian cat"
+		src="/imgs/persian-cat.jpg"
+		width={960}
+		height={596}
+		alt="A fluffy, flat-faced Persian cat with a black-and-white coat, lying on the carpet and glaring grumpily at the camera."
+		caption="This is an outrage!"
+		credit="Don Ramey Logan, CC0, via Wikimedia Commons"
+		creditHref="https://commons.wikimedia.org/wiki/File:Purr_Lexus_persian_Purebred_@_18_years_of_age.jpg"
+	/>
+</Roll>

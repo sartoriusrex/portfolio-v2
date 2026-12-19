@@ -1,0 +1,35 @@
+---
+import { rolls } from '../lib/rolls.js';
+const slugs = rolls.map((r) => r.slug);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<title>Rolling… // Dennis Mai</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<script is:inline define:vars={{ slugs }}>
+			// Pick a random side of the die, avoiding the page you just came from.
+			var from = new URLSearchParams(location.search).get('from');
+			var options = slugs.filter(function (s) { return s !== from; });
+			var pick = options[Math.floor(Math.random() * options.length)];
+			location.replace('/' + pick + '.html');
+		</script>
+		<style>
+			body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #222; color: #08f7fe; font: 1.25rem monospace; }
+			a { color: #fe53bb; }
+		</style>
+	</head>
+	<body>
+		<main>
+			<p>Rolling the d20…</p>
+			<noscript>
+				<p>Rolling needs JavaScript. Pick a number instead:</p>
+				<ol>{rolls.map((r) => <li><a href={`/${r.slug}.html`}>{r.title}</a></li>)}</ol>
+			</noscript>
+		</main>
+	</body>
+</html>
