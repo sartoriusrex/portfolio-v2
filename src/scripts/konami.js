@@ -13,7 +13,9 @@ let progress = 0;
 let busy = false;
 
 function feed(step) {
-	progress = step === CODE[progress] ? progress + 1 : step === CODE[0] ? 1 : 0;
+	if (step === CODE[progress]) progress += 1;
+	else if (step === 'up') progress = progress >= 2 && progress <= 2 ? 2 : progress === 1 ? 2 : 1;
+	else progress = 0;
 	if (progress === CODE.length) {
 		progress = 0;
 		fire();
