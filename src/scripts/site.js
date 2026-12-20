@@ -1,4 +1,4 @@
-import './konami.js';
+import './secrets/index.js';
 
 // Runs on every page: the motion toggle and the nav's contrast switch.
 
