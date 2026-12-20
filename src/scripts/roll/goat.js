@@ -11,28 +11,43 @@
 
 import dice from '../../images/dice.svg?raw';
 
+// Markers, swapped for colored spans by goatHtml():
+//   E  burning eye          1 2 3  flames rising from the eyes (three heights)
+//   V  upper teeth          A  lower teeth          M  the dark of the open mouth
 const GOAT = String.raw`
- ___                                   ___
-/   \__                             __/   \
-\      \__                       __/      /
- \__      \___               ___/      __/
-    \__       \_____________/       __/
-       \__    /             \    __/
-          \__/   EEEE   EEEE  \__/
-   ~~~~----/     EEEE   EEEE    \----~~~~
-    ~~~---|                      |---~~~
-           \        .  .        /
-            \      (    )      /
-             \      \__/      /
-              \    ______    /
-               \  |VVVVVV|  /
-                \ |^^^^^^| /
-                 \ \____/ /
-                  \  ||  /
-                   \ || /
-                    )||(
-                   //||\\
-                  // || \\
+ __                                                          __
+(  '.                                                      .'  )
+ \   '.                                                  .'   /
+  '.\  '-.                                            .-'  /.'
+    '-.\  '-._                                    _.-'  /.-'
+       '-.\.  '-.                              .-'  ./.-'
+           '-.\. '.                          .' ./.-'
+              '.\ \                          / /.'
+                \  '.~~~~~~~~~~~~~~~~~~~~~~.'  /
+ .~~~~~~~-.      '.    3  3          3  3    .'      .-~~~~~~~.
+(  ~~~~~~~ '-.     |   2 3 2        2 3 2   |     .-' ~~~~~~~  )
+ '-.~~~~~~~~~ '-._ |  12 1 1        1 1 21  | _.-' ~~~~~~~~~.-'
+    '~~~~~~~~~~~--'| .(EEEE)        (EEEE). |'--~~~~~~~~~~~'
+                   |  '----'        '----'  |
+                   |                        |
+                   |                        |
+                    \        |    |        /
+                     |       |    |       |
+                     |       |    |       |
+                     |   .--'      '--.   |
+                     |  (  ()      ()  )  |
+                      \  '-.        .-'  /
+                       \.-'VVVVVVVVVV'-./
+                       ( MMMMMMMMMMMMMM )
+                        ( MMMMMMMMMMMM )
+                         '-AAAAAAAAAA-'
+                          \ '''''''' /
+                           |\\\\////|
+                           | \\\/// |
+                            \ \\// /
+                             \ \/ /
+                              \  /
+                               \/
 `;
 
 let active = null;
@@ -52,14 +67,20 @@ function injectStyles() {
   font-family: 'Fira Mono', 'Courier New', monospace; }
 .goat-layer.on { background: rgba(0, 0, 0, 0.9); }
 .goat-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
-.goat-head { margin: 0; font-size: clamp(10px, 2.6vw, 22px); line-height: 1.05; color: #d9d2c5;
+.goat-head { margin: 0; font-size: clamp(6px, min(2.2vw, 2.1vh), 17px); line-height: 1.05; color: #d9d2c5;
   text-shadow: 0 0 6px rgba(255, 149, 0, 0.45); white-space: pre;
   transform: translateY(-120vh); transition: transform 2200ms cubic-bezier(0.25, 0.9, 0.3, 1); }
 .goat-layer.on .goat-head { transform: translateY(0); }
 .goat-head .eye { color: #ff3b00; text-shadow: 0 0 6px #ff9500, 0 0 14px #ff3b00, 0 -6px 18px #fff700;
   animation: goat-flame 140ms steps(2) infinite; }
-.goat-head .mouth { color: #ff3cf0; }
+.goat-head .mouth { color: #fefefe; text-shadow: 0 0 4px #ff3cf0; }
+.goat-head .throat { color: #3a0008; text-shadow: 0 0 10px #ff0030; }
+.goat-head .flame { display: inline-block; font-weight: bold; animation: goat-lick 380ms ease-in-out infinite alternate; }
+.goat-head .f1 { color: #ff3b00; text-shadow: 0 0 8px #ff3b00; }
+.goat-head .f2 { color: #ff9500; text-shadow: 0 0 8px #ff9500; animation-delay: -120ms; }
+.goat-head .f3 { color: #fff700; text-shadow: 0 0 10px #fff700; animation-delay: -250ms; animation-duration: 300ms; }
 @keyframes goat-flame { 0% { color: #ff3b00; } 50% { color: #fff700; } }
+@keyframes goat-lick { 0% { transform: translate(0, 0) scaleY(1); opacity: 1; } 100% { transform: translate(2px, -5px) scaleY(1.5); opacity: 0.55; } }
 .goat-layer.scream .goat-head { animation: goat-shake 90ms linear 10; }
 @keyframes goat-shake { 0%, 100% { translate: 0 0; } 25% { translate: -6px 3px; } 50% { translate: 5px -4px; } 75% { translate: -3px -2px; } }
 .goat-die { display: block; width: 7rem; height: 7rem; margin-top: -1.5rem; color: #00ffff;
@@ -76,16 +97,20 @@ function injectStyles() {
 .goat-layer.spit .goat-stay { opacity: 1; }
 .goat-stay:focus-visible { outline: 2px solid #fff700; outline-offset: 2px; }
 .goat-layer.still .goat-head, .goat-layer.still .goat-die { transition: none; }
-.goat-layer.still .goat-head .eye { animation: none; }
+.goat-layer.still .goat-head .eye, .goat-layer.still .goat-head .flame { animation: none; }
 `;
 	document.head.append(css);
 }
 
 function goatHtml() {
 	const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	const flame = { 1: ['(', 'f1'], 2: [')', 'f2'], 3: ["'", 'f3'] };
 	return esc(GOAT.replace(/^\n/, ''))
-		.replace(/E{4}/g, '<span class="eye">@@@@</span>')
-		.replace(/(\|VVVVVV\||\|\^{6}\|)/g, '<span class="mouth">$1</span>');
+		.replace(/E+/g, (m) => `<span class="eye">${'@'.repeat(m.length)}</span>`)
+		.replace(/[123]/g, (d) => `<span class="flame ${flame[d][1]}">${flame[d][0]}</span>`)
+		.replace(/V+/g, (m) => `<span class="mouth">${'V'.repeat(m.length)}</span>`)
+		.replace(/A+/g, (m) => `<span class="mouth">${'^'.repeat(m.length)}</span>`)
+		.replace(/M+/g, (m) => `<span class="throat">${'#'.repeat(m.length)}</span>`);
 }
 
 // ---------------------------------------------------------------- sound

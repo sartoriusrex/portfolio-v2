@@ -174,8 +174,11 @@ const CASTLE = lines(String.raw`
    ||    _  |  #  |  _    |
  __||___|.|_|_____|_|.|___|__`);
 
+// Where the flag on the tallest tower flies (first '>' of row 0 of CASTLE).
+export const TOP_FLAG = { x: 76 + 18, y: 31, w: 3 };
+
 function castle(grid) {
-	stamp(grid, 76, 31, CASTLE, (ch) => (ch === '>' ? 'flag' : /[\[\]#]/.test(ch) ? 'window' : 'castle'));
+	stamp(grid, 76, 31, CASTLE, (ch, r) => (ch === '>' ? (r === 0 ? 'flag top-flag' : 'flag') : /[\[\]#]/.test(ch) ? 'window' : 'castle'));
 }
 
 function ground(grid, rand) {

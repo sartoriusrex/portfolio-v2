@@ -2,7 +2,7 @@
 import Roll from '../layouts/Roll.astro';
 import '../styles/fonts.scss';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
-import { buildScene, W, H } from '../scripts/roll/thunder-staff-wyrm-duel-art.js';
+import { buildScene, W, H, TOP_FLAG } from '../scripts/roll/thunder-staff-wyrm-duel-art.js';
 
 // The scene is built at build time: one <span> per run of same-colored characters.
 const rows = buildScene();
@@ -12,7 +12,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 <Roll
 	slug="thunder-staff-wyrm-duel"
 	description="ASCII art: a wizard hurls a fireball at a dragon. Old-school, full-screen, 90s web style."
-	about="A giant ASCII art duel: a starry-hatted wizard throws a fireball at a dragon under the moon. It's intentionally NOT mobile friendly, just like 1999. Scroll sideways on small screens."
+	about="A giant ASCII art duel: a starry-hatted wizard throws a fireball at a dragon under the moon. It's intentionally NOT mobile friendly, just like 1999. Scroll sideways on small screens. Psst: that castle has a flag on its tallest tower. Click it (or Tab to it). Cheat codes do something special."
 	background="#05050C"
 >
 	<Fragment set:html={`<style>${fontFace}</style>`} />
@@ -24,19 +24,20 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			</div>
 		</header>
 
-		<div
-			class="frame"
-			role="img"
-			aria-label="ASCII art in neon colors: on a starry night, a bearded wizard in a tall magenta hat covered in stars stands on the left, holding a glowing staff. A fireball with a long flame trail flies from his staff toward a huge green dragon with raised purple wings, perched on a rocky crag on the right and roaring with its jaws open. A full moon and a castle on the mountains sit in the background."
-		>
-			<pre class="scene" aria-hidden="true">{
-				rows.map((runs) => (
-					<Fragment>
-						{runs.map((r) => (r.cls ? <span class={r.cls}>{r.text}</span> : r.text))}
-						{'\n'}
-					</Fragment>
-				))
-			}</pre>
+		<div class="frame" style={`--flag-x: ${TOP_FLAG.x}; --flag-y: ${TOP_FLAG.y}; --flag-w: ${TOP_FLAG.w};`}>
+			<pre
+				class="scene"
+				role="img"
+				aria-label="ASCII art in neon colors: on a starry night, a bearded wizard in a tall magenta hat covered in stars stands on the left, holding a glowing staff. A fireball with a long flame trail flies from his staff toward a huge green dragon with raised purple wings, perched on a rocky crag on the right and roaring with its jaws open. A full moon and a castle on the mountains sit in the background.">{
+					rows.map((runs) => (
+						<Fragment>
+							{runs.map((r) => (r.cls ? <span class={r.cls}>{r.text}</span> : r.text))}
+							{'\n'}
+						</Fragment>
+					))
+				}</pre>
+			<button type="button" class="flag-hit" aria-label="The flag on the castle's tallest tower. Something is up there…"></button>
+			<p class="duel-status roll-sr-only" aria-live="polite"></p>
 		</div>
 
 		<footer class="badges">
@@ -381,6 +382,160 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		}
 	}
 
+	/* ---- the secret: the flag on the tallest tower ---- */
+	.frame {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.flag-hit {
+		position: absolute;
+		/* Same font as the scene, so ch and em line up with the grid. */
+		font: 16px/1.18 'Fira Mono', 'Courier New', monospace;
+		left: calc(10px + (var(--flag-x) - 1) * 1ch);
+		top: calc(10px + (var(--flag-y) - 0.6) * 1.18em);
+		width: calc((var(--flag-w) + 2) * 1ch);
+		height: 2.2em;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		z-index: 2;
+	}
+
+	.flag-hit:focus-visible {
+		outline: 2px dashed #f5d300;
+		outline-offset: 2px;
+	}
+
+	.flag-hit:hover ~ .scene :global(.top-flag),
+	.frame:has(.flag-hit:hover) .scene :global(.top-flag),
+	.frame:has(.flag-hit:focus-visible) .scene :global(.top-flag) {
+		color: #fff700;
+		text-shadow: 0 0 8px #fe53bb;
+	}
+
+	.scene :global(.top-flag) {
+		display: inline-block;
+		animation: wave 0.9s steps(2) infinite;
+	}
+
+	@keyframes wave {
+		50% {
+			transform: skewY(-12deg) translateY(-1px);
+		}
+	}
+
+	.frame.doom .scene {
+		transition: filter 1.2s;
+		filter: hue-rotate(-40deg) saturate(1.6) brightness(0.75);
+	}
+
+	.frame :global(.descender) {
+		position: absolute;
+		left: calc(10px + var(--gx) * 1ch);
+		top: calc(10px + var(--gy) * 1.18em);
+		margin: 0;
+		font: 16px/1.18 'Fira Mono', 'Courier New', monospace;
+		white-space: pre;
+		color: #e6dccb;
+		text-shadow: 0 0 6px rgba(255, 149, 0, 0.7);
+		z-index: 1;
+		pointer-events: none;
+		transform: translateY(calc(-1 * (var(--gy) + 16) * 1.18em));
+	}
+
+	.frame :global(.descender) :global(.solid) {
+		background: #0a0618;
+	}
+
+	.frame :global(.descender) :global(.geye) {
+		color: #ff3b00;
+		text-shadow:
+			0 0 6px #ff9500,
+			0 0 14px #ff3b00;
+		animation: geye 140ms steps(2) infinite;
+	}
+
+	@keyframes geye {
+		50% {
+			color: #fff700;
+		}
+	}
+
+	.frame :global(.descender.down) {
+		transition: transform 2.4s cubic-bezier(0.3, 0.1, 0.4, 1);
+		transform: translateY(0);
+	}
+
+	.frame :global(.descender.landed) {
+		animation: thud 0.5s ease-out;
+	}
+
+	@keyframes thud {
+		0% {
+			transform: translateY(0) scale(1.06, 0.9);
+		}
+		40% {
+			transform: translateY(-0.5em) scale(0.97, 1.04);
+		}
+		100% {
+			transform: translateY(0);
+		}
+	}
+
+	.frame :global(.descender.up) {
+		transition: transform 1.2s cubic-bezier(0.6, 0, 0.9, 0.5);
+		transform: translateY(calc(-1 * (var(--gy) + 16) * 1.18em));
+	}
+
+	.frame :global(.beam) {
+		position: absolute;
+		top: 0;
+		left: calc(10px + (var(--gx) + 6) * 1ch);
+		width: 30ch;
+		height: calc(10px + (var(--gy) + 13) * 1.18em);
+		font: 16px/1.18 'Fira Mono', monospace;
+		background: linear-gradient(to bottom, rgba(255, 59, 0, 0), rgba(255, 149, 0, 0.18) 60%, rgba(255, 247, 0, 0.3));
+		mask-image: linear-gradient(to right, transparent, #000 35%, #000 65%, transparent);
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 0.8s;
+	}
+
+	.frame.doom :global(.beam) {
+		opacity: 1;
+	}
+
+	.frame :global(.shout) {
+		position: absolute;
+		margin: 0;
+		font: 34px/1 'VT323', monospace;
+		color: #fff700;
+		text-shadow:
+			0 0 8px #ff3b00,
+			3px 3px 0 #de38c8;
+		opacity: 0;
+		pointer-events: none;
+		z-index: 2;
+	}
+
+	.frame.screaming :global(.shout) {
+		opacity: 1;
+		animation: shout 0.12s steps(2) infinite;
+	}
+
+	@keyframes shout {
+		50% {
+			transform: translate(2px, -2px) rotate(-2deg);
+		}
+	}
+
+	:global(html.motion-off) .frame :global(.descender),
+	:global(html.motion-off) .frame :global(.descender.up) {
+		transition: none;
+	}
+
 	:global(html.motion-off) .scene :global(*),
 	:global(html.motion-off) .ticker span {
 		animation: none;
@@ -390,3 +545,148 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		padding-left: 24px;
 	}
 </style>
+
+<script>
+	import { summonGoat } from '../scripts/roll/goat.js';
+
+	// The secret: click the flag on the tallest tower and the Goat descends
+	// from the sky, lands between the wizard and the dragon, and screams.
+	// (E marks his flaming eye.)
+	const GOAT = String.raw`
+          _,..
+        ,'  ,'
+       /  ,'   _
+   .--'  (___.' )
+  / E         \'-.___________________
+ (__.  .--.    )                     '-.
+    |  |   '--'      ~~   ~~           |\
+    | /VV\                             | )
+    \ VVVV /'-.___________________.-'\ /(
+     \VV/  |  |                 |  |
+      \/   |  |                 |  |
+           |  |                 |  |
+           [__]                 [__]`;
+
+	// Grid cell where his top-left lands: on the ground, between the two.
+	const GX = 58;
+	const GY = 39;
+
+	const frame = document.querySelector<HTMLElement>('.frame');
+	const flag = document.querySelector<HTMLButtonElement>('.flag-hit');
+	const status = document.querySelector<HTMLElement>('.duel-status');
+	const motionOff = () => document.documentElement.classList.contains('motion-off');
+
+	const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	const goatHtml = () =>
+		GOAT.replace(/^\n/, '')
+			.split('\n')
+			.map((line) => {
+				const start = line.search(/\S/);
+				if (start < 0) return '';
+				const end = line.replace(/\s+$/, '').length;
+				const body = esc(line.slice(start, end)).replace('E', '<span class="geye">@</span>');
+				return `${line.slice(0, start)}<span class="solid">${body}</span>`;
+			})
+			.join('\n');
+
+	if (frame && flag && status) {
+		frame.style.setProperty('--gx', String(GX));
+		frame.style.setProperty('--gy', String(GY));
+		let busy = false;
+
+		// Pin the invisible button exactly over the three '>' of the flag.
+		const pin = () => {
+			const span = frame.querySelector('.top-flag');
+			const text = span?.firstChild;
+			if (!text) return;
+			const range = document.createRange();
+			range.setStart(text, 0);
+			range.setEnd(text, Math.min(3, text.textContent?.length ?? 0));
+			const r = range.getBoundingClientRect();
+			const f = frame.getBoundingClientRect();
+			const pad = 8;
+			flag.style.left = `${r.left - f.left - frame.clientLeft - pad}px`;
+			flag.style.top = `${r.top - f.top - frame.clientTop - pad}px`;
+			flag.style.width = `${r.width + pad * 2}px`;
+			flag.style.height = `${r.height + pad * 2}px`;
+		};
+		pin();
+		document.fonts?.ready.then(pin);
+		window.addEventListener('resize', pin);
+
+		const thud = () => {
+			try {
+				const ctx = new AudioContext();
+				const t = ctx.currentTime;
+				const o = ctx.createOscillator();
+				o.frequency.setValueAtTime(140, t);
+				o.frequency.exponentialRampToValueAtTime(35, t + 0.4);
+				const g = ctx.createGain();
+				g.gain.setValueAtTime(1, t);
+				g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+				o.connect(g).connect(ctx.destination);
+				o.start(t);
+				o.stop(t + 0.55);
+				setTimeout(() => ctx.close(), 800);
+			} catch {}
+		};
+
+		flag.addEventListener('click', () => {
+			if (busy) return;
+			busy = true;
+			const still = motionOff();
+			const beam = document.createElement('div');
+			beam.className = 'beam';
+			const goat = document.createElement('pre');
+			goat.className = 'descender';
+			goat.setAttribute('aria-hidden', 'true');
+			goat.innerHTML = goatHtml();
+			const shout = document.createElement('p');
+			shout.className = 'shout';
+			shout.setAttribute('aria-hidden', 'true');
+			shout.textContent = 'BAAAAAAH!!';
+			frame.append(beam, goat, shout);
+			status.textContent = 'The flag was a signal. A goat with a burning eye descends from the sky and lands between the wizard and the dragon.';
+
+			const timers: number[] = [];
+			const leave = () => {
+				timers.forEach(clearTimeout);
+				frame.classList.remove('doom', 'screaming');
+				goat.classList.remove('landed');
+				if (still) {
+					goat.remove();
+					beam.remove();
+					shout.remove();
+					busy = false;
+				} else {
+					goat.classList.add('up');
+					setTimeout(() => {
+						goat.remove();
+						beam.remove();
+						shout.remove();
+						busy = false;
+					}, 1300);
+				}
+				flag.focus({ preventScroll: true });
+			};
+
+			const land = () => {
+				thud();
+				shout.style.left = `${goat.offsetLeft - 10}px`;
+				shout.style.top = `${goat.offsetTop - 44}px`;
+				goat.classList.add('landed');
+				frame.classList.add('screaming');
+				timers.push(window.setTimeout(() => summonGoat({ from: 'thunder-staff-wyrm-duel', onClose: leave }), still ? 900 : 1200));
+			};
+
+			frame.classList.add('doom');
+			if (still) {
+				goat.classList.add('down');
+				land();
+			} else {
+				requestAnimationFrame(() => requestAnimationFrame(() => goat.classList.add('down')));
+				timers.push(window.setTimeout(land, 2450));
+			}
+		});
+	}
+</script>

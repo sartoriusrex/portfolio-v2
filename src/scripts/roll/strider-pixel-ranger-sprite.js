@@ -123,3 +123,48 @@ export const MAP = [
 	'ddddddKCKCCcCCCCCcCCKCCCCTTTTTTTTTTTTTtttttCCCCCKcCcccxKTtTtTtTd',
 	'ddddddKCKCKcCKCKCcKCKCCKCTTTTTTTTTTTTTtttttKCKCCKcKccKcKdDPDdDdD',
 ];
+
+// The black dragon that crosses the burning sky when you click the moon
+// (flying right to left). K black, k dark highlight, r burning eye.
+// Two frames: wings up and wings down. Same size, 34x18.
+export const DRAGON_UP = [
+	'....................K.......K.....',
+	'...................KK......KK.....',
+	'..................KkK.....KkK.....',
+	'.................KkKK....KkKK.....',
+	'................KkKKK...KkKKK.....',
+	'...............KkKKKK..KkKKKK.....',
+	'..............KkKKKKKKKkKKKKK.....',
+	'.K..K........KKKKKKKKKKKKKKK......',
+	'.KKKK.......KKKKKKKKKKKKKKK.......',
+	'KKrKKKKKKKKKKKKKKKKKKKKKKKKK......',
+	'.KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...',
+	'KK..K.....KKKKKKKKKK.....KKKKKKK..',
+	'..........K..K...K..K.......KKKKK.',
+	'.........K..K...K..K..........KKK.',
+	'...............................KK.',
+	'................................K.',
+	'..................................',
+	'..................................',
+];
+
+export const DRAGON_DOWN = [
+	'..................................',
+	'..................................',
+	'..................................',
+	'..................................',
+	'..................................',
+	'..................................',
+	'..................................',
+	'.K..K.............................',
+	'.KKKK.............................',
+	'KKrKKKKKKKKKKKKKKKKKKKKKKKKK......',
+	'.KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...',
+	'KK..K......KKKKKKKKKKKKKKK.KKKKK..',
+	'............KkKKKKKKKKKKKK....KKK.',
+	'.............KkKKKK.KkKKKKK....KK.',
+	'..............KkKKK..KkKKKK.....K.',
+	'...............KkKK...KkKKK.......',
+	'................KkK....KkKK.......',
+	'.................KK.....KK........',
+];

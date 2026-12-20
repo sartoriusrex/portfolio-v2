@@ -1,0 +1,632 @@
+---
+import Roll from '../layouts/Roll.astro';
+import '../styles/fonts.scss';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+// The pile, drawn with marker characters that pick the color and the glyph:
+//   @ ~        mid and light brown swirls; ( ) . - ' _ the dark outline
+//   , = [ ] :  eye whites (. - ( ) ')   o  pupils
+//   \ / ; * %  the pink smile (\ / . _ ')
+const ART = [
+	"                     _",
+	"                    (@)",
+	"                 .-~~@~~-.",
+	"                (@@@~~~@@@)",
+	"              .-~@@@@@@@@@~-.",
+	"            (@@@@@~~~~~~~@@@@@)",
+	"         .-~@@,===,@@@@@,===,@@~-.",
+	"        (@@@@[  oo]@@@@@[oo  ]@@@@)",
+	"      .-~~@@@:===:@@@@@@@:===:@@@~~-.",
+	"     (@@@@@@@\\@@@@@@@@@@@@@@@/@@@@@@@)",
+	"   .-~~@@@@@@@%;***********;%@@@@@@@~~-.",
+	"  (@@@@@~~~~~~~~~~~~~~~~~~~~~~~~~~~@@@@@)",
+	"   '-._______________________________.-'",
+];
+const GLYPH: Record<string, [string, string]> = {
+	'@': ['md', '@'],
+	'~': ['lt', '~'],
+	',': ['wh', '.'],
+	'=': ['wh', '-'],
+	'[': ['wh', '('],
+	']': ['wh', ')'],
+	':': ['wh', "'"],
+	o: ['ey', 'o'],
+	'\\': ['mo', '\\'],
+	'/': ['mo', '/'],
+	';': ['mo', '.'],
+	'*': ['mo', '_'],
+	'%': ['mo', "'"],
+	' ': ['', ' '],
+};
+// One run per stretch of equal color.
+const pile = ART.map((line) => {
+	const runs: [string, string][] = [];
+	for (const ch of line) {
+		const [cls, glyph] = GLYPH[ch] ?? ['dk', ch];
+		const last = runs[runs.length - 1];
+		if (last && last[0] === cls) last[1] += glyph;
+		else runs.push([cls, glyph]);
+	}
+	return runs;
+});
+const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: url('${vt323}') format('woff2'); }`;
+---
+
+<Roll
+	slug="steaming-brown-almanac"
+	description="Oh sh*t! You rolled a 1. Have a steaming ASCII poop and a tear-off Poop-a-Day calendar of true poop facts."
+	about="You rolled a 1, the worst roll there is. So here's a steaming pile of ASCII poop and a Poop-a-Day desk calendar like the ones they used to sell next to the bookstore register. Every page has one true (and gross) poop fact. Tear off a page to get tomorrow's. Something is buzzing around the pile, too. Cheat codes do something special."
+	background="#140d08"
+>
+	<Fragment set:html={`<style>${fontFace}</style>`} />
+	<main class="almanac">
+		<div class="pile-wrap">
+			<div class="stink" aria-hidden="true">
+				<span class="whiff w1">~</span><span class="whiff w2">S</span><span class="whiff w3">~</span><span class="whiff w4">S</span><span class="whiff w5">~</span>
+			</div>
+			<pre
+				class="pile"
+				role="img"
+				aria-label="ASCII art of a big, smiling, swirly pile of poop with googly eyes, in three shades of brown, with stink lines rising from it.">{
+					pile.map((row) => (
+						<Fragment>
+							{row.map(([cls, text]) => (cls ? <span class={`p-${cls}`}>{text}</span> : text))}
+							{'\n'}
+						</Fragment>
+					))
+				}</pre>
+			<button type="button" class="fly fly-a" aria-label="Swat the fly"><span aria-hidden="true">{'}o{'}</span></button>
+			<button type="button" class="fly fly-b" aria-label="Swat the other fly"><span aria-hidden="true">{'}o{'}</span></button>
+		</div>
+
+		<h1>Oh sh*t!</h1>
+		<p class="tag">You rolled a 1. It happens to everyone. Here's what's going on down there.</p>
+
+		<section class="calendar" aria-labelledby="cal-title">
+			<div class="rings" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+			<h2 id="cal-title" class="brand">Poop-a-Day<small>desk calendar · 30 true facts</small></h2>
+			<div class="pad">
+				<div class="sheet" aria-live="polite" aria-atomic="true">
+					<p class="fact">Loading today's poop fact…</p>
+				</div>
+			</div>
+			<button type="button" class="tear">Tear off · next page</button>
+		</section>
+		<p class="credit">Fart sound: Commander Keane, <a href="https://commons.wikimedia.org/wiki/File:En-au-armpit_fart.ogg">CC BY-SA 4.0</a>, via Wikimedia Commons.</p>
+		<p class="status roll-sr-only" aria-live="polite"></p>
+	</main>
+</Roll>
+
+<style>
+	.almanac {
+		min-height: 100vh;
+		padding: 24px 16px 72px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		background: radial-gradient(ellipse at 50% 20%, #3a2413 0%, #140d08 60%);
+		color: #fefefe;
+		overflow-x: hidden;
+	}
+
+	.pile-wrap {
+		position: relative;
+		padding-top: 56px;
+		max-width: 100%;
+	}
+
+	.pile {
+		margin: 0;
+		font: bold clamp(10px, 3.4vw, 22px) / 1.1 'Fira Mono', 'Courier New', monospace;
+		white-space: pre;
+		transform-origin: 50% 100%;
+		text-shadow: 0 0 10px rgba(255, 149, 0, 0.15);
+	}
+
+	.pile.wobble {
+		animation: wobble 0.9s ease-in-out;
+	}
+
+	@keyframes wobble {
+		0%,
+		100% {
+			transform: none;
+		}
+		15% {
+			transform: scale(1.12, 0.86);
+		}
+		35% {
+			transform: scale(0.9, 1.12) rotate(-3deg);
+		}
+		55% {
+			transform: scale(1.06, 0.94) rotate(2deg);
+		}
+		75% {
+			transform: scale(0.97, 1.03) rotate(-1deg);
+		}
+	}
+
+	.pile :global(.p-dk) {
+		color: #8a5226;
+	}
+	.pile :global(.p-md) {
+		color: #b0702f;
+	}
+	.pile :global(.p-lt) {
+		color: #e0a560;
+	}
+	.pile :global(.p-wh) {
+		color: #fefefe;
+	}
+	.pile :global(.p-ey) {
+		color: #05050c;
+		background: #fefefe;
+	}
+	.pile :global(.p-mo) {
+		color: #fe53bb;
+		text-shadow: 0 0 6px #fe53bb;
+	}
+
+	.stink {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		display: flex;
+		justify-content: center;
+		gap: clamp(10px, 4vw, 28px);
+		font: clamp(22px, 5vw, 36px) / 1 'VT323', monospace;
+		color: #39ff14;
+		text-shadow: 0 0 8px #12b296;
+		pointer-events: none;
+	}
+
+	.whiff {
+		display: inline-block;
+		animation: rise 2.4s ease-in infinite;
+		opacity: 0.8;
+	}
+	.w2 {
+		animation-delay: -0.6s;
+	}
+	.w3 {
+		animation-delay: -1.3s;
+	}
+	.w4 {
+		animation-delay: -1.9s;
+	}
+	.w5 {
+		animation-delay: -0.3s;
+	}
+
+	@keyframes rise {
+		0% {
+			transform: translate(0, 40px) scaleY(0.6);
+			opacity: 0;
+		}
+		30% {
+			opacity: 0.9;
+		}
+		100% {
+			transform: translate(6px, -12px) scaleY(1.3) skewX(-12deg);
+			opacity: 0;
+		}
+	}
+
+	:global(html.motion-off) .whiff {
+		animation: none;
+		opacity: 0.8;
+		transform: translateY(14px);
+	}
+
+	.fly {
+		position: absolute;
+		top: 50px;
+		left: 20%;
+		z-index: 2;
+		padding: 6px;
+		border: 0;
+		background: none;
+		color: #acacac;
+		font: bold 14px/1 'Fira Mono', monospace;
+		cursor: crosshair;
+		animation: buzz-a 5s linear infinite;
+	}
+	.fly-b {
+		left: 70%;
+		top: 120px;
+		animation: buzz-b 3.7s linear infinite;
+	}
+	.fly:hover,
+	.fly:focus-visible {
+		color: #f5d300;
+	}
+	.fly:focus-visible {
+		outline: 2px dashed #f5d300;
+		outline-offset: 2px;
+	}
+
+	@keyframes buzz-a {
+		0% {
+			transform: translate(0, 0) rotate(0deg);
+		}
+		12% {
+			transform: translate(40px, -18px) rotate(30deg);
+		}
+		25% {
+			transform: translate(70px, 20px) rotate(-20deg);
+		}
+		37% {
+			transform: translate(30px, 60px) rotate(40deg);
+		}
+		50% {
+			transform: translate(-20px, 34px) rotate(-30deg);
+		}
+		62% {
+			transform: translate(-50px, 70px) rotate(10deg);
+		}
+		75% {
+			transform: translate(-30px, 0) rotate(-40deg);
+		}
+		87% {
+			transform: translate(-60px, -20px) rotate(20deg);
+		}
+		100% {
+			transform: translate(0, 0) rotate(0deg);
+		}
+	}
+
+	@keyframes buzz-b {
+		0% {
+			transform: translate(0, 0) rotate(0deg);
+		}
+		20% {
+			transform: translate(-40px, -30px) rotate(-25deg);
+		}
+		40% {
+			transform: translate(-10px, 30px) rotate(35deg);
+		}
+		60% {
+			transform: translate(40px, 10px) rotate(-15deg);
+		}
+		80% {
+			transform: translate(20px, -40px) rotate(25deg);
+		}
+		100% {
+			transform: translate(0, 0) rotate(0deg);
+		}
+	}
+
+	.fly.swatted {
+		animation: splat 0.6s ease-in forwards;
+	}
+
+	@keyframes splat {
+		to {
+			transform: translateY(160px) rotate(540deg);
+			opacity: 0;
+		}
+	}
+
+	h1 {
+		margin: 14px 0 0;
+		font: clamp(56px, 14vw, 120px) / 1 'VT323', monospace;
+		color: #f5d300;
+		text-shadow:
+			4px 4px 0 #8b5a2b,
+			0 0 18px #ffaa01;
+		letter-spacing: 2px;
+	}
+
+	.tag {
+		margin: 6px 0 28px;
+		max-width: 40ch;
+		text-align: center;
+		font: clamp(18px, 4vw, 24px) / 1.2 'VT323', monospace;
+		color: #acacac;
+	}
+
+	/* ---- the desk calendar ---- */
+
+	.calendar {
+		position: relative;
+		width: min(100%, 420px);
+		padding: 26px 18px 18px;
+		background: linear-gradient(#c0392b, #a93226);
+		border-radius: 10px 10px 6px 6px;
+		box-shadow:
+			0 18px 0 -6px #5a3214,
+			0 24px 40px rgba(0, 0, 0, 0.6);
+		color: #222;
+	}
+
+	.rings {
+		position: absolute;
+		top: -10px;
+		left: 0;
+		right: 0;
+		display: flex;
+		justify-content: space-evenly;
+	}
+
+	.rings span {
+		width: 10px;
+		height: 24px;
+		border-radius: 6px;
+		background: linear-gradient(90deg, #777, #eee 50%, #777);
+		box-shadow: 0 2px 2px rgba(0, 0, 0, 0.5);
+	}
+
+	.brand {
+		margin: 0 0 12px;
+		text-align: center;
+		font: 34px/1 'VT323', monospace;
+		color: #fff8e7;
+		text-shadow: 2px 2px 0 #5a3214;
+	}
+
+	.brand small {
+		display: block;
+		font-size: 18px;
+		color: #f5d300;
+		text-shadow: none;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+	}
+
+	.pad {
+		position: relative;
+		perspective: 900px;
+		/* A few pages peeking out underneath. */
+		box-shadow:
+			0 3px 0 #efe3c8,
+			0 6px 0 #e3d4b2,
+			0 9px 0 #d7c69d;
+		border-radius: 2px;
+	}
+
+	.sheet {
+		min-height: 300px;
+		padding: 16px 20px 20px;
+		background: #fff8e7;
+		border-top: 2px dashed #c9b48a;
+		border-radius: 2px;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.sheet.torn {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		transform-origin: 50% 0;
+		animation: tear 0.75s cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
+		pointer-events: none;
+	}
+
+	@keyframes tear {
+		0% {
+			transform: none;
+		}
+		25% {
+			transform: rotateX(-25deg) rotateZ(-3deg);
+		}
+		75% {
+			opacity: 1;
+		}
+		100% {
+			transform: translate(60px, 340px) rotateX(-80deg) rotateZ(25deg);
+			opacity: 0;
+		}
+	}
+
+	.sheet :global(.date) {
+		margin: 0;
+		display: grid;
+		grid-template-columns: auto 1fr;
+		grid-template-rows: auto auto;
+		column-gap: 14px;
+		align-items: end;
+		font-family: 'VT323', monospace;
+		color: #a93226;
+	}
+
+	.sheet :global(.day) {
+		grid-row: span 2;
+		font-size: 84px;
+		line-height: 0.8;
+	}
+
+	.sheet :global(.dow),
+	.sheet :global(.month-full) {
+		font-size: 24px;
+		line-height: 1;
+	}
+
+	.sheet :global(.num) {
+		margin: 10px 0 6px;
+		font: 16px/1 'VT323', monospace;
+		color: #8b5a2b;
+		text-transform: uppercase;
+		letter-spacing: 1px;
+		border-bottom: 2px solid #e3d4b2;
+		padding-bottom: 6px;
+	}
+
+	.sheet :global(.fact) {
+		margin: 0;
+		font: 17px/1.45 Georgia, 'Times New Roman', serif;
+		color: #222;
+	}
+
+	.sheet :global(.fact b) {
+		color: #5a3214;
+	}
+
+	.tear {
+		display: block;
+		margin: 18px auto 0;
+		padding: 8px 18px;
+		font: 24px/1 'VT323', monospace;
+		color: #222;
+		background: #f5d300;
+		border: 3px outset #fff8e7;
+		cursor: pointer;
+	}
+
+	.tear:hover {
+		background: #ffaa01;
+	}
+
+	.tear:active {
+		border-style: inset;
+	}
+
+	.tear:focus-visible {
+		outline: 3px solid #08f7fe;
+		outline-offset: 3px;
+	}
+
+	.credit {
+		margin: 36px 0 0;
+		font: 12px/1.3 sans-serif;
+		color: #8a7a6a;
+		text-align: center;
+	}
+
+	.credit a {
+		color: #acacac;
+	}
+
+	:global(html.motion-off) .fly,
+	:global(html.motion-off) .pile.wobble,
+	:global(html.motion-off) .sheet.torn {
+		animation: none;
+	}
+</style>
+
+<script>
+	// 30 true poop facts, one per calendar page.
+	const FACTS: string[] = [
+		'<b>Wombats poop cubes.</b> A wombat leaves dozens of little dice-shaped droppings a night and stacks them on rocks and logs to mark its turf. The shape comes from stiff and stretchy bands in the wall of its gut.',
+		'<b>Sloths climb down from their tree about once a week to poop,</b> dig a little hole at the base, and climb back up. It is the most dangerous thing they do all week.',
+		'<b>Moths live in sloth fur</b> and lay their eggs in sloth poop. When the caterpillars grow into moths, they fly up the tree and move into a sloth.',
+		'<b>A lot of white sand is fish poop.</b> Parrotfish bite off chunks of coral, grind them up, and poop out fine white sand. A single big parrotfish can make hundreds of pounds of it a year.',
+		'<b>There is an official poop chart.</b> The Bristol Stool Scale, published in 1997 by doctors in Bristol, England, sorts poop into seven types, from hard lumps (type 1) to all liquid (type 7). Doctors really use it.',
+		'<b>Poop is mostly water,</b> about three quarters of it. The rest is bacteria, fiber your body could not digest, old gut cells, fat and salts.',
+		'<b>Up to half of the solid part of your poop is bacteria,</b> alive and dead, from the trillions of microbes living in your gut.',
+		'<b>Poop is brown because of old red blood cells.</b> Your body breaks them down into a yellow pigment, bilirubin, and gut bacteria turn that into a brown one called stercobilin.',
+		'<b>Corn comes out looking like corn</b> because its tough outer skin is made of cellulose, which humans cannot digest. The inside of the kernel does get digested.',
+		'<b>Rabbits eat some of their own poop.</b> They make two kinds: the hard round pellets you see, and soft ones called cecotropes, which they eat straight from the source to get a second pass at the nutrients.',
+		'<b>Baby koalas eat their mom\'s poop.</b> A special soft poop called pap gives the joey the gut microbes it needs to digest tough eucalyptus leaves.',
+		'<b>Hippos spin their tails while they poop</b> to spray it all around. It marks their territory, and nobody wants to argue with that.',
+		'<b>Penguins can shoot poop more than a foot away</b> so they don\'t mess up their nests. Two scientists calculated the pressure involved and won an Ig Nobel Prize for it in 2005.',
+		'<b>Some dung beetles steer by the Milky Way.</b> In a 2013 study, beetles rolling their dung balls at night kept a straight line using the glow of our galaxy, even inside a planetarium.',
+		'<b>One kind of dung beetle can pull 1,141 times its own body weight.</b> That is like a person pulling six double-decker buses.',
+		'<b>Blue whale poop is bright orange-red</b> from all the krill they eat, and it floats. It fertilizes the plankton at the surface, which feeds the whole ocean.',
+		'<b>Apollo astronauts left 96 bags of human waste on the Moon.</b> They are still up there.',
+		'<b>Fossilized poop is called a coprolite.</b> Scientists cut them open to find out what dinosaurs and other ancient animals ate.',
+		'<b>One of the world\'s priciest coffees is pooped out.</b> Kopi luwak is made from coffee cherries eaten by Asian palm civets; the beans come out the other end and are cleaned and roasted.',
+		'<b>Caterpillar poop has its own name: frass.</b> Gardeners even buy insect frass as fertilizer.',
+		'<b>The United States once claimed islands just for their bird poop.</b> Seabird and bat droppings, called guano, made such good fertilizer that Congress passed the Guano Islands Act in 1856.',
+		'<b>A baby\'s first poop is called meconium.</b> It is dark green, sticky like tar, and made of stuff the baby swallowed while still inside its mom.',
+		'<b>You can see penguin poop from space.</b> In 2012, scientists found emperor penguin colonies in Antarctica by spotting the brown guano stains on satellite pictures.',
+		'<b>Cats and elephants take about the same time to poop:</b> roughly 12 seconds. A 2017 study found that most mammals, big or small, finish in about that long. (It won an Ig Nobel Prize, of course.)',
+		'<b>Elephant poop is so full of plant fiber that people make paper out of it.</b> It is washed, boiled and pressed, and it does not smell.',
+		'<b>Hyena poop is often white.</b> Hyenas crunch up and eat bones, and all that calcium comes out the other end.',
+		'<b>The white part of bird poop is actually pee.</b> Birds get rid of waste as a white paste of uric acid instead of liquid, and it comes out together with the dark poop.',
+		'<b>Sea cucumbers breathe through their butts.</b> And a skinny fish called the pearlfish lives inside the sea cucumber\'s butt, popping out at night to feed.',
+		'<b>Ancient Egyptians worshiped a dung beetle.</b> The scarab, which rolls dung into balls, was a symbol of the sun god Khepri pushing the sun across the sky.',
+		'<b>Doctors can treat some gut infections with a poop transplant.</b> Healthy poop from a donor, full of good bacteria, helps a sick gut get its microbes back in balance.',
+	];
+
+	const sheet = document.querySelector<HTMLElement>('.sheet');
+	const pad = document.querySelector<HTMLElement>('.pad');
+	const tear = document.querySelector<HTMLButtonElement>('.tear');
+	const pile = document.querySelector<HTMLElement>('.pile');
+	const status = document.querySelector<HTMLElement>('.status');
+	const motionOff = () => document.documentElement.classList.contains('motion-off');
+
+	if (sheet && pad && tear && pile && status) {
+		const day = new Date();
+		day.setHours(12, 0, 0, 0);
+		const DAY = 86400000;
+		const factFor = (d: Date) => {
+			const start = new Date(d.getFullYear(), 0, 0).getTime();
+			const n = Math.floor((d.getTime() - start) / DAY);
+			return n % FACTS.length;
+		};
+
+		const render = () => {
+			const i = factFor(day);
+			sheet.innerHTML = `
+				<p class="date"><span class="day">${day.getDate()}</span><span class="month-full">${day.toLocaleDateString('en-US', { month: 'long' })}</span><span class="dow">${day.toLocaleDateString('en-US', { weekday: 'long' })}</span></p>
+				<p class="num">Poop fact #${i + 1} of ${FACTS.length}</p>
+				<p class="fact">${FACTS[i]}</p>`;
+		};
+
+		render();
+
+		let tearing = false;
+		tear.addEventListener('click', () => {
+			if (tearing) return;
+			if (!motionOff()) {
+				tearing = true;
+				const old = sheet.cloneNode(true) as HTMLElement;
+				old.classList.add('torn');
+				old.removeAttribute('aria-live');
+				pad.append(old);
+				old.addEventListener('animationend', () => old.remove(), { once: true });
+				setTimeout(() => {
+					old.remove();
+					tearing = false;
+				}, 900);
+				ripSound();
+			}
+			day.setTime(day.getTime() + DAY);
+			render();
+		});
+
+		// A quick paper-rip noise: filtered white noise.
+		let ctx: AudioContext | null = null;
+		function ripSound() {
+			try {
+				ctx = ctx || new AudioContext();
+				const len = Math.floor(ctx.sampleRate * 0.25);
+				const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+				const data = buf.getChannelData(0);
+				for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (Math.random() < 0.3 ? 1 : 0.2) * (1 - i / len);
+				const src = ctx.createBufferSource();
+				src.buffer = buf;
+				const hp = ctx.createBiquadFilter();
+				hp.type = 'highpass';
+				hp.frequency.value = 1800;
+				const g = ctx.createGain();
+				g.gain.value = 0.35;
+				src.connect(hp).connect(g).connect(ctx.destination);
+				src.start();
+			} catch {}
+		}
+
+		// The hidden egg: swat a fly, the pile lets one rip and wobbles.
+		const fart = new Audio('/sounds/fart.mp3');
+		fart.preload = 'auto';
+		document.querySelectorAll<HTMLButtonElement>('.fly').forEach((fly) => {
+			fly.addEventListener('click', () => {
+				fart.currentTime = 0;
+				fart.volume = 1;
+				fart.play().catch(() => {});
+				status.textContent = '';
+				setTimeout(() => (status.textContent = 'Pffffrt! The pile wobbles. The fly is not impressed.'));
+				pile.classList.remove('wobble');
+				void pile.offsetWidth;
+				pile.classList.add('wobble');
+				if (!motionOff()) {
+					fly.classList.add('swatted');
+					setTimeout(() => fly.classList.remove('swatted'), 2500);
+				}
+			});
+		});
+		pile.addEventListener('animationend', () => pile.classList.remove('wobble'));
+	}
+</script>
