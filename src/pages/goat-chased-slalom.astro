@@ -1,0 +1,323 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+---
+
+<Roll
+	slug="goat-chased-slalom"
+	description="Goat Slalom: a retro pixel ski game. Carve down the mountain past trees, rocks and other skiers, hit the ramps, ride the gates, and outrun the Goat."
+	about="Goat Slalom: a downhill ski game in the old DOS style. Press Start (or Enter). ← and → (or A / D) turn your skis one notch at a time, like a real turn: straight down is fastest, sideways nearly stops you. Hold ↓ (or S) to tuck for extra speed when you're pointing downhill; ↑ (or W) brakes. Space jumps: hop rocks, stumps, moguls and even other skiers and snowboarders, but never trees. Hit a ramp for big air (+40); press ← or → while in the air for tricks (+25 each, +50 more for a spin). Ride between a pink and a cyan flag for +50; clearing an obstacle in the air is +10 to +30. Moguls slow you down. Three crashes and you're done. Score = meters + style points. At 2,000 m the Goat starts chasing you, and he never gets tired. On a phone, use the buttons under the slope, or tap the left or right side of the slope to turn and the middle to jump. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	background="#05050C"
+>
+	<style set:html={fontFace}></style>
+	<main class="gcs">
+		<h1 class="gcs-title">Goat Slalom</h1>
+		<p class="gcs-rules" id="gcs-rules">Ski down. Don't hit things. At 2,000 m, the Goat comes.</p>
+		<p class="gcs-controls">
+			Turn: <kbd>←</kbd> <kbd>→</kbd>. Tuck: <kbd>↓</kbd>. Brake: <kbd>↑</kbd>. Jump: <kbd>Space</kbd> (not over trees). Pause: <kbd>Esc</kbd>.
+		</p>
+
+		<div class="gcs-cabinet" id="gcs-game" tabindex="0" aria-describedby="gcs-rules gcs-status">
+			<canvas
+				id="gcs-canvas"
+				width="240"
+				height="320"
+				role="img"
+				aria-label="Game screen: a tiny pixel skier in a pink helmet heads down a white slope that scrolls upward. Pine trees, rocks, stumps, snow bumps, ramps, slalom flags and other skiers come up from below. Later a goat with flaming eyes runs down after the skier. Score, distance, crashes and the goat's distance are written below the game."
+			></canvas>
+
+			<div class="gcs-overlay" id="gcs-start">
+				<button type="button" class="gcs-button" id="gcs-start-button">Start</button>
+			</div>
+
+			<div class="gcs-overlay" id="gcs-paused" hidden>
+				<p class="gcs-big">Paused</p>
+				<button type="button" class="gcs-button" id="gcs-resume-button">Resume</button>
+			</div>
+
+			<div class="gcs-overlay" id="gcs-over" hidden>
+				<p class="gcs-big" id="gcs-over-title">Wipeout</p>
+				<p class="gcs-result" id="gcs-result"></p>
+				<button type="button" class="gcs-button" id="gcs-again-button">Play again</button>
+				<button type="button" class="gcs-button gcs-share" id="gcs-share-button">Share my score</button>
+			</div>
+		</div>
+
+		<div class="gcs-pad" id="gcs-pad" aria-hidden="true">
+			<button type="button" tabindex="-1" data-act="left">◀</button>
+			<button type="button" tabindex="-1" data-act="jump">Jump</button>
+			<button type="button" tabindex="-1" data-act="tuck">Tuck</button>
+			<button type="button" tabindex="-1" data-act="right">▶</button>
+		</div>
+
+		<p class="gcs-status" id="gcs-status">
+			<span>Score: <strong id="gcs-score">0</strong></span>
+			<span>Distance: <strong id="gcs-dist">0 m</strong></span>
+			<span>Crashes: <strong id="gcs-crashes">0 / 3</strong></span>
+			<span>Goat: <strong id="gcs-goat">at 2,000 m</strong></span>
+		</p>
+		<p class="roll-sr-only" id="gcs-live" aria-live="polite"></p>
+		<p class="gcs-tools">
+			<button type="button" class="gcs-small" id="gcs-sound" aria-pressed="true">Sound: on</button>
+		</p>
+
+		<section class="gcs-scores" aria-labelledby="gcs-scores-heading">
+			<h2 id="gcs-scores-heading">Best this week</h2>
+			<ol id="gcs-score-list"></ol>
+			<p class="gcs-empty" id="gcs-score-empty">No runs yet. The lift is open.</p>
+			<p class="gcs-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+		</section>
+	</main>
+</Roll>
+
+<style>
+	.gcs {
+		width: min(100%, 560px);
+		margin: 0 auto;
+		padding: 16px 16px 72px;
+		color: #fefefe;
+		font-family: 'VT323', monospace;
+		font-size: 1.35rem;
+		line-height: 1.25;
+	}
+
+	.gcs-title {
+		margin: 0.2em 0 0.1em;
+		font-size: clamp(2rem, 9vw, 3.4rem);
+		font-weight: 400;
+		line-height: 1;
+		color: #fefefe;
+		text-shadow:
+			3px 3px 0 #652ec7,
+			6px 6px 0 #33135c;
+	}
+
+	.gcs-rules {
+		margin: 0.4em 0 0.1em;
+		font-size: 1.5rem;
+		color: #fff700;
+	}
+
+	.gcs-controls {
+		margin: 0 0 0.8em;
+		color: #acacac;
+	}
+
+	kbd {
+		padding: 0 0.3em;
+		border: 1px solid #7a8cff;
+		border-bottom-width: 3px;
+		border-radius: 3px;
+		font-family: inherit;
+		color: #fefefe;
+	}
+
+	.gcs-cabinet {
+		position: relative;
+		width: min(100%, calc((100svh - 40px) * 0.75));
+		min-width: min(100%, 288px);
+		margin: 0 auto;
+		aspect-ratio: 3 / 4;
+		border: 3px solid #7a8cff;
+		box-shadow:
+			0 0 0 3px #05050c,
+			0 0 0 6px #ff3cf0;
+		background: #fefefe;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.gcs-cabinet:focus-visible {
+		outline: 3px solid #f5d300;
+		outline-offset: 8px;
+	}
+
+	canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+		cursor: crosshair;
+	}
+
+	.gcs-overlay {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3em;
+		padding: 8px;
+		text-align: center;
+		background: rgba(5, 5, 12, 0.62);
+	}
+
+	#gcs-start {
+		justify-content: flex-start;
+		padding-top: 62%;
+		background: transparent;
+	}
+
+	.gcs-pad {
+		display: none;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 8px;
+		margin: 0.8em auto 0;
+		width: min(100%, 420px);
+	}
+
+	@media (pointer: coarse) {
+		.gcs-pad {
+			display: grid;
+		}
+	}
+
+	.gcs-pad button {
+		min-height: 56px;
+		border: 3px solid #7a8cff;
+		background: #33135c;
+		color: #fefefe;
+		font: inherit;
+		font-size: 1.5rem;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+
+	.gcs-pad button:active {
+		background: #652ec7;
+	}
+
+	.gcs-overlay[hidden] {
+		display: none;
+	}
+
+	.gcs-big {
+		margin: 0;
+		font-size: clamp(1.8rem, 9vw, 3.2rem);
+		line-height: 1;
+		color: #fff700;
+		text-shadow: 3px 3px 0 #ff3cf0;
+	}
+
+	.gcs-result {
+		margin: 0;
+		font-size: clamp(1.1rem, 4.4vw, 1.7rem);
+		line-height: 1.1;
+	}
+
+	.gcs-button {
+		margin-top: 0.2em;
+		padding: 0.15em 0.9em 0.25em;
+		border: 3px solid #05050c;
+		box-shadow:
+			0 0 0 3px #00ffff,
+			5px 5px 0 3px #ff3cf0;
+		background: #fff700;
+		color: #05050c;
+		font: inherit;
+		font-size: clamp(1.3rem, 5vw, 2rem);
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.gcs-share {
+		margin-top: 8px;
+		font-size: clamp(1.1rem, 4vw, 1.5rem);
+	}
+
+	.gcs-button:hover {
+		background: #39ff14;
+	}
+
+	.gcs-button:active {
+		transform: translate(3px, 3px);
+		box-shadow:
+			0 0 0 3px #00ffff,
+			2px 2px 0 3px #ff3cf0;
+	}
+
+	.gcs-button:focus-visible,
+	.gcs-small:focus-visible {
+		outline: 3px solid #fefefe;
+		outline-offset: 7px;
+	}
+
+	.gcs-status {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.2em 1em;
+		margin: 0.9em 0 0;
+		font-size: 1.5rem;
+	}
+
+	.gcs-status strong {
+		font-weight: 400;
+		color: #39ff14;
+	}
+
+	.gcs-tools {
+		margin: 0.4em 0 0;
+		text-align: right;
+	}
+
+	.gcs-small {
+		padding: 0.05em 0.6em;
+		border: 2px solid #7a8cff;
+		background: transparent;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.gcs-small:hover {
+		border-color: #ff3cf0;
+	}
+
+	.gcs-scores {
+		margin-top: 1.2em;
+		padding: 0.6em 1em 0.8em;
+		border: 2px dashed #652ec7;
+	}
+
+	.gcs-scores h2 {
+		margin: 0 0 0.3em;
+		font-size: 1.7rem;
+		font-weight: 400;
+		color: #ff3cf0;
+	}
+
+	.gcs-scores ol {
+		margin: 0;
+		padding-left: 1.6em;
+	}
+
+	.gcs-scores li::marker {
+		color: #7a8cff;
+	}
+
+	.gcs-empty,
+	.gcs-note {
+		margin: 0.3em 0 0;
+		color: #acacac;
+	}
+
+	.gcs-empty[hidden] {
+		display: none;
+	}
+
+	.gcs-note {
+		font-size: 1.1rem;
+	}
+</style>
+
+<script>
+	import '../scripts/roll/goat-chased-slalom.js';
+</script>
