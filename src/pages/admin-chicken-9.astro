@@ -24,70 +24,112 @@ type Item = {
 // Everything that isn't in a page's own description or console note: rules,
 // controls, secrets, storage, and quirks worth remembering.
 const EXTRA: Record<string, string[]> = {
-	'outraged-velvet-pasha': ['Hover or tap the photo: "This is an outrage!"', 'Photo: Don Ramey Logan, CC0.'],
-	'cave-aged-moon-wheel': ['Hover or tap the photo: "yummmmmmm :)"', 'Photo: Jon Sullivan, public domain.'],
+	'steaming-brown-almanac': [
+		'ASCII poop pile (googly eyes, stink lines, two buzzing flies), h1 "Oh sh*t!", and a Poop-a-Day tear-off calendar.',
+		'The calendar starts at today\'s date; each tear moves one day ahead. Fact = day of the year mod 30 (30 facts).',
+		'SECRET: click (or Tab + Enter) either fly }o{ → loud fart (/sounds/fart.mp3), the pile wobbles, the fly spins away.',
+		'Facts to double-check: sloths\' "most dangerous thing they do all week", the dung-beetle "six double-decker buses" comparison, and the scarab/Khepri line.',
+	],
+	'cave-aged-moon-wheel': [
+		'Hover or tap the photo: "yummmmmmm :)". Photo: Jon Sullivan, public domain.',
+		'SECRET: a mouse hole in the long side of the cheese wedge (ears show; the mouse peeks out every 6 s). Click → squeak, the mouse runs off, fondue drips, "Fondue time." 3rd time: the Goat ("The Goat smelled fondue.").',
+	],
 	'thunder-staff-wyrm-duel': [
 		'Deliberately NOT responsive: a fixed 180 × 56 character scene in 16 px text; smaller screens scroll sideways.',
-		'Fireball flickers, staff orb crackles, stars twinkle (all frozen when animations are paused).',
+		'Fireball flickers, staff orb crackles, stars twinkle, the top flag waves (all frozen when animations are paused).',
+		'SECRET: click the flag on the castle\'s tallest tower → the sky turns red, a beam shines down, an ASCII goat with a flaming eye floats down between wizard and dragon, lands with a thud and "BAAAAAAH!!", then the Goat. Closing the Goat sends the little goat back up.',
 		'The corner die sits higher here so it clears the sideways scrollbar.',
 	],
 	'stoic-morning-pebble': [
 		'Book II.1 in the George Long translation (1862, public domain), from Project Gutenberg #15877. The Hays translation is still under copyright.',
+		'SECRET: the word "arrogant" (tooltip "This word feels heavier than the rest") → stone crack, the letters crumble to dust, then the Goat ("Even the Stoics feared the Goat.").',
 	],
 	'banana-raptor-sprint': [
 		'Rules: "Avoid obstacles. Stay alive. Eat fruit to regain health." Health starts at 100; score = seconds alive.',
 		'Controls: Space, ↑, click or tap to jump; press twice quickly to double jump. Enter starts. Esc or P pauses; switching tabs pauses too.',
 		'Damage: rock 3, bird 6, chicken 9, cat 12, falcon 14, dog 16, fence 20, eagle 28, car 30, boulder 40, velociraptor 50.',
 		'Unlocks: dogs and fences at 8 s, falcons at 10 s, cars at 20 s, eagles at 22 s, boulders at 28 s.',
-		'Velociraptors every 20 s on the dot, at ground level and much faster; a red "!" warns 1.2 s ahead, and the path is kept clear around them.',
-		'Birds have their own spawner and come faster over time (down to one every ~0.6 s); each swoops to knee height, head height, or flies past.',
-		'Speed: starts at 100 px/s, +3.4 px/s every second, max 310.',
-		'Fruit: bananas +5 (one jump), pineapples +10 (double jump), health max 100. Trees are rare and carry 1–2 fruits.',
-		'Scores: top 10 kept in localStorage "banana-raptor-sprint.scores" for 7 days; top 5 shown as "Best runs this week".',
-		'Game over: "Share my score" copies a brag line plus the link (phones get the share sheet).',
-		'Testing: add ?debug to the URL to get window.brsDebug.',
+		'Velociraptors every 20 s on the dot, at ground level and much faster; a red "!" warns 1.2 s ahead.',
+		'Birds have their own spawner and come faster over time (down to one every ~0.6 s).',
+		'Speed: starts at 100 px/s, +3.4 px/s every second, max 310. Fruit: bananas +5, pineapples +10 (double jump).',
+		'Game over: Share my score, then the Goat after 2.2 s.',
+		'Scores: localStorage "banana-raptor-sprint.scores", 7 days. ?debug → window.brsDebug.',
 	],
 	'bouncing-whisker-saver': [
-		'Six Cat Facts cats bounce DVD-logo style and change color on each wall hit.',
-		'Clicking the cats (or Start) goes full screen. Pause/Start button bottom right.',
+		'Six Cat Facts cats bounce DVD-logo style and change color on each wall hit. Clicking the stage (or Start) goes full screen.',
+		'SECRET: each cat is a button. A poke spins it 360°, makes it 1.35× faster (max 950 px/s) and 0.88× smaller (min 0.45×), "mrrow", and it starts colliding with the other cats (bonk, color change).',
+		'All 6 poked → they catch fire (crackle), 3 s later KABOOM into confetti, 2.6 s later the Goat. Closing the Goat resets the cats.',
 		'Cats by Vecteezy, credited on the page.',
 	],
 	'green-glass-terminal': [
-		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" (any case, ? optional) → offers "Through the green glass door" · any yes (yes, sure, ok, yep, let\'s play, 👍, ~80 phrases; "ok no" doesn\'t count) → the riddle · a word with a double letter wins ("Nice. You win.", screen clears after 1.5 s) · anything else → "No, try again." Going off the path before the riddle starts over.',
-		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file> (README.TXT, SECRETS.TXT, AUTOEXEC.BAT, CONFIG.SYS, CHEESE.EXE, WIZARD.COM, RAPTOR.EXE), CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT ("Nice try…"), CHEESE (fondue), WIZARD, RAPTOR ("Clever girl.").',
+		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins · anything else → "No, try again."',
+		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl.").',
 	],
-	'strider-pixel-ranger': ['Original 64 × 80 pixel art (no film stills). The campfire flickers.'],
-	'alpine-cheese-cross': [
-		'22 facts in English, French, Italian, Romansh, Bärndütsch and Züritüütsch, each with an English translation. The dialect lines still need your proofread.',
+	'strider-pixel-ranger': [
+		'Original 64 × 80 pixel art (no film stills). The campfire flickers.',
+		'SECRET: click the moon → the sky bursts into pixel fire, the moon turns blood red, a black pixel dragon flaps across with a roar; the night returns after ~11 s. (Animations paused: still burning sky, click the moon again to restore.)',
 	],
-	'star-spangled-pickle-jar': [
-		'Random state fact on load, plus an "Another fact" button. 50 state flags from Wikimedia Commons (49 public domain, Mississippi credited).',
+	'outraged-velvet-pasha': [
+		'Hover or tap the photo: "This is an outrage!" Photo: Don Ramey Logan, CC0.',
+		'SECRET: click the cat\'s face (tooltip "Do not touch the cat") → loud meow + hiss, the photo shakes, "HOW DARE YOU" / "HOW DARE YOU!!" / "THAT IS IT." 3rd poke: the Goat ("The cat has called his lawyer.").',
+	],
+	'paddle-fury-twentyone': [
+		'Neon paddle duel against the computer; you are the left (cyan) paddle; first to 21 wins.',
+		'Controls: mouse/finger drag, W/S or ↑/↓. Esc or P pauses (hidden tab too). Sound on/off button.',
+		'Each point YOU score makes the computer nastier: faster ball, faster and bigger computer paddle, less error, aims away from you, your paddle shrinks 36 → 19 px, curveballs from your 8th point, the computer reads curves from your 15th. Its own points only nudge things up a little. Mood line: napping → furious.',
+		'Tuning: a perfect bot wins every time, a near-perfect one ~15%, a good one never (avg ~14), a casual one 2–3 points.',
+		'Win → confetti, fanfare, the Goat after 4.5 s ("Even the Goat is impressed. Roll the die."). Loss → the Goat after 2.2 s.',
+		'Scores: localStorage "paddle-fury-twentyone.scores", 7 days. ?debug → window.pfDebug.',
 	],
 	'velvet-thunder-trumpet': [
 		'Nothing loads from YouTube until "Click to play"; then the youtube-nocookie embed plays full screen.',
-		'"Player acting up? Watch it on YouTube" link below the player (error 153 = the browser hid the referrer).',
+		'"Player acting up? Watch it on YouTube" link below the player.',
+		'SECRET: click the REC light (tooltip "Wait, who is recording?") → DUN DUN DUNNN sting, three-step dramatic zoom, giant text. The video does not load.',
 	],
 	'dial-up-time-capsule': [
 		'31 sites checked on Dec 19, 2026: 21 still online and linked, 10 gone with Wayback links. NSFW sites left out.',
+		'SECRET: click the visitor counter (tooltip "Is this thing even connected?") → dial-up modem screech while the digits spin like a slot machine. Every 3rd spin lands on 666666 and brings the Goat.',
 	],
 	'alphabet-kazoo-orchestra': [
-		'Keys laid out like a US keyboard. Z = C2 (lowest); notes rise left to right and up the rows to 0 = C7. Shift or the ♯ button plays sharps.',
-		'Instruments: piano, marimba, chiptune, bell, kazoo (each note remembers its instrument).',
-		'Record up to 100 notes, play back, export a WAV. The recording is kept in localStorage "alphabet-kazoo-orchestra:recording".',
+		'Keys laid out like a US keyboard. Z = C2 (lowest); notes rise to 0 = C7. Shift or the ♯ button plays sharps.',
+		'Instruments: piano, marimba, chiptune, bell, kazoo.',
+		'Record up to 100 notes, play back, export a WAV. localStorage "alphabet-kazoo-orchestra:recording".',
 	],
 	'liquid-neon-lava': ['First click or tap goes full screen and sends a ripple. "Knobs" panel: speed, zoom, warp, colors, pause.'],
-	'emerald-cliff-whisper': ['Hover or tap the photo: "Aloha from Kauaʻi". Photo: Romain Guy, CC0.'],
-	'lagoon-drum-island': ['Hover or tap the photo: "Ia ora na!" Photo: Remi Jouan, CC BY-SA 3.0.'],
+	'nebula-swarm-gauntlet': [
+		'Fixed shooter: waves of 40 aliens fly in, form up and sway, then dive in looping paths while shooting.',
+		'Controls: ← → or A/D, Space to fire (hold for auto-fire, 2 shots on screen max). Touch: drag, fires while held. Esc or P pauses.',
+		'Points: drone 50 (100 diving), stinger 80 (160), warden 150 (400, 2 hits, dives with escorts). Wave clear = 500 × wave.',
+		'3 ships, extras at 20,000 and 70,000. Harder every wave (more divers, faster bullets, more shots). A test bot died in wave 3 every time.',
+		'Game over → the Goat after 2.2 s. 999,990+ → "Too good" and the Goat right away ("That score is impossible. The Goat is suspicious.").',
+		'Scores: localStorage "nebula-swarm-gauntlet.scores", 7 days. ?debug → window.nsgDebug.',
+	],
+	'goat-chased-slalom': [
+		'Top-down DOS-style ski game: trees, rocks, stumps, skiers, snowboarders; moguls slow you; ramps launch you; flag gates pay.',
+		'Controls: ← → turn one notch (7 headings), ↓ tuck, ↑ brake, Space jump (never over trees), ← → in the air = tricks. Touch: on-screen pad, or tap left/middle/right. Esc or P pauses.',
+		'Score = meters + style: ramp +40, trick +25, spin +50, gate +50, jump a rock/stump +10, a person +30. 3 crashes = "Wipeout".',
+		'At 2,000 m the Goat (flaming eyes) chases you, speeding up; a sharp sideways dodge makes him overshoot. Caught → "The Goat caught you. The Goat always catches you." Chase length still needs a real play-test.',
+		'Scores: localStorage "goat-chased-slalom.scores", 7 days. ?debug → window.gcsDebug.',
+	],
 	'split-ortho-clackers': [
 		'Typing lights the matching keys; tapping keys works too.',
-		'SECRET: type "dennis" for a random loud goose, goat, meow or fart (the keyboard shakes). Sounds live in /sounds/ and are credited on the page.',
+		'SECRET: type "dennis" for a random loud goose, goat, meow or fart (the keyboard shakes). Sounds in /sounds/, credited on the page.',
 		'Link to the Nyquist at Keebio.',
 	],
-	'armbar-coffee-portal': ['Just the r/bjj link. Nothing else.'],
-	'rocky-mountain-blister': ['10 photos, no people; each credited (public domain or CC).'],
+	'armbar-coffee-portal': [
+		'Just the r/bjj link at rest.',
+		'SECRET: tap empty space three times within 1.2 s (tooltip "Tap three times"; keyboard: a hidden "Tap the mat three times" button) → mat slaps, a pixel belt crosses the page white → blue → purple → brown → black, "Oss!".',
+	],
+	'labyrinth-noodle-crawl': [
+		'Neon snake in a maze. Arrows/WASD, swipe, or the on-screen pad. Esc or P pauses.',
+		'Snacks (cheese, banana, berry, dumpling) +1 point and +1 length. Wall = "Bonk!", yourself = "Tangled!".',
+		'Every 6 snacks a new maze: Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, then around again. Speed 6 cells/s, +1.1 per level, max 16. No dead ends; snacks only where you can reach them.',
+		'100 snacks → "Too much noodle!" and the Goat early. Normal game over → the Goat after 2.2 s.',
+		'Scores: localStorage "labyrinth-noodle-crawl.scores", 7 days. ?debug → window.nmDebug.',
+	],
 	'enormous-butter-seal': [
 		'Starts on load: 10 fake virus alerts, each followed by one of 7 jokes, then "Just kidding, of course…".',
-		'The first OK goes full screen. Then a black screen flickers every frame (tiny brightness change, seizure-safe; no flicker when animations are paused) and fades darker over 3 s; after 10 s a link home appears.',
+		'The first OK goes full screen. Then a black screen flickers (seizure-safe) and fades darker over 3 s; after 10 s a link home appears.',
 		'The fake taskbar clock reads 4:20 PM.',
 	],
 };
@@ -119,7 +161,7 @@ const tree: Item[] = [
 		details: [
 			'Progress lives in localStorage "roll.progress" (rolls, pages seen, first roll date, when the Critical Hit happened).',
 			'The roll right after finding all 20 is a natural 20 → "Critical Hit!" page (once).',
-			'Every Roll page: a d20 in the bottom-left corner rolls again; a hidden home link next to it lights up and wiggles after 30 s without input.',
+			'Every Roll page: a d20 in the bottom-left corner rolls again; a hidden home link next to it lights up and wiggles after 30 s without input. Clicks may set off a random surprise (see Everywhere).',
 			'Every Roll page console note: "🎲 You rolled a N: Title", then the page\'s own text (shown below), then where the home and roll links are.',
 		],
 		children: rolls.map((r) => ({
@@ -152,9 +194,13 @@ const tree: Item[] = [
 
 // Things that work everywhere.
 const SITEWIDE = [
-	'Konami code on every page: ↑ ↑ ↓ ↓ ← → ← → B A (phones: swipe those directions, then tap twice). A pixel fighter shouts "Hadouken!" (browser voice) and throws a fireball left to right with a synthesized whoosh.',
-	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too. Every animation checks it.',
-	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (click or Start). Esc leaves.',
+	'Cheat codes, typed anywhere on any page (not in text boxes): ↑ ↑ ↓ ↓ ← → ← → B A = hadouken (phones: swipe the arrows, then tap twice) · iddqd = it rains fire for 8 s · idclip = Clipford the paperclip on/off · thereisnocowlevel = "There is no cow level." … "...but there is a goat." · motherlode / showmethemoney = shower of franc coins · xyzzy = "Nothing happens." then the page flips upside down · hesoyam = +HEALTH +ARMOR +$250,000 and hearts · goat = the Goat · boo = jump scare. The codes are never printed on the site.',
+	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on every page until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
+	'Random surprises, Roll pages only: each click or tap has a 1 in 10 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (1 in 8 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
+	'The Goat (summonGoat): screen dims, an ASCII goat head with flaming eyes descends, screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
+	'Games set <html data-quiet> while running, so surprises wait.',
+	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
+	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (stage or Start). Esc leaves.',
 	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
 ];
 ---
