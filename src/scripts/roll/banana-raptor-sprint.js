@@ -401,6 +401,11 @@ const CLOUDS = [
 // ---------- game state ----------
 
 let state = 'idle'; // idle | running | paused | over
+// While a run is on, mark the page busy so the random surprises wait.
+function quiet() {
+	if (state === 'running') document.documentElement.dataset.quiet = '';
+	else delete document.documentElement.dataset.quiet;
+}
 let s; // the current run
 
 function newRun() {
@@ -589,6 +594,7 @@ function start() {
 	clearTimeout(goatTimer);
 	s = newRun();
 	state = 'running';
+	quiet();
 	show(null);
 	game.focus({ preventScroll: true });
 	announce('Go! Jump with Space, Arrow Up, a click or a tap.');
@@ -598,6 +604,7 @@ function start() {
 
 function pause() {
 	state = 'paused';
+	quiet();
 	cancelAnimationFrame(raf);
 	show(pausedOverlay);
 	if (game.contains(document.activeElement) || document.activeElement === document.body) {
@@ -610,6 +617,7 @@ function pause() {
 function resume() {
 	if (state !== 'paused') return;
 	state = 'running';
+	quiet();
 	show(null);
 	game.focus({ preventScroll: true });
 	loop();
@@ -617,6 +625,7 @@ function resume() {
 
 function gameOver() {
 	state = 'over';
+	quiet();
 	cancelAnimationFrame(raf);
 	const score = Math.round(s.t * 10) / 10;
 	lastScore = score;

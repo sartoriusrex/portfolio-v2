@@ -22,9 +22,13 @@ document.addEventListener('click', (e) => {
 	const now = performance.now();
 	if (!pending && (now - last < COOLDOWN || Math.random() >= CHANCE)) return;
 	const name = pending ?? pick();
-	pending = null;
-	// Let the click's own effect land first.
+	// Let the click's own effect land first, then look again: that click may
+	// have just started a game (Play / Play again) or summoned the Goat.
 	setTimeout(() => {
-		if (EVENTS[name]()) last = performance.now();
+		if (screenBusy() || effects.running) return;
+		if (EVENTS[name]()) {
+			last = performance.now();
+			pending = null;
+		}
 	}, 250);
 });

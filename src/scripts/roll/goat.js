@@ -51,6 +51,9 @@ const GOAT = String.raw`
 `;
 
 let active = null;
+// onClose callbacks from summons that arrived while the Goat was already out:
+// they still run when he leaves, so no page is left waiting forever.
+let laterOnClose = [];
 
 function motionOff() {
 	return document.documentElement.classList.contains('motion-off');
@@ -191,7 +194,10 @@ async function scream() {
  * @returns {() => void} a function that sends the goat away
  */
 export function summonGoat(opts = {}) {
-	if (active) return active;
+	if (active) {
+		if (opts.onClose) laterOnClose.push(opts.onClose);
+		return active;
+	}
 	injectStyles();
 	const from = opts.from ?? location.pathname.replace(/^\/|\.html$/g, '');
 	const still = motionOff();
@@ -223,6 +229,9 @@ export function summonGoat(opts = {}) {
 		active = null;
 		if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
 		opts.onClose?.();
+		const later = laterOnClose;
+		laterOnClose = [];
+		later.forEach((fn) => fn());
 	};
 	const onKey = (e) => {
 		if (e.key === 'Escape') {
