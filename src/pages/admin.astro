@@ -6,27 +6,139 @@ import { rolls } from '../lib/rolls.js';
 // Roll pages describe themselves (the `description` prop they pass to the
 // Roll layout), so new pages show up here with no extra work.
 const sources = import.meta.glob('./*.astro', { query: '?raw', import: 'default', eager: true });
-const descriptionOf = (slug: string) => {
+const prop = (slug: string, name: string) => {
 	const src = String(sources[`./${slug}.astro`] ?? '');
-	return /\bdescription="([^"]*)"/.exec(src)?.[1] ?? '';
+	return new RegExp(`\\b${name}="([^"]*)"`).exec(src)?.[1] ?? '';
 };
 
-const tree = [
-	{ href: '/', label: 'Home', note: 'The arcade dodecahedron, "About this place" and the latest bits.' },
-	{ href: '/about.html', label: 'About', note: 'The ASCII wizard, the facts list and the videos.' },
-	{ href: '/contact.html', label: 'Contact', note: 'E-mail, the squiggles, the business card and the egg.' },
-	{ href: '/changelog.html', label: 'Change log', note: 'Every version of the site, newest first.' },
+type Item = {
+	href: string;
+	label: string;
+	note: string;
+	console?: string;
+	details?: string[];
+	folder?: boolean;
+	children?: Item[];
+};
+
+// Everything that isn't in a page's own description or console note: rules,
+// controls, secrets, storage, and quirks worth remembering.
+const EXTRA: Record<string, string[]> = {
+	'outraged-velvet-pasha': ['Hover or tap the photo: "This is an outrage!"', 'Photo: Don Ramey Logan, CC0.'],
+	'cave-aged-moon-wheel': ['Hover or tap the photo: "yummmmmmm :)"', 'Photo: Jon Sullivan, public domain.'],
+	'thunder-staff-wyrm-duel': [
+		'Deliberately NOT responsive: a fixed 180 × 56 character scene in 16 px text; smaller screens scroll sideways.',
+		'Fireball flickers, staff orb crackles, stars twinkle (all frozen when animations are paused).',
+		'The corner die sits higher here so it clears the sideways scrollbar.',
+	],
+	'stoic-morning-pebble': [
+		'Book II.1 in the George Long translation (1862, public domain), from Project Gutenberg #15877. The Hays translation is still under copyright.',
+	],
+	'banana-raptor-sprint': [
+		'Rules: "Avoid obstacles. Stay alive. Eat fruit to regain health." Health starts at 100; score = seconds alive.',
+		'Controls: Space, ↑, click or tap to jump; press twice quickly to double jump. Enter starts. Esc or P pauses; switching tabs pauses too.',
+		'Damage: rock 3, bird 6, chicken 9, cat 12, falcon 14, dog 16, fence 20, eagle 28, car 30, boulder 40, velociraptor 50.',
+		'Unlocks: dogs and fences at 8 s, falcons at 10 s, cars at 20 s, eagles at 22 s, boulders at 28 s.',
+		'Velociraptors every 20 s on the dot, at ground level and much faster; a red "!" warns 1.2 s ahead, and the path is kept clear around them.',
+		'Birds have their own spawner and come faster over time (down to one every ~0.6 s); each swoops to knee height, head height, or flies past.',
+		'Speed: starts at 100 px/s, +3.4 px/s every second, max 310.',
+		'Fruit: bananas +5 (one jump), pineapples +10 (double jump), health max 100. Trees are rare and carry 1–2 fruits.',
+		'Scores: top 10 kept in localStorage "banana-raptor-sprint.scores" for 7 days; top 5 shown as "Best runs this week".',
+		'Game over: "Share my score" copies a brag line plus the link (phones get the share sheet).',
+		'Testing: add ?debug to the URL to get window.brsDebug.',
+	],
+	'bouncing-whisker-saver': [
+		'Six Cat Facts cats bounce DVD-logo style and change color on each wall hit.',
+		'Clicking the cats (or Start) goes full screen. Pause/Start button bottom right.',
+		'Cats by Vecteezy, credited on the page.',
+	],
+	'green-glass-terminal': [
+		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" (any case, ? optional) → offers "Through the green glass door" · any yes (yes, sure, ok, yep, let\'s play, 👍, ~80 phrases; "ok no" doesn\'t count) → the riddle · a word with a double letter wins ("Nice. You win.", screen clears after 1.5 s) · anything else → "No, try again." Going off the path before the riddle starts over.',
+		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file> (README.TXT, SECRETS.TXT, AUTOEXEC.BAT, CONFIG.SYS, CHEESE.EXE, WIZARD.COM, RAPTOR.EXE), CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT ("Nice try…"), CHEESE (fondue), WIZARD, RAPTOR ("Clever girl.").',
+	],
+	'strider-pixel-ranger': ['Original 64 × 80 pixel art (no film stills). The campfire flickers.'],
+	'alpine-cheese-cross': [
+		'22 facts in English, French, Italian, Romansh, Bärndütsch and Züritüütsch, each with an English translation. The dialect lines still need your proofread.',
+	],
+	'star-spangled-pickle-jar': [
+		'Random state fact on load, plus an "Another fact" button. 50 state flags from Wikimedia Commons (49 public domain, Mississippi credited).',
+	],
+	'velvet-thunder-trumpet': [
+		'Nothing loads from YouTube until "Click to play"; then the youtube-nocookie embed plays full screen.',
+		'"Player acting up? Watch it on YouTube" link below the player (error 153 = the browser hid the referrer).',
+	],
+	'dial-up-time-capsule': [
+		'31 sites checked on Dec 19, 2026: 21 still online and linked, 10 gone with Wayback links. NSFW sites left out.',
+	],
+	'alphabet-kazoo-orchestra': [
+		'Keys laid out like a US keyboard. Z = C2 (lowest); notes rise left to right and up the rows to 0 = C7. Shift or the ♯ button plays sharps.',
+		'Instruments: piano, marimba, chiptune, bell, kazoo (each note remembers its instrument).',
+		'Record up to 100 notes, play back, export a WAV. The recording is kept in localStorage "alphabet-kazoo-orchestra:recording".',
+	],
+	'liquid-neon-lava': ['First click or tap goes full screen and sends a ripple. "Knobs" panel: speed, zoom, warp, colors, pause.'],
+	'emerald-cliff-whisper': ['Hover or tap the photo: "Aloha from Kauaʻi". Photo: Romain Guy, CC0.'],
+	'lagoon-drum-island': ['Hover or tap the photo: "Ia ora na!" Photo: Remi Jouan, CC BY-SA 3.0.'],
+	'split-ortho-clackers': [
+		'Typing lights the matching keys; tapping keys works too.',
+		'SECRET: type "dennis" for a random loud goose, goat, meow or fart (the keyboard shakes). Sounds live in /sounds/ and are credited on the page.',
+		'Link to the Nyquist at Keebio.',
+	],
+	'armbar-coffee-portal': ['Just the r/bjj link. Nothing else.'],
+	'rocky-mountain-blister': ['10 photos, no people; each credited (public domain or CC).'],
+	'enormous-butter-seal': [
+		'Starts on load: 10 fake virus alerts, each followed by one of 7 jokes, then "Just kidding, of course…".',
+		'The first OK goes full screen. Then a black screen flickers every frame (tiny brightness change, seizure-safe; no flicker when animations are paused) and fades darker over 3 s; after 10 s a link home appears.',
+		'The fake taskbar clock reads 4:20 PM.',
+	],
+};
+
+const tree: Item[] = [
+	{
+		href: '/',
+		label: 'Home',
+		note: 'The arcade (spinning pixel d20 with critters), "About this place" and the latest bits.',
+		console:
+			'Welcome, Crawler, to the first floor. · If you know how to open this, you know how to find more. Roll the die in the menu (/roll.html). There are 20 rooms down there. Find them all and something special happens. · Old gamers: up, up, down, down, left, right, left, right... you know the rest. (Careful with the last two. Order matters.)',
+		details: [
+			'"Insert coin" opens a random Cat Fact; Escape closes it.',
+			'Clicking the arcade makes a burst of bits.',
+			'The nav turns dark while it is over the cyan "About this place" band.',
+		],
+	},
+	{ href: '/about.html', label: 'About', note: 'The ASCII wizard (with fireball), the facts list and the videos.' },
+	{
+		href: '/contact.html',
+		label: 'Contact',
+		note: 'E-mail, the squiggles, the business card and the egg (scrolls so the egg sits at the bottom of the screen).',
+	},
+	{ href: '/changelog.html', label: 'Change log', note: 'Every version of the site, newest first. Winter 2026 hints at the Konami code.' },
 	{
 		href: '/roll.html',
 		label: 'Roll',
-		note: 'Jumps to one of the 20 pages below at random. (They all live at the top level; grouped here because Roll is how people reach them.)',
+		note: 'Throws a d20 from a random direction, shows the roll count and pages found, then jumps to one of the 20 pages below (never the one you came from).',
+		details: [
+			'Progress lives in localStorage "roll.progress" (rolls, pages seen, first roll date, when the Critical Hit happened).',
+			'The roll right after finding all 20 is a natural 20 → "Critical Hit!" page (once).',
+			'Every Roll page: a d20 in the bottom-left corner rolls again; a hidden home link next to it lights up and wiggles after 30 s without input.',
+			'Every Roll page console note: "🎲 You rolled a N: Title", then the page\'s own text (shown below), then where the home and roll links are.',
+		],
 		children: rolls.map((r) => ({
 			href: `/${r.slug}.html`,
 			label: `${r.n}. ${r.title}`,
-			note: descriptionOf(r.slug),
+			note: prop(r.slug, 'description'),
+			console: prop(r.slug, 'about'),
+			details: EXTRA[r.slug],
 		})),
 	},
-	{ href: '/natural-20.html?peek', label: 'Critical Hit', note: 'The surprise: visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!". This link adds ?peek so you can see it anyway.' },
+	{
+		href: '/natural-20.html?peek',
+		label: 'Critical Hit',
+		note: 'The surprise certificate ("Grand Wizard of Excessive Rolling") with confetti, roll stats, the collection and a reset button.',
+		details: [
+			'Visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!" and their progress.',
+			'This link adds ?peek so you can see it anyway.',
+		],
+	},
 	{ href: '/404.html', label: '404', note: 'The "you are lost" page.' },
 	{
 		href: '/imgs/',
@@ -36,6 +148,14 @@ const tree = [
 		children: [{ href: '/imgs/cv.pdf', label: 'cv.pdf', note: 'The CV linked from the footer.' }],
 	},
 	{ href: '/admin.html', label: 'Admin', note: 'This page.' },
+];
+
+// Things that work everywhere.
+const SITEWIDE = [
+	'Konami code on every page: ↑ ↑ ↓ ↓ ← → ← → B A (phones: swipe those directions, then tap twice). A pixel fighter shouts "Hadouken!" (browser voice) and throws a fireball left to right with a synthesized whoosh.',
+	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too. Every animation checks it.',
+	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (click or Start). Esc leaves.',
+	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
 ];
 ---
 
@@ -106,12 +226,38 @@ const tree = [
 				color: #c8c8c8;
 				font-size: 0.9em;
 			}
+			.console {
+				display: block;
+				margin-top: 0.15rem;
+				color: #09fbd3;
+				font-size: 0.8em;
+			}
+			.console b {
+				color: #fe53bb;
+				font-weight: normal;
+			}
+			ul.details {
+				margin: 0.2rem 0 0.6rem;
+				padding-left: 1.1rem;
+				border-left: 0;
+				list-style: square;
+				color: #acacac;
+				font-size: 0.8em;
+			}
+			ul.details li {
+				margin: 0.15rem 0;
+			}
+			h2 {
+				margin: 2rem 0 0.5rem;
+				font-size: 1.1rem;
+				color: #f5d300;
+			}
 		</style>
 	</head>
 	<body>
 		<main>
 			<h1>Site map</h1>
-			<p class="lede">Every page on the site. Hidden: nothing links here and search engines are told to skip it.</p>
+			<p class="lede">Every page on the site, with its console message, rules and secrets. Hidden: nothing links here and search engines are told to skip it.</p>
 			<ul>
 				{
 					tree.map((item) => (
@@ -119,12 +265,36 @@ const tree = [
 							{item.folder ? <span class="folder">{item.label}</span> : <a href={item.href}>{item.label}</a>}{' '}
 							<span class="path">{item.href}</span>
 							<span class="note">{item.note}</span>
+							{item.console && (
+								<span class="console">
+									<b>Console:</b> {item.console}
+								</span>
+							)}
+							{item.details && (
+								<ul class="details">
+									{item.details.map((d) => (
+										<li>{d}</li>
+									))}
+								</ul>
+							)}
 							{item.children && (
 								<ul>
 									{item.children.map((c) => (
 										<li>
 											<a href={c.href}>{c.label}</a> <span class="path">{c.href}</span>
 											{c.note && <span class="note">{c.note}</span>}
+											{c.console && (
+												<span class="console">
+													<b>Console:</b> {c.console}
+												</span>
+											)}
+											{c.details && (
+												<ul class="details">
+													{c.details.map((d) => (
+														<li>{d}</li>
+													))}
+												</ul>
+											)}
 										</li>
 									))}
 								</ul>
@@ -132,6 +302,11 @@ const tree = [
 						</li>
 					))
 				}
+			</ul>
+
+			<h2>Everywhere</h2>
+			<ul class="details">
+				{SITEWIDE.map((d) => <li>{d}</li>)}
 			</ul>
 		</main>
 	</body>
