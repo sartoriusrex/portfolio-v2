@@ -1,3 +1,6 @@
+import { summonGoat } from './goat.js';
+
+let goatTimer = 0;
 /*
 	Banana Raptor Sprint: a tiny endless runner on a 320x180 canvas that CSS scales up
 	with chunky pixels. The runner stays put; the world scrolls right to left.
@@ -583,6 +586,7 @@ function show(overlay) {
 }
 
 function start() {
+	clearTimeout(goatTimer);
 	s = newRun();
 	state = 'running';
 	show(null);
@@ -630,6 +634,10 @@ function gameOver() {
 			(isBest ? ' That is your best run this week!' : ` Your best this week: ${best.toFixed(1)} seconds.`),
 	);
 	render();
+	// The Goat comes for everyone, eventually. Esc or "stay" returns to Play again.
+	goatTimer = setTimeout(() => {
+		if (state === 'over') summonGoat({ from: 'banana-raptor-sprint', onClose: () => againButton.focus({ preventScroll: true }) });
+	}, 2200);
 }
 
 function loop() {
