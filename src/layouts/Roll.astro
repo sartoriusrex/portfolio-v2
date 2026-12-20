@@ -213,6 +213,7 @@ const consoleNote = {
 		<script>
 			import { markSeen } from '../lib/roll-progress.js';
 			import '../scripts/secrets/index.js';
+			import '../scripts/secrets/ambient-roll.js';
 
 			markSeen((window as unknown as { __ROLL_SLUG__: string }).__ROLL_SLUG__);
 

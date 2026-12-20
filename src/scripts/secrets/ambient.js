@@ -1,6 +1,7 @@
-// Ambient easter eggs, on every page. Now and then a click or tap sets one of
-// these off (never on their own, never while a game is running, the Goat is
-// out, or another secret is on screen):
+// Ambient easter eggs (the events). On Roll pages, a click or tap now and
+// then sets one off (see ambient-roll.js; never on the main site, never while
+// a game is running, the Goat is out, or another secret is on screen). The
+// "boo" cheat calls scare() directly, on any page.
 //   - starship: a little pixel starship zooms across the screen;
 //   - chomper: Gruyèrebert, a hungry cheese wedge, chomps a row of crumbs
 //     along the bottom of the screen;
@@ -289,35 +290,11 @@ export function scare() {
 	return true;
 }
 
-// ---------------------------------------------------------------- schedule
+// ---------------------------------------------------------------- pick
 
-const EVENTS = { starship, chomper, scare };
+export const EVENTS = { starship, chomper, scare };
 
-function pick() {
+export function pick() {
 	if (Math.random() < 1 / 8) return 'scare';
 	return Math.random() < 0.5 ? 'starship' : 'chomper';
 }
-
-// Surprises only happen as a reaction to the visitor doing something: each
-// click or tap (not one that follows a link away) has a 1 in 10 chance, with
-// at least 30 s between surprises. Nothing ever fires on its own.
-const CHANCE = 1 / 10;
-const COOLDOWN = 30_000;
-let last = -Infinity;
-// ?ambient=starship|chomper|scare: that one fires on the next click (testing).
-const forced = new URLSearchParams(location.search).get('ambient');
-let pending = forced && EVENTS[forced] ? forced : null;
-
-document.addEventListener('click', (e) => {
-	const link = e.target instanceof Element && e.target.closest('a[href]');
-	if (link && !link.getAttribute('href').startsWith('#')) return;
-	if (screenBusy() || effects.running) return;
-	const now = performance.now();
-	if (!pending && (now - last < COOLDOWN || Math.random() >= CHANCE)) return;
-	const name = pending ?? pick();
-	pending = null;
-	// Let the click's own effect land first.
-	setTimeout(() => {
-		if (EVENTS[name]()) last = performance.now();
-	}, 250);
-});
