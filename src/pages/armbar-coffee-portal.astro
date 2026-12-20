@@ -6,22 +6,111 @@ import '../styles/fonts.scss';
 <Roll
 	slug="armbar-coffee-portal"
 	description="A link to r/bjj. That's it."
-	about="A single link to the Brazilian jiu-jitsu subreddit, r/bjj. Nothing else here. Go roll."
+	about="A single link to the Brazilian jiu-jitsu subreddit, r/bjj. Nothing else here. Go roll. (If you get caught, tap three times.)"
 	background="#05050C"
 >
-	<main class="portal">
+	<main class="portal" id="mat" title="Tap three times">
 		<h1 class="roll-sr-only">r/bjj</h1>
-		<a href="https://www.reddit.com/r/bjj/">r/bjj</a>
+		<a href="https://www.reddit.com/r/bjj/" title="">r/bjj</a>
+		<button type="button" class="tap-key" id="tap-key">Tap the mat three times</button>
+		<div class="belt-lane" id="belt-lane" aria-hidden="true"></div>
+		<p class="roll-sr-only" aria-live="polite" id="tap-status"></p>
 	</main>
 </Roll>
 
+<template id="belt-tpl">
+	<div class="belt">
+		<svg viewBox="0 0 48 16" shape-rendering="crispEdges" focusable="false">
+			<!-- A pixel belt with a knot and two hanging tails. -->
+			<rect class="belt__cloth" x="0" y="5" width="48" height="5"></rect>
+			<rect class="belt__bar" x="34" y="5" width="8" height="5"></rect>
+			<rect class="belt__cloth" x="19" y="3" width="9" height="9"></rect>
+			<rect class="belt__shade" x="19" y="7" width="9" height="1"></rect>
+			<rect class="belt__cloth" x="17" y="11" width="4" height="5"></rect>
+			<rect class="belt__cloth" x="26" y="11" width="4" height="5"></rect>
+			<rect class="belt__shade" x="0" y="9" width="48" height="1"></rect>
+		</svg>
+	</div>
+</template>
+
+<script>
+	import { tap, fanfare, still } from '../scripts/roll/eggs/sfx.js';
+
+	const mat = document.getElementById('mat');
+	const key = document.getElementById('tap-key');
+	const lane = document.getElementById('belt-lane');
+	const tpl = document.getElementById('belt-tpl') as HTMLTemplateElement | null;
+	const status = document.getElementById('tap-status');
+	const BELTS = ['white', 'blue', 'purple', 'brown', 'black'];
+
+	let taps = 0;
+	let last = 0;
+	let busy = false;
+
+	const promote = () => {
+		if (!lane || !tpl) return;
+		busy = true;
+		fanfare();
+		const belt = (tpl.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+		const calm = still();
+		if (calm) belt.classList.add('is-still');
+		lane.replaceChildren(belt);
+		const toast = document.createElement('p');
+		toast.className = 'oss';
+		toast.textContent = 'Oss!';
+		lane.append(toast);
+		if (status) status.textContent = 'Oss! A belt rolls across the mat: white, blue, purple, brown, black.';
+
+		// Change color at each stage of the trip (or show the black belt right away).
+		const stages = calm ? [BELTS.length - 1] : BELTS.map((_, i) => i);
+		const timers = stages.map((i) => setTimeout(() => (belt.dataset.rank = BELTS[i]), calm ? 0 : i * 700));
+		timers.push(
+			setTimeout(() => {
+				lane.replaceChildren();
+				busy = false;
+			}, calm ? 2500 : 4200),
+		);
+	};
+
+	const onTap = () => {
+		if (busy) return;
+		const now = performance.now();
+		taps = now - last < 1200 ? taps + 1 : 1;
+		last = now;
+		tap();
+		if (taps >= 3) {
+			taps = 0;
+			promote();
+		}
+	};
+
+	mat?.addEventListener('click', (e) => {
+		const target = e.target as Element;
+		// Only empty space counts; the link and the keyboard button do their own thing.
+		if (target.closest('a, button')) return;
+		onTap();
+	});
+	key?.addEventListener('click', () => {
+		if (busy) return;
+		taps = 0;
+		tap();
+		setTimeout(tap, 160);
+		setTimeout(() => {
+			tap();
+			promote();
+		}, 320);
+	});
+</script>
+
 <style>
 	.portal {
+		position: relative;
 		display: grid;
 		place-items: center;
 		min-height: 100vh;
 		min-height: 100dvh;
 		padding: 16px;
+		overflow: clip;
 	}
 
 	a {
@@ -34,5 +123,110 @@ import '../styles/fonts.scss';
 
 	a:hover {
 		color: #fe53bb;
+	}
+
+	/* Invisible until it gets keyboard focus. */
+	.tap-key {
+		position: absolute;
+		top: 12px;
+		left: 50%;
+		padding: 4px 10px;
+		font: 13px/1.2 'Fira Mono', monospace;
+		color: #05050c;
+		background: #f5d300;
+		border: 0;
+		transform: translateX(-50%);
+		cursor: pointer;
+	}
+
+	.tap-key:not(:focus) {
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.belt-lane {
+		position: absolute;
+		inset: auto 0 18%;
+		height: 0;
+		pointer-events: none;
+	}
+
+	.belt-lane :global(.belt) {
+		--cloth: #fefefe;
+		--bar: #222222;
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: clamp(96px, 18vw, 192px);
+		animation: belt-roll 3.5s linear forwards;
+	}
+
+	.belt-lane :global(.belt svg) {
+		display: block;
+		width: 100%;
+		image-rendering: pixelated;
+		filter: drop-shadow(0 0 1px #fefefe) drop-shadow(0 0 6px rgb(8 247 254 / 0.7));
+	}
+
+	.belt-lane :global(.belt__cloth) {
+		fill: var(--cloth);
+		transition: fill 150ms steps(1);
+	}
+
+	.belt-lane :global(.belt__bar) {
+		fill: var(--bar);
+	}
+
+	.belt-lane :global(.belt__shade) {
+		fill: rgb(0 0 0 / 0.25);
+	}
+
+	.belt-lane :global(.belt[data-rank='blue']) {
+		--cloth: #1e5bff;
+	}
+
+	.belt-lane :global(.belt[data-rank='purple']) {
+		--cloth: #7a2ee0;
+	}
+
+	.belt-lane :global(.belt[data-rank='brown']) {
+		--cloth: #7a4a1e;
+	}
+
+	.belt-lane :global(.belt[data-rank='black']) {
+		--cloth: #111111;
+		--bar: #d81e1e;
+	}
+
+	.belt-lane :global(.belt.is-still) {
+		left: 50%;
+		animation: none;
+		transform: translateX(-50%);
+	}
+
+	@keyframes belt-roll {
+		from {
+			transform: translateX(-110%) rotate(0);
+		}
+		to {
+			transform: translateX(100vw) rotate(0);
+		}
+	}
+
+	.belt-lane :global(.oss) {
+		position: absolute;
+		left: 50%;
+		bottom: 2.5rem;
+		margin: 0;
+		padding: 0.2em 0.6em;
+		font: 700 clamp(1.5rem, 6vw, 2.5rem) / 1 'Fira Mono', monospace;
+		color: #05050c;
+		background: #09fbd3;
+		box-shadow: 4px 4px 0 #fe53bb;
+		transform: translateX(-50%) rotate(-3deg);
 	}
 </style>

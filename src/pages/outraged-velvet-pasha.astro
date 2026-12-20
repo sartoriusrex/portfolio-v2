@@ -1,14 +1,18 @@
 ---
 import Roll from '../layouts/Roll.astro';
 import Photo from '../components/roll/Photo.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
 ---
 
 <Roll
 	slug="outraged-velvet-pasha"
 	description="A very grumpy Persian cat."
-	about="A Persian cat, deeply unimpressed with you. Hover over (or tap) the photo to hear what he thinks."
+	about="A Persian cat, deeply unimpressed with you. Hover over (or tap) the photo to hear what he thinks. Whatever you do, don't touch his face."
 	background="#222"
 >
+	<Fragment set:html={`<style>${fontFace}</style>`} />
 	<Photo
 		heading="A grumpy Persian cat"
 		src="/imgs/persian-cat.jpg"
@@ -19,4 +23,141 @@ import Photo from '../components/roll/Photo.astro';
 		credit="Don Ramey Logan, CC0, via Wikimedia Commons"
 		creditHref="https://commons.wikimedia.org/wiki/File:Purr_Lexus_persian_Purebred_@_18_years_of_age.jpg"
 	/>
+	<p class="roll-sr-only" aria-live="assertive" id="cat-status" style="top: 0; margin: 0"></p>
 </Roll>
+
+<script>
+	import { playFile, hiss, still } from '../scripts/roll/eggs/sfx.js';
+	import { summonGoat } from '../scripts/roll/goat.js';
+
+	const figure = document.querySelector('.photo-page figure');
+	const status = document.getElementById('cat-status');
+	const LINES = ['HOW DARE YOU', 'HOW DARE YOU!!', 'THAT IS IT.'];
+
+	if (figure) {
+		const face = document.createElement('button');
+		face.type = 'button';
+		face.className = 'cat-face';
+		face.title = 'Do not touch the cat';
+		face.setAttribute('aria-label', "Touch the cat's face (he will not like it)");
+		figure.append(face);
+
+		let pokes = 0;
+		let timer = 0;
+		let shout: HTMLElement | null = null;
+
+		face.addEventListener('click', (e) => {
+			e.stopPropagation();
+			pokes++;
+			const line = LINES[Math.min(pokes, 3) - 1];
+			playFile('/sounds/meow.mp3', { gain: 2.2, rate: 0.8 });
+			hiss();
+
+			shout?.remove();
+			shout = document.createElement('span');
+			shout.className = 'cat-shout';
+			shout.setAttribute('aria-hidden', 'true');
+			shout.textContent = line;
+			figure.append(shout);
+			if (status) status.textContent = `MEOW! The cat shakes with fury: ${line}`;
+
+			figure.classList.remove('cat-furious');
+			void (figure as HTMLElement).offsetWidth; // restart the shake
+			figure.classList.add('cat-furious');
+			if (still()) figure.classList.add('cat-still');
+
+			clearTimeout(timer);
+			timer = window.setTimeout(() => {
+				figure.classList.remove('cat-furious', 'cat-still');
+				shout?.remove();
+				shout = null;
+				if (pokes >= 3) {
+					pokes = 0;
+					summonGoat({
+						from: 'outraged-velvet-pasha',
+						caption: 'The cat has called his lawyer.',
+						onClose: () => face.focus(),
+					});
+				}
+			}, 1600);
+		});
+	}
+</script>
+
+<style is:global>
+	.cat-face {
+		position: absolute;
+		/* Over his face (eyes, nose and frown). */
+		left: 16%;
+		top: 18%;
+		width: 32%;
+		height: 46%;
+		padding: 0;
+		border: 0;
+		border-radius: 45%;
+		background: none;
+		cursor: pointer;
+		z-index: 2;
+	}
+
+	.cat-face:focus-visible {
+		outline: 3px dashed #f5d300;
+		outline-offset: 0;
+	}
+
+	.cat-furious .photo-caption {
+		opacity: 0 !important;
+	}
+
+	html:not(.motion-off) .cat-furious:not(.cat-still) img {
+		animation: cat-fury 70ms linear 14;
+	}
+
+	@keyframes cat-fury {
+		0%,
+		100% {
+			transform: translate(0, 0) rotate(0);
+		}
+		25% {
+			transform: translate(-9px, 4px) rotate(-1.5deg);
+		}
+		50% {
+			transform: translate(8px, -5px) rotate(1deg);
+		}
+		75% {
+			transform: translate(-5px, -3px) rotate(-0.5deg);
+		}
+	}
+
+	.cat-shout {
+		position: absolute;
+		left: 50%;
+		top: 4%;
+		z-index: 3;
+		font: clamp(2.2rem, 10vw, 6rem) / 1 'VT323', monospace;
+		white-space: nowrap;
+		color: #ff3b3b;
+		text-shadow:
+			3px 3px 0 #05050c,
+			-2px -2px 0 #05050c,
+			6px 6px 0 #f5d300;
+		transform: translateX(-50%);
+		pointer-events: none;
+		animation: cat-shout 260ms steps(4) both;
+	}
+
+	.cat-still .cat-shout {
+		animation: none;
+	}
+
+	@keyframes cat-shout {
+		from {
+			transform: translateX(-50%) scale(2.6);
+			opacity: 0;
+		}
+		to {
+			transform: translateX(-50%) scale(1);
+			opacity: 1;
+		}
+	}
+</style>

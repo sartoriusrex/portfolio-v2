@@ -49,7 +49,7 @@ const upCount = sites.filter((s) => s.url).length;
 <Roll
 	slug="dial-up-time-capsule"
 	description="Kool links from the early 2000s: which ones are still online?"
-	about="A links page from the early 2000s web: famous sites from back then, with a link if they are still up (checked Dec 2026). The gone ones link to the Wayback Machine. All links open in a new tab."
+	about="A links page from the early 2000s web: famous sites from back then, with a link if they are still up (checked Dec 2026). The gone ones link to the Wayback Machine. All links open in a new tab. The visitor counter at the bottom still works. Sort of."
 	background="#000033"
 >
 	<main class="page">
@@ -117,11 +117,15 @@ const upCount = sites.filter((s) => s.url).length;
 		<footer class="foot">
 			<p class="counter">
 				You are visitor number
-				<span class="counter__digits" aria-hidden="true">
-					{'000317'.split('').map((d) => <span>{d}</span>)}
-				</span>
-				<span class="roll-sr-only">317 (not a real counter)</span>
+				<button type="button" class="counter__digits" id="hit-counter" title="Is this thing even connected?">
+					<span class="counter__reel" aria-hidden="true">
+						{'000317'.split('').map((d) => <span>{d}</span>)}
+					</span>
+					<span class="roll-sr-only" id="hit-counter-label">317 (not a real counter)</span>
+				</button>
+				<span class="counter__modem" id="hit-modem" aria-hidden="true" hidden>Connecting at 56k…</span>
 			</p>
+			<p class="roll-sr-only" aria-live="polite" id="hit-status"></p>
 			<p>This page is under construction. It always will be.</p>
 			<p class="foot__small">
 				Left out on purpose: sites that weren't safe for work. Links open in a new tab. Gone sites link to the
@@ -132,6 +136,75 @@ const upCount = sites.filter((s) => s.url).length;
 		<div class="construction" aria-hidden="true"></div>
 	</main>
 </Roll>
+
+<script>
+	import { modem, still } from '../scripts/roll/eggs/sfx.js';
+	import { summonGoat } from '../scripts/roll/goat.js';
+
+	const counter = document.getElementById('hit-counter') as HTMLButtonElement | null;
+	const label = document.getElementById('hit-counter-label');
+	const modemNote = document.getElementById('hit-modem');
+	const status = document.getElementById('hit-status');
+	const digits = counter ? [...counter.querySelectorAll<HTMLElement>('.counter__reel span')] : [];
+	let spins = 0;
+	let busy = false;
+
+	counter?.addEventListener('click', () => {
+		if (busy) return;
+		busy = true;
+		spins++;
+		const goat = spins % 3 === 0;
+		const target = goat ? '666666' : String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+		const seconds = modem();
+		const calm = still();
+		const total = Math.max(2500, seconds * 1000 - 300);
+		if (modemNote) modemNote.hidden = false;
+		counter.classList.add('is-spinning');
+		if (status) status.textContent = 'Dialing up… the visitor counter spins like a slot machine.';
+
+		const started = performance.now();
+		const stopAt = digits.map((_, i) => (calm ? 0 : total * (0.45 + (0.55 * (i + 1)) / digits.length)));
+		const tick = () => {
+			const t = performance.now() - started;
+			let running = false;
+			digits.forEach((d, i) => {
+				if (t >= stopAt[i]) {
+					if (d.textContent !== target[i]) {
+						d.textContent = target[i];
+						d.classList.add('is-stopped');
+					}
+				} else {
+					running = true;
+					d.textContent = String(Math.floor(Math.random() * 10));
+				}
+			});
+			if (running) {
+				window.setTimeout(tick, 60);
+				return;
+			}
+			const n = Number(target);
+			setTimeout(
+				() => {
+					counter.classList.remove('is-spinning');
+					digits.forEach((d) => d.classList.remove('is-stopped'));
+					if (modemNote) modemNote.hidden = true;
+					if (label) label.textContent = `${n} (not a real counter)`;
+					if (status) status.textContent = `Connected. You are visitor number ${n}.`;
+					busy = false;
+					if (goat) {
+						summonGoat({
+							from: 'dial-up-time-capsule',
+							caption: 'Visitor number 666666 has arrived.',
+							onClose: () => counter.focus(),
+						});
+					}
+				},
+				calm ? Math.max(0, seconds * 1000 - 200) : 400,
+			);
+		};
+		tick();
+	});
+</script>
 
 <style>
 	.page {
@@ -311,14 +384,58 @@ const upCount = sites.filter((s) => s.url).length;
 		color: #fefefe;
 	}
 
-	.counter__digits {
-		display: inline-flex;
-		gap: 1px;
-		margin-left: 4px;
-		vertical-align: middle;
+	.counter {
+		position: relative;
 	}
 
-	.counter__digits span {
+	.counter__digits {
+		display: inline-flex;
+		margin: 0 0 0 4px;
+		padding: 0;
+		border: 0;
+		font: inherit;
+		color: inherit;
+		background: none;
+		vertical-align: middle;
+		cursor: pointer;
+	}
+
+	.counter__reel {
+		display: inline-flex;
+		gap: 1px;
+	}
+
+	.counter__digits:hover .counter__reel span {
+		color: #f5d300;
+		text-shadow: 0 0 6px #39ff14;
+	}
+
+	.counter__digits.is-spinning .counter__reel span {
+		color: #fe53bb;
+	}
+
+	.counter__digits .counter__reel span.is-stopped {
+		color: #f5d300;
+	}
+
+	.counter__modem {
+		position: absolute;
+		left: 50%;
+		bottom: 100%;
+		padding: 2px 6px;
+		font: bold 12px/1.3 'Courier New', monospace;
+		white-space: nowrap;
+		color: #000;
+		background: #f5d300;
+		border: 1px solid #000;
+		transform: translateX(-50%);
+	}
+
+	.counter__modem[hidden] {
+		display: none;
+	}
+
+	.counter__reel span {
 		padding: 1px 4px;
 		font: bold 15px/1.2 'Courier New', monospace;
 		color: #39ff14;

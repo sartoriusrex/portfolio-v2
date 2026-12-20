@@ -6,7 +6,7 @@ import Photo from '../components/roll/Photo.astro';
 <Roll
 	slug="cave-aged-moon-wheel"
 	description="Cave-aged Gruyère."
-	about="Cave-aged Gruyère, the best cheese for fondue (fight me). Hover over (or tap) the photo."
+	about="Cave-aged Gruyère, the best cheese for fondue (fight me). Hover over (or tap) the photo. Real Gruyère has almost no holes, so if you spot one, someone must live in it."
 	background="#222"
 >
 	<Photo
@@ -19,4 +19,322 @@ import Photo from '../components/roll/Photo.astro';
 		credit="Jon Sullivan, public domain, via Wikimedia Commons"
 		creditHref="https://commons.wikimedia.org/wiki/File:Cheese_36_bg_052606.jpg"
 	/>
+	<template id="cheese-egg">
+		<button type="button" class="cheese-hole" title="Something squeaks in here" aria-label="A hole in the cheese. Something squeaks in here.">
+			<svg viewBox="0 0 32 24" aria-hidden="true" focusable="false">
+				<defs>
+				<clipPath id="cheese-hole-clip">
+					<ellipse cx="16" cy="13" rx="12" ry="9.6"></ellipse>
+				</clipPath>
+			</defs>
+			<ellipse class="cheese-hole__rim" cx="16" cy="13.4" rx="13.6" ry="10.6"></ellipse>
+			<ellipse class="cheese-hole__pit" cx="16" cy="13" rx="12" ry="9.6"></ellipse>
+			<g clip-path="url(#cheese-hole-clip)">
+					<g class="cheese-mouse">
+						<circle cx="10" cy="9" r="4" fill="#8d8a93"></circle>
+						<circle cx="10" cy="9" r="2.2" fill="#f2a0bb"></circle>
+						<circle cx="22" cy="9" r="4" fill="#8d8a93"></circle>
+						<circle cx="22" cy="9" r="2.2" fill="#f2a0bb"></circle>
+						<ellipse cx="16" cy="15" rx="7" ry="6" fill="#a19ea8"></ellipse>
+						<circle cx="13" cy="13.5" r="1.3" fill="#05050c"></circle>
+						<circle cx="19" cy="13.5" r="1.3" fill="#05050c"></circle>
+						<circle cx="13.4" cy="13.1" r="0.4" fill="#fefefe"></circle>
+						<circle cx="19.4" cy="13.1" r="0.4" fill="#fefefe"></circle>
+						<circle cx="16" cy="16.4" r="1.2" fill="#fe53bb"></circle>
+						<g class="cheese-mouse__whiskers" stroke="#e8e4ef" stroke-width="0.35" stroke-linecap="round">
+							<path d="M14 16.6 L6 15.4 M14 17.2 L6.4 18.2 M18 16.6 L26 15.4 M18 17.2 L25.6 18.2"></path>
+						</g>
+					</g>
+				</g>
+				</svg>
+		</button>
+	</template>
+
+	<template id="cheese-runner">
+		<svg class="cheese-runner" viewBox="0 0 40 20" aria-hidden="true" focusable="false">
+			<path class="cheese-runner__tail" d="M4 13 C -2 12, 0 4, 6 6" fill="none" stroke="#f2a0bb" stroke-width="1.2" stroke-linecap="round"></path>
+			<ellipse cx="17" cy="12" rx="11" ry="6" fill="#a19ea8"></ellipse>
+			<ellipse cx="29" cy="10.5" rx="6" ry="4.6" fill="#a19ea8"></ellipse>
+			<circle cx="26" cy="6" r="3" fill="#8d8a93"></circle>
+			<circle cx="26" cy="6" r="1.6" fill="#f2a0bb"></circle>
+			<circle cx="31" cy="9.5" r="1" fill="#05050c"></circle>
+			<circle cx="35" cy="11.2" r="1" fill="#fe53bb"></circle>
+			<g class="cheese-runner__legs" stroke="#8d8a93" stroke-width="1.6" stroke-linecap="round">
+				<path d="M12 17 L10 19.5 M22 17 L24 19.5"></path>
+			</g>
+		</svg>
+	</template>
+
+	<p class="roll-sr-only" aria-live="polite" id="cheese-status" style="top: 0; margin: 0"></p>
 </Roll>
+
+<script>
+	import { squeak, bloop, still } from '../scripts/roll/eggs/sfx.js';
+	import { summonGoat } from '../scripts/roll/goat.js';
+
+	const figure = document.querySelector('.photo-page figure');
+	const holeTpl = document.getElementById('cheese-egg') as HTMLTemplateElement | null;
+	const runnerTpl = document.getElementById('cheese-runner') as HTMLTemplateElement | null;
+	const status = document.getElementById('cheese-status');
+
+	// Where the fondue drips: along the bottom edge of the big wedge, in % of the photo.
+	const DRIPS = [
+		[7, 40],
+		[11, 42],
+		[15, 45],
+		[19, 48],
+		[23, 51],
+		[27, 54],
+		[31, 57],
+		[35, 61],
+		[39, 64],
+		[43, 68],
+	];
+
+	if (figure && holeTpl && runnerTpl) {
+		const hole = (holeTpl.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLButtonElement;
+		figure.append(hole);
+		let busy = false;
+		let found = 0;
+
+		hole.addEventListener('click', (e) => {
+			e.stopPropagation();
+			if (busy) return;
+			busy = true;
+			found++;
+			squeak();
+			const calm = still();
+
+			// The mouse bolts out of the hole and off the plate.
+			hole.classList.add('is-empty');
+			const runner = (runnerTpl.content.firstElementChild as SVGElement).cloneNode(true) as SVGElement;
+			figure.append(runner);
+			if (calm) runner.classList.add('is-still');
+
+			// Then the cheese, shocked, melts.
+			const drips: HTMLElement[] = [];
+			setTimeout(() => {
+				bloop();
+				for (const [x, y] of DRIPS) {
+					const d = document.createElement('span');
+					d.className = `cheese-drip${calm ? ' is-still' : ''}`;
+					d.style.left = `${x}%`;
+					d.style.top = `${y}%`;
+					d.style.setProperty('--len', `${7 + Math.round(Math.random() * 12)}%`);
+					d.style.animationDelay = `${Math.round(Math.random() * 500)}ms`;
+					figure.append(d);
+					drips.push(d);
+				}
+				const toast = document.createElement('span');
+				toast.className = 'cheese-toast';
+				toast.textContent = 'Fondue time.';
+				figure.append(toast);
+				drips.push(toast);
+				if (status) status.textContent = 'Squeak! A mouse runs out of the cheese, and the cheese melts into fondue.';
+			}, calm ? 0 : 500);
+
+			setTimeout(() => {
+				runner.remove();
+				drips.forEach((d) => d.remove());
+				hole.classList.remove('is-empty');
+				busy = false;
+				if (found === 3) {
+					summonGoat({
+						from: 'cave-aged-moon-wheel',
+						caption: 'The Goat smelled fondue.',
+						onClose: () => hole.focus(),
+					});
+				}
+			}, 5000);
+		});
+	}
+</script>
+
+<style is:global>
+	.cheese-hole {
+		position: absolute;
+		/* A hole in the long side of the wedge. */
+		left: 27%;
+		top: 47%;
+		width: clamp(36px, 7%, 64px);
+		aspect-ratio: 4 / 3;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		z-index: 2;
+	}
+
+	.cheese-hole svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.cheese-hole__rim {
+		fill: #c9b878;
+	}
+
+	.cheese-hole__pit {
+		fill: #2b1f08;
+	}
+
+	.cheese-mouse {
+		/* At rest only the ears poke out. */
+		transform: translateY(9px);
+		transition: transform 200ms ease-out;
+	}
+
+	html:not(.motion-off) .cheese-mouse {
+		animation: cheese-peek 6s ease-in-out infinite;
+	}
+
+	html:not(.motion-off) .cheese-mouse__whiskers {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: cheese-twitch 1.4s steps(2) infinite;
+	}
+
+	.cheese-hole:hover .cheese-mouse,
+	.cheese-hole:focus-visible .cheese-mouse {
+		animation: none;
+		transform: translateY(0);
+	}
+
+	.cheese-hole.is-empty .cheese-mouse {
+		animation: none;
+		transform: translateY(20px);
+		transition: none;
+	}
+
+	.cheese-hole:focus-visible {
+		outline: 2px solid #f5d300;
+		outline-offset: 2px;
+		border-radius: 4px;
+	}
+
+	@keyframes cheese-peek {
+		0%,
+		70%,
+		100% {
+			transform: translateY(9px);
+		}
+		78%,
+		90% {
+			transform: translateY(0);
+		}
+	}
+
+	@keyframes cheese-twitch {
+		50% {
+			transform: scaleY(1.25);
+		}
+	}
+
+	.cheese-runner {
+		position: absolute;
+		left: 29%;
+		top: 47%;
+		width: clamp(40px, 8%, 76px);
+		z-index: 3;
+		pointer-events: none;
+		animation: cheese-run 1100ms cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+	}
+
+	.cheese-runner__legs {
+		animation: cheese-legs 120ms steps(2) infinite;
+	}
+
+	.cheese-runner.is-still {
+		left: 88%;
+		top: 84%;
+		animation: none;
+	}
+
+	.cheese-runner.is-still .cheese-runner__legs {
+		animation: none;
+	}
+
+	@keyframes cheese-run {
+		0% {
+			transform: translate(0, 0) scale(0.6);
+		}
+		12% {
+			transform: translate(0, -60%) scale(1);
+		}
+		30% {
+			transform: translate(180%, 160%);
+		}
+		60% {
+			transform: translate(500%, 300%);
+		}
+		100% {
+			transform: translate(1100%, 420%);
+			opacity: 0;
+		}
+	}
+
+	@keyframes cheese-legs {
+		50% {
+			transform: translateX(2px);
+		}
+	}
+
+	.cheese-drip {
+		position: absolute;
+		z-index: 2;
+		width: clamp(10px, 3%, 26px);
+		height: var(--len);
+		border-radius: 0 0 999px 999px;
+		background: linear-gradient(90deg, #d9b94d, #fbe9a0 40%, #e8cb68);
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+		transform-origin: top;
+		pointer-events: none;
+		animation: cheese-ooze 2.6s cubic-bezier(0.3, 0.1, 0.4, 1) both;
+	}
+
+	.cheese-drip::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		bottom: -6px;
+		width: 140%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: inherit;
+		transform: translateX(-50%);
+	}
+
+	.cheese-drip.is-still {
+		animation: none;
+	}
+
+	@keyframes cheese-ooze {
+		from {
+			transform: scaleY(0);
+		}
+		to {
+			transform: scaleY(1);
+		}
+	}
+
+	figure:has(.cheese-toast) .photo-caption {
+		opacity: 0 !important;
+	}
+
+	.cheese-toast {
+		position: absolute;
+		right: 4%;
+		top: 6%;
+		z-index: 4;
+		padding: 0.3em 0.7em;
+		font: bold clamp(1rem, 4vw, 2rem) / 1.1 monospace;
+		color: #222;
+		background: #fbe9a0;
+		border: 0.2rem solid #fe53bb;
+		box-shadow: 4px 4px 0 #08f7fe;
+		transform: rotate(3deg);
+		pointer-events: none;
+	}
+</style>

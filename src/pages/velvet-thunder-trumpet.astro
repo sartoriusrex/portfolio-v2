@@ -5,7 +5,7 @@ import Roll from '../layouts/Roll.astro';
 <Roll
 	slug="velvet-thunder-trumpet"
 	description="Exclusive leaked footage. Click to play."
-	about="Exclusive leaked footage! (It's a rickroll, of course. Nothing loads from YouTube until you press Play, and then only from the privacy-enhanced youtube-nocookie.com.)"
+	about="Exclusive leaked footage! Keep an eye on the recording light. (It's a rickroll, of course. Nothing loads from YouTube until you press Play, and then only from the privacy-enhanced youtube-nocookie.com.)"
 	background="#05050C"
 	csp="frame-src https://www.youtube-nocookie.com"
 >
@@ -16,9 +16,9 @@ import Roll from '../layouts/Roll.astro';
 		<p class="leak__sub">They didn't want you to see this. Watch before it gets taken down.</p>
 
 		<div class="player">
-			<div class="player__bar" aria-hidden="true">
-				<span class="player__rec">REC</span>
-				<span>CAM_03 // 02:14:07 AM</span>
+			<div class="player__bar">
+				<button type="button" class="player__rec" id="leak-rec" title="Wait, who is recording?">REC</button>
+				<span aria-hidden="true">CAM_03 // 02:14:07 AM</span>
 			</div>
 			<div class="player__screen" id="leak-screen">
 				<button type="button" class="player__bait" id="leak-play">
@@ -43,10 +43,16 @@ import Roll from '../layouts/Roll.astro';
 </p>
 		<p class="roll-sr-only" aria-live="polite" id="leak-status"></p>
 	</main>
+	<div class="dun" id="leak-dun" aria-hidden="true" hidden>
+		<span>DUN</span>
+		<span>DUN</span>
+		<span>DUNNN</span>
+	</div>
 </Roll>
 
 <script>
 	import { goFullscreen } from '../scripts/roll/fullscreen.js';
+	import { dunDunDunn, still } from '../scripts/roll/eggs/sfx.js';
 
 	const screen = document.getElementById('leak-screen');
 	const button = document.getElementById('leak-play');
@@ -65,6 +71,42 @@ import Roll from '../layouts/Roll.astro';
 		goFullscreen(screen);
 		frame.focus();
 		if (status) status.textContent = 'Now playing. You just got rickrolled.';
+	});
+
+	// The secret: the REC light. Dramatic zoom, dramatic music.
+	const rec = document.getElementById('leak-rec');
+	const leak = document.querySelector<HTMLElement>('.leak');
+	const dun = document.getElementById('leak-dun');
+	let dunBusy = false;
+
+	rec?.addEventListener('click', () => {
+		if (dunBusy || !leak || !dun) return;
+		dunBusy = true;
+		dunDunDunn();
+		const calm = still();
+		const r = rec.getBoundingClientRect();
+		const box = leak.getBoundingClientRect();
+		leak.style.transformOrigin = `${r.left - box.left + 8}px ${r.top - box.top + r.height / 2}px`;
+		document.body.classList.add('dun-on');
+		dun.hidden = false;
+		dun.classList.toggle('is-still', calm);
+		const beats = [0, 420, 840];
+		const timers = beats.map((ms, i) =>
+			setTimeout(() => {
+				dun.dataset.beat = String(i + 1);
+				if (!calm) leak.dataset.zoom = String(i + 1);
+			}, calm ? 0 : ms),
+		);
+		if (status) status.textContent = 'Dun, dun, DUNNN! The camera zooms in dramatically on the recording light.';
+		timers.push(
+			setTimeout(() => {
+				delete leak.dataset.zoom;
+				delete dun.dataset.beat;
+				dun.hidden = true;
+				document.body.classList.remove('dun-on');
+				dunBusy = false;
+			}, 3400),
+		);
 	});
 </script>
 
@@ -143,6 +185,83 @@ import Roll from '../layouts/Roll.astro';
 		margin-right: 6px;
 		color: #ff3b3b;
 		animation: leak-blink 1s steps(2, start) infinite;
+	}
+
+	.player__rec {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		font: inherit;
+		color: inherit;
+		background: none;
+		cursor: pointer;
+	}
+
+	.player__rec:hover::before {
+		text-shadow: 0 0 8px #ff3b3b;
+	}
+
+	/* The dramatic zoom, in three jump cuts. */
+	:global(body.dun-on) {
+		overflow: clip;
+	}
+
+	.leak[data-zoom] {
+		filter: contrast(1.3) saturate(1.4);
+	}
+
+	.leak[data-zoom='1'] {
+		transform: scale(1.4);
+	}
+
+	.leak[data-zoom='2'] {
+		transform: scale(2.2);
+	}
+
+	.leak[data-zoom='3'] {
+		transform: scale(4) rotate(-4deg);
+		transition: transform 2.2s ease-out;
+	}
+
+	.dun {
+		position: fixed;
+		inset: 0;
+		z-index: 1000;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		align-content: center;
+		gap: 0 0.4em;
+		padding: 16px;
+		font: bold clamp(2.5rem, 12vw, 8rem) / 1 Impact, 'Arial Black', sans-serif;
+		color: #fefefe;
+		text-shadow:
+			4px 4px 0 #05050c,
+			0 0 24px #ff3b3b;
+		background: radial-gradient(ellipse at center, transparent 30%, rgb(120 0 0 / 0.75) 100%);
+		pointer-events: none;
+	}
+
+	.dun[hidden] {
+		display: none;
+	}
+
+	.dun span {
+		visibility: hidden;
+	}
+
+	.dun[data-beat='1'] span:nth-child(1),
+	.dun[data-beat='2'] span:nth-child(-n + 2),
+	.dun[data-beat='3'] span {
+		visibility: visible;
+	}
+
+	.dun span:nth-child(3) {
+		color: #ff3b3b;
+		text-shadow:
+			4px 4px 0 #05050c,
+			0 0 30px #f5d300;
 	}
 
 	.player__screen {
