@@ -1,0 +1,975 @@
+import { summonGoat } from './goat.js';
+import { shareScore } from './share.js';
+
+/*
+	Noodle Maze: a grid snake (a neon noodle) inside a maze of glowing walls, on a
+	32x18-cell board drawn at 10 px per cell (320x180), scaled up with chunky pixels.
+
+	- Eat a snack: +1 score, the noodle grows by one.
+	- Every FOODS_PER_LEVEL snacks: next maze, a bit faster. The noodle keeps its
+	  length and re-enters coiled up on a safe start cell.
+	- Snacks only spawn on free cells the head can actually reach.
+	- Fixed 60 Hz simulation; the noodle moves `speed` cells per second.
+	- Best scores (snacks eaten) live in localStorage for 7 days.
+*/
+
+const COLS = 32;
+const ROWS = 18;
+const CELL = 10;
+const W = COLS * CELL;
+const H = ROWS * CELL;
+const STEP = 1 / 60;
+
+const START_LENGTH = 3;
+const FOODS_PER_LEVEL = 6;
+const SPEED_START = 6; // cells per second
+const SPEED_PER_LEVEL = 1.1;
+const SPEED_PER_FOOD = 0.12; // within a level
+const SPEED_MAX = 16;
+const LEVEL_BANNER = 1.4; // seconds of "Level 2" before moving
+const GOAT_CAP = 100; // nobody eats 100 snacks honestly. The Goat shows up.
+
+const SCORE_KEY = 'labyrinth-noodle-crawl.scores';
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const SCORES_KEPT = 10;
+const SCORES_SHOWN = 5;
+
+const C = {
+	screen: '#05050C',
+	white: '#FEFEFE',
+	gray: '#ACACAC',
+	cyan: '#00FFFF',
+	pink: '#FF3CF0',
+	yellow: '#FFF700',
+	green: '#39FF14',
+	mint: '#09FBD3',
+	orange: '#FF9500',
+	periwinkle: '#7A8CFF',
+	indigo: '#652EC7',
+	purple: '#33135C',
+	red: '#FF3B3B',
+};
+
+// Original layouts. '#' = wall. Every open cell is part of a 2x2 open block (no
+// one-wide corridors or dead ends) and all open cells connect; the ?debug hook
+// re-checks both.
+const MAZES = [
+	{
+		name: 'Warm-up',
+		rows: [
+			'################################',
+			'#..............................#',
+			'#..............................#',
+			'#.....#######......#######.....#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'#..........##########..........#',
+			'#..............................#',
+			'#..............................#',
+			'#..........##########..........#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'#.....#######......#######.....#',
+			'#..............................#',
+			'#..............................#',
+			'################################',
+		],
+	},
+	{
+		name: 'Pillars',
+		rows: [
+			'################################',
+			'#..............................#',
+			'#..............................#',
+			'#...##...##...##...##...##.....#',
+			'#...##...##...##...##...##.....#',
+			'#..............................#',
+			'#..............................#',
+			'#...##...##...##...##...##.....#',
+			'#...##...##...##...##...##.....#',
+			'#..............................#',
+			'#..............................#',
+			'#...##...##...##...##...##.....#',
+			'#...##...##...##...##...##.....#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'################################',
+		],
+	},
+	{
+		name: 'Comb',
+		rows: [
+			'################################',
+			'#....#.......#.......#.........#',
+			'#....#.......#.......#.........#',
+			'#....#.......#.......#.........#',
+			'#....#.......#.......#.........#',
+			'#....#.......#.......#.........#',
+			'#....#...#...#...#...#...#.....#',
+			'#....#...#...#...#...#...#.....#',
+			'#....#...#...#...#...#...#.....#',
+			'#....#...#...#...#...#...#.....#',
+			'#....#...#...#...#...#...#.....#',
+			'#....#...#...#...#...#...#.....#',
+			'#........#.......#.......#.....#',
+			'#........#.......#.......#.....#',
+			'#........#.......#.......#.....#',
+			'#........#.......#.......#.....#',
+			'#........#.......#.......#.....#',
+			'################################',
+		],
+	},
+	{
+		name: 'Rooms',
+		rows: [
+			'################################',
+			'#..............##..............#',
+			'#..............##..............#',
+			'#..............................#',
+			'#.....####.....................#',
+			'#..............................#',
+			'#..............##..............#',
+			'#..............##..............#',
+			'######...##############...######',
+			'######...##############...######',
+			'#..............##..............#',
+			'#..............##..............#',
+			'#..............................#',
+			'#.....................####.....#',
+			'#..............................#',
+			'#..............##..............#',
+			'#..............##..............#',
+			'################################',
+		],
+	},
+	{
+		name: 'Zigzag',
+		rows: [
+			'################################',
+			'#...........................#..#',
+			'#...........................#..#',
+			'#..............................#',
+			'#########################......#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'#......#########################',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'#########################......#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'################################',
+		],
+	},
+	{
+		name: 'Islands',
+		rows: [
+			'################################',
+			'#..............................#',
+			'#..............................#',
+			'#...###.....##......####.......#',
+			'#...###.....##......####.......#',
+			'#...###.....##............##...#',
+			'#...........##............##...#',
+			'#.........................##...#',
+			'#..............................#',
+			'#..............###.............#',
+			'#.....#####....###.............#',
+			'#.....#####....###....###......#',
+			'#.....................###......#',
+			'#..###.....##.........###..##..#',
+			'#..###.....##.........###..##..#',
+			'#..............................#',
+			'#..............................#',
+			'################################',
+		],
+	},
+];
+
+const DIRS = {
+	up: { x: 0, y: -1 },
+	down: { x: 0, y: 1 },
+	left: { x: -1, y: 0 },
+	right: { x: 1, y: 0 },
+};
+const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
+// ---------- DOM ----------
+
+const game = document.getElementById('nm-game');
+const canvas = document.getElementById('nm-canvas');
+const ctx = canvas.getContext('2d');
+const startOverlay = document.getElementById('nm-start');
+const pausedOverlay = document.getElementById('nm-paused');
+const overOverlay = document.getElementById('nm-over');
+const overTitle = document.getElementById('nm-over-title');
+const startButton = document.getElementById('nm-start-button');
+const resumeButton = document.getElementById('nm-resume-button');
+const againButton = document.getElementById('nm-again-button');
+const shareButton = document.getElementById('nm-share-button');
+const soundButton = document.getElementById('nm-sound');
+const resultEl = document.getElementById('nm-result');
+const scoreEl = document.getElementById('nm-score');
+const levelEl = document.getElementById('nm-level');
+const mazeEl = document.getElementById('nm-maze');
+const liveEl = document.getElementById('nm-live');
+const scoreList = document.getElementById('nm-score-list');
+const scoreEmpty = document.getElementById('nm-score-empty');
+const pad = document.getElementById('nm-pad');
+
+const root = document.documentElement;
+const motionIsOff = () => root.classList.contains('motion-off');
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// ---------- sound (synthesized) ----------
+
+let audio = null;
+let soundOn = true;
+
+function ensureAudio() {
+	if (audio || !soundOn) return;
+	try {
+		audio = new (window.AudioContext || window.webkitAudioContext)();
+	} catch (e) {
+		audio = null;
+	}
+}
+
+function tone(freq, dur, { type = 'square', vol = 0.1, slide = 0, delay = 0 } = {}) {
+	if (!soundOn || !audio) return;
+	const t0 = audio.currentTime + delay;
+	const osc = audio.createOscillator();
+	const gain = audio.createGain();
+	osc.type = type;
+	osc.frequency.setValueAtTime(freq, t0);
+	if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+	gain.gain.setValueAtTime(vol, t0);
+	gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+	osc.connect(gain).connect(audio.destination);
+	osc.start(t0);
+	osc.stop(t0 + dur + 0.02);
+}
+
+const sfx = {
+	chomp: () => {
+		tone(520, 0.05);
+		tone(780, 0.06, { delay: 0.05 });
+	},
+	level: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.1, { delay: i * 0.07, vol: 0.12 })),
+	crash: () => {
+		tone(200, 0.45, { type: 'sawtooth', slide: -150, vol: 0.16 });
+		tone(90, 0.5, { type: 'square', vol: 0.1, delay: 0.05 });
+	},
+	turn: () => tone(1200, 0.012, { vol: 0.02 }),
+};
+
+soundButton.addEventListener('click', () => {
+	soundOn = !soundOn;
+	soundButton.setAttribute('aria-pressed', String(soundOn));
+	soundButton.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+	if (soundOn) ensureAudio();
+});
+
+// ---------- maze helpers ----------
+
+function mazeFor(level) {
+	return MAZES[(level - 1) % MAZES.length];
+}
+
+function isWall(maze, x, y) {
+	return x < 0 || y < 0 || x >= COLS || y >= ROWS || maze.rows[y][x] === '#';
+}
+
+// A start cell with at least 5 open cells straight ahead, nearest the left-middle.
+function startFor(maze) {
+	let best = null;
+	for (let y = 1; y < ROWS - 1; y++) {
+		for (let x = 1; x < COLS - 6; x++) {
+			let ok = true;
+			for (let i = 0; i <= 5; i++) if (isWall(maze, x + i, y)) ok = false;
+			if (!ok) continue;
+			const score = Math.abs(y - ROWS / 2) * 3 + x;
+			if (!best || score < best.score) best = { x, y, score };
+		}
+	}
+	return { x: best.x, y: best.y, dir: 'right' };
+}
+
+// Pre-rendered wall layer per maze: dark fill, glowing edges where a wall meets open floor.
+const wallLayers = new Map();
+function wallLayer(maze) {
+	if (wallLayers.has(maze)) return wallLayers.get(maze);
+	const layer = document.createElement('canvas');
+	layer.width = W;
+	layer.height = H;
+	const g = layer.getContext('2d');
+	for (let y = 0; y < ROWS; y++) {
+		for (let x = 0; x < COLS; x++) {
+			const px = x * CELL;
+			const py = y * CELL;
+			if (!isWall(maze, x, y)) {
+				g.fillStyle = (x + y) % 2 ? '#08081A' : '#0A0A20';
+				g.fillRect(px, py, CELL, CELL);
+				continue;
+			}
+			g.fillStyle = C.purple;
+			g.fillRect(px, py, CELL, CELL);
+			g.fillStyle = '#4A1E85';
+			g.fillRect(px + 2, py + 2, CELL - 4, CELL - 4);
+			const edge = (dx, dy) => !isWall(maze, x + dx, y + dy) && x + dx >= 0 && y + dy >= 0 && x + dx < COLS && y + dy < ROWS;
+			g.fillStyle = C.cyan;
+			if (edge(0, -1)) g.fillRect(px, py, CELL, 1);
+			if (edge(0, 1)) g.fillRect(px, py + CELL - 1, CELL, 1);
+			if (edge(-1, 0)) g.fillRect(px, py, 1, CELL);
+			if (edge(1, 0)) g.fillRect(px + CELL - 1, py, 1, CELL);
+			g.fillStyle = 'rgba(0, 255, 255, 0.18)';
+			if (edge(0, -1)) g.fillRect(px, py - 1, CELL, 1);
+			if (edge(0, 1)) g.fillRect(px, py + CELL, CELL, 1);
+			if (edge(-1, 0)) g.fillRect(px - 1, py, 1, CELL);
+			if (edge(1, 0)) g.fillRect(px + CELL, py, 1, CELL);
+		}
+	}
+	wallLayers.set(maze, layer);
+	return layer;
+}
+
+// ---------- snacks: 8x8 pixel sprites ----------
+
+const SNACKS = {
+	cheese: {
+		rows: ['........', '......yy', '....yyYy', '..yyyYyy', 'yyYyyyyy', 'yyyyyYyy', 'yYyyyyyy', 'oooooooo'],
+		colors: { y: C.yellow, Y: '#C9A800', o: C.orange },
+	},
+	banana: {
+		rows: ['......b.', '......yy', '.....yyy', '....yyy.', '..yyyy..', 'yyyyy...', '.yyy....', '........'],
+		colors: { y: C.yellow, b: '#5C3B1A' },
+	},
+	berry: {
+		rows: ['...gg...', '....g...', '..pppp..', '.pPpppp.', '.pppppp.', '.ppppPp.', '..pppp..', '...pp...'],
+		colors: { p: C.pink, P: C.white, g: C.green },
+	},
+	dumpling: {
+		rows: ['........', '...ww...', '..wWWw..', '.wwwwww.', 'wwwwwwww', 'wwwwwwww', '.gggggg.', '........'],
+		colors: { w: '#F3E9D2', W: C.gray, g: '#C9B28A' },
+	},
+};
+const SNACK_KINDS = Object.keys(SNACKS);
+
+// ---------- state ----------
+
+let state = 'idle'; // idle | running | paused | over
+let s = newRun();
+let goatTimer = 0;
+let lastScore = 0;
+
+function newRun() {
+	const run = { score: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false };
+	enterLevel(run, 1, START_LENGTH);
+	return run;
+}
+
+function enterLevel(run, level, length) {
+	run.level = level;
+	run.maze = mazeFor(level);
+	run.levelFoods = 0;
+	const st = startFor(run.maze);
+	// Coiled up on the start cell; it unrolls as it moves.
+	run.body = Array.from({ length }, () => ({ x: st.x, y: st.y }));
+	run.dir = st.dir;
+	run.queue = [];
+	run.moveAcc = 0;
+	run.banner = LEVEL_BANNER;
+	run.food = null;
+	spawnFood(run);
+}
+
+function speedOf(run) {
+	return Math.min(SPEED_MAX, SPEED_START + SPEED_PER_LEVEL * (run.level - 1) + SPEED_PER_FOOD * run.levelFoods);
+}
+
+// Cells the head can reach without crossing a wall or the body (the tail end is
+// treated as free because it moves away).
+function reachable(run) {
+	const blocked = new Set();
+	for (let i = 0; i < run.body.length - 1; i++) blocked.add(run.body[i].y * COLS + run.body[i].x);
+	const head = run.body[0];
+	const seen = new Set([head.y * COLS + head.x]);
+	const out = [];
+	const stack = [head];
+	while (stack.length) {
+		const c = stack.pop();
+		for (const d of Object.values(DIRS)) {
+			const nx = c.x + d.x;
+			const ny = c.y + d.y;
+			const k = ny * COLS + nx;
+			if (isWall(run.maze, nx, ny) || seen.has(k) || blocked.has(k)) continue;
+			seen.add(k);
+			out.push({ x: nx, y: ny });
+			stack.push({ x: nx, y: ny });
+		}
+	}
+	return out;
+}
+
+function spawnFood(run) {
+	const onBody = new Set(run.body.map((b) => b.y * COLS + b.x));
+	const head = run.body[0];
+	const free = reachable(run).filter((c) => !onBody.has(c.y * COLS + c.x));
+	// Not right under its nose, if there's room.
+	const roomy = free.filter((c) => Math.abs(c.x - head.x) + Math.abs(c.y - head.y) >= 4);
+	const pool = roomy.length ? roomy : free;
+	if (!pool.length) {
+		run.food = null;
+		return false;
+	}
+	const cell = pick(pool);
+	run.food = { x: cell.x, y: cell.y, kind: pick(SNACK_KINDS) };
+	return true;
+}
+
+// ---------- simulation ----------
+
+function update(dt) {
+	s.t += dt;
+	s.flash = Math.max(0, s.flash - dt);
+	if (s.banner > 0) {
+		s.banner -= dt;
+		return;
+	}
+	s.moveAcc += dt * speedOf(s);
+	while (s.moveAcc >= 1 && state === 'running') {
+		s.moveAcc -= 1;
+		step();
+	}
+}
+
+function step() {
+	if (s.queue.length) {
+		const next = s.queue.shift();
+		if (next !== OPPOSITE[s.dir]) s.dir = next;
+	}
+	const d = DIRS[s.dir];
+	const head = s.body[0];
+	const nx = head.x + d.x;
+	const ny = head.y + d.y;
+	const eating = s.food && s.food.x === nx && s.food.y === ny;
+	// The tail moves out of the way this step unless we're eating.
+	const bodyToCheck = eating ? s.body : s.body.slice(0, -1);
+	const hitsSelf = bodyToCheck.some((b) => b.x === nx && b.y === ny);
+	if (isWall(s.maze, nx, ny) || hitsSelf) {
+		s.crashed = { x: nx, y: ny, wall: isWall(s.maze, nx, ny) };
+		if (!sim) sfx.crash();
+		gameOver();
+		return;
+	}
+	s.body.unshift({ x: nx, y: ny });
+	if (eating) {
+		s.score++;
+		s.levelFoods++;
+		s.flash = 0.25;
+		if (!sim) {
+			sfx.chomp();
+			updateText();
+		}
+		if (s.score >= GOAT_CAP) {
+			s.capped = true;
+			gameOver();
+			return;
+		}
+		if (s.levelFoods >= FOODS_PER_LEVEL) {
+			enterLevel(s, s.level + 1, s.body.length);
+			if (!sim) {
+				sfx.level();
+				announce(`Level ${s.level}: ${s.maze.name}. ${s.score} snacks so far.`);
+				updateText();
+			}
+			return;
+		}
+		if (!spawnFood(s)) {
+			// No reachable free cell left: the noodle has filled its world.
+			s.capped = true;
+			gameOver();
+		}
+	} else {
+		s.body.pop();
+	}
+}
+
+let sim = false;
+
+// ---------- input ----------
+
+function queueDir(dir) {
+	if (state !== 'running') return;
+	const last = s.queue.length ? s.queue[s.queue.length - 1] : s.dir;
+	if (dir === last || dir === OPPOSITE[last]) return;
+	if (s.queue.length >= 3) return;
+	s.queue.push(dir);
+	if (!sim) sfx.turn();
+}
+
+const KEYS = {
+	ArrowUp: 'up',
+	ArrowDown: 'down',
+	ArrowLeft: 'left',
+	ArrowRight: 'right',
+	w: 'up',
+	W: 'up',
+	s: 'down',
+	S: 'down',
+	a: 'left',
+	A: 'left',
+	d: 'right',
+	D: 'right',
+};
+
+document.addEventListener('keydown', (e) => {
+	const inGame = game.contains(document.activeElement) || pad.contains(document.activeElement) || document.activeElement === document.body;
+	if (state === 'running' && inGame && KEYS[e.key]) {
+		e.preventDefault();
+		queueDir(KEYS[e.key]);
+		return;
+	}
+	if (state === 'running' && (e.key === 'Escape' || e.key === 'p' || e.key === 'P')) {
+		e.preventDefault();
+		pause();
+		return;
+	}
+	if (e.target !== game) return;
+	if (e.key === 'Enter' && (state === 'idle' || state === 'over')) {
+		e.preventDefault();
+		start();
+	} else if (e.key === 'Enter' && state === 'paused') {
+		e.preventDefault();
+		resume();
+	}
+});
+
+// Swipes on the board.
+let swipe = null;
+game.addEventListener('pointerdown', (e) => {
+	if (state !== 'running' || e.target.closest('button')) return;
+	swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
+	game.focus({ preventScroll: true });
+});
+game.addEventListener('pointermove', (e) => {
+	if (!swipe || e.pointerId !== swipe.id) return;
+	const dx = e.clientX - swipe.x;
+	const dy = e.clientY - swipe.y;
+	if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+	queueDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+	swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }; // chain swipes without lifting
+});
+const endSwipe = () => (swipe = null);
+game.addEventListener('pointerup', endSwipe);
+game.addEventListener('pointercancel', endSwipe);
+
+// On-screen arrows (phones, or anyone).
+for (const button of pad.querySelectorAll('button[data-dir]')) {
+	button.addEventListener('pointerdown', (e) => {
+		e.preventDefault(); // keep focus where it is, react on touch-down
+		queueDir(button.dataset.dir);
+	});
+	button.addEventListener('click', (e) => {
+		if (e.detail === 0) queueDir(button.dataset.dir); // keyboard activation
+	});
+}
+
+startButton.addEventListener('click', start);
+againButton.addEventListener('click', start);
+resumeButton.addEventListener('click', resume);
+shareButton.addEventListener('click', () => {
+	const text = s.capped
+		? `I ate ${lastScore} snacks and broke Noodle Maze 🍜🧀 The Goat had to step in.`
+		: `My noodle ate ${lastScore} snack${lastScore === 1 ? '' : 's'} in Noodle Maze 🍜🧀 (level ${s.level}). Can you beat it?`;
+	shareScore(shareButton, text);
+});
+
+document.addEventListener('visibilitychange', () => {
+	if (document.hidden && state === 'running') pause();
+});
+
+// ---------- states ----------
+
+let raf = 0;
+let last = 0;
+let acc = 0;
+
+function show(overlay) {
+	for (const o of [startOverlay, pausedOverlay, overOverlay]) o.hidden = o !== overlay;
+}
+
+function busy(on) {
+	if (on) root.dataset.quiet = '';
+	else delete root.dataset.quiet;
+}
+
+function start() {
+	clearTimeout(goatTimer);
+	ensureAudio();
+	audio?.resume?.();
+	s = newRun();
+	state = 'running';
+	busy(true);
+	show(null);
+	game.focus({ preventScroll: true });
+	announce(`Go! Level 1: ${s.maze.name}. Steer with the arrow keys, W A S D, swipes, or the arrow buttons.`);
+	updateText();
+	loop();
+}
+
+function pause() {
+	state = 'paused';
+	busy(false);
+	cancelAnimationFrame(raf);
+	show(pausedOverlay);
+	if (game.contains(document.activeElement) || pad.contains(document.activeElement) || document.activeElement === document.body) {
+		resumeButton.focus({ preventScroll: true });
+	}
+	announce('Paused.');
+	render();
+}
+
+function resume() {
+	if (state !== 'paused') return;
+	state = 'running';
+	busy(true);
+	show(null);
+	game.focus({ preventScroll: true });
+	loop();
+}
+
+function gameOver() {
+	state = 'over';
+	if (sim) return;
+	busy(false);
+	cancelAnimationFrame(raf);
+	lastScore = s.score;
+	scores = loadScores();
+	const prevBest = scores.length ? scores[0].score : 0;
+	recordScore(s.score);
+	const best = scores[0].score;
+	const isBest = s.score >= best && s.score > prevBest;
+	const snacks = `${s.score} snack${s.score === 1 ? '' : 's'}`;
+	if (s.capped) {
+		overTitle.textContent = 'Too much noodle!';
+		resultEl.textContent = `${snacks}. The maze gives up.`;
+		announce(`You ate ${snacks}. That is more than the maze can take. The Goat is coming.`);
+	} else {
+		overTitle.textContent = s.crashed?.wall ? 'Bonk!' : 'Tangled!';
+		resultEl.textContent = `${snacks}, level ${s.level}.` + (isBest ? ' New best!' : ` Best: ${best}`);
+		announce(
+			`Game over: you ${s.crashed?.wall ? 'hit a wall' : 'ran into yourself'}. ${snacks} on level ${s.level}.` +
+				(isBest ? ' That is your best this week!' : ` Your best this week: ${best}.`),
+		);
+	}
+	show(overOverlay);
+	againButton.focus({ preventScroll: true });
+	updateText();
+	render();
+	goatTimer = setTimeout(
+		() => {
+			if (state !== 'over') return;
+			summonGoat({
+				from: 'labyrinth-noodle-crawl',
+				caption: s.capped ? 'That is enough noodle. The Goat has spoken. Roll the die.' : undefined,
+				onClose: () => againButton.focus({ preventScroll: true }),
+			});
+		},
+		s.capped ? 600 : 2200,
+	);
+}
+
+function loop() {
+	last = performance.now();
+	acc = 0;
+	cancelAnimationFrame(raf);
+	raf = requestAnimationFrame(frame);
+}
+
+function frame(now) {
+	if (state !== 'running') return;
+	acc += Math.min(0.1, (now - last) / 1000);
+	last = now;
+	while (acc >= STEP && state === 'running') {
+		update(STEP);
+		acc -= STEP;
+	}
+	if (state !== 'running') return;
+	render();
+	raf = requestAnimationFrame(frame);
+}
+
+// ---------- rendering ----------
+
+function sprite(rows, colors, x, y) {
+	for (let ry = 0; ry < rows.length; ry++) {
+		for (let rx = 0; rx < rows[ry].length; rx++) {
+			const color = colors[rows[ry][rx]];
+			if (!color) continue;
+			ctx.fillStyle = color;
+			ctx.fillRect(x + rx, y + ry, 1, 1);
+		}
+	}
+}
+
+// 3x5 font for the banner.
+const FONT = {
+	L: ['100', '100', '100', '100', '111'],
+	E: ['111', '100', '110', '100', '111'],
+	V: ['101', '101', '101', '101', '010'],
+	' ': ['000', '000', '000', '000', '000'],
+	0: ['111', '101', '101', '101', '111'],
+	1: ['010', '110', '010', '010', '111'],
+	2: ['111', '001', '111', '100', '111'],
+	3: ['111', '001', '111', '001', '111'],
+	4: ['101', '101', '111', '001', '001'],
+	5: ['111', '100', '111', '001', '111'],
+	6: ['111', '100', '111', '101', '111'],
+	7: ['111', '001', '010', '010', '010'],
+	8: ['111', '101', '111', '101', '111'],
+	9: ['111', '101', '111', '001', '111'],
+};
+
+function bigText(str, cx, y, scale, color) {
+	const w = str.length * 4 * scale - scale;
+	let x = Math.round(cx - w / 2);
+	for (const ch of str) {
+		const g = FONT[ch] || FONT[' '];
+		for (let gy = 0; gy < 5; gy++) {
+			for (let gx = 0; gx < 3; gx++) {
+				if (g[gy][gx] !== '1') continue;
+				ctx.fillStyle = C.screen;
+				ctx.fillRect(x + gx * scale + scale, y + gy * scale + scale, scale, scale);
+				ctx.fillStyle = color;
+				ctx.fillRect(x + gx * scale, y + gy * scale, scale, scale);
+			}
+		}
+		x += 4 * scale;
+	}
+}
+
+function drawNoodle() {
+	const body = s.body;
+	for (let i = body.length - 1; i >= 0; i--) {
+		const b = body[i];
+		const px = b.x * CELL;
+		const py = b.y * CELL;
+		if (i === 0) continue;
+		// Glow, then a striped neon body that fades a little toward the tail.
+		ctx.fillStyle = 'rgba(57, 255, 20, 0.18)';
+		ctx.fillRect(px, py, CELL, CELL);
+		ctx.fillStyle = i % 4 < 2 ? C.green : C.mint;
+		ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2);
+		// connect to the previous segment so it reads as one noodle
+		const prev = body[i - 1];
+		const dx = prev.x - b.x;
+		const dy = prev.y - b.y;
+		if (Math.abs(dx) + Math.abs(dy) === 1) {
+			ctx.fillRect(px + 1 + Math.max(0, dx) * (CELL - 2), py + 1 + Math.max(0, dy) * (CELL - 2), dx ? 2 : CELL - 2, dy ? 2 : CELL - 2);
+		}
+	}
+	const head = body[0];
+	const hx = head.x * CELL;
+	const hy = head.y * CELL;
+	ctx.fillStyle = s.crashed ? C.red : C.yellow;
+	ctx.fillRect(hx, hy, CELL, CELL);
+	// eyes look where it's going
+	const d = DIRS[s.dir];
+	ctx.fillStyle = C.screen;
+	const ex = d.x === 0 ? [2, 6] : [d.x > 0 ? 6 : 2, d.x > 0 ? 6 : 2];
+	const ey = d.y === 0 ? [2, 6] : [d.y > 0 ? 6 : 2, d.y > 0 ? 6 : 2];
+	ctx.fillRect(hx + ex[0], hy + ey[0], 2, 2);
+	ctx.fillRect(hx + ex[1], hy + ey[1], 2, 2);
+	if (s.crashed) {
+		ctx.fillStyle = C.white;
+		ctx.fillRect(hx + 3, hy + 3, 4, 1);
+		ctx.fillRect(hx + 3, hy + 6, 4, 1);
+	}
+}
+
+function render() {
+	ctx.drawImage(wallLayer(s.maze), 0, 0);
+	if (s.food) {
+		const f = SNACKS[s.food.kind];
+		const bob = !motionIsOff() && state === 'running' && Math.floor(s.t * 3) % 2 ? -1 : 0;
+		sprite(f.rows, f.colors, s.food.x * CELL + 1, s.food.y * CELL + 1 + bob);
+	}
+	drawNoodle();
+	if (s.crashed) {
+		const cx = s.crashed.x * CELL + CELL / 2;
+		const cy = s.crashed.y * CELL + CELL / 2;
+		ctx.fillStyle = C.orange;
+		for (const [ox, oy] of [[-7, 0], [6, 0], [0, -7], [0, 6], [-5, -5], [4, -5], [-5, 4], [4, 4]]) ctx.fillRect(cx + ox, cy + oy, 2, 2);
+	}
+	if (state === 'running' && s.banner > 0) {
+		ctx.fillStyle = 'rgba(5, 5, 12, 0.55)';
+		ctx.fillRect(0, H / 2 - 22, W, 36);
+		bigText(`LEVEL ${s.level}`, W / 2, H / 2 - 15, 4, C.yellow);
+	}
+}
+
+// ---------- text mirror, scores ----------
+
+function updateText() {
+	scoreEl.textContent = String(s.score);
+	levelEl.textContent = String(s.level);
+	mazeEl.textContent = s.maze.name;
+}
+
+function announce(msg) {
+	liveEl.textContent = '';
+	setTimeout(() => {
+		liveEl.textContent = msg;
+	}, 50);
+}
+
+let scores = loadScores();
+
+function loadScores() {
+	let list = [];
+	let raw = null;
+	try {
+		raw = localStorage.getItem(SCORE_KEY);
+		const parsed = raw ? JSON.parse(raw) : [];
+		if (Array.isArray(parsed)) list = parsed;
+	} catch (e) {
+		list = [];
+	}
+	const now = Date.now();
+	const fresh = list
+		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK_MS && e.at <= now + 60000)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, SCORES_KEPT);
+	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
+	return fresh;
+}
+
+function save(list) {
+	try {
+		if (list.length) localStorage.setItem(SCORE_KEY, JSON.stringify(list));
+		else localStorage.removeItem(SCORE_KEY);
+	} catch (e) {
+		// storage blocked: scores just won't stick around
+	}
+}
+
+function recordScore(score) {
+	scores = loadScores();
+	scores.push({ score, at: Date.now() });
+	scores.sort((a, b) => b.score - a.score);
+	scores = scores.slice(0, SCORES_KEPT);
+	save(scores);
+	renderScores();
+}
+
+function when(at) {
+	const days = Math.floor((Date.now() - at) / 86400000);
+	if (days <= 0) return 'today';
+	if (days === 1) return 'yesterday';
+	return `${days} days ago`;
+}
+
+function renderScores() {
+	scoreList.replaceChildren(
+		...scores.slice(0, SCORES_SHOWN).map((e) => {
+			const li = document.createElement('li');
+			li.textContent = `${e.score} snack${e.score === 1 ? '' : 's'}, ${when(e.at)}`;
+			return li;
+		}),
+	);
+	scoreEmpty.hidden = scores.length > 0;
+}
+
+// ---------- boot: one still frame ----------
+
+renderScores();
+render();
+updateText();
+
+if (new URLSearchParams(location.search).has('debug')) {
+	// Test hook, only with ?debug in the URL.
+	window.nmDebug = {
+		get state() {
+			return state;
+		},
+		get run() {
+			return s;
+		},
+		MAZES,
+		COLS,
+		ROWS,
+		startFor,
+		reachable,
+		spawnFood,
+		enterLevel,
+		step,
+		queueDir,
+		// Checks every maze: all open cells connected, every open cell in a 2x2 open
+		// block, and the start has room ahead.
+		validate() {
+			return MAZES.map((m) => {
+				const open = [];
+				for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!isWall(m, x, y)) open.push({ x, y });
+				const fake = { maze: m, body: [open[0]] };
+				const conn = reachable(fake).length + 1 === open.length;
+				const o = (x, y) => !isWall(m, x, y);
+				const narrow = open.filter(({ x, y }) => ![-1, 1].some((dx) => [-1, 1].some((dy) => o(x + dx, y) && o(x, y + dy) && o(x + dx, y + dy))));
+				const st = startFor(m);
+				return { name: m.name, rows: m.rows.length, widths: [...new Set(m.rows.map((r) => r.length))], conn, narrow: narrow.length, start: st };
+			});
+		},
+		// Headless: plays `n` runs with a food-chasing bot and checks every snack the
+		// moment it spawns (not in a wall, not on the noodle, reachable from the head).
+		foodAudit(n) {
+			const saved = s;
+			let bad = 0;
+			let spawns = 0;
+			const check = () => {
+				if (!s.food) return;
+				spawns++;
+				const f = s.food;
+				const onBody = s.body.some((b) => b.x === f.x && b.y === f.y);
+				const reach = reachable(s).some((c) => c.x === f.x && c.y === f.y);
+				if (onBody || isWall(s.maze, f.x, f.y) || !reach) bad++;
+			};
+			sim = true;
+			try {
+				for (let i = 0; i < n; i++) {
+					s = newRun();
+					enterLevel(s, 1 + (i % MAZES.length), 3 + (i % 40));
+					check();
+					state = 'running';
+					for (let k = 0; k < 3000 && state === 'running'; k++) {
+						const h = s.body[0];
+						const dirs = Object.keys(DIRS).filter((d) => {
+							const nx = h.x + DIRS[d].x;
+							const ny = h.y + DIRS[d].y;
+							return d !== OPPOSITE[s.dir] && !isWall(s.maze, nx, ny) && !s.body.slice(0, -1).some((b) => b.x === nx && b.y === ny);
+						});
+						if (!dirs.length) break;
+						const dist = (d) => Math.abs(h.x + DIRS[d].x - s.food.x) + Math.abs(h.y + DIRS[d].y - s.food.y);
+						dirs.sort((a, b) => dist(a) - dist(b));
+						s.queue = [Math.random() < 0.8 ? dirs[0] : pick(dirs)];
+						const before = s.score;
+						step();
+						if (s.score !== before && state === 'running') check();
+					}
+				}
+			} finally {
+				sim = false;
+				state = 'idle';
+				s = saved;
+			}
+			return { spawns, bad };
+		},
+	};
+}

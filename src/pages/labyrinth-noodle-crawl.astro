@@ -1,0 +1,335 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+---
+
+<Roll
+	slug="labyrinth-noodle-crawl"
+	description="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Eat snacks, grow longer, don't bonk."
+	about="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Press Start (or Enter), then steer with the arrow keys, W A S D, swipes on the game, or the arrow buttons under it. Each snack (cheese, banana, berry, dumpling) is worth 1 point and makes the noodle one longer. Hitting a wall or your own tail ends the run. Every 6 snacks you move to the next maze (Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, then around again) and the noodle gets faster; it keeps its length. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	background="#05050C"
+>
+	<style set:html={fontFace}></style>
+	<main class="nm">
+		<h1 class="nm-title">Noodle Maze</h1>
+		<p class="nm-rules" id="nm-rules">Eat snacks, grow longer. Don't bonk the walls or your own tail.</p>
+		<p class="nm-controls">
+			Steer: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, swipe, or the
+			buttons. Pause: <kbd>Esc</kbd> or <kbd>P</kbd>.
+			<button type="button" class="nm-sound" id="nm-sound" aria-pressed="true">Sound: on</button>
+		</p>
+
+		<div class="nm-cabinet" id="nm-game" tabindex="0" aria-describedby="nm-rules nm-status">
+			<canvas
+				id="nm-canvas"
+				width="320"
+				height="180"
+				role="img"
+				aria-label="Game screen: a maze of glowing purple walls seen from above. A green noodle with a yellow head crawls through it toward a small pixel snack. Score, level and maze name are written below the game."
+			></canvas>
+
+			<div class="nm-overlay" id="nm-start">
+				<p class="nm-big">Hungry?</p>
+				<button type="button" class="nm-button" id="nm-start-button">Start</button>
+			</div>
+
+			<div class="nm-overlay" id="nm-paused" hidden>
+				<p class="nm-big">Paused</p>
+				<button type="button" class="nm-button" id="nm-resume-button">Resume</button>
+			</div>
+
+			<div class="nm-overlay" id="nm-over" hidden>
+				<p class="nm-big" id="nm-over-title">Bonk!</p>
+				<p class="nm-result" id="nm-result"></p>
+				<button type="button" class="nm-button" id="nm-again-button">Play again</button>
+				<button type="button" class="nm-button nm-share" id="nm-share-button">Share my score</button>
+			</div>
+		</div>
+
+		<div class="nm-pad" id="nm-pad" role="group" aria-label="Steering buttons">
+			<button type="button" class="nm-arrow nm-up" data-dir="up" aria-label="Up">▲</button>
+			<button type="button" class="nm-arrow nm-left" data-dir="left" aria-label="Left">◀</button>
+			<button type="button" class="nm-arrow nm-down" data-dir="down" aria-label="Down">▼</button>
+			<button type="button" class="nm-arrow nm-right" data-dir="right" aria-label="Right">▶</button>
+		</div>
+
+		<p class="nm-status" id="nm-status">
+			<span>Snacks: <strong id="nm-score">0</strong></span>
+			<span>Level: <strong id="nm-level">1</strong></span>
+			<span>Maze: <strong id="nm-maze">Warm-up</strong></span>
+		</p>
+		<p class="roll-sr-only" id="nm-live" aria-live="polite"></p>
+
+		<section class="nm-scores" aria-labelledby="nm-scores-heading">
+			<h2 id="nm-scores-heading">Best this week</h2>
+			<ol id="nm-score-list"></ol>
+			<p class="nm-empty" id="nm-score-empty">No noodles yet. Feed one!</p>
+			<p class="nm-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+		</section>
+	</main>
+</Roll>
+
+<style>
+	.nm {
+		width: min(100%, 960px);
+		margin: 0 auto;
+		padding: 16px 16px 72px;
+		color: #fefefe;
+		font-family: 'VT323', monospace;
+		font-size: 1.35rem;
+		line-height: 1.25;
+	}
+
+	.nm-title {
+		margin: 0.2em 0 0.1em;
+		font-size: clamp(2rem, 7vw, 3.4rem);
+		font-weight: 400;
+		line-height: 1;
+		color: #39ff14;
+		text-shadow:
+			3px 3px 0 #652ec7,
+			6px 6px 0 #33135c;
+	}
+
+	.nm-rules {
+		margin: 0.4em 0 0.1em;
+		font-size: 1.5rem;
+		color: #fff700;
+	}
+
+	.nm-controls {
+		margin: 0 0 0.8em;
+		color: #acacac;
+	}
+
+	kbd {
+		padding: 0 0.3em;
+		border: 1px solid #7a8cff;
+		border-bottom-width: 3px;
+		border-radius: 3px;
+		font-family: inherit;
+		color: #fefefe;
+	}
+
+	.nm-sound {
+		margin-left: 0.4em;
+		padding: 0 0.5em;
+		border: 1px solid #7a8cff;
+		background: transparent;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.nm-sound[aria-pressed='false'] {
+		color: #acacac;
+		text-decoration: line-through;
+	}
+
+	.nm-sound:focus-visible,
+	.nm-arrow:focus-visible {
+		outline: 3px solid #f5d300;
+		outline-offset: 3px;
+	}
+
+	.nm-cabinet {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border: 3px solid #39ff14;
+		box-shadow:
+			0 0 0 3px #05050c,
+			0 0 0 6px #652ec7;
+		background: #05050c;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.nm-cabinet:focus-visible {
+		outline: 3px solid #f5d300;
+		outline-offset: 8px;
+	}
+
+	canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+	}
+
+	.nm-overlay {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3em;
+		padding: 8px;
+		text-align: center;
+		background: rgba(5, 5, 12, 0.62);
+	}
+
+	.nm-overlay[hidden] {
+		display: none;
+	}
+
+	.nm-big {
+		margin: 0;
+		font-size: clamp(1.8rem, 7vw, 3.6rem);
+		line-height: 1;
+		color: #fff700;
+		text-shadow: 3px 3px 0 #652ec7;
+	}
+
+	.nm-result {
+		margin: 0;
+		font-size: clamp(1.1rem, 3.6vw, 1.8rem);
+		line-height: 1.1;
+	}
+
+	.nm-button {
+		margin-top: 0.2em;
+		padding: 0.15em 0.9em 0.25em;
+		border: 3px solid #05050c;
+		box-shadow:
+			0 0 0 3px #39ff14,
+			5px 5px 0 3px #652ec7;
+		background: #fff700;
+		color: #05050c;
+		font: inherit;
+		font-size: clamp(1.3rem, 4.5vw, 2rem);
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.nm-share {
+		margin-top: 8px;
+		font-size: clamp(1.1rem, 3.6vw, 1.6rem);
+	}
+
+	.nm-button:hover {
+		background: #00ffff;
+	}
+
+	.nm-button:active {
+		transform: translate(3px, 3px);
+		box-shadow:
+			0 0 0 3px #39ff14,
+			2px 2px 0 3px #652ec7;
+	}
+
+	.nm-button:focus-visible {
+		outline: 3px solid #fefefe;
+		outline-offset: 7px;
+	}
+
+	.nm-pad {
+		display: grid;
+		grid-template-columns: repeat(3, 56px);
+		grid-template-rows: repeat(2, 48px);
+		grid-template-areas:
+			'. up .'
+			'left down right';
+		gap: 6px;
+		justify-content: center;
+		margin: 14px auto 0;
+		touch-action: none;
+	}
+
+	.nm-arrow {
+		border: 2px solid #652ec7;
+		border-bottom-width: 5px;
+		border-radius: 6px;
+		background: #33135c;
+		color: #39ff14;
+		font-size: 1.3rem;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.nm-arrow:active {
+		border-bottom-width: 2px;
+		background: #652ec7;
+	}
+
+	.nm-up {
+		grid-area: up;
+	}
+	.nm-left {
+		grid-area: left;
+	}
+	.nm-down {
+		grid-area: down;
+	}
+	.nm-right {
+		grid-area: right;
+	}
+
+	/* Mouse-and-keyboard folks rarely need them; keep them, just smaller. */
+	@media (hover: hover) and (pointer: fine) {
+		.nm-pad {
+			grid-template-columns: repeat(3, 40px);
+			grid-template-rows: repeat(2, 34px);
+		}
+	}
+
+	.nm-status {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.2em 1em;
+		margin: 0.9em 0 0;
+		font-size: 1.5rem;
+	}
+
+	.nm-status strong {
+		font-weight: 400;
+		color: #39ff14;
+	}
+
+	.nm-scores {
+		margin-top: 1.2em;
+		padding: 0.6em 1em 0.8em;
+		border: 2px dashed #652ec7;
+	}
+
+	.nm-scores h2 {
+		margin: 0 0 0.3em;
+		font-size: 1.7rem;
+		font-weight: 400;
+		color: #39ff14;
+	}
+
+	.nm-scores ol {
+		margin: 0;
+		padding-left: 1.6em;
+	}
+
+	.nm-scores li::marker {
+		color: #7a8cff;
+	}
+
+	.nm-empty,
+	.nm-note {
+		margin: 0.3em 0 0;
+		color: #acacac;
+	}
+
+	.nm-empty[hidden] {
+		display: none;
+	}
+
+	.nm-note {
+		font-size: 1.1rem;
+	}
+</style>
+
+<script>
+	import '../scripts/roll/labyrinth-noodle-crawl.js';
+</script>
