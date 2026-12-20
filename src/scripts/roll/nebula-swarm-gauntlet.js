@@ -21,11 +21,11 @@ const EXTRA_LIVES_AT = [20000, 70000];
 const SCORE_CAP = 999990; // nobody gets here honestly; the Goat comes early
 
 const PLAYER_Y = H - 28;
-const PLAYER_SPEED = 120; // px per second with the keyboard
-const DRAG_SPEED = 190; // px per second chasing a finger/mouse
+const PLAYER_SPEED = 140; // px per second with the keyboard
+const DRAG_SPEED = 215; // px per second chasing a finger/mouse
 const SHOT_COOLDOWN = 0.26; // seconds between shots, also when holding fire
 const MAX_SHOTS = 2; // player bullets on screen at once
-const SHOT_SPEED = 300;
+const SHOT_SPEED = 340;
 const RESPAWN_DELAY = 1.6;
 const INVULNERABLE = 2.2;
 
@@ -55,15 +55,15 @@ const C = {
 // Difficulty per wave (wave numbers start at 1).
 function waveParams(w) {
 	return {
-		diveEvery: Math.max(0.5, 2.3 - 0.22 * (w - 1)), // seconds between dive launches
-		maxDivers: Math.min(2 + w, 10),
-		diveSpeed: Math.min(100 + 12 * (w - 1), 215), // px per second downward
-		bulletSpeed: Math.min(115 + 9 * (w - 1), 210),
+		diveEvery: Math.max(0.42, 1.9 - 0.22 * (w - 1)), // seconds between dive launches
+		maxDivers: Math.min(3 + w, 11),
+		diveSpeed: Math.min(118 + 14 * (w - 1), 240), // px per second downward
+		bulletSpeed: Math.min(130 + 10 * (w - 1), 230),
 		shotsPerDive: Math.min(1 + Math.floor(w / 2), 5),
-		formationFire: w >= 2 ? Math.min(0.2 + 0.12 * (w - 2), 1.4) : 0, // shots per second from the formation
-		entryFire: w >= 3, // aliens shoot while swooping in
+		formationFire: w >= 2 ? Math.min(0.3 + 0.14 * (w - 2), 1.6) : 0, // shots per second from the formation
+		entryFire: w >= 2, // aliens shoot while swooping in
 		sway: Math.min(12 + 2 * w, 26),
-		groupGap: Math.max(0.7, 1.1 - 0.05 * (w - 1)),
+		groupGap: Math.max(0.6, 0.9 - 0.05 * (w - 1)),
 		escorts: w >= 2 ? Math.min(1 + Math.floor((w - 1) / 2), 2) : 0,
 	};
 }
@@ -335,10 +335,10 @@ const ROWS = [
 	{ type: 'drone', cols: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] },
 	{ type: 'drone', cols: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] },
 ];
-const ENTRY_TIME = 2.3;
+const ENTRY_TIME = 1.9;
 
 function slotPos(a) {
-	const sway = Math.sin(s.t * 0.7) * s.p.sway;
+	const sway = Math.sin(s.t * 0.9) * s.p.sway;
 	return { x: W / 2 + (a.col - 4.5) * 17 + sway, y: 40 + a.row * 15 };
 }
 

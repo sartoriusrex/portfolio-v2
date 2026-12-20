@@ -150,6 +150,8 @@ import Roll from '../layouts/Roll.astro';
 </style>
 
 <script>
+	import { summonGoat } from '../scripts/roll/goat.js';
+
 	const PROMPT = 'C:\\>';
 	const REPLY_STATEMENT = 'Please ask a question.';
 	const REPLY_QUESTION = "What you really want to ask is 'Are you an AI?'";
@@ -374,7 +376,12 @@ import Roll from '../layouts/Roll.astro';
 					log.replaceChildren();
 					busy = false;
 					form.classList.remove('busy');
-					input.focus();
+					// Winners get the Goat; Esc or "stay" returns to the prompt.
+					summonGoat({
+						from: 'green-glass-terminal',
+						caption: 'You got through the green glass door. The Goat approves. Roll the die.',
+						onClose: () => input.focus(),
+					});
 				}, 1500);
 			}
 		}

@@ -2,6 +2,8 @@
 // visitor rolled, which of the 20 pages they have seen, and whether they have
 // been shown the natural-20 surprise. Every access is wrapped: storage can be
 // blocked, and the site must work without it.
+import { bySlug } from './rolls.js';
+
 const KEY = 'roll.progress';
 
 export function readProgress() {
@@ -9,7 +11,9 @@ export function readProgress() {
 		const p = JSON.parse(localStorage.getItem(KEY) || '{}');
 		return {
 			rolls: Number.isFinite(p.rolls) ? p.rolls : 0,
-			seen: Array.isArray(p.seen) ? p.seen.filter((s) => typeof s === 'string') : [],
+			// Only pages that are Roll pages today: pages that were removed (or
+			// renamed) since a visitor found them no longer count.
+			seen: Array.isArray(p.seen) ? [...new Set(p.seen)].filter((s) => typeof s === 'string' && s in bySlug) : [],
 			first: typeof p.first === 'string' ? p.first : '',
 			nat20: typeof p.nat20 === 'string' ? p.nat20 : '',
 		};
@@ -27,7 +31,7 @@ export function writeProgress(p) {
 
 export function markSeen(slug) {
 	const p = readProgress();
-	if (!p.seen.includes(slug)) p.seen.push(slug);
+	if (slug in bySlug && !p.seen.includes(slug)) p.seen.push(slug);
 	if (!p.first) p.first = new Date().toISOString();
 	return writeProgress(p);
 }
