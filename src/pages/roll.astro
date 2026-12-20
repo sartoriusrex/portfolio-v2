@@ -70,9 +70,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 			const label = document.getElementById('label') as HTMLElement;
 			const stats = document.getElementById('stats') as HTMLElement;
 			const found = p.seen.length;
-			stats.innerHTML = `Roll <span>#${p.rolls}</span> · <span>${found}</span> of 20 pages found${
-				found === 20 ? ' · <a href="/natural-20.html">your trophy</a>' : ''
-			}`;
+			stats.innerHTML = `Roll <span>#${p.rolls}</span> · <span>${found}</span> of 20 pages found`;
 			stats.hidden = false;
 
 			const motionOff = document.documentElement.classList.contains('motion-off') ||

@@ -59,6 +59,20 @@ import '../styles/index.scss';
 	import '../scripts/hero';
 	import '../scripts/burger-menu';
 
+	// For the curious ones who open the developer console.
+	console.log(
+		'%cWelcome, Crawler, to the first floor.',
+		'font: bold 20px monospace; color: #FFF700; background: #05050C; padding: 6px 10px; text-shadow: 2px 2px 0 #FF3CF0;',
+	);
+	console.log(
+		'%cIf you know how to open this, you know how to find more.\n' +
+			'Roll the die in the menu (/roll.html). There are 20 rooms down there.\n' +
+			'Find them all and something special happens.\n\n' +
+			'Old gamers: up, up, down, down, left, right, left, right... you know the rest.\n' +
+			'(Careful with the last two. Order matters.)',
+		'font: 13px/1.5 monospace; color: #00FFFF;',
+	);
+
 	// The logo fades in from dark; skip that when motion is off so it's never stuck dark.
 	if (!document.documentElement.classList.contains('motion-off')) animateLogo();
 	fallingParagraphs();

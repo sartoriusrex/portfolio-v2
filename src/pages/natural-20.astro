@@ -74,7 +74,8 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 			const pages: Page[] = (window as unknown as { __ROLL_PAGES__: Page[] }).__ROLL_PAGES__;
 			const p = readProgress();
 			const found = pages.filter((x) => p.seen.includes(x.slug));
-			const earned = found.length === pages.length;
+			const peek = new URLSearchParams(location.search).has('peek');
+			const earned = peek || found.length === pages.length;
 			const $ = (id: string) => document.getElementById(id) as HTMLElement;
 			const day = (iso: string) =>
 				iso ? new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '–';
