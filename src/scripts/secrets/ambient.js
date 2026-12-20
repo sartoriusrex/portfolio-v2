@@ -1,16 +1,16 @@
-// Ambient easter eggs, on every page. After a random 25-70 s, and then every
-// 45-100 s, one of these happens (unless a game is running, the Goat is out,
-// or another secret is on screen):
+// Ambient easter eggs, on every page. Now and then a click or tap sets one of
+// these off (never on their own, never while a game is running, the Goat is
+// out, or another secret is on screen):
 //   - starship: a little pixel starship zooms across the screen;
 //   - chomper: Gruyèrebert, a hungry cheese wedge, chomps a row of crumbs
 //     along the bottom of the screen;
 //   - scare (about 1 in 8): a screaming goat skull with burning eyes fills the
 //     screen for a moment. LOUD.
-// The countdown only runs while the tab is visible. Everything is click-through.
+// Everything is click-through.
 // With animations paused, the starship and the chomper stay home and the scare
 // is a still picture.
 //
-// Testing: ?ambient=starship|chomper|scare runs that one after 1 s.
+// Testing: ?ambient=starship|chomper|scare makes the next click run that one.
 
 import { Z, effects, loop, motionOff, noise, pixelLayer, rand, screenBusy, sprite, flipped, tone } from './fx.js';
 
@@ -298,21 +298,26 @@ function pick() {
 	return Math.random() < 0.5 ? 'starship' : 'chomper';
 }
 
-let remaining = rand(25, 70);
-setInterval(() => {
-	if (document.hidden) return;
-	remaining -= 1;
-	if (remaining > 0) return;
-	if (screenBusy() || effects.running) {
-		remaining = 10; // try again soon
-		return;
-	}
-	const name = pick();
-	// With animations paused, only the (still) scare can happen.
-	const ran = EVENTS[name]();
-	remaining = ran ? rand(45, 100) : rand(30, 60);
-}, 1000);
-
-// ?ambient=starship|chomper|scare
+// Surprises only happen as a reaction to the visitor doing something: each
+// click or tap (not one that follows a link away) has a 1 in 10 chance, with
+// at least 30 s between surprises. Nothing ever fires on its own.
+const CHANCE = 1 / 10;
+const COOLDOWN = 30_000;
+let last = -Infinity;
+// ?ambient=starship|chomper|scare: that one fires on the next click (testing).
 const forced = new URLSearchParams(location.search).get('ambient');
-if (forced && EVENTS[forced]) setTimeout(() => EVENTS[forced](), 1000);
+let pending = forced && EVENTS[forced] ? forced : null;
+
+document.addEventListener('click', (e) => {
+	const link = e.target instanceof Element && e.target.closest('a[href]');
+	if (link && !link.getAttribute('href').startsWith('#')) return;
+	if (screenBusy() || effects.running) return;
+	const now = performance.now();
+	if (!pending && (now - last < COOLDOWN || Math.random() >= CHANCE)) return;
+	const name = pending ?? pick();
+	pending = null;
+	// Let the click's own effect land first.
+	setTimeout(() => {
+		if (EVENTS[name]()) last = performance.now();
+	}, 250);
+});
