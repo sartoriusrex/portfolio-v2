@@ -2,6 +2,8 @@ import { summonGoat } from './goat.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
@@ -107,6 +109,14 @@ const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const fmt = (n) => n.toLocaleString('en-US');
+
+// ---------- Bullet Time (the bullettime cheat, see src/lib/bullet-time.js) ----------
+// The swarm lives on its own clock, s.et, which runs at SLOW speed during Bullet
+// Time: entry swoops, the formation's sway, dives, how often they dive and
+// shoot, and their bullets all slow down (the stars too). Your ship, your shots
+// and your fire rate stay at full speed. Checked live every step. A run that
+// had it on at any moment is saved with slow: true and a ⏱ in "Best scores".
+const SLOW = 0.45;
 
 // ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
 // deusActive() is checked live wherever it matters, so a start or an expiry mid-game
@@ -357,6 +367,7 @@ let stars = makeStars();
 function newRun() {
 	return {
 		t: 0,
+		et: 0, // the swarm's clock (slow during Bullet Time)
 		score: 0,
 		lives: LIVES,
 		wave: 0,
@@ -377,6 +388,7 @@ function newRun() {
 		p: waveParams(1),
 		capped: false,
 		deus: false, // Deus Mode was on at some point in this run
+		slow: false, // Bullet Time was on at some point in this run
 	};
 }
 
@@ -391,7 +403,7 @@ const ROWS = [
 const ENTRY_TIME = 1.9;
 
 function slotPos(a) {
-	const sway = Math.sin(s.t * 0.9) * s.p.sway;
+	const sway = Math.sin(s.et * 0.9) * s.p.sway;
 	return { x: W / 2 + (a.col - 4.5) * 17 + sway, y: 40 + a.row * 15 };
 }
 
@@ -418,7 +430,7 @@ function startWave() {
 			...a,
 			hp: TYPES[a.type].hp,
 			state: 'entry',
-			enterAt: s.t + 1.2 + g * s.p.groupGap + (i % per) * 0.13,
+			enterAt: s.et + 1.2 + g * s.p.groupGap + (i % per) * 0.13,
 			start,
 			c1,
 			c2,
@@ -428,7 +440,7 @@ function startWave() {
 			nextShot: rand(0.6, 1.6),
 		});
 	});
-	s.entryEnd = s.t + 1.2 + (groups - 1) * s.p.groupGap + per * 0.13 + ENTRY_TIME;
+	s.entryEnd = s.et + 1.2 + (groups - 1) * s.p.groupGap + per * 0.13 + ENTRY_TIME;
 	s.diveTimer = s.p.diveEvery;
 	s.banner = { text: `WAVE ${s.wave}`, until: s.t + 1.8 };
 	lastWave = s.wave;
@@ -569,7 +581,12 @@ function start() {
 	game.focus({ preventScroll: true });
 	startWave();
 	s.deus = deusActive();
-	announce('Wave 1. Move with the arrow keys, hold Space to fire.' + (s.deus ? ' Deus Mode active: rapid fire, and you never run out of ships.' : ''));
+	s.slow = bulletTimeActive();
+	announce(
+		'Wave 1. Move with the arrow keys, hold Space to fire.' +
+			(s.deus ? ' Deus Mode active: rapid fire, and you never run out of ships.' : '') +
+			(s.slow ? ' Bullet time: the aliens and their bullets move in slow motion.' : ''),
+	);
 	loop();
 }
 
@@ -605,7 +622,7 @@ function gameOver() {
 	lastScore = score;
 	scores = loadScores();
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(score, s.deus);
+	recordScore(score, s.deus, s.slow);
 	const best = scores[0].score;
 	const isBest = score >= best && score > prevBest;
 	overTitle.textContent = s.capped ? 'Too good' : 'Game over';
@@ -706,7 +723,7 @@ function startDive(a) {
 	a.nextShot = rand(0.3, 0.7);
 	a.weave = rand(2.5, 4.2);
 	a.weavePhase = rand(0, Math.PI * 2);
-	a.t0 = s.t;
+	a.t0 = s.et;
 }
 
 function launchDives() {
@@ -766,10 +783,14 @@ function hitAlien(a) {
 function update(dt) {
 	s.t += dt;
 	if (deusActive()) s.deus = true;
+	const k = bulletTimeActive() ? SLOW : 1;
+	if (k !== 1) s.slow = true;
+	const edt = dt * k; // the swarm's step
+	s.et += edt;
 	const pl = s.player;
 
 	for (const st of stars) {
-		st.y += st.speed * dt;
+		st.y += st.speed * edt;
 		if (st.y >= H) {
 			st.y -= H;
 			st.x = rand(0, W);
@@ -804,13 +825,13 @@ function update(dt) {
 	for (const a of s.aliens) {
 		if (a.dead) continue;
 		if (a.state === 'entry') {
-			if (s.t < a.enterAt) continue;
-			const u = Math.min(1, (s.t - a.enterAt) / ENTRY_TIME);
+			if (s.et < a.enterAt) continue;
+			const u = Math.min(1, (s.et - a.enterAt) / ENTRY_TIME);
 			const end = slotPos(a);
 			const v = 1 - u;
 			a.x = v * v * v * a.start.x + 3 * v * v * u * a.c1.x + 3 * v * u * u * a.c2.x + u * u * u * end.x;
 			a.y = v * v * v * a.start.y + 3 * v * v * u * a.c1.y + 3 * v * u * u * a.c2.y + u * u * u * end.y;
-			if (a.shotsLeft > 0 && u > 0.2 && u < 0.6 && (a.nextShot -= dt) <= 0) {
+			if (a.shotsLeft > 0 && u > 0.2 && u < 0.6 && (a.nextShot -= edt) <= 0) {
 				a.shotsLeft--;
 				enemyShot(a);
 			}
@@ -823,17 +844,17 @@ function update(dt) {
 			if (a.phase === 'turn') {
 				const rot = 4.4;
 				const sp = s.p.diveSpeed * 0.75;
-				a.ang += a.turnDir * rot * dt;
-				a.turned += rot * dt;
-				a.x += Math.cos(a.ang) * sp * dt;
-				a.y += Math.sin(a.ang) * sp * dt;
+				a.ang += a.turnDir * rot * edt;
+				a.turned += rot * edt;
+				a.x += Math.cos(a.ang) * sp * edt;
+				a.y += Math.sin(a.ang) * sp * edt;
 				if (a.turned >= Math.PI) a.phase = 'attack';
 			} else if (a.phase === 'attack') {
 				const target = pl.alive ? pl.x : W / 2;
-				const vx = clamp((target - a.x) * 1.6, -95, 95) + Math.sin((s.t - a.t0) * a.weave + a.weavePhase) * 45;
-				a.x = clamp(a.x + vx * dt, 6, W - 6);
-				a.y += s.p.diveSpeed * dt;
-				if (a.shotsLeft > 0 && a.y > 40 && a.y < PLAYER_Y - 60 && (a.nextShot -= dt) <= 0) {
+				const vx = clamp((target - a.x) * 1.6, -95, 95) + Math.sin((s.et - a.t0) * a.weave + a.weavePhase) * 45;
+				a.x = clamp(a.x + vx * edt, 6, W - 6);
+				a.y += s.p.diveSpeed * edt;
+				if (a.shotsLeft > 0 && a.y > 40 && a.y < PLAYER_Y - 60 && (a.nextShot -= edt) <= 0) {
 					a.shotsLeft--;
 					a.nextShot = 0.3;
 					enemyShot(a);
@@ -847,7 +868,7 @@ function update(dt) {
 				const dx = p.x - a.x;
 				const dy = p.y - a.y;
 				const d = Math.hypot(dx, dy);
-				const step = 120 * dt;
+				const step = 120 * edt;
 				if (d <= step) {
 					a.state = 'formation';
 					a.x = p.x;
@@ -861,15 +882,15 @@ function update(dt) {
 	}
 
 	// formation fire
-	if (s.p.formationFire && Math.random() < s.p.formationFire * dt) {
+	if (s.p.formationFire && Math.random() < s.p.formationFire * edt) {
 		const shooters = s.aliens.filter((a) => !a.dead && a.state === 'formation');
 		if (shooters.length) enemyShot(pick(shooters), Math.random() < 0.5);
 	}
 
 	// dives
 	const alive = s.aliens.filter((a) => !a.dead);
-	if (s.t >= s.entryEnd && alive.length) {
-		s.diveTimer -= dt;
+	if (s.et >= s.entryEnd && alive.length) {
+		s.diveTimer -= edt;
 		if (s.diveTimer <= 0) {
 			launchDives();
 			const frenzy = alive.length <= 6 ? 0.45 : 1;
@@ -879,15 +900,15 @@ function update(dt) {
 
 	// enemy bullets
 	for (const b of s.bullets) {
-		b.x += b.vx * dt;
-		b.y += b.vy * dt;
+		b.x += b.vx * edt;
+		b.y += b.vy * edt;
 	}
 	s.bullets = s.bullets.filter((b) => b.y < H + 6 && b.x > -4 && b.x < W + 4 && !b.used);
 
 	// collisions: shots vs aliens
 	for (const sh of s.shots) {
 		for (const a of s.aliens) {
-			if (a.dead || sh.used || (a.state === 'entry' && s.t < a.enterAt)) continue;
+			if (a.dead || sh.used || (a.state === 'entry' && s.et < a.enterAt)) continue;
 			const T = TYPES[a.type];
 			if (Math.abs(sh.x - a.x) <= T.w / 2 && sh.y <= a.y + T.h / 2 && sh.y + 5 >= a.y - T.h / 2) {
 				sh.used = true;
@@ -952,9 +973,9 @@ function render() {
 		return;
 	}
 
-	const flap = Math.floor(s.t / 0.4) % 2;
+	const flap = Math.floor(s.et / 0.4) % 2;
 	for (const a of s.aliens) {
-		if (a.dead || (a.state === 'entry' && s.t < a.enterAt)) continue;
+		if (a.dead || (a.state === 'entry' && s.et < a.enterAt)) continue;
 		const art = ALIEN_ART[a.type][flap];
 		const colors = a.type === 'warden' && a.hp < TYPES.warden.hp ? ALIEN_COLORS.wardenHurt : ALIEN_COLORS[a.type];
 		sprite(art, colors, a.x - art[0].length / 2, a.y - art.length / 2);
@@ -986,6 +1007,7 @@ function render() {
 	const best = scores.length ? Math.max(scores[0].score, s.score) : s.score;
 	const hi = `HI ${best}`;
 	text(hi, W - 4 - textWidth(hi), 4, C.pink);
+	if (bulletTimeActive()) drawSlowBadge(ctx, W - 3 - slowBadgeWidth(), 14);
 	if (deusActive()) {
 		// Deus Mode: ships without end
 		sprite(SHIP, SHIP_COLORS, 4, H - 12);
@@ -1069,9 +1091,9 @@ function save(list) {
 	}
 }
 
-function recordScore(score, deus = false) {
+function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
+	scores.push({ score, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -1091,6 +1113,7 @@ function renderScores() {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} points (${when(e.at)})`;
 			if (e.deus) li.append(deusMark());
+			if (e.slow) li.append(slowMark());
 			return li;
 		}),
 	);
@@ -1103,6 +1126,15 @@ onDeusChange((on) => {
 	if (state === 'running' || state === 'paused') {
 		if (on) s.deus = true;
 		announce(on ? 'Deus Mode active: rapid fire, and you never run out of ships.' : `Deus Mode is over. ${s.lives} ${s.lives === 1 ? 'ship' : 'ships'} left.`);
+	}
+	if (state === 'paused') render();
+});
+
+// Bullet Time switched on or off (the cheat, its timer, or another tab).
+onBulletTimeChange((on) => {
+	if (state === 'running' || state === 'paused') {
+		if (on) s.slow = true;
+		announce(on ? 'Bullet time: the aliens and their bullets move in slow motion.' : 'Bullet time is over. Full speed again.');
 	}
 	if (state === 'paused') render();
 });

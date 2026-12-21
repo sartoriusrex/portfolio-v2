@@ -2,6 +2,8 @@ import { summonGoat } from './goat.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
@@ -108,6 +110,17 @@ const pad = document.getElementById('gcs-pad');
 const rand = (min, max) => min + Math.random() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
+
+// ---------- Bullet Time (the bullettime cheat, see src/lib/bullet-time.js) ----------
+// Your own speed IS the slope's scroll, so that stays (trees, rocks, ramps and
+// gates don't move by themselves). What slows: the Goat (his speed, how fast he
+// speeds up, and his sideways tracking) runs at GOAT_SLOW, and the other skiers
+// and snowboarders weave sideways at NPC_SLOW. Their downhill drift stays: you
+// overtake them from above, and slowing it would bring them up at you faster.
+// Checked live every step. A run that had it on at any moment is saved with
+// slow: true and a ⏱ in "Best scores".
+const GOAT_SLOW = 0.5;
+const NPC_SLOW = 0.45;
 
 // ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
 // deusActive() is checked live wherever it matters, so a start or an expiry mid-game
@@ -427,6 +440,7 @@ function newRun() {
 		banner: null,
 		lastSpeedText: '',
 		deus: false, // Deus Mode was on at some point in this run
+		slow: false, // Bullet Time was on at some point in this run
 	};
 }
 
@@ -619,9 +633,11 @@ function start() {
 	show(null);
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
+	s.slow = bulletTimeActive();
 	announce(
 		'Go! Steer with the arrow keys, Space jumps, Down tucks.' +
-			(s.deus ? ' Deus Mode active: crashes do not count, you jump over trees, and the Goat cannot catch you.' : ''),
+			(s.deus ? ' Deus Mode active: crashes do not count, you jump over trees, and the Goat cannot catch you.' : '') +
+			(s.slow ? ' Bullet time: the Goat and the other skiers move in slow motion.' : ''),
 	);
 	updateText(true);
 	loop();
@@ -661,7 +677,7 @@ function gameOver() {
 	lastCaught = s.caught;
 	scores = loadScores();
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(pts, s.deus);
+	recordScore(pts, s.deus, s.slow);
 	const best = scores[0].score;
 	const isBest = pts >= best && pts > prevBest;
 	overTitle.textContent = s.capped ? 'Too good' : s.caught ? 'The Goat got you' : 'Wipeout';
@@ -877,20 +893,23 @@ function update(dt) {
 		s.nextSpawn += spawnGap();
 	}
 
-	// move the moving things
+	// move the moving things (sideways in slow motion during Bullet Time)
+	const slow = bulletTimeActive();
+	if (slow) s.slow = true;
+	const ndt = slow ? dt * NPC_SLOW : dt;
 	for (const o of s.objects) {
 		if (o.kind === 'skier') {
-			o.zt += dt;
+			o.zt += ndt;
 			if (o.zt > o.zig) {
 				o.zt = 0;
 				o.vx = -o.vx;
 			}
 			o.y += o.vy * dt;
-			o.x += o.vx * dt;
+			o.x += o.vx * ndt;
 			if (o.x < 6 || o.x > W - 6) o.vx = -o.vx;
 		} else if (o.kind === 'boarder') {
 			o.y += o.vy * dt;
-			o.x += o.vx * dt;
+			o.x += o.vx * ndt;
 			if (o.x < 8 || o.x > W - 8) o.vx = -o.vx;
 		}
 	}
@@ -950,9 +969,10 @@ function update(dt) {
 	}
 	if (s.goat && !s.caught) {
 		const g = s.goat;
-		g.speed += GOAT_GAIN * dt;
-		g.y += g.speed * dt;
-		g.x += clamp(s.x - g.x, -70 * dt, 70 * dt);
+		const gdt = slow ? dt * GOAT_SLOW : dt; // the Goat's own clock
+		g.speed += GOAT_GAIN * gdt;
+		g.y += g.speed * gdt;
+		g.x += clamp(s.x - g.x, -70 * gdt, 70 * gdt);
 		const gap = s.y - g.y;
 		if (!s.goatWarned && gap < SKIER_Y) {
 			s.goatWarned = true;
@@ -1125,6 +1145,7 @@ function drawHud() {
 		deusPixels(DEUS_INF, W - 12, 3, DEUS_GOLD);
 		drawDeusBadge(4, 14);
 	}
+	if (bulletTimeActive()) drawSlowBadge(ctx, W - 3 - slowBadgeWidth(), 14);
 	for (let i = 0; i < CRASHES && !deusActive(); i++) {
 		const used = i < s.crashes;
 		const cx = W - 8 - i * 8;
@@ -1239,9 +1260,9 @@ function save(list) {
 	}
 }
 
-function recordScore(pts, deus = false) {
+function recordScore(pts, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push(deus ? { score: pts, at: Date.now(), deus: true } : { score: pts, at: Date.now() });
+	scores.push({ score: pts, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -1261,6 +1282,7 @@ function renderScores() {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} points (${when(e.at)})`;
 			if (e.deus) li.append(deusMark());
+			if (e.slow) li.append(slowMark());
 			return li;
 		}),
 	);
@@ -1277,6 +1299,15 @@ onDeusChange((on) => {
 				? 'Deus Mode active: crashes do not count, you jump over trees, and the Goat cannot catch you.'
 				: `Deus Mode is over. ${CRASHES - s.crashes} ${CRASHES - s.crashes === 1 ? 'crash' : 'crashes'} left.`,
 		);
+	}
+	if (state === 'paused') render();
+});
+
+// Bullet Time switched on or off (the cheat, its timer, or another tab).
+onBulletTimeChange((on) => {
+	if (state === 'running' || state === 'paused') {
+		if (on) s.slow = true;
+		announce(on ? 'Bullet time: the Goat and the other skiers move in slow motion.' : 'Bullet time is over. Full speed again.');
 	}
 	if (state === 'paused') render();
 });

@@ -10,6 +10,7 @@ import { togglePaperclip } from './paperclip.js';
 import { deusCheat, pixelCar, revealSecrets, rollMap } from './classics.js';
 import { kombat } from './kombat.js';
 import { kaioken, playAGame } from './showtime.js';
+import { bulletTimeCheat } from './bullet.js';
 import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
 
 // Each returns true if it ran (the badge counts only those), false if it was
@@ -36,6 +37,7 @@ const CODES = {
 	abacabb: () => Boolean(kombat()),
 	kaioken: kaioken,
 	iwanttoplayagame: playAGame,
+	bullettime: bulletTimeCheat,
 };
 
 // Codes that share one badge slot.

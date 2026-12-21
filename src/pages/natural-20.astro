@@ -188,9 +188,10 @@ import Keep from '../components/Keep.astro';
 					name.setAttribute('aria-label', 'A game you have not found yet');
 				}
 				const score = document.createElement('td');
-				// ⚡ = made in Deus Mode, with a little divine help.
-				score.textContent = top ? g.show(top.score) + (top.deus ? ' ⚡' : '') : '–';
-				if (top?.deus) score.title = 'Made in Deus Mode';
+				// ⚡ = made in Deus Mode, with a little divine help; ⏱ = in Bullet Time.
+				score.textContent = top ? g.show(top.score) + (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') : '–';
+				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time'].filter(Boolean);
+				if (helps.length) score.title = `Made in ${helps.join(' and ')}`;
 				const when = document.createElement('td');
 				when.textContent = top ? new Date(top.at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'not played';
 				tr.append(name, score, when);

@@ -22,6 +22,7 @@ export const ALL_CHEATS = [
 	'abacabb',
 	'kaioken',
 	'iwanttoplayagame',
+	'bullettime',
 ];
 
 export function usedCheats() {

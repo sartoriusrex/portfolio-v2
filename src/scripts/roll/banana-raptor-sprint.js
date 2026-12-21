@@ -1,6 +1,8 @@
 import { summonGoat } from './goat.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { drawSlowBadge, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
 let goatTimer = 0;
@@ -81,6 +83,16 @@ const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (x) => x * x * (3 - 2 * x);
+
+// ---------- Bullet Time (the bullettime cheat, see src/lib/bullet-time.js) ----------
+// The raptor's own run IS the world scroll, so Bullet Time slows the scroll:
+// obstacles, velociraptors, birds and fruit trees all come at SLOW speed (and
+// the bird clock ticks at SLOW too, so they don't bunch up). The runner's jump
+// (gravity, jump speed, double-jump window) and legs stay at full speed, and the
+// score still counts real seconds: you get more time to read and clear each
+// obstacle. Checked live every step. A run that had it on at any moment is saved
+// with slow: true and a ⏱ in "Best scores".
+const SLOW = 0.55;
 
 // ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
 // deusActive() is checked live wherever it matters, so a start or an expiry mid-game
@@ -480,6 +492,7 @@ function newRun() {
 		shake: 0,
 		off: { cloud: 0, hill: 0, tree: 0, floor: 0 },
 		deus: false, // Deus Mode was on at some point in this run
+		slow: false, // Bullet Time was on at some point in this run
 	};
 }
 
@@ -656,7 +669,12 @@ function start() {
 	show(null);
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
-	announce('Go! Jump with Space, Arrow Up, a click or a tap.' + (s.deus ? ' Deus Mode active: nothing hurts you, and you can jump three times.' : ''));
+	s.slow = bulletTimeActive();
+	announce(
+		'Go! Jump with Space, Arrow Up, a click or a tap.' +
+			(s.deus ? ' Deus Mode active: nothing hurts you, and you can jump three times.' : '') +
+			(s.slow ? ' Bullet time: the obstacles come in slow motion.' : ''),
+	);
 	updateText(true);
 	loop();
 }
@@ -690,7 +708,7 @@ function gameOver() {
 	lastScore = score;
 	scores = loadScores(); // another tab may have changed them
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(score, s.deus);
+	recordScore(score, s.deus, s.slow);
 	const best = scores[0].score;
 	const isBest = score >= best && score > prevBest;
 	resultEl.textContent = isBest ? `${fmt(score)}. New best!` : `${fmt(score)} · Best: ${fmt(best)}`;
@@ -743,8 +761,10 @@ function runnerBox() {
 function update(dt) {
 	s.t += dt;
 	if (deusActive()) s.deus = true;
+	const k = bulletTimeActive() ? SLOW : 1;
+	if (k !== 1) s.slow = true;
 	s.speed = Math.min(SPEED_MAX, SPEED_START + SPEED_GAIN * s.t);
-	const move = s.speed * dt;
+	const move = s.speed * dt * k; // the world, in slow motion during Bullet Time
 	s.dist += move;
 	s.off.cloud += move * 0.12;
 	s.off.hill += move * 0.05;
@@ -755,7 +775,7 @@ function update(dt) {
 
 	// runner
 	const r = s.runner;
-	r.phase += move;
+	r.phase += move / k; // legs at full speed
 	if (!r.onGround) {
 		r.vy += GRAVITY * dt;
 		r.y += r.vy * dt;
@@ -789,7 +809,7 @@ function update(dt) {
 	}
 
 	// birds, on their own clock, more often as time goes on
-	s.sinceBird += dt;
+	s.sinceBird += dt * k;
 	if (s.sinceBird >= s.nextBird && !inRaptorQuiet(s.t)) {
 		spawnObstacle(weighted(SKY_POOL, s.t));
 		s.sinceBird = 0;
@@ -808,8 +828,8 @@ function update(dt) {
 
 	for (const o of s.obstacles) {
 		const def = TYPES[o.type];
-		o.x -= (s.speed + def.extra) * dt;
-		if (o.type === 'boulder') o.roll += (s.speed + def.extra) * dt * 0.25;
+		o.x -= (s.speed + def.extra) * dt * k;
+		if (o.type === 'boulder') o.roll += (s.speed + def.extra) * dt * k * 0.25;
 		if (FLYERS.has(o.type)) {
 			// Cruise, swoop down to the target height, then climb away.
 			const dx = o.x - r.x;
@@ -1007,6 +1027,8 @@ function drawHud() {
 		text(String(s.health), 72, 6, C.white);
 	}
 
+	if (bulletTimeActive()) drawSlowBadge(ctx, 6, 15);
+
 	const time = s.t.toFixed(1);
 	text(time, W - 6 - textWidth(time, 2), 5, C.yellow, 2);
 
@@ -1086,9 +1108,9 @@ function save(list) {
 	}
 }
 
-function recordScore(score, deus = false) {
+function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
+	scores.push({ score, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -1108,6 +1130,7 @@ function renderScores() {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} (${when(e.at)})`;
 			if (e.deus) li.append(deusMark());
+			if (e.slow) li.append(slowMark());
 			return li;
 		}),
 	);
@@ -1120,6 +1143,15 @@ onDeusChange((on) => {
 	if (state === 'running' || state === 'paused') {
 		if (on) s.deus = true;
 		announce(on ? 'Deus Mode active: nothing hurts you, and you can jump three times.' : `Deus Mode is over. Health ${s.health}.`);
+	}
+	if (state === 'paused' || state === 'idle') render();
+});
+
+// Bullet Time switched on or off (the cheat, its timer, or another tab).
+onBulletTimeChange((on) => {
+	if (state === 'running' || state === 'paused') {
+		if (on) s.slow = true;
+		announce(on ? 'Bullet time: the obstacles come in slow motion.' : 'Bullet time is over. Full speed again.');
 	}
 	if (state === 'paused' || state === 'idle') render();
 });

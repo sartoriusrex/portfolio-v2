@@ -66,6 +66,7 @@ const EXTRA: Record<string, string[]> = {
 		'Game over: Share my score, then the Goat after 2.2 s.',
 		'Scores: localStorage "banana-raptor-sprint.scores". ?debug → window.brsDebug.',
 		'Deus Mode: obstacles do no damage (gold "-0"), health bar gold with ∞; triple jump (a third press within 0.5 s of the double jump). Fruit still heals; real health returns when Deus ends.',
+		'Bullet time: obstacles, velociraptors, birds and fruit trees come at 55% speed (the world scroll slows; the bird clock too). The runner\'s jump, double jump and legs stay full speed, and the score still counts real seconds. Green "⏱SLOW" under the HP bar.',
 	],
 	'bouncing-whisker-saver': [
 		'Six Cat Facts cats bounce DVD-logo style and change color on each wall hit. Clicking the stage (or Start) goes full screen.',
@@ -102,6 +103,7 @@ const EXTRA: Record<string, string[]> = {
 		'Win → confetti, fanfare, the Goat after 4.5 s ("Even the Goat is impressed. Roll the die."). Loss → the Goat after 2.2 s.',
 		'Scores: localStorage "paddle-fury-twentyone.scores". ?debug → window.pfDebug.',
 		"Deus Mode: your paddle is 64 px tall and 8 px thick (normally 36 → 19 and 4), in gold. Your misses don't count: the computer's score freezes and the ball is served to you again. You can still win 21.",
+		'Bullet time: the ball and the computer paddle run at 45% (the computer\'s reaction delay stretches too); your paddle is full speed, so you reach almost anything. A slow ball is slow for both sides, so it won\'t win the match for you. Green "⏱SLOW" bottom right.',
 	],
 	'velvet-thunder-trumpet': [
 		'Nothing loads from YouTube until "Click to play"; then the youtube-nocookie embed plays full screen.',
@@ -126,6 +128,7 @@ const EXTRA: Record<string, string[]> = {
 		'Game over → the Goat after 2.2 s. 999,990+ → "Too good" and the Goat right away ("That score is impossible. The Goat is suspicious.").',
 		'Scores: localStorage "nebula-swarm-gauntlet.scores". ?debug → window.nsgDebug.',
 		'Deus Mode: rapid fire (0.08 s between shots instead of 0.26, up to 7 shots on screen instead of 2); losing a ship costs no life, HUD shows ∞.',
+		'Bullet time: aliens (entry swoops, sway, dives, how often they dive and shoot) and their bullets at 45%, stars too. Your ship, shots and fire rate full speed. Green "⏱SLOW" under HI.',
 	],
 	'goat-chased-slalom': [
 		'Top-down DOS-style ski game: trees, rocks, stumps, skiers, snowboarders; moguls slow you; ramps launch you; flag gates pay.',
@@ -134,6 +137,7 @@ const EXTRA: Record<string, string[]> = {
 		'At 2,000 m the Goat (flaming eyes) chases you, speeding up; a sharp sideways dodge makes him overshoot. Caught → "The Goat caught you. The Goat always catches you." Chase length still needs a real play-test.',
 		'Scores: localStorage "goat-chased-slalom.scores". ?debug → window.gcsDebug.',
 		'Deus Mode: crashes don\'t count (back up in 0.5 s); jumps 2× as high with 1.8× the air time, clearing trees mid-air (+20 "OVER"); the Goat can\'t catch you ("BOING", he restarts 30 m back). HUD shows ∞.',
+		'Bullet time: the Goat runs at half speed (speed, speed-up and sideways tracking), so a skier who keeps moving outruns him; other skiers and snowboarders weave sideways at 45% (their downhill drift stays, since slowing it would bring them up at you faster). Your skier is the slope\'s scroll, so trees, rocks, ramps and gates are unchanged. Green "⏱SLOW" top right.',
 	],
 	'split-ortho-clackers': [
 		'Typing lights the matching keys; tapping keys works too.',
@@ -156,6 +160,7 @@ const EXTRA: Record<string, string[]> = {
 		'100 snacks → "Too much noodle!" and the Goat early. Normal game over → the Goat after 2.2 s.',
 		'Scores: localStorage "labyrinth-noodle-crawl.scores". ?debug → window.nmDebug.',
 		'Deus Mode: the noodle goes through walls and itself, and wraps from one edge to the opposite one. When Deus ends, walls and your body are deadly again at once.',
+		'Bullet time: no effect (nothing moves here but the noodle).',
 	],
 	'enormous-butter-seal': [
 		'Starts on load: 10 fake virus alerts, each followed by one of 7 jokes, then "Just kidding, of course…".',
@@ -212,7 +217,7 @@ const tree: Item[] = [
 			'This link adds ?peek so you can see it anyway.',
 			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n".`,
 			'Tell Dennis: a "Send Dennis feedback" button opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
-			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode.',
+			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time.',
 		],
 	},
 	{ href: '/404.html', label: '404', note: 'The "you are lost" page.' },
@@ -243,6 +248,8 @@ const CHEATS: [string, string][] = [
 	['abacabb', 'The next of three 16-bit finishing moves on a stone temple arena, with cartoon pixel blood on the "glass" (localStorage "secrets.kombat" remembers which): 1. Hornet (yellow spear ninja, "COME HERE!") harpoons Glacier (blue ice ninja), yanks him in, blows him to chunks → FATALITY. 2. Lotus (red-headband monk, "HIIYAAA!") flying-kicks Slither (green lizard ninja) into the screen edge, splat → FATALITY. 3. Kragg (four-armed giant) rips the head and spine off Stormhat (straw-hat lightning monk), stomps the body → FLAWLESS VICTORY! ~7–8 s each; Esc or a click ends it; motion off: a still final frame.'],
 	['kaioken', 'A pixel martial artist (orange gi, blue undershirt, spiky black hair) crouches, screams "KAIOKEN!" (big pixel text, synthesized shout), bulks up in three stages inside a giant blue flame aura with rising sparks and floating rocks, the screen shakes, a deep roar rises, then the aura bursts and fades ("Power level: off the charts."). ~6 s; Esc or a click ends it; motion off: a still of the powered-up pose in the aura for 3 s.'],
 	['iwanttoplayagame', 'The screen dims; a creepy clown (white face, red spiral cheeks, red nose, ruffled collar, black suit, big red shoes) pedals in from the right on a tiny squeaky bike, stops, turns his head, then the whole bike, to stare at you with glowing red eyes ("I want to play a game…"), a beat of silence… then he pops into confetti with a party horn ("Just kidding. You win!") and the dark lifts. ~6 s; Esc or a click ends it; motion off: him staring, still, then the dark lifts without confetti.'],
+	['bullettime', 'Bullet time for 15 minutes ("BULLET TIME: 15 minutes of slow motion.", a deep whoosh, the page drains to green-gray, slow ripples and crawling pixel bullets; motion off: just the toast). A green "⏱ BULLET m:ss" badge shows on every page (stacked under the Deus one when both are on; click it for the effects). In the games, enemies, obstacles and their bullets slow down, the player does not (see each game; Hearts, Solitaire and Noodle Maze: no effect); a "⏱ SLOW" tag shows in the game while it is on, and scores made in it get a ⏱ (Best scores, Hall of Fame). Then a 30-minute cooldown counted from when it ENDS ("Bullet time is recharging. Try again in 23 min."); typed while on: "Bullet time is already on: 12 min left.". Can be put on hold with the clock frozen (pauseBulletTime / resumeBulletTime in src/lib/bullet-time.js, meant for the D&D adventure; nothing calls it yet). localStorage "secrets.bulletTime" = {until} | {paused: ms left} | {ended}.'],
+
 	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 1 minute, with Zeus ("Zeus grants you 1 minute of godhood."). Then a 15-minute cooldown from when it was used ("The gods need a break. Try again in 12 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
 ];
 const CHEAT_NOTES = [
