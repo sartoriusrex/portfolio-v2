@@ -48,7 +48,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			>
 				{rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} class={r.cls} />)}
 			</svg>
-			<button type="button" class="moon-hit" aria-label="The moon. Don't touch the moon."></button>
+			<button type="button" class="moon-hit" data-secret="the moon" aria-label="The moon. Don't touch the moon."></button>
 			</div>
 			<p class="sky-status roll-sr-only" aria-live="polite"></p>
 			<figcaption>

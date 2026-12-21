@@ -1,4 +1,5 @@
-// Deus Mode: the reward for finishing everything on the terminal page.
+// Deus Mode: the reward for finishing everything on the terminal page (and,
+// for 5 minutes, the whosyourdaddy / poweroverwhelming cheats).
 // For 15 minutes every game is easier (infinite lives and a per-game power;
 // see each game). State lives only in this browser (localStorage
 // "secrets.deus" = { until: <ms timestamp> }, or { forever: true } when switched
@@ -58,12 +59,19 @@ function notify() {
 	dispatchEvent(new CustomEvent(EVENT, { detail: { on: deusActive() } }));
 }
 
-/** Start (or restart) the 15 minutes. Never shortens a no-limit Deus Mode. */
-export function startDeus() {
+/**
+ * Start (or restart) Deus Mode for `ms` (15 minutes by default). Never
+ * shortens what is already running: a no-limit Deus Mode stays on, and a
+ * longer one keeps its end time.
+ */
+export function startDeus(ms = DEUS_MS) {
 	if (deusForever()) return notify();
-	try {
-		localStorage.setItem(KEY, JSON.stringify({ until: Date.now() + DEUS_MS }));
-	} catch {}
+	const end = Date.now() + ms;
+	if (until() < end) {
+		try {
+			localStorage.setItem(KEY, JSON.stringify({ until: end }));
+		} catch {}
+	}
 	notify();
 }
 
@@ -80,6 +88,33 @@ export function endDeus() {
 		localStorage.removeItem(KEY);
 	} catch {}
 	notify();
+}
+
+// The Deus cheat codes (whosyourdaddy, poweroverwhelming): a short Deus Mode,
+// then the gods need a break. localStorage "secrets.deusCheat" = { at: <ms> },
+// when the cheat last granted it.
+const CHEAT_KEY = 'secrets.deusCheat';
+export const DEUS_CHEAT_MS = 5 * 60 * 1000;
+export const DEUS_CHEAT_COOLDOWN_MS = 60 * 60 * 1000;
+
+/** Milliseconds until the Deus cheat works again (0 = ready). */
+export function deusCheatCooldownMs() {
+	try {
+		const v = JSON.parse(localStorage.getItem(CHEAT_KEY) || 'null');
+		const at = v && typeof v.at === 'number' ? v.at : 0;
+		// A clock set back past "at" shouldn't lock the cheat for hours.
+		if (at > Date.now()) return 0;
+		return Math.max(0, at + DEUS_CHEAT_COOLDOWN_MS - Date.now());
+	} catch {
+		return 0;
+	}
+}
+
+/** Remembers that the Deus cheat was used just now (starts the cooldown). */
+export function noteDeusCheat() {
+	try {
+		localStorage.setItem(CHEAT_KEY, JSON.stringify({ at: Date.now() }));
+	} catch {}
 }
 
 /** @param {(on: boolean) => void} cb @returns {() => void} unsubscribe */

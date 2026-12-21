@@ -117,7 +117,7 @@ const upCount = sites.filter((s) => s.url).length;
 		<footer class="foot">
 			<p class="counter">
 				You are visitor number
-				<button type="button" class="counter__digits" id="hit-counter" title="Is this thing even connected?">
+				<button type="button" class="counter__digits" data-secret="the counter" id="hit-counter" title="Is this thing even connected?">
 					<span class="counter__reel" aria-hidden="true">
 						{'000317'.split('').map((d) => <span>{d}</span>)}
 					</span>

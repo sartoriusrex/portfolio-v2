@@ -38,6 +38,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		const face = document.createElement('button');
 		face.type = 'button';
 		face.className = 'cat-face';
+		face.dataset.secret = 'do not touch';
 		face.title = 'Do not touch the cat';
 		face.setAttribute('aria-label', "Touch the cat's face (he will not like it)");
 		figure.append(face);

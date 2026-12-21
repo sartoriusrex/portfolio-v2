@@ -1,0 +1,529 @@
+// More classic cheat codes, with our own effects (every picture and sound here
+// is original and synthesized):
+//
+//   blacksheepwall      → revealSecrets(): outlines every secret on the page
+//   iddt                → rollMap(): a dungeon map of the 20 Roll pages
+//   howdoyouturnthison  → pixelCar(): a little hot-rod hatchback drives by
+//   whosyourdaddy /
+//   poweroverwhelming   → deusCheat(): 5 minutes of Deus Mode, then a 1 hour break
+//
+// Pages mark their secrets with data-secret="short label" (any element: a
+// button, a canvas, an input...). Each export guards itself (one of these at
+// a time), so call it directly, not inside cheats.js's begin().
+
+import { bySlug, rolls } from '../../lib/rolls.js';
+import { readProgress } from '../../lib/roll-progress.js';
+import {
+	DEUS_CHEAT_MS,
+	deusActive,
+	deusCheatCooldownMs,
+	deusForever,
+	deusRemainingMs,
+	noteDeusCheat,
+	startDeus,
+} from '../../lib/deus.js';
+import { summonZeus } from './zeus.js';
+import { Z, audio, effects, hideToast, loop, motionOff, noise, pixelLayer, rand, sprite, toast, tone } from './fx.js';
+
+let busy = false;
+
+/**
+ * Claims the screen for one effect: counts in fx's effects, sets <html
+ * data-quiet> (unless a game already did), and returns the release function.
+ */
+function claim() {
+	busy = true;
+	const end = effects.start();
+	const root = document.documentElement;
+	const wasQuiet = 'quiet' in root.dataset;
+	root.dataset.quiet = '';
+	return () => {
+		busy = false;
+		end();
+		if (!wasQuiet) delete root.dataset.quiet;
+	};
+}
+
+/**
+ * Esc or a click (anywhere) ends the effect. The click is not swallowed: a
+ * click on a secret still sets it off.
+ */
+function dismissOn(finish) {
+	const onKey = (e) => {
+		if (e.key === 'Escape') finish();
+	};
+	const onDown = () => finish();
+	addEventListener('keydown', onKey, true);
+	// Next tick, so the click that typed nothing (or a stray one) doesn't count.
+	const t = setTimeout(() => addEventListener('pointerdown', onDown, true), 0);
+	return () => {
+		clearTimeout(t);
+		removeEventListener('keydown', onKey, true);
+		removeEventListener('pointerdown', onDown, true);
+	};
+}
+
+let styled = false;
+function injectStyles() {
+	if (styled) return;
+	styled = true;
+	const css = document.createElement('style');
+	css.textContent = `
+.bsw-layer { position: fixed; inset: 0; z-index: ${Z.effect}; pointer-events: none; overflow: hidden; }
+.bsw-box { position: absolute; box-sizing: border-box; border: 2px dashed #39ff14; border-radius: 4px;
+	box-shadow: 0 0 10px rgba(57, 255, 20, 0.7), inset 0 0 8px rgba(57, 255, 20, 0.35); }
+html:not(.motion-off) .bsw-box { animation: bsw-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes bsw-pulse { from { border-color: #39ff14; box-shadow: 0 0 4px rgba(57, 255, 20, 0.5); }
+	to { border-color: #fff700; box-shadow: 0 0 16px rgba(255, 247, 0, 0.9), inset 0 0 10px rgba(255, 247, 0, 0.4); } }
+.bsw-tag { position: absolute; margin: 0; padding: 0 6px; white-space: nowrap; color: #05050c; background: #39ff14;
+	font: 16px/1.15 'VT323', 'Fira Mono', monospace; letter-spacing: 0.04em; box-shadow: 2px 2px 0 #ff3cf0; }
+.bsw-tag b { font-weight: normal; color: #33135c; }
+
+.ddt-back { position: fixed; inset: 0; z-index: ${Z.effect}; display: grid; place-items: center; padding: 16px;
+	box-sizing: border-box; background: rgba(5, 5, 12, 0.86); overflow-y: auto; }
+html:not(.motion-off) .ddt-back { animation: ddt-in 220ms ease-out; }
+@keyframes ddt-in { from { opacity: 0; } }
+.ddt { position: relative; box-sizing: border-box; width: min(720px, 100%); margin: auto; padding: 18px 16px 16px;
+	color: #fefefe; background: #0b0b18; border: 4px solid #7a8cff; box-shadow: 6px 6px 0 #33135c;
+	font: 18px/1.15 'VT323', 'Fira Mono', monospace; letter-spacing: 0.03em; }
+.ddt h2 { margin: 0 40px 2px 0; font: inherit; font-size: 30px; color: #fff700; text-shadow: 2px 2px 0 #de38c8; }
+.ddt-count { margin: 0 0 12px; color: #09fbd3; }
+.ddt-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ddt-grid li { position: relative; min-width: 0; }
+/* Corridors between neighbouring rooms. */
+.ddt-grid li:not(:nth-child(5n))::after { content: ''; position: absolute; top: 50%; right: -10px; width: 10px; height: 4px;
+	margin-top: -2px; background: #33135c; }
+.ddt-grid li:nth-child(-n + 15)::before { content: ''; position: absolute; left: 50%; bottom: -10px; width: 4px; height: 10px;
+	margin-left: -2px; background: #33135c; }
+.ddt-room { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; height: 100%; min-height: 66px;
+	padding: 4px 3px; text-align: center; overflow-wrap: anywhere; border: 3px solid #222; background:
+	repeating-linear-gradient(0deg, #141420 0 6px, #10101a 6px 12px); color: #444; }
+.ddt-room .n { font-size: 15px; color: #555; }
+a.ddt-room { color: #fefefe; text-decoration: none; border-color: #ffaa01; background:
+	radial-gradient(circle at 50% 30%, rgba(255, 170, 1, 0.35), transparent 70%),
+	repeating-linear-gradient(0deg, #2a1d10 0 6px, #24180d 6px 12px); box-shadow: 0 0 10px rgba(255, 149, 0, 0.45); }
+a.ddt-room .n { color: #ffaa01; }
+a.ddt-room:hover, a.ddt-room:focus-visible { border-color: #fff700; color: #fff700; outline: none;
+	box-shadow: 0 0 0 3px #08f7fe, 0 0 16px rgba(255, 247, 0, 0.7); }
+.ddt-room.here { border-color: #39ff14; }
+.ddt-room .you { color: #39ff14; font-size: 14px; }
+.ddt-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; padding: 0; cursor: pointer;
+	font: 26px/1 'VT323', 'Fira Mono', monospace; color: #fefefe; background: #33135c; border: 2px solid #7a8cff; }
+.ddt-close:hover, .ddt-close:focus-visible { color: #05050c; background: #fff700; outline: 2px solid #08f7fe; outline-offset: 2px; }
+.ddt-foot { margin: 12px 0 0; color: #acacac; font-size: 16px; }
+@media (max-width: 520px) {
+	.ddt { font-size: 15px; padding: 14px 10px 12px; }
+	.ddt h2 { font-size: 24px; }
+	.ddt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+	.ddt-grid li:not(:nth-child(5n))::after { display: none; }
+	.ddt-grid li::before { display: none; }
+	.ddt-room { min-height: 58px; }
+	.ddt-room .n { font-size: 13px; }
+}
+`;
+	document.head.append(css);
+}
+
+// ---------------------------------------------------------------- blacksheepwall
+
+const REVEAL_MS = 8000;
+
+function visible(el) {
+	if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ visibilityProperty: true })) return false;
+	const r = el.getBoundingClientRect();
+	return r.width > 0 && r.height > 0;
+}
+
+/** Outlines every secret on the page (and lights the hidden Home link) for 8 s. */
+export function revealSecrets() {
+	if (busy) return false;
+	injectStyles();
+	const release = claim();
+	const targets = [...document.querySelectorAll('[data-secret]')].map((el) => ({ el, label: el.dataset.secret || '' }));
+	const home = document.querySelector('.roll-home');
+	const escape = document.querySelector('.roll-escape');
+	const hadHint = escape?.classList.contains('roll-hint');
+	if (home) {
+		escape?.classList.add('roll-hint');
+		targets.push({ el: home, label: 'the way home' });
+	}
+	const found = targets.filter((t) => t.el !== home).length;
+
+	// Shimmer: a rising arpeggio, like a fog lifting.
+	[392, 523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, type: 'triangle', at: i * 0.06, dur: 0.35, vol: 0.07 }));
+	if (found) toast(found === 1 ? 'The fog lifts: 1 secret on this page.' : `The fog lifts: ${found} secrets on this page.`, 3200, '#39ff14');
+	else toast('No secrets here. Or are there?', 3200);
+
+	const layer = document.createElement('div');
+	layer.className = 'bsw-layer';
+	layer.setAttribute('aria-hidden', 'true');
+	const boxes = targets.map(({ label }) => {
+		const box = document.createElement('div');
+		box.className = 'bsw-box';
+		const tag = document.createElement('p');
+		tag.className = 'bsw-tag';
+		tag.innerHTML = 'secret';
+		if (label) tag.append(Object.assign(document.createElement('b'), { textContent: ' · ' + label }));
+		layer.append(box, tag);
+		return { box, tag };
+	});
+	document.body.append(layer);
+
+	// Follow the targets (cats bounce, pages scroll); this is tracking, not
+	// animation, so it runs with animations paused too.
+	const place = () => {
+		const vw = document.documentElement.clientWidth;
+		targets.forEach(({ el }, i) => {
+			const { box, tag } = boxes[i];
+			if (!el.isConnected || !visible(el)) {
+				box.hidden = tag.hidden = true;
+				return;
+			}
+			box.hidden = tag.hidden = false;
+			const r = el.getBoundingClientRect();
+			box.style.left = r.left - 4 + 'px';
+			box.style.top = r.top - 4 + 'px';
+			box.style.width = r.width + 8 + 'px';
+			box.style.height = r.height + 8 + 'px';
+			const tw = tag.offsetWidth;
+			const th = tag.offsetHeight;
+			tag.style.left = Math.max(4, Math.min(r.left - 4, vw - tw - 4)) + 'px';
+			// Above the box, or below it when there is no room (the toast
+			// lives in the top 56 px).
+			tag.style.top = (r.top - th - 6 >= 56 ? r.top - th - 6 : Math.min(r.bottom + 6, innerHeight - th - 2)) + 'px';
+		});
+	};
+	let raf = 0;
+	const frame = () => {
+		place();
+		raf = requestAnimationFrame(frame);
+	};
+	frame();
+
+	let ended = false;
+	const timer = setTimeout(() => finish(), REVEAL_MS);
+	const undoDismiss = dismissOn(() => finish());
+	function finish() {
+		if (ended) return;
+		ended = true;
+		clearTimeout(timer);
+		cancelAnimationFrame(raf);
+		undoDismiss();
+		layer.remove();
+		if (!hadHint) escape?.classList.remove('roll-hint');
+		release();
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------- iddt
+
+let mapOpen = null;
+
+/** A dungeon map of the 20 Roll pages: found rooms lit (links), the rest dark. */
+export function rollMap() {
+	if (mapOpen) return false;
+	if (busy) return false;
+	injectStyles();
+	const release = claim();
+	const seen = new Set(readProgress().seen);
+	const here = location.pathname.replace(/^\//, '').replace(/\.html$/, '');
+	const count = rolls.filter((r) => seen.has(r.slug)).length;
+	const previousFocus = document.activeElement;
+
+	const back = document.createElement('div');
+	back.className = 'ddt-back';
+	const box = document.createElement('div');
+	box.className = 'ddt';
+	box.setAttribute('role', 'dialog');
+	box.setAttribute('aria-modal', 'true');
+	box.setAttribute('aria-labelledby', 'ddt-title');
+	box.setAttribute('aria-describedby', 'ddt-count');
+	const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+	const rooms = rolls
+		.map((r) => {
+			const isHere = r.slug === here && r.slug in bySlug;
+			if (!seen.has(r.slug))
+				return `<li><div class="ddt-room" role="img" aria-label="Room ${r.n}: not found yet"><span class="n" aria-hidden="true">${r.n}</span><span aria-hidden="true">???</span></div></li>`;
+			return `<li><a class="ddt-room${isHere ? ' here' : ''}" href="/${r.slug}.html"${isHere ? ' aria-current="page"' : ''}><span class="n">${r.n}</span>${esc(r.title)}${isHere ? '<span class="you">you are here</span>' : ''}</a></li>`;
+		})
+		.join('');
+	box.innerHTML = `
+		<h2 id="ddt-title">Dungeon map</h2>
+		<p class="ddt-count" id="ddt-count">${count} of 20 found${count === 20 ? '. Every room explored!' : '.'}</p>
+		<ul class="ddt-grid" aria-label="The 20 rooms">${rooms}</ul>
+		<p class="ddt-foot">${count === 20 ? 'Nothing left in the dark. Roll the die.' : 'The dark rooms are still out there. Roll the die to find them.'}</p>
+		<button type="button" class="ddt-close" aria-label="Close the map">×</button>`;
+	back.append(box);
+	document.body.append(back);
+
+	// Unrolling-parchment sound: a soft noise sweep and two low notes.
+	noise({ dur: 0.35, vol: 0.12, type: 'bandpass', freq: 900, to: 2400, q: 0.8 });
+	tone({ freq: 196, type: 'triangle', at: 0.15, dur: 0.3, vol: 0.08 });
+	tone({ freq: 294, type: 'triangle', at: 0.3, dur: 0.45, vol: 0.08 });
+
+	const close = box.querySelector('.ddt-close');
+	const focusables = () => [...box.querySelectorAll('a[href], button')];
+	const onKey = (e) => {
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			e.stopPropagation();
+			finish();
+		} else if (e.key === 'Tab') {
+			const list = focusables();
+			const i = list.indexOf(document.activeElement);
+			e.preventDefault();
+			const next = e.shiftKey ? (i <= 0 ? list.length - 1 : i - 1) : i === list.length - 1 ? 0 : i + 1;
+			list[next]?.focus();
+		}
+	};
+	const onBack = (e) => {
+		if (e.target === back) finish();
+	};
+	document.addEventListener('keydown', onKey, true);
+	back.addEventListener('click', onBack);
+	close.addEventListener('click', () => finish());
+	// Start on the first lit room (or the close button).
+	(box.querySelector('a.ddt-room') || close).focus({ preventScroll: true });
+
+	function finish() {
+		if (mapOpen !== finish) return;
+		mapOpen = null;
+		document.removeEventListener('keydown', onKey, true);
+		back.remove();
+		release();
+		if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
+	}
+	mapOpen = finish;
+	return true;
+}
+
+// ---------------------------------------------------------------- howdoyouturnthison
+
+// A tiny hot-rod hatchback, our own design: magenta body, flame decal, cyan
+// glass, a spoiler, and fat wheels drawn separately so they can spin.
+const CAR = sprite(
+	[
+		'.........kkkkkkkkkk.........',
+		'........kmmmmmmmmmmk........',
+		'.......kmccccckcccckk.......',
+		'......kmcccccckccccmmk......',
+		'kk...kmmccccckccccmmmmkk....',
+		'kmkkkmmmmmmmmmmmmmmmmmmmkkk.',
+		'kmmmmmmmmmmmmmmmmmmmmmmmmyyk',
+		'kmmoyyommmmmmmmmmmmmmmmmmmmk',
+		'kmyrooyyommmmmmmmmmmmmmmmmmk',
+		'kmmmrroyyyomkmmmmmmkmmmmmmmk',
+		'kpppppppppppppppppppppppppprk',
+		'.kkkkkkkkkkkkkkkkkkkkkkkkkkk.',
+	],
+	{ k: '#05050c', m: '#ff3cf0', c: '#00ffff', y: '#fff700', o: '#ff9500', r: '#ff2200', p: '#652ec7' },
+);
+const WHEELS = [
+	['.kkkk.', 'kgkkgk', 'kkwwkk', 'kkwwkk', 'kgkkgk', '.kkkk.'],
+	['.kkkk.', 'kkgkkk', 'kgwwgk', 'kgwwgk', 'kkkgkk', '.kkkk.'],
+].map((rows) => sprite(rows, { k: '#05050c', g: '#acacac', w: '#fefefe' }));
+
+function honk(at = 0) {
+	// Two slightly sour square waves: a cheap little horn.
+	for (const f of [415, 523]) {
+		tone({ freq: f, type: 'square', at, dur: 0.18, vol: 0.06 });
+		tone({ freq: f, type: 'square', at: at + 0.24, dur: 0.32, vol: 0.06 });
+	}
+}
+
+/** A rumbling engine that follows `rev` (0..1). Returns { set(rev), stop() }. */
+function engine() {
+	const a = audio();
+	if (!a) return { set() {}, stop() {} };
+	const t = a.currentTime + 0.02;
+	const o = a.createOscillator();
+	const sub = a.createOscillator();
+	const f = a.createBiquadFilter();
+	const g = a.createGain();
+	o.type = 'sawtooth';
+	sub.type = 'square';
+	f.type = 'lowpass';
+	f.frequency.value = 500;
+	g.gain.setValueAtTime(0.0001, t);
+	g.gain.exponentialRampToValueAtTime(0.09, t + 0.15);
+	o.frequency.setValueAtTime(55, t);
+	sub.frequency.setValueAtTime(27.5, t);
+	o.connect(f);
+	sub.connect(f);
+	f.connect(g).connect(a.out);
+	o.start(t);
+	sub.start(t);
+	let stopped = false;
+	return {
+		set(rev) {
+			if (stopped) return;
+			const now = a.currentTime;
+			o.frequency.setTargetAtTime(55 + rev * 110, now, 0.08);
+			sub.frequency.setTargetAtTime(27.5 + rev * 55, now, 0.08);
+			f.frequency.setTargetAtTime(400 + rev * 900, now, 0.08);
+		},
+		stop() {
+			if (stopped) return;
+			stopped = true;
+			const now = a.currentTime;
+			g.gain.cancelScheduledValues(now);
+			g.gain.setTargetAtTime(0.0001, now, 0.08);
+			o.stop(now + 0.4);
+			sub.stop(now + 0.4);
+		},
+	};
+}
+
+function drawCar(g, x, ground, tilt, wheelFrame) {
+	// The car pivots around its rear wheel's center (wheelies). In car
+	// coordinates the rear wheel sits at (6, 11) and the front one at (21, 11).
+	g.save();
+	g.translate(x + 6, ground - 3);
+	g.rotate(-tilt);
+	g.drawImage(CAR, -6, -14);
+	g.drawImage(WHEELS[wheelFrame], -3, -3);
+	g.drawImage(WHEELS[wheelFrame], 12, -3);
+	g.restore();
+}
+
+/** A pixel hot rod drives across the screen: engine, honk, exhaust, a wheelie. */
+export function pixelCar() {
+	if (busy) return false;
+	const release = claim();
+	// Chunkier pixels on big screens, so the car isn't a speck.
+	const { g, W, H, remove } = pixelLayer(innerWidth >= 700 ? 6 : 4);
+	const ground = H - 3;
+
+	if (motionOff()) {
+		// Parked in the bottom-right corner, engine off.
+		drawCar(g, W - 36, ground, 0, 0);
+		toast('Vroom.', 3000, '#ff3cf0');
+		honk();
+		let ended = false;
+		const undo = dismissOn(() => finish());
+		const t = setTimeout(() => finish(), 3000);
+		function finish() {
+			if (ended) return;
+			ended = true;
+			clearTimeout(t);
+			undo();
+			remove();
+			hideToast();
+			release();
+		}
+		return true;
+	}
+
+	toast('Vroom vroom!', 3000, '#ff3cf0');
+	const eng = engine();
+	// Key turn: a starter crank, then the engine catches.
+	noise({ dur: 0.4, vol: 0.12, type: 'bandpass', freq: 300, q: 2 });
+	const puffs = [];
+	const DUR = 5.2;
+	const speed = (W + 40) / 3.6;
+	let x = -32;
+	let honked = false;
+	let popped = false;
+	let ended = false;
+	let puffClock = 0;
+	const stopLoop = loop((dt, t) => {
+		if (ended) return false;
+		g.clearRect(0, 0, W, H);
+		// 0-0.6 s idle off screen, then drive; slow down for the wheelie in the middle.
+		const mid = W / 2 - 14;
+		let tilt = 0;
+		let rev = 0.2;
+		if (t > 0.6) {
+			const near = Math.abs(x - mid) < W * 0.12;
+			x += speed * dt * (near ? 0.75 : 1);
+			rev = near ? 1 : 0.6;
+			if (near) tilt = Math.sin(((x - (mid - W * 0.12)) / (W * 0.24)) * Math.PI) * 0.32;
+			if (!honked && x > W * 0.25) {
+				honked = true;
+				honk();
+			}
+			if (!popped && x > mid) {
+				popped = true;
+				// Backfire.
+				noise({ dur: 0.18, vol: 0.4, type: 'lowpass', freq: 900 });
+				tone({ freq: 90, to: 40, type: 'square', dur: 0.15, vol: 0.12 });
+				for (let k = 0; k < 6; k++) puffs.push({ x: x - 2, y: ground - 4, vx: rand(-30, -8), vy: rand(-14, -2), r: rand(2, 4), life: 1.2, fire: true });
+			}
+		}
+		eng.set(rev);
+		// Exhaust puffs from the tailpipe (at the car's left end).
+		puffClock += dt * (t > 0.6 ? 10 : 4);
+		while (puffClock > 1) {
+			puffClock -= 1;
+			puffs.push({ x: x - 1, y: ground - 4 - tilt * 6, vx: rand(-14, -4), vy: rand(-8, -2), r: rand(1, 2.5), life: rand(0.6, 1.1), fire: false });
+		}
+		for (let i = puffs.length - 1; i >= 0; i--) {
+			const p = puffs[i];
+			p.life -= dt;
+			if (p.life <= 0) {
+				puffs.splice(i, 1);
+				continue;
+			}
+			p.x += p.vx * dt;
+			p.y += p.vy * dt;
+			p.r += dt * 3;
+			g.fillStyle = p.fire && p.life > 0.8 ? '#ff9500' : `rgba(172,172,172,${Math.min(0.8, p.life)})`;
+			const s = Math.round(p.r);
+			g.fillRect(Math.round(p.x - s), Math.round(p.y - s), s * 2, s * 2);
+		}
+		drawCar(g, Math.round(x), ground, tilt, Math.floor(t * 12) % 2);
+		if (t > DUR || x > W + 40) {
+			finish();
+			return false;
+		}
+	});
+	const undo = dismissOn(() => finish());
+	function finish() {
+		if (ended) return;
+		ended = true;
+		stopLoop();
+		eng.stop();
+		undo();
+		remove();
+		hideToast();
+		release();
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------- whosyourdaddy / poweroverwhelming
+
+function minutes(ms) {
+	return Math.max(1, Math.ceil(ms / 60000));
+}
+
+/**
+ * Deus Mode for 5 minutes, then the cheat rests for an hour (from when it was
+ * used). Never cuts short a Deus Mode that is already on.
+ */
+export function deusCheat() {
+	if (deusActive()) {
+		if (deusForever()) toast('Deus Mode is already on, with no end in sight.', 3200, '#fff700');
+		else {
+			const m = minutes(deusRemainingMs());
+			toast(`Deus Mode is already on: ${m} min left.`, 3200, '#fff700');
+		}
+		return false;
+	}
+	const wait = deusCheatCooldownMs();
+	if (wait > 0) {
+		toast(`The gods need a break. Try again in ${minutes(wait)} min.`, 3600, '#ff9500');
+		tone({ freq: 196, to: 98, type: 'square', dur: 0.4, vol: 0.08 });
+		return false;
+	}
+	startDeus(DEUS_CHEAT_MS);
+	if (!deusActive()) {
+		// Storage blocked (private mode): nothing can remember the godhood.
+		toast('Olympus cannot write to this browser. No godhood today.', 3600, '#ff9500');
+		return false;
+	}
+	noteDeusCheat();
+	summonZeus();
+	return true;
+}
