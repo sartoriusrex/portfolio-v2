@@ -8,7 +8,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="nebula-swarm-gauntlet"
 	description="Nebula Swarm: a pixel space shooter. Hold the line at the bottom of the screen while an alien swarm swoops in, forms up and dive-bombs you."
-	about="Nebula Swarm: a fixed shooter, and it's meant to be hard. Press Start (or Enter). Move with ← → or A / D, fire with Space (hold it to keep firing; two of your shots fit on screen at once). On a phone or with a mouse: press on the game and drag to steer; it fires while you hold. Each wave swoops in, settles into a swaying formation, then aliens peel off and dive at you, curving and shooting. Green drones are worth 50 (100 while diving), pink stingers 80 (160), orange-crowned wardens 150 (400) and take two hits; when a warden dives, stingers escort it. Clearing a wave pays 500 × the wave number. Every wave sends more divers, faster, with more bullets; from wave 2 the formation shoots too. You get 3 ships, plus one at 20,000 and one at 70,000. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	about="Nebula Swarm: a fixed shooter, and it's meant to be hard. Press Start (or Enter). Move with ← → or A / D, fire with Space (hold it to keep firing; two of your shots fit on screen at once). On a phone or with a mouse: press on the game and drag to steer; it fires while you hold. Each wave swoops in, settles into a swaying formation, then aliens peel off and dive at you, curving and shooting. Green drones are worth 50 (100 while diving), pink stingers 80 (160), orange-crowned wardens 150 (400) and take two hits; when a warden dives, stingers escort it. Clearing a wave pays 500 × the wave number. Every wave sends more divers, faster, with more bullets; from wave 2 the formation shoots too. You get 3 ships, plus one at 20,000 and one at 70,000. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -56,10 +56,10 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		</p>
 
 		<section class="nsg-scores" aria-labelledby="nsg-scores-heading">
-			<h2 id="nsg-scores-heading">Best this week</h2>
+			<h2 id="nsg-scores-heading">Best scores</h2>
 			<ol id="nsg-score-list"></ol>
 			<p class="nsg-empty" id="nsg-score-empty">No scores yet. The swarm is waiting.</p>
-			<p class="nsg-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+			<p class="nsg-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
 </Roll>

@@ -6,11 +6,13 @@ import { rolls } from '../lib/rolls.js';
 import '../styles/fonts.scss';
 
 const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
+import Keep from '../components/Keep.astro';
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
+		<Keep />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<meta name="robots" content="noindex" />
@@ -59,7 +61,7 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 			</section>
 
 			<h2>Hall of Fame</h2>
-			<p class="fine">Your best run in each game this week.</p>
+			<p class="fine">Your best run in each game.</p>
 			<table class="fame">
 				<thead>
 					<tr><th scope="col">Game</th><th scope="col">Best</th><th scope="col">When</th></tr>
@@ -112,7 +114,7 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 			const cheats = usedCheats();
 			if (earned && cheats.length === ALL_CHEATS.length) $('combo').hidden = false;
 
-			// Hall of Fame: the best score of the week from each game's own list.
+			// Hall of Fame: the best score from each game's own list.
 			// low: true where a lower score is better (time to win, points taken).
 			const GAMES: { slug: string; name: string; show: (n: number) => string; low?: boolean }[] = [
 				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n.toFixed(1)} s` },
@@ -128,7 +130,6 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 				},
 				{ slug: 'queen-spade-heartbreak', name: 'Hearts', show: (n) => `won with ${n} pts`, low: true },
 			];
-			const WEEK = 7 * 24 * 60 * 60 * 1000;
 			const best = (slug: string, low = false) => {
 				try {
 					const list = JSON.parse(localStorage.getItem(`${slug}.scores`) || '[]');
@@ -136,7 +137,7 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 					const now = Date.now();
 					return (
 						list
-							.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK && e.at <= now + 60000)
+							.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
 							.sort((a, b) => (low ? a.score - b.score : b.score - a.score))[0] ?? null
 					);
 				} catch {

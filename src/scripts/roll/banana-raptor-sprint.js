@@ -8,7 +8,7 @@ let goatTimer = 0;
 
 	- Fixed 60 Hz simulation step, so speed doesn't depend on the monitor's refresh rate.
 	- Velociraptors arrive on a fixed schedule: every RAPTOR_EVERY seconds of survival.
-	- Best scores live in localStorage for 7 days, nowhere else.
+	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/lib/keep.js), nowhere else.
 */
 
 const W = 320;
@@ -32,7 +32,6 @@ const RAPTOR_WARN = 1.2;
 
 const MAX_HEALTH = 100;
 const SCORE_KEY = 'banana-raptor-sprint.scores';
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const SCORES_KEPT = 10;
 const SCORES_SHOWN = 5;
 
@@ -84,7 +83,7 @@ const smooth = (x) => x * x * (3 - 2 * x);
 // ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
 // deusActive() is checked live wherever it matters, so a start or an expiry mid-game
 // takes effect right away. A run that had Deus Mode on at any moment gets its score
-// saved with deus: true and a ⚡ in "Best this week".
+// saved with deus: true and a ⚡ in "Best scores".
 
 const DEUS_GOLD = '#FFD700';
 // "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
@@ -697,7 +696,7 @@ function gameOver() {
 	updateText(true);
 	announce(
 		`Game over. You lasted ${score.toFixed(1)} seconds.` +
-			(isBest ? ' That is your best run this week!' : ` Your best this week: ${best.toFixed(1)} seconds.`),
+			(isBest ? ' That is your best run yet!' : ` Your best: ${best.toFixed(1)} seconds.`),
 	);
 	render();
 	// The Goat comes for everyone, eventually. Esc or "stay" returns to Play again.
@@ -1068,7 +1067,7 @@ function loadScores() {
 	}
 	const now = Date.now();
 	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK_MS && e.at <= now + 60000)
+		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
 		.sort((a, b) => b.score - a.score)
 		.slice(0, SCORES_KEPT);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);

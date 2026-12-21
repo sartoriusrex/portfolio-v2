@@ -14,7 +14,7 @@ const opponents = [
 <Roll
 	slug="queen-spade-heartbreak"
 	description="Hearts: you against a wizard, a raptor and a goat. Dodge the hearts, fear the Queen of spades, keep your score low."
-	about="Hearts: you against Wizzle the wizard (left), Tiny Arms the raptor (across) and Gruff the goat (right). Press Start. Each hand you pass 3 cards (left, right, across, then a hold hand with no passing), then play 13 tricks. The 2 of clubs leads first, you must follow suit when you can, hearts can't be led until one has been played, and nobody may dump points on the very first trick. Each heart you take is 1 point and the Queen of spades is 13; take all 26 and everyone else gets 26 instead (shooting the moon). When someone hits 100, the lowest score wins. Click or tap a card to play it, or use the arrow keys to move along your hand and Enter to play. Your winning scores (lower is better) from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	about="Hearts: you against Wizzle the wizard (left), Tiny Arms the raptor (across) and Gruff the goat (right). Press Start. Each hand you pass 3 cards (left, right, across, then a hold hand with no passing), then play 13 tricks. The 2 of clubs leads first, you must follow suit when you can, hearts can't be led until one has been played, and nobody may dump points on the very first trick. Each heart you take is 1 point and the Queen of spades is 13; take all 26 and everyone else gets 26 instead (shooting the moon). When someone hits 100, the lowest score wins. Click or tap a card to play it, or use the arrow keys to move along your hand and Enter to play. Your winning scores (lower is better) (kept until 30 days after your last visit) stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -125,11 +125,11 @@ const opponents = [
 		</section>
 
 		<section class="qh-scores" aria-labelledby="qh-scores-heading">
-			<h2 id="qh-scores-heading">Best wins this week</h2>
+			<h2 id="qh-scores-heading">Best wins</h2>
 			<p class="qh-note">Lower is better.</p>
 			<ol id="qh-score-list"></ol>
 			<p class="qh-note" id="qh-score-empty">No wins yet. The Goat is waiting.</p>
-			<p class="qh-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+			<p class="qh-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
 </Roll>

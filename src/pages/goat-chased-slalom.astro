@@ -8,7 +8,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="goat-chased-slalom"
 	description="Goat Slalom: a retro pixel ski game. Carve down the mountain past trees, rocks and other skiers, hit the ramps, ride the gates, and outrun the Goat."
-	about="Goat Slalom: a downhill ski game in the old DOS style. Press Start (or Enter). ← and → (or A / D) turn your skis one notch at a time, like a real turn: straight down is fastest, sideways nearly stops you. Hold ↓ (or S) to tuck for extra speed when you're pointing downhill; ↑ (or W) brakes. Space jumps: hop rocks, stumps, moguls and even other skiers and snowboarders, but never trees. Hit a ramp for big air (+40); press ← or → while in the air for tricks (+25 each, +50 more for a spin). Ride between a pink and a cyan flag for +50; clearing an obstacle in the air is +10 to +30. Moguls slow you down. Three crashes and you're done. Score = meters + style points. At 2,000 m the Goat starts chasing you, and he never gets tired. On a phone, use the buttons under the slope, or tap the left or right side of the slope to turn and the middle to jump. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	about="Goat Slalom: a downhill ski game in the old DOS style. Press Start (or Enter). ← and → (or A / D) turn your skis one notch at a time, like a real turn: straight down is fastest, sideways nearly stops you. Hold ↓ (or S) to tuck for extra speed when you're pointing downhill; ↑ (or W) brakes. Space jumps: hop rocks, stumps, moguls and even other skiers and snowboarders, but never trees. Hit a ramp for big air (+40); press ← or → while in the air for tricks (+25 each, +50 more for a spin). Ride between a pink and a cyan flag for +50; clearing an obstacle in the air is +10 to +30. Moguls slow you down. Three crashes and you're done. Score = meters + style points. At 2,000 m the Goat starts chasing you, and he never gets tired. On a phone, use the buttons under the slope, or tap the left or right side of the slope to turn and the middle to jump. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -64,10 +64,10 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		</p>
 
 		<section class="gcs-scores" aria-labelledby="gcs-scores-heading">
-			<h2 id="gcs-scores-heading">Best this week</h2>
+			<h2 id="gcs-scores-heading">Best scores</h2>
 			<ol id="gcs-score-list"></ol>
 			<p class="gcs-empty" id="gcs-score-empty">No runs yet. The lift is open.</p>
-			<p class="gcs-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+			<p class="gcs-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
 </Roll>

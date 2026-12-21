@@ -8,7 +8,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="velvet-deck-patience"
 	description="Solitaire, the classic patience game, in neon. Build every suit from Ace to King as fast as you can."
-	about="Solitaire (Klondike). Build each suit from Ace to King on the four foundations at the top right. On the seven piles below, stack cards downward in alternating colors; only a King can fill an empty pile. Click the stock (top left) to draw 1 card, or 3 if you switch it. Drag cards, tap a card to send it to the best spot, or double-click to send it to a foundation. Keyboard: Tab or the arrow keys move between piles (Up and Down walk through a pile), Enter picks up and drops, F sends to a foundation, U or Ctrl+Z undoes, P or Esc pauses. The clock starts with your first move, and your score is the time it takes to win: lower is better. When everything is face up, the game finishes itself. Your fastest wins from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	about="Solitaire (Klondike). Build each suit from Ace to King on the four foundations at the top right. On the seven piles below, stack cards downward in alternating colors; only a King can fill an empty pile. Click the stock (top left) to draw 1 card, or 3 if you switch it. Drag cards, tap a card to send it to the best spot, or double-click to send it to a foundation. Keyboard: Tab or the arrow keys move between piles (Up and Down walk through a pile), Enter picks up and drops, F sends to a foundation, U or Ctrl+Z undoes, P or Esc pauses. The clock starts with your first move, and your score is the time it takes to win: lower is better. When everything is face up, the game finishes itself. Your fastest wins (kept until 30 days after your last visit) stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -54,11 +54,11 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<p class="roll-sr-only" id="sol-live" aria-live="polite"></p>
 
 		<section class="sol-scores" aria-labelledby="sol-scores-heading">
-			<h2 id="sol-scores-heading">Best this week</h2>
+			<h2 id="sol-scores-heading">Best scores</h2>
 			<p class="sol-note">Fastest wins first.</p>
 			<ol id="sol-score-list"></ol>
 			<p class="sol-empty" id="sol-score-empty">No wins yet. The cards are waiting.</p>
-			<p class="sol-note">Times stay in this browser for 7 days. Nothing is sent anywhere.</p>
+			<p class="sol-note">Times stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
 </Roll>

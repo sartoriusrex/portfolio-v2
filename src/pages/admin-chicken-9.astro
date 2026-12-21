@@ -49,7 +49,7 @@ const EXTRA: Record<string, string[]> = {
 		'Rules: 2♣ leads, follow suit, hearts can\'t lead until broken, no points on the first trick. Hearts 1 each, Q♠ 13; shooting the moon gives 26 to everyone else.',
 		'Controls: click or tap a card; keyboard ← → (↑ ↓ Home End) + Enter/Space; Tab to the Pass button. Unplayable cards are dimmed and say why. Sound toggle.',
 		'Computer players: pass away Q♠/A♠/K♠ and high hearts, duck under tricks, dump the Queen when void, sometimes try to shoot the moon.',
-		'Scores: "queen-spade-heartbreak.scores", wins only, your final points, lower is better, kept 7 days.',
+		'Scores: "queen-spade-heartbreak.scores", wins only, your final points, lower is better.',
 		'Deus Mode: your Q♠ counts 0 (a ⚡ in the scoreboard) and a "⚡ Zeus is watching" badge shows.',
 		'Win → confetti, then the Goat ("The Goat respects a clean sheet."); loss → the Goat after 2.2 s. ?debug → window.heartsDebug (simulate(n) plays n computer-only hands).',
 	],
@@ -62,7 +62,7 @@ const EXTRA: Record<string, string[]> = {
 		'Birds have their own spawner and come faster over time (down to one every ~0.6 s).',
 		'Speed: starts at 100 px/s, +3.4 px/s every second, max 310. Fruit: bananas +5, pineapples +10 (double jump).',
 		'Game over: Share my score, then the Goat after 2.2 s.',
-		'Scores: localStorage "banana-raptor-sprint.scores", 7 days. ?debug → window.brsDebug.',
+		'Scores: localStorage "banana-raptor-sprint.scores". ?debug → window.brsDebug.',
 		'Deus Mode: obstacles do no damage (gold "-0"), health bar gold with ∞; triple jump (a third press within 0.5 s of the double jump). Fruit still heals; real health returns when Deus ends.',
 	],
 	'bouncing-whisker-saver': [
@@ -97,7 +97,7 @@ const EXTRA: Record<string, string[]> = {
 		'Each point YOU score makes the computer nastier: faster ball, faster and bigger computer paddle, less error, aims away from you, your paddle shrinks 36 → 19 px, curveballs from your 8th point, the computer reads curves from your 15th. Its own points only nudge things up a little. Mood line: napping → furious.',
 		'Tuning: a perfect bot wins every time, a near-perfect one ~15%, a good one never (avg ~14), a casual one 2–3 points.',
 		'Win → confetti, fanfare, the Goat after 4.5 s ("Even the Goat is impressed. Roll the die."). Loss → the Goat after 2.2 s.',
-		'Scores: localStorage "paddle-fury-twentyone.scores", 7 days. ?debug → window.pfDebug.',
+		'Scores: localStorage "paddle-fury-twentyone.scores". ?debug → window.pfDebug.',
 		"Deus Mode: your paddle is 64 px tall and 8 px thick (normally 36 → 19 and 4), in gold. Your misses don't count: the computer's score freezes and the ball is served to you again. You can still win 21.",
 	],
 	'velvet-thunder-trumpet': [
@@ -121,7 +121,7 @@ const EXTRA: Record<string, string[]> = {
 		'Points: drone 50 (100 diving), stinger 80 (160), warden 150 (400, 2 hits, dives with escorts). Wave clear = 500 × wave.',
 		'3 ships, extras at 20,000 and 70,000. Harder every wave (more divers, faster bullets, more shots). A test bot died in wave 3 every time.',
 		'Game over → the Goat after 2.2 s. 999,990+ → "Too good" and the Goat right away ("That score is impossible. The Goat is suspicious.").',
-		'Scores: localStorage "nebula-swarm-gauntlet.scores", 7 days. ?debug → window.nsgDebug.',
+		'Scores: localStorage "nebula-swarm-gauntlet.scores". ?debug → window.nsgDebug.',
 		'Deus Mode: rapid fire (0.08 s between shots instead of 0.26, up to 7 shots on screen instead of 2); losing a ship costs no life, HUD shows ∞.',
 	],
 	'goat-chased-slalom': [
@@ -129,7 +129,7 @@ const EXTRA: Record<string, string[]> = {
 		'Controls: ← → turn one notch (7 headings), ↓ tuck, ↑ brake, Space jump (never over trees), ← → in the air = tricks. Touch: on-screen pad, or tap left/middle/right. Esc or P pauses.',
 		'Score = meters + style: ramp +40, trick +25, spin +50, gate +50, jump a rock/stump +10, a person +30. 3 crashes = "Wipeout".',
 		'At 2,000 m the Goat (flaming eyes) chases you, speeding up; a sharp sideways dodge makes him overshoot. Caught → "The Goat caught you. The Goat always catches you." Chase length still needs a real play-test.',
-		'Scores: localStorage "goat-chased-slalom.scores", 7 days. ?debug → window.gcsDebug.',
+		'Scores: localStorage "goat-chased-slalom.scores". ?debug → window.gcsDebug.',
 		'Deus Mode: crashes don\'t count (back up in 0.5 s); jumps 2× as high with 1.8× the air time, clearing trees mid-air (+20 "OVER"); the Goat can\'t catch you ("BOING", he restarts 30 m back). HUD shows ∞.',
 	],
 	'split-ortho-clackers': [
@@ -141,7 +141,7 @@ const EXTRA: Record<string, string[]> = {
 		'Solitaire (Klondike): draw 1 or 3 (toggle; mid-game it applies next game), unlimited recycles, any suit starts an empty foundation, only Kings on empty piles.',
 		'Controls: drag (mouse or touch); tap = best spot (foundation, then a pile); double-click = foundation. Keys: Tab / arrows between piles, Enter or Space pick up and drop, Esc puts back or pauses, F foundation, U or Ctrl+Z undo (unlimited), P pause. Pausing hides the cards.',
 		'Auto-finish once everything is face up and the stock is empty; the clock stops when it starts.',
-		'Score = seconds to win, lower is better: "velvet-deck-patience.scores" = [{score, at, draw}], kept 7 days.',
+		'Score = seconds to win, lower is better: "velvet-deck-patience.scores" = [{score, at, draw}].',
 		'Win → our own bouncing-cards cascade (motion off: just the panel), then the Goat after 6.5 s ("Even the Goat plays Solitaire.").',
 		'Deus Mode: a "Divine hint" button lights up a legal move.',
 		'?debug → window.solDebug (nearWin(), deal(seed), setState, …).',
@@ -151,7 +151,7 @@ const EXTRA: Record<string, string[]> = {
 		'Snacks (cheese, banana, berry, dumpling) +1 point and +1 length. Wall = "Bonk!", yourself = "Tangled!".',
 		'Every 6 snacks a new maze: Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, then around again. Speed 6 cells/s, +1.1 per level, max 16. No dead ends; snacks only where you can reach them.',
 		'100 snacks → "Too much noodle!" and the Goat early. Normal game over → the Goat after 2.2 s.',
-		'Scores: localStorage "labyrinth-noodle-crawl.scores", 7 days. ?debug → window.nmDebug.',
+		'Scores: localStorage "labyrinth-noodle-crawl.scores". ?debug → window.nmDebug.',
 		'Deus Mode: the noodle goes through walls and itself, and wraps from one edge to the opposite one. When Deus ends, walls and your body are deadly again at once.',
 	],
 	'enormous-butter-seal': [
@@ -208,7 +208,7 @@ const tree: Item[] = [
 			'Visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!" and their progress.',
 			'This link adds ?peek so you can see it anyway.',
 			'Combo badge "Master of Cheats" on the certificate once every cheat was used (14 today: the two money codes count once, and so do the two Deus codes). Below the Hall of Fame: "Cheat codes used: n of 9" and "Goat sightings: n".',
-			'Hall of Fame (shown to everyone): the best run of the week in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode.',
+			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode.',
 		],
 	},
 	{ href: '/404.html', label: '404', note: 'The "you are lost" page.' },
@@ -252,6 +252,7 @@ const SITEWIDE = [
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
 	'Deus Mode (earned on the terminal page): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game). Scores made in it get a ⚡.',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
+	'Memory: everything stored (scores, Roll progress, the drawing, secrets, Deus Mode, Goat count…) is kept until 30 days after the visitor\'s LAST visit; any page load counts. After 30 days away it is all wiped, except the "Pause animations" choice. localStorage "site.lastVisit"; see src/components/Keep.astro.',
 	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
 ];
 
@@ -262,11 +263,13 @@ const ROLL_ONLY = [
 	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (stage or Start). Esc leaves.',
 	'The d20 (bottom left) rolls again; the hidden Home link (bottom right) lights up after 30 s without input.',
 ];
+import Keep from '../components/Keep.astro';
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
+		<Keep />
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex, nofollow" />

@@ -8,7 +8,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="paddle-fury-twentyone"
 	description="Paddle Fury: a neon paddle duel against a computer that gets angrier every time you score. First to 21 wins. Good luck."
-	about="Paddle Fury: a neon paddle duel. You are the cyan paddle on the left, the computer is the pink one on the right. Press Start (or Enter), then move with the mouse, a finger on the game, W and S, or the arrow keys. First to 21 wins. Every point you score makes the computer nastier: the ball gets faster, its paddle gets quicker, bigger and smarter, yours shrinks, and from your 8th point its returns curve. Points it scores only nudge things a little. Hit the ball near the end of your paddle for a steep angle; swing while you hit for a bit of extra speed. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	about="Paddle Fury: a neon paddle duel. You are the cyan paddle on the left, the computer is the pink one on the right. Press Start (or Enter), then move with the mouse, a finger on the game, W and S, or the arrow keys. First to 21 wins. Every point you score makes the computer nastier: the ball gets faster, its paddle gets quicker, bigger and smarter, yours shrinks, and from your 8th point its returns curve. Points it scores only nudge things a little. Hit the ball near the end of your paddle for a steep angle; swing while you hit for a bit of extra speed. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -55,10 +55,10 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<p class="roll-sr-only" id="pf-live" aria-live="polite"></p>
 
 		<section class="pf-scores" aria-labelledby="pf-scores-heading">
-			<h2 id="pf-scores-heading">Best this week</h2>
+			<h2 id="pf-scores-heading">Best scores</h2>
 			<ol id="pf-score-list"></ol>
 			<p class="pf-empty" id="pf-score-empty">No matches yet. The computer is waiting.</p>
-			<p class="pf-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+			<p class="pf-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
 </Roll>

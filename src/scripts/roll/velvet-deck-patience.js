@@ -11,13 +11,12 @@ import { FACE_URLS, BACK_URL, cardName, isRed, rankOf, suitOf } from './velvet-d
 	- Pointer: drag a card (and everything on it), tap to auto-move it to the
 	  best spot, double-click for a foundation. Keyboard: Enter (a click with
 	  detail 0) picks up and drops, arrows move between piles.
-	- Score = seconds to win (LOWER is better), kept 7 days in
+	- Score = seconds to win (LOWER is better), kept (until 30 days after the last visit) in
 	  localStorage "velvet-deck-patience.scores" as [{score, at, draw}].
 */
 
 const SLUG = 'velvet-deck-patience';
 const SCORE_KEY = `${SLUG}.scores`;
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const SCORES_KEPT = 10;
 const SCORES_SHOWN = 5;
 
@@ -1009,7 +1008,7 @@ function win() {
 	const isBest = secs < prevBest;
 	winResult.textContent =
 		`${fmt(secs)} (${secs} second${secs === 1 ? '' : 's'}), ${g.moves} moves.` +
-		(isBest ? ' New best this week!' : ` Best this week: ${fmt(prevBest)}.`);
+		(isBest ? ' New best!' : ` Best: ${fmt(prevBest)}.`);
 	winEl.hidden = false;
 	updateStatus();
 	render({ animate: false });
@@ -1136,7 +1135,7 @@ function loadScores() {
 	}
 	const now = Date.now();
 	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && e.score > 0 && typeof e.at === 'number' && now - e.at < WEEK_MS && e.at <= now + 60000)
+		.filter((e) => e && typeof e.score === 'number' && e.score > 0 && typeof e.at === 'number' && e.at <= now + 60000)
 		.sort((a, b) => a.score - b.score)
 		.slice(0, SCORES_KEPT);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);

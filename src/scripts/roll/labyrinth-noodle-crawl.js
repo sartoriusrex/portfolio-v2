@@ -11,7 +11,7 @@ import { deusActive, onDeusChange } from '../../lib/deus.js';
 	  length and re-enters coiled up on a safe start cell.
 	- Snacks only spawn on free cells the head can actually reach.
 	- Fixed 60 Hz simulation; the noodle moves `speed` cells per second.
-	- Best scores (snacks eaten) live in localStorage for 7 days.
+	- Best scores (snacks eaten) live in localStorage (the site forgets everything 30 days after the last visit, see src/lib/keep.js).
 */
 
 const COLS = 32;
@@ -31,7 +31,6 @@ const LEVEL_BANNER = 1.4; // seconds of "Level 2" before moving
 const GOAT_CAP = 100; // nobody eats 100 snacks honestly. The Goat shows up.
 
 const SCORE_KEY = 'labyrinth-noodle-crawl.scores';
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const SCORES_KEPT = 10;
 const SCORES_SHOWN = 5;
 
@@ -233,7 +232,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 // ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
 // deusActive() is checked live wherever it matters, so a start or an expiry mid-game
 // takes effect right away. A run that had Deus Mode on at any moment gets its score
-// saved with deus: true and a ⚡ in "Best this week".
+// saved with deus: true and a ⚡ in "Best scores".
 
 const DEUS_GOLD = '#FFD700';
 // "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
@@ -735,7 +734,7 @@ function gameOver() {
 		resultEl.textContent = `${snacks}, level ${s.level}.` + (isBest ? ' New best!' : ` Best: ${best}`);
 		announce(
 			`Game over: you ${s.crashed?.wall ? 'hit a wall' : 'ran into yourself'}. ${snacks} on level ${s.level}.` +
-				(isBest ? ' That is your best this week!' : ` Your best this week: ${best}.`),
+				(isBest ? ' That is your best yet!' : ` Your best: ${best}.`),
 		);
 	}
 	show(overOverlay);
@@ -914,7 +913,7 @@ function loadScores() {
 	}
 	const now = Date.now();
 	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK_MS && e.at <= now + 60000)
+		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
 		.sort((a, b) => b.score - a.score)
 		.slice(0, SCORES_KEPT);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);

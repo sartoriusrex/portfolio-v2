@@ -11,7 +11,7 @@ import { deusActive, onDeusChange } from '../../lib/deus.js';
 	- Fixed 240 Hz simulation step, so speed doesn't depend on the monitor and the
 	  fast ball can't tunnel through a paddle.
 	- All difficulty lives in levelFor(p, c), p = your points, c = computer points.
-	- Best scores (points you scored, 21 = a win) live in localStorage for 7 days.
+	- Best scores (points you scored, 21 = a win) live in localStorage (the site forgets everything 30 days after the last visit, see src/lib/keep.js).
 */
 
 const W = 320;
@@ -32,7 +32,6 @@ const DEUS_PAD_H = 64;
 const DEUS_PAD_W = 8;
 
 const SCORE_KEY = 'paddle-fury-twentyone.scores';
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const SCORES_KEPT = 10;
 const SCORES_SHOWN = 5;
 
@@ -104,7 +103,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
 // deusActive() is checked live wherever it matters, so a start or an expiry mid-game
 // takes effect right away. A run that had Deus Mode on at any moment gets its score
-// saved with deus: true and a ⚡ in "Best this week".
+// saved with deus: true and a ⚡ in "Best scores".
 
 const DEUS_GOLD = '#FFD700';
 // "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
@@ -603,7 +602,7 @@ function gameOver() {
 		sfx.lose();
 		announce(
 			`Game over. You scored ${s.p}, the computer reached 21.` +
-				(isBest ? ' That is your best this week!' : ` Your best this week: ${best}.`),
+				(isBest ? ' That is your best yet!' : ` Your best: ${best}.`),
 		);
 	}
 	show(overOverlay);
@@ -802,7 +801,7 @@ function loadScores() {
 	}
 	const now = Date.now();
 	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK_MS && e.at <= now + 60000)
+		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
 		.sort((a, b) => b.score - a.score)
 		.slice(0, SCORES_KEPT);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);

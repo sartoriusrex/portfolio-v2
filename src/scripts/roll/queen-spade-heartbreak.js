@@ -34,7 +34,6 @@ const GAME_TO = 100;
 const MOON_CHANCE = 0.6; // how often a computer with a moon-worthy hand goes for it
 
 const SCORE_KEY = "queen-spade-heartbreak.scores";
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const SCORES_KEPT = 10;
 const SCORES_SHOWN = 5;
 
@@ -1185,7 +1184,7 @@ function loadScores() {
         e &&
         typeof e.score === "number" &&
         typeof e.at === "number" &&
-        now - e.at < WEEK_MS &&
+       
         e.at <= now + 60000,
     )
     .sort((a, b) => a.score - b.score)
