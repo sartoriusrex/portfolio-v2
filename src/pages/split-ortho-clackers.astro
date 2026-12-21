@@ -179,6 +179,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		display: block;
 		width: 100%;
 		height: auto;
+		/* Quick taps on the keys light them, not zoom the page. */
+		touch-action: manipulation;
 		/* A slight desk-top 3D tilt. */
 		transform: rotateX(24deg);
 		transform-origin: 50% 60%;
@@ -437,15 +439,18 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			board.classList.add('shake');
 			setTimeout(() => board.classList.remove('shake'), 600);
 		};
-		document.addEventListener('keydown', (e) => {
-			if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-				typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
-				if (typed === SECRET) {
-					typed = '';
-					honk();
-					noteSecret('clackers-name');
-				}
+		// Typing the keyboard's name (on a real keyboard, or by tapping the keys
+		// on screen) honks.
+		const feed = (ch: string) => {
+			typed = (typed + ch.toLowerCase()).slice(-SECRET.length);
+			if (typed === SECRET) {
+				typed = '';
+				honk();
+				noteSecret('clackers-name');
 			}
+		};
+		document.addEventListener('keydown', (e) => {
+			if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) feed(e.key);
 			const hits = keys.filter((k) => k.dataset.code && k.dataset.code === e.code);
 			// Right-hand modifiers light their left-hand twins.
 			if (!hits.length) {
@@ -458,7 +463,10 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 		board.addEventListener('pointerdown', (e) => {
 			const key = (e.target as Element).closest<SVGGElement>('.key');
-			if (key) light(key);
+			if (!key) return;
+			light(key);
+			const label = key.textContent?.trim() ?? '';
+			if (e.pointerType !== 'mouse' && label.length === 1) feed(label);
 		});
 	}
 </script>
