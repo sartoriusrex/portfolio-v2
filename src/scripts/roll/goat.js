@@ -8,8 +8,10 @@
 //   import { summonGoat } from '../scripts/roll/goat.js';
 //   summonGoat({ from: 'my-slug', onClose: () => {} });
 //
-// With animations paused he simply appears, already in place, and doesn't
-// shake the screen. The scream plays either way (it's a goat).
+// The entrance is always the same: the backdrop fades to almost-black first,
+// then he descends from above the screen into place. With animations paused
+// he doesn't move or shake: he fades in, in place, with the backdrop. The
+// scream plays either way (it's a goat).
 //
 // He remembers: every appearance is counted in this browser
 // (localStorage "secrets.goat"), and each sighting makes him angrier, up to
@@ -111,6 +113,12 @@ function motionOff() {
 	return document.documentElement.classList.contains('motion-off');
 }
 
+// Entrance timing (ms). The descent waits for the backdrop to be nearly dark.
+const FADE_MS = 500;
+const DESCENT_DELAY_MS = 450;
+const DESCENT_MS = 2200;
+const ARRIVE_MS = DESCENT_DELAY_MS + DESCENT_MS - 100; // scream as he lands
+
 let styled = false;
 function injectStyles() {
 	if (styled) return;
@@ -118,13 +126,13 @@ function injectStyles() {
 	const css = document.createElement('style');
 	css.textContent = `
 .goat-layer { position: fixed; inset: 0; z-index: 2147483600; display: grid; place-items: center;
-  background: rgba(0, 0, 0, 0); transition: background 600ms ease-out; overflow: hidden;
+  background: rgba(0, 0, 0, 0); transition: background ${FADE_MS}ms ease-out; overflow: hidden;
   font-family: 'Fira Mono', 'Courier New', monospace; }
 .goat-layer.on { background: rgba(calc(var(--rage, 0) * 9), 0, 0, 0.9); }
 .goat-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
 .goat-head { position: relative; margin: 0; font-size: clamp(6px, min(2.2vw, 1.62vh), 17px); line-height: 1.05; color: #d9d2c5;
   text-shadow: 0 0 6px rgba(255, 149, 0, 0.45); white-space: pre;
-  transform: translateY(-120vh); transition: transform 2200ms cubic-bezier(0.25, 0.9, 0.3, 1); }
+  transform: translateY(-120vh); transition: transform ${DESCENT_MS}ms cubic-bezier(0.25, 0.9, 0.3, 1) ${DESCENT_DELAY_MS}ms; }
 .goat-layer.on .goat-head { transform: translateY(0); }
 .goat-head .eye { color: #ff3b00; text-shadow: 0 0 calc(6px + var(--rage, 0) * 3px) #ff9500, 0 0 calc(14px + var(--rage, 0) * 5px) #ff3b00, 0 -6px calc(18px + var(--rage, 0) * 6px) #fff700;
   animation: goat-flame 140ms steps(2) infinite; }
@@ -159,7 +167,10 @@ function injectStyles() {
   color: #888; font: inherit; font-size: 0.8rem; cursor: pointer; opacity: 0; transition: opacity 400ms 600ms; }
 .goat-layer.spit .goat-stay { opacity: 1; }
 .goat-stay:focus-visible { outline: 2px solid #fff700; outline-offset: 2px; }
-.goat-layer.still .goat-head, .goat-layer.still .goat-die { transition: none; }
+.goat-layer.still .goat-head { transform: none; opacity: 0; transition: opacity ${FADE_MS}ms ease-out; }
+.goat-layer.still.on .goat-head { opacity: 1; }
+.goat-layer.still .goat-die { transition: opacity 300ms; }
+.goat-layer.reset, .goat-layer.reset * { transition: none !important; }
 .goat-layer.still .goat-head .eye, .goat-layer.still .goat-head .flame, .goat-layer.still .goat-mark { animation: none; }
 `;
 	document.head.append(css);
@@ -291,6 +302,8 @@ export function summonGoat(opts = {}) {
 	const close = () => {
 		timers.forEach(clearTimeout);
 		document.removeEventListener('keydown', onKey, true);
+		document.removeEventListener('visibilitychange', onVisibility);
+		removeEventListener('pagehide', close);
 		layer.remove();
 		active = null;
 		if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
@@ -313,7 +326,10 @@ export function summonGoat(opts = {}) {
 	document.addEventListener('keydown', onKey, true);
 	stay.addEventListener('click', close);
 
+	let entering = false;
+	let arrived = false;
 	const arrive = () => {
+		arrived = true;
 		layer.classList.add('scream');
 		scream(rage);
 		timers.push(
@@ -324,11 +340,43 @@ export function summonGoat(opts = {}) {
 		);
 	};
 
-	requestAnimationFrame(() => {
+	// The entrance. Two things used to break it:
+	//  - The layer was appended and .on added in the next animation frame.
+	//    rAF callbacks run BEFORE that frame's style pass, so unless something
+	//    else happened to flush styles in between (a game loop, a toast, a
+	//    focus change), the browser never saw the starting state (clear
+	//    backdrop, head above the screen) and resolved the layer straight into
+	//    the .on end state: no fade, no descent, the Goat simply "there".
+	//    Fix: force a style/layout flush of the starting state, then add .on.
+	//  - Summoned while the tab was hidden (a game-over timer firing after the
+	//    visitor switched tabs) or hidden mid-descent, the transitions ran
+	//    unseen, so the visitor came back to a Goat already in place. Fix:
+	//    only start while visible; if hidden before he lands, snap back to the
+	//    start and replay the whole entrance on return.
+	const enter = () => {
+		if (entering || !layer.isConnected || document.hidden) return;
+		entering = true;
+		void layer.offsetWidth; // commit the starting state
 		layer.classList.add('on');
-		if (still) arrive();
-		else timers.push(setTimeout(arrive, 2100));
-	});
+		timers.push(setTimeout(arrive, still ? FADE_MS : ARRIVE_MS));
+	};
+	const onVisibility = () => {
+		if (!document.hidden) return enter();
+		if (!entering || arrived) return;
+		timers.forEach(clearTimeout);
+		timers.length = 0;
+		entering = false;
+		layer.classList.add('reset');
+		layer.classList.remove('on');
+		void layer.offsetWidth;
+		layer.classList.remove('reset');
+	};
+	document.addEventListener('visibilitychange', onVisibility);
+	// Leaving the page (the die, a link, Back): take him with you, so a page
+	// restored from the back/forward cache doesn't come back with a Goat
+	// frozen mid-screen.
+	addEventListener('pagehide', close);
+	enter();
 
 	active = close;
 	return close;
