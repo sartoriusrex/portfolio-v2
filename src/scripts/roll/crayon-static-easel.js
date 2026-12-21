@@ -459,8 +459,8 @@ canvas.addEventListener('pointerdown', (e) => {
 	}
 	if (tool === 'fill') {
 		const before = px.slice();
-		touched = true;
 		if (floodFill(x, y, c)) {
+			touched = true;
 			undoStack.push(before);
 			if (undoStack.length > HISTORY) undoStack.shift();
 			redoStack.length = 0;
@@ -539,6 +539,9 @@ function endStroke(e) {
 canvas.addEventListener('pointerup', endStroke);
 canvas.addEventListener('pointercancel', endStroke);
 canvas.addEventListener('lostpointercapture', endStroke);
+// If capture failed, the release can happen off the canvas: end it anyway.
+addEventListener('pointerup', endStroke);
+addEventListener('pointercancel', endStroke);
 
 // ------------------------------------------------------------------ text
 
@@ -550,6 +553,8 @@ function startText(e) {
 	const color = colors.primary;
 	const size = Number(settings.textSize);
 	const open = () => {
+		// commitText() of the previous box released it: hold it again.
+		quiet(true);
 		const scale = canvas.getBoundingClientRect().width / W;
 		textAt = { x, y, size, color };
 		textInput.value = '';
@@ -708,6 +713,7 @@ $('ps-new').addEventListener('click', () => {
 	renderHistory();
 	blank();
 	clearTimeout(saveTimer);
+	saveTimer = 0;
 	try {
 		localStorage.removeItem(STORE);
 	} catch {}

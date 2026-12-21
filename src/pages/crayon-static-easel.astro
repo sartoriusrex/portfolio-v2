@@ -351,7 +351,7 @@ const COLORS = [
 		font-weight: bold;
 	}
 
-	.ps-btn:active,
+	.ps-btn:not([aria-disabled='true']):active,
 	.ps-options :global(button):active,
 	.ps-tool:active,
 	.ps-tool[aria-pressed='true'],

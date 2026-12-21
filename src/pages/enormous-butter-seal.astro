@@ -212,7 +212,7 @@ import Roll from '../layouts/Roll.astro';
 		desk.hidden = true;
 		status.textContent = 'The screen goes dark...';
 		voidEl.hidden = false;
-		// Start lighter, then fade to the darkest black over 3 s.
+		// Start lighter, then fade to full black while it blinks (0.4 s).
 		// Reading offsetWidth commits the lighter start color so the transition runs.
 		void voidEl.offsetWidth;
 		voidEl.classList.add('void--dark');
@@ -522,7 +522,7 @@ import Roll from '../layouts/Roll.astro';
 		inset: 0;
 		z-index: 20;
 		background: #1c1c1c;
-		transition: background-color 3s linear;
+		transition: background-color 0.4s linear;
 	}
 
 	.void--dark {

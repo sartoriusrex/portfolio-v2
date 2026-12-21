@@ -140,7 +140,7 @@ const consoleNote = {
 				background: #fe53bb;
 			}
 
-.roll-escape.roll-hint .roll-home {
+			.roll-escape.roll-hint .roll-home {
 				color: #222;
 				background: #f5d300;
 				padding: 1px 4px;
@@ -221,8 +221,8 @@ const consoleNote = {
 
 			markSeen((window as unknown as { __ROLL_SLUG__: string }).__ROLL_SLUG__);
 
-			// Stuck? After 30 s with no click, tap or key press, the hidden corner
-			// links show themselves for a few seconds, once.
+			// Stuck? After 30 s with no click, tap or key press, the hidden Home link
+			// in the bottom-right corner shows itself for a few seconds, once.
 			const hint = document.querySelector('.roll-escape');
 			let timer = 0;
 			const arm = () => {
