@@ -79,6 +79,24 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		font-family: 'Fira Mono', 'Courier New', monospace;
 	}
 
+	/* Phones: still wider than the screen, but the duel scrolls sideways inside
+	   its own box, so the browser keeps the page at screen width instead of
+	   zooming out (which shrank everything and pushed the corner links away). */
+	@media (pointer: coarse) {
+		.duel {
+			width: 100%;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			align-items: flex-start;
+			padding-inline: max(24px, env(safe-area-inset-left, 0px)) max(24px, env(safe-area-inset-right, 0px));
+		}
+
+		.duel > * {
+			flex: none;
+			margin-inline: auto;
+		}
+	}
+
 	.title-bar {
 		width: calc(var(--cols) * 0.6em + 28px);
 		font-size: 11px;
