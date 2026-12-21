@@ -19,6 +19,7 @@ export const ALL_CHEATS = [
 	'iddt',
 	'howdoyouturnthison',
 	'deus',
+	'abacabb',
 ];
 
 export function usedCheats() {

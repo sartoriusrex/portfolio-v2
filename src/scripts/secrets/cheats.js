@@ -8,6 +8,7 @@ import { summonGoat } from '../roll/goat.js';
 import { scare } from './ambient.js';
 import { togglePaperclip } from './paperclip.js';
 import { deusCheat, pixelCar, revealSecrets, rollMap } from './classics.js';
+import { kombat } from './kombat.js';
 import { effects, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
 
 const CODES = {
@@ -26,6 +27,7 @@ const CODES = {
 	howdoyouturnthison: pixelCar,
 	whosyourdaddy: deusCheat,
 	poweroverwhelming: deusCheat,
+	abacabb: () => kombat(),
 };
 
 // Codes that share one badge slot.
