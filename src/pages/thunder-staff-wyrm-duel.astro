@@ -1,0 +1,691 @@
+---
+import Roll from '../layouts/Roll.astro';
+import '../styles/fonts.scss';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import { buildScene, W, H, TOP_FLAG } from '../scripts/roll/thunder-staff-wyrm-duel-art.js';
+
+// The scene is built at build time: one <span> per run of same-colored characters.
+const rows = buildScene();
+const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: url('${vt323}') format('woff2'); }`;
+---
+
+<Roll
+	slug="thunder-staff-wyrm-duel"
+	description="ASCII art: a wizard hurls a fireball at a dragon. Old-school, full-screen, 90s web style."
+	about="A giant ASCII art duel: a starry-hatted wizard throws a fireball at a dragon under the moon. It's intentionally NOT mobile friendly, just like 1999. Scroll sideways on small screens. Psst: that castle has a flag on its tallest tower. Click it (or Tab to it). Cheat codes do something special."
+	background="#05050C"
+>
+	<Fragment set:html={`<style>${fontFace}</style>`} />
+	<main class="duel" style={`--cols: ${W}; --rows: ${H};`}>
+		<header class="title-bar">
+			<h1 class="roll-sr-only">The duel: an ASCII art wizard versus a dragon</h1>
+			<div class="ticker" aria-hidden="true">
+				<span>*~*~* WELCOME 2 THE DUEL *~*~* WIZARD vs. DRAGON *~*~* FIREBALL INCOMING *~*~* sign my guestbook (just kidding, there is no guestbook) *~*~*</span>
+			</div>
+		</header>
+
+		<div class="frame" style={`--flag-x: ${TOP_FLAG.x}; --flag-y: ${TOP_FLAG.y}; --flag-w: ${TOP_FLAG.w};`}>
+			<pre
+				class="scene"
+				role="img"
+				aria-label="ASCII art in neon colors: on a starry night, a bearded wizard in a tall magenta hat covered in stars stands on the left, holding a glowing staff. A fireball with a long flame trail flies from his staff toward a huge green dragon with raised purple wings, perched on a rocky crag on the right and roaring with its jaws open. A full moon and a castle on the mountains sit in the background.">{
+					rows.map((runs) => (
+						<Fragment>
+							{runs.map((r) => (r.cls ? <span class={r.cls}>{r.text}</span> : r.text))}
+							{'\n'}
+						</Fragment>
+					))
+				}</pre>
+			<button type="button" class="flag-hit" aria-label="The flag on the castle's tallest tower. Something is up there…"></button>
+			<p class="duel-status roll-sr-only" aria-live="polite"></p>
+		</div>
+
+		<footer class="badges">
+			<p>Best viewed in Netscape Navigator 4.0 at 800x600. (Your screen is probably too small. That's the point.)</p>
+			<p><span class="badge">Made with Notepad</span> <span class="badge">100% ASCII</span> <span class="badge">No dragons were harmed</span></p>
+		</footer>
+	</main>
+</Roll>
+
+<style is:global>
+	body {
+		/* A tiled starfield, painted with gradients, for the margins. */
+		background-color: #05050c;
+		background-image:
+			radial-gradient(1px 1px at 20px 30px, #fefefe, transparent),
+			radial-gradient(1px 1px at 90px 120px, #08f7fe, transparent),
+			radial-gradient(1px 1px at 160px 60px, #fe53bb, transparent),
+			radial-gradient(1px 1px at 230px 170px, #f5d300, transparent),
+			radial-gradient(1px 1px at 300px 20px, #fefefe, transparent);
+		background-size: 320px 200px;
+	}
+</style>
+
+<style>
+	:global(html) {
+		--roll-escape-bottom: 24px;
+	}
+
+	.duel {
+		/* Intentionally fixed width: wider than a phone, scrolls sideways. */
+		width: max-content;
+		min-width: 100%;
+		margin: 0 auto;
+		padding: 16px 24px 48px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		color: #acacac;
+		font-family: 'Fira Mono', 'Courier New', monospace;
+	}
+
+	.title-bar {
+		width: calc(var(--cols) * 0.6em + 28px);
+		font-size: 11px;
+		border: 3px ridge #652ec7;
+		background: #33135c;
+		overflow: hidden;
+		margin-bottom: 12px;
+	}
+
+	.ticker {
+		white-space: nowrap;
+		font: 30px/1.3 'VT323', monospace;
+		color: #f5d300;
+		text-shadow: 0 0 6px #fe53bb, 2px 2px 0 #de38c8;
+	}
+
+	.ticker span {
+		display: inline-block;
+		padding-left: 100%;
+		animation: ticker 28s linear infinite -7s;
+	}
+
+	@keyframes ticker {
+		to {
+			transform: translateX(-100%);
+		}
+	}
+
+	.frame {
+		border: 4px ridge #08f7fe;
+		box-shadow:
+			0 0 18px rgba(8, 247, 254, 0.35),
+			inset 0 0 40px rgba(101, 46, 199, 0.35);
+		background: radial-gradient(ellipse at 55% 10%, #1a0a33 0%, #0a0618 45%, #05050c 100%);
+		padding: 10px;
+	}
+
+	.scene {
+		margin: 0;
+		font: 16px/1.18 'Fira Mono', 'Courier New', monospace;
+		width: calc(var(--cols) * 1ch);
+		color: #3a3a55;
+		white-space: pre;
+	}
+
+	.badges {
+		margin-top: 14px;
+		text-align: center;
+		font: 20px/1.4 'VT323', monospace;
+		color: #acacac;
+	}
+
+	.badges p {
+		margin: 4px 0;
+	}
+
+	.badge {
+		display: inline-block;
+		margin: 4px;
+		padding: 0 8px;
+		border: 2px outset #acacac;
+		background: #222;
+		color: #09fbd3;
+		font-size: 16px;
+	}
+
+	/* ---- sky ---- */
+	.scene :global(.s1) {
+		color: #8888a8;
+	}
+	.scene :global(.s2) {
+		color: #08f7fe;
+		text-shadow: 0 0 4px #08f7fe;
+	}
+	.scene :global(.s3) {
+		color: #fff700;
+		text-shadow: 0 0 5px #f5d300;
+	}
+	.scene :global(.s4) {
+		color: #fe53bb;
+		text-shadow: 0 0 4px #fe53bb;
+	}
+	.scene :global(.moon) {
+		color: #f5d300;
+		text-shadow: 0 0 8px #ffaa01;
+	}
+	.scene :global(.crater) {
+		color: #ffaa01;
+	}
+	.scene :global(.mtn2),
+	.scene :global(.mtn2-in) {
+		color: #652ec7;
+		text-shadow: 0 0 4px #652ec7;
+	}
+	.scene :global(.mtn2.snow) {
+		color: #e8e8ff;
+		text-shadow: 0 0 5px #7a8cff;
+	}
+	.scene :global(.mtn1),
+	.scene :global(.mtn1-in) {
+		color: #7a8cff;
+	}
+	.scene :global(.castle) {
+		color: #acacac;
+	}
+	.scene :global(.window) {
+		color: #ffaa01;
+		text-shadow: 0 0 6px #ffaa01;
+	}
+	.scene :global(.flag) {
+		color: #fe53bb;
+	}
+	.scene :global(.grass) {
+		color: #12b296;
+	}
+	.scene :global(.dirt) {
+		color: #0c7a66;
+	}
+	.scene :global(.rock) {
+		color: #8a7fa8;
+	}
+
+	/* ---- wizard ---- */
+	.scene :global(.hat) {
+		color: #de38c8;
+		text-shadow: 0 0 5px #de38c8;
+	}
+	.scene :global(.hat-band) {
+		color: #ff3cf0;
+		text-shadow: 0 0 6px #ff3cf0;
+	}
+	.scene :global(.hat-star) {
+		color: #fff700;
+		text-shadow: 0 0 6px #f5d300;
+	}
+	.scene :global(.hat-dot) {
+		color: #08f7fe;
+	}
+	.scene :global(.face) {
+		color: #fefefe;
+	}
+	.scene :global(.eye) {
+		color: #08f7fe;
+		text-shadow: 0 0 6px #08f7fe;
+	}
+	.scene :global(.stache),
+	.scene :global(.beard) {
+		color: #e6e6f0;
+		text-shadow: 0 0 3px #acacac;
+	}
+	.scene :global(.robe) {
+		color: #09fbd3;
+		text-shadow: 0 0 5px #12b296;
+	}
+	.scene :global(.robe-star) {
+		color: #00ffff;
+		text-shadow: 0 0 5px #00ffff;
+	}
+	.scene :global(.trim) {
+		color: #00ffff;
+		text-shadow: 0 0 5px #08f7fe;
+	}
+	.scene :global(.belt) {
+		color: #ffaa01;
+	}
+	.scene :global(.buckle) {
+		color: #fff700;
+		text-shadow: 0 0 6px #fff700;
+	}
+	.scene :global(.hand) {
+		color: #fefefe;
+	}
+	.scene :global(.staff) {
+		color: #ffaa01;
+	}
+	.scene :global(.orb) {
+		color: #ffffff;
+		text-shadow:
+			0 0 6px #00ffff,
+			0 0 14px #08f7fe;
+	}
+	.scene :global(.orb-ray) {
+		color: #00ffff;
+		text-shadow: 0 0 6px #00ffff;
+	}
+
+	/* ---- fireball ---- */
+	.scene :global(.fb-core) {
+		color: #fff700;
+		text-shadow:
+			0 0 6px #fff700,
+			0 0 14px #ff9500;
+	}
+	.scene :global(.fb-mid) {
+		color: #ff9500;
+		text-shadow: 0 0 8px #ff9500;
+	}
+	.scene :global(.fb-out) {
+		color: #fe53bb;
+		text-shadow: 0 0 6px #fe53bb;
+	}
+	.scene :global(.fb-spark) {
+		color: #ffaa01;
+	}
+	.scene :global(.trail1) {
+		color: #ff9500;
+		text-shadow: 0 0 6px #ff9500;
+	}
+	.scene :global(.trail2) {
+		color: #fe53bb;
+		text-shadow: 0 0 6px #fe53bb;
+	}
+	.scene :global(.trail3) {
+		color: #de38c8;
+		text-shadow: 0 0 5px #de38c8;
+	}
+
+	/* ---- dragon ---- */
+	.scene :global(.dragon) {
+		color: #39ff14;
+		text-shadow: 0 0 5px #12b296;
+	}
+	.scene :global(.horn) {
+		color: #09fbd3;
+	}
+	.scene :global(.spine) {
+		color: #fe53bb;
+		text-shadow: 0 0 4px #fe53bb;
+	}
+	.scene :global(.belly) {
+		color: #f5d300;
+	}
+	.scene :global(.teeth) {
+		color: #fefefe;
+		text-shadow: 0 0 4px #fefefe;
+	}
+	.scene :global(.dragon-eye) {
+		color: #fe53bb;
+		text-shadow:
+			0 0 6px #fe53bb,
+			0 0 12px #ff3cf0;
+	}
+	.scene :global(.claw) {
+		color: #12b296;
+	}
+	.scene :global(.wing) {
+		color: #7a8cff;
+		text-shadow: 0 0 5px #652ec7;
+	}
+	.scene :global(.wing-in) {
+		color: #652ec7;
+	}
+	.scene :global(.wing-bone) {
+		color: #09fbd3;
+		text-shadow: 0 0 5px #12b296;
+	}
+	.scene :global(.wing-edge) {
+		color: #a78bff;
+		text-shadow: 0 0 6px #652ec7;
+	}
+
+	/* ---- motion ---- */
+	.scene :global(.tw1) {
+		animation: twinkle 1.7s steps(2) infinite;
+	}
+	.scene :global(.tw2) {
+		animation: twinkle 2.6s steps(2) infinite 0.4s;
+	}
+	.scene :global(.tw3) {
+		animation: twinkle 3.4s steps(2) infinite 1.1s;
+	}
+	.scene :global(.flick) {
+		animation: flicker 0.24s steps(2) infinite alternate;
+	}
+	.scene :global(.zap) {
+		animation: flicker 0.4s steps(2) infinite alternate;
+	}
+	.scene :global(.fb-core) {
+		animation: core 0.6s ease-in-out infinite alternate;
+	}
+
+	@keyframes twinkle {
+		50% {
+			opacity: 0.25;
+		}
+	}
+
+	@keyframes flicker {
+		to {
+			color: #fff700;
+			opacity: 0.75;
+		}
+	}
+
+	@keyframes core {
+		to {
+			color: #fefefe;
+			text-shadow:
+				0 0 10px #fff700,
+				0 0 22px #ff9500;
+		}
+	}
+
+	/* ---- the secret: the flag on the tallest tower ---- */
+	.frame {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.flag-hit {
+		position: absolute;
+		/* Same font as the scene, so ch and em line up with the grid. */
+		font: 16px/1.18 'Fira Mono', 'Courier New', monospace;
+		left: calc(10px + (var(--flag-x) - 1) * 1ch);
+		top: calc(10px + (var(--flag-y) - 0.6) * 1.18em);
+		width: calc((var(--flag-w) + 2) * 1ch);
+		height: 2.2em;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		z-index: 2;
+	}
+
+	.flag-hit:focus-visible {
+		outline: 2px dashed #f5d300;
+		outline-offset: 2px;
+	}
+
+	.frame:has(.flag-hit:hover) .scene :global(.top-flag),
+	.frame:has(.flag-hit:focus-visible) .scene :global(.top-flag) {
+		color: #fff700;
+		text-shadow: 0 0 8px #fe53bb;
+	}
+
+	.scene :global(.top-flag) {
+		display: inline-block;
+		animation: wave 0.9s steps(2) infinite;
+	}
+
+	@keyframes wave {
+		50% {
+			transform: skewY(-12deg) translateY(-1px);
+		}
+	}
+
+	.frame.doom .scene {
+		transition: filter 1.2s;
+		filter: hue-rotate(-40deg) saturate(1.6) brightness(0.75);
+	}
+
+	.frame :global(.descender) {
+		position: absolute;
+		left: calc(10px + var(--gx) * 1ch);
+		top: calc(10px + var(--gy) * 1.18em);
+		margin: 0;
+		font: 16px/1.18 'Fira Mono', 'Courier New', monospace;
+		white-space: pre;
+		color: #e6dccb;
+		text-shadow: 0 0 6px rgba(255, 149, 0, 0.7);
+		z-index: 1;
+		pointer-events: none;
+		transform: translateY(calc(-1 * (var(--gy) + 16) * 1.18em));
+	}
+
+	.frame :global(.descender) :global(.solid) {
+		background: #0a0618;
+	}
+
+	.frame :global(.descender) :global(.geye) {
+		color: #ff3b00;
+		text-shadow:
+			0 0 6px #ff9500,
+			0 0 14px #ff3b00;
+		animation: geye 140ms steps(2) infinite;
+	}
+
+	@keyframes geye {
+		50% {
+			color: #fff700;
+		}
+	}
+
+	.frame :global(.descender.down) {
+		transition: transform 2.4s cubic-bezier(0.3, 0.1, 0.4, 1);
+		transform: translateY(0);
+	}
+
+	.frame :global(.descender.landed) {
+		animation: thud 0.5s ease-out;
+	}
+
+	@keyframes thud {
+		0% {
+			transform: translateY(0) scale(1.06, 0.9);
+		}
+		40% {
+			transform: translateY(-0.5em) scale(0.97, 1.04);
+		}
+		100% {
+			transform: translateY(0);
+		}
+	}
+
+	.frame :global(.descender.up) {
+		transition: transform 1.2s cubic-bezier(0.6, 0, 0.9, 0.5);
+		transform: translateY(calc(-1 * (var(--gy) + 16) * 1.18em));
+	}
+
+	.frame :global(.beam) {
+		position: absolute;
+		top: 0;
+		left: calc(10px + (var(--gx) + 6) * 1ch);
+		width: 30ch;
+		height: calc(10px + (var(--gy) + 13) * 1.18em);
+		font: 16px/1.18 'Fira Mono', monospace;
+		background: linear-gradient(to bottom, rgba(255, 59, 0, 0), rgba(255, 149, 0, 0.18) 60%, rgba(255, 247, 0, 0.3));
+		mask-image: linear-gradient(to right, transparent, #000 35%, #000 65%, transparent);
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 0.8s;
+	}
+
+	.frame.doom :global(.beam) {
+		opacity: 1;
+	}
+
+	.frame :global(.shout) {
+		position: absolute;
+		margin: 0;
+		font: 34px/1 'VT323', monospace;
+		color: #fff700;
+		text-shadow:
+			0 0 8px #ff3b00,
+			3px 3px 0 #de38c8;
+		opacity: 0;
+		pointer-events: none;
+		z-index: 2;
+	}
+
+	.frame.screaming :global(.shout) {
+		opacity: 1;
+		animation: shout 0.12s steps(2) infinite;
+	}
+
+	@keyframes shout {
+		50% {
+			transform: translate(2px, -2px) rotate(-2deg);
+		}
+	}
+
+	:global(html.motion-off) .frame :global(.descender),
+	:global(html.motion-off) .frame :global(.descender.up) {
+		transition: none;
+	}
+
+	:global(html.motion-off) .scene :global(*),
+	:global(html.motion-off) .ticker span {
+		animation: none;
+	}
+
+	:global(html.motion-off) .ticker span {
+		padding-left: 24px;
+	}
+</style>
+
+<script>
+	import { summonGoat } from '../scripts/roll/goat.js';
+
+	// The secret: click the flag on the tallest tower and the Goat descends
+	// from the sky, lands between the wizard and the dragon, and screams.
+	// (E marks his flaming eye.)
+	const GOAT = String.raw`
+          _,..
+        ,'  ,'
+       /  ,'   _
+   .--'  (___.' )
+  / E         \'-.___________________
+ (__.  .--.    )                     '-.
+    |  |   '--'      ~~   ~~           |\
+    | /VV\                             | )
+    \ VVVV /'-.___________________.-'\ /(
+     \VV/  |  |                 |  |
+      \/   |  |                 |  |
+           |  |                 |  |
+           [__]                 [__]`;
+
+	// Grid cell where his top-left lands: on the ground, between the two.
+	const GX = 58;
+	const GY = 39;
+
+	const frame = document.querySelector<HTMLElement>('.frame');
+	const flag = document.querySelector<HTMLButtonElement>('.flag-hit');
+	const status = document.querySelector<HTMLElement>('.duel-status');
+	const motionOff = () => document.documentElement.classList.contains('motion-off');
+
+	const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	const goatHtml = () =>
+		GOAT.replace(/^\n/, '')
+			.split('\n')
+			.map((line) => {
+				const start = line.search(/\S/);
+				if (start < 0) return '';
+				const end = line.replace(/\s+$/, '').length;
+				const body = esc(line.slice(start, end)).replace('E', '<span class="geye">@</span>');
+				return `${line.slice(0, start)}<span class="solid">${body}</span>`;
+			})
+			.join('\n');
+
+	if (frame && flag && status) {
+		frame.style.setProperty('--gx', String(GX));
+		frame.style.setProperty('--gy', String(GY));
+		let busy = false;
+
+		// Pin the invisible button exactly over the three '>' of the flag.
+		const pin = () => {
+			const span = frame.querySelector('.top-flag');
+			const text = span?.firstChild;
+			if (!text) return;
+			const range = document.createRange();
+			range.setStart(text, 0);
+			range.setEnd(text, Math.min(3, text.textContent?.length ?? 0));
+			const r = range.getBoundingClientRect();
+			const f = frame.getBoundingClientRect();
+			const pad = 8;
+			flag.style.left = `${r.left - f.left - frame.clientLeft - pad}px`;
+			flag.style.top = `${r.top - f.top - frame.clientTop - pad}px`;
+			flag.style.width = `${r.width + pad * 2}px`;
+			flag.style.height = `${r.height + pad * 2}px`;
+		};
+		pin();
+		document.fonts?.ready.then(pin);
+		window.addEventListener('resize', pin);
+
+		const thud = () => {
+			try {
+				const ctx = new AudioContext();
+				const t = ctx.currentTime;
+				const o = ctx.createOscillator();
+				o.frequency.setValueAtTime(140, t);
+				o.frequency.exponentialRampToValueAtTime(35, t + 0.4);
+				const g = ctx.createGain();
+				g.gain.setValueAtTime(1, t);
+				g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+				o.connect(g).connect(ctx.destination);
+				o.start(t);
+				o.stop(t + 0.55);
+				setTimeout(() => ctx.close(), 800);
+			} catch {}
+		};
+
+		flag.addEventListener('click', () => {
+			if (busy) return;
+			busy = true;
+			const still = motionOff();
+			const beam = document.createElement('div');
+			beam.className = 'beam';
+			const goat = document.createElement('pre');
+			goat.className = 'descender';
+			goat.setAttribute('aria-hidden', 'true');
+			goat.innerHTML = goatHtml();
+			const shout = document.createElement('p');
+			shout.className = 'shout';
+			shout.setAttribute('aria-hidden', 'true');
+			shout.textContent = 'BAAAAAAH!!';
+			frame.append(beam, goat, shout);
+			status.textContent = 'The flag was a signal. A goat with a burning eye descends from the sky and lands between the wizard and the dragon.';
+
+			const timers: number[] = [];
+			const leave = () => {
+				timers.forEach(clearTimeout);
+				frame.classList.remove('doom', 'screaming');
+				goat.classList.remove('landed');
+				if (still) {
+					goat.remove();
+					beam.remove();
+					shout.remove();
+					busy = false;
+				} else {
+					goat.classList.add('up');
+					setTimeout(() => {
+						goat.remove();
+						beam.remove();
+						shout.remove();
+						busy = false;
+					}, 1300);
+				}
+				flag.focus({ preventScroll: true });
+			};
+
+			const land = () => {
+				thud();
+				shout.style.left = `${goat.offsetLeft - 10}px`;
+				shout.style.top = `${goat.offsetTop - 44}px`;
+				goat.classList.add('landed');
+				frame.classList.add('screaming');
+				timers.push(window.setTimeout(() => summonGoat({ from: 'thunder-staff-wyrm-duel', onClose: leave }), still ? 2900 : 3200));
+			};
+
+			frame.classList.add('doom');
+			if (still) {
+				goat.classList.add('down');
+				land();
+			} else {
+				requestAnimationFrame(() => requestAnimationFrame(() => goat.classList.add('down')));
+				timers.push(window.setTimeout(land, 2450));
+			}
+		});
+	}
+</script>

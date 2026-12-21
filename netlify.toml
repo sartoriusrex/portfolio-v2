@@ -1,18 +1,62 @@
 [build]
-  command = "echo 'Skipping build — serving pre-built static files'"
+  command = "npm run build"
   publish = "dist"
 
+# Astro's bundled CSS/JS/fonts carry content hashes in their names.
 [[headers]]
-  for = "/*.js"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-  for = "/*.css"
+  for = "/_astro/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/imgs/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=604800"
+
+# Projects now live on the business site.
+[[redirects]]
+  from = "/projects.html"
+  to = "https://maidigital.dev"
+  status = 301
+
+# The blog is gone; send old post links home.
+[[redirects]]
+  from = "/writing.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/being-a-present-father.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/how-i-made-this-blog.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/how-i-stay-sharp-and-motivated-to-keep-learning.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/how-i-usually-learn-new-tech.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/introduction-to-this-website-and-blog.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/jiu-jitsu-chokes-and-strangulations---my-favorite-ways-to-safely-submit-someone.html"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/practicing-stoicism.html"
+  to = "/"
+  status = 301
+

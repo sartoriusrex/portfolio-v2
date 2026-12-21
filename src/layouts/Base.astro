@@ -1,0 +1,75 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+	title: string;
+	description: string;
+}
+
+const { title, description } = Astro.props;
+
+const keywords =
+	'Dennis Mai, web developer, full-stack, javascript, typescript, remote, Mai Digital Services, weird web';
+
+const csp =
+	"default-src 'self' *.cloudfront.net *.dennismai.dev https://media.giphy.com 'unsafe-inline'; img-src 'self' data: *.cloudfront.net *.dennismai.dev https://media.giphy.com";
+
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'Person',
+	name: 'Dennis Mai',
+	url: 'https://www.dennismai.dev',
+	description:
+		'Dennis Mai, trying to make the web weirder, more original, more niche, more 90s. This is his personal and authentic web garden.',
+	email: 'dmai.developer@gmail.com',
+	worksFor: {
+		'@type': 'Organization',
+		name: 'Mai Digital Services',
+		url: 'https://maidigital.dev',
+	},
+};
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta http-equiv="Content-Security-Policy" content={csp} />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="author" content="Dennis Mai" />
+		<meta name="description" content={description} />
+		<meta name="keywords" content={keywords} />
+		<meta name="theme-color" content="#FE53BB" />
+		<title>{title}</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/png" sizes="32x32" href="/imgs/favicon32x32.png" />
+		<link rel="icon" type="image/png" sizes="16x16" href="/imgs/favicon16x16.png" />
+		<link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png" />
+		<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+		<script is:inline>
+			// Decide on motion before anything paints: off if the visitor chose so on this
+			// site, or if their system asks for reduced motion and they haven't opted back in.
+			(function () {
+				var choice = null;
+				try { choice = localStorage.getItem('motion'); } catch (e) {}
+				var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				if (choice === 'off' || (choice !== 'on' && reduce)) {
+					document.documentElement.classList.add('motion-off');
+				}
+			})();
+		</script>
+	</head>
+	<body>
+		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
+		<slot name="before-main" />
+		<main id="main" tabindex="-1">
+			<slot />
+		</main>
+		<Footer />
+		<script>
+			import '../scripts/site';
+		</script>
+	</body>
+</html>

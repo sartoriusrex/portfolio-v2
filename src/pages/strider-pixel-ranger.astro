@@ -1,0 +1,456 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import { MAP, PALETTE } from '../scripts/roll/strider-pixel-ranger-sprite.js';
+
+// Turn the character map into one <rect> per horizontal run of equal color.
+const W = MAP[0].length;
+const H = MAP.length;
+const FIRE = new Set(['F', 'f']);
+// Sky pixels turn transparent when the sky catches fire (see the moon secret).
+const SKY = new Set(['0', '1', '2', '3', '*', '+', ':']);
+const MOON = new Set(['o', 'u']);
+const rects: { x: number; y: number; w: number; fill: string; cls?: string }[] = [];
+MAP.forEach((row, y) => {
+	let x = 0;
+	while (x < row.length) {
+		const ch = row[x];
+		let end = x + 1;
+		while (end < row.length && row[end] === ch) end++;
+		const cls = FIRE.has(ch) ? 'fire' : SKY.has(ch) ? 'sky' : MOON.has(ch) ? 'moon' : undefined;
+		rects.push({ x, y, w: end - x, fill: PALETTE[ch as keyof typeof PALETTE], cls });
+		x = end;
+	}
+});
+const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: url('${vt323}') format('woff2'); }`;
+---
+
+<Roll
+	slug="strider-pixel-ranger"
+	description="Pixel art of Aragorn, the ranger called Strider, sword in hand by a campfire."
+	about="Strider! Original pixel art of Aragorn, son of Arathorn: a weathered ranger with his sword raised, keeping watch by a campfire outside Bree. Whatever you do, don't click the moon. Cheat codes do something special."
+	background="#070a1f"
+>
+	<Fragment set:html={`<style>${fontFace}</style>`} />
+	<main class="ranger">
+		<h1 class="roll-sr-only">Strider, the ranger</h1>
+		<figure>
+			<div class="art">
+			<canvas class="inferno" width={W} height={H} aria-hidden="true"></canvas>
+			<svg
+				class="pixels"
+				viewBox={`0 0 ${W} ${H}`}
+				width={W * 8}
+				height={H * 8}
+				shape-rendering="crispEdges"
+				role="img"
+				aria-label="Pixel art of Aragorn, also called Strider: a rugged ranger with dark shoulder-length hair and stubble, wrapped in a weathered green cloak, holding a sword point-up in front of him. Behind him is a starry night sky with a crescent moon, dark pine trees and a small campfire."
+			>
+				{rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} class={r.cls} />)}
+			</svg>
+			<button type="button" class="moon-hit" aria-label="The moon. Don't touch the moon."></button>
+			</div>
+			<p class="sky-status roll-sr-only" aria-live="polite"></p>
+			<figcaption>
+				<span class="name">Strider.</span>
+				<span class="sub">(Aragorn, son of Arathorn. Ranger, rightful king, excellent campfire company.)</span>
+			</figcaption>
+		</figure>
+	</main>
+</Roll>
+
+<style>
+	.ranger {
+		min-height: 100vh;
+		padding: 20px 16px 24px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: radial-gradient(ellipse at 70% 100%, #2a1712 0%, #070a1f 55%);
+		color: #fefefe;
+	}
+
+	figure {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 16px;
+	}
+
+	.pixels {
+		display: block;
+		position: relative;
+		z-index: 1;
+		/* 4:5 portrait that fits the viewport either way. */
+		width: min(92vw, calc((100vh - 200px) * 0.8), 640px);
+		height: auto;
+		image-rendering: pixelated;
+		border: 4px solid #33135c;
+		box-shadow:
+			0 0 0 4px #070a1f,
+			0 0 0 8px #652ec7,
+			0 0 40px rgba(255, 149, 0, 0.25);
+	}
+
+	.fire {
+		animation: flicker 0.5s steps(2) infinite alternate;
+	}
+
+	@keyframes flicker {
+		to {
+			fill: #fe53bb;
+		}
+	}
+
+	:global(html.motion-off) .fire {
+		animation: none;
+	}
+
+	/* ---- the secret: the moon ---- */
+	.art {
+		position: relative;
+	}
+
+	.inferno {
+		position: absolute;
+		top: 4px;
+		left: 4px;
+		width: calc(100% - 8px);
+		height: calc(100% - 8px);
+		image-rendering: pixelated;
+		opacity: 0;
+		transition: opacity 1.2s;
+	}
+
+	.pixels .sky {
+		transition: fill-opacity 1.6s;
+	}
+
+	.pixels .moon {
+		transition: fill 1.6s;
+	}
+
+	.art.burning .inferno {
+		opacity: 1;
+	}
+
+	.art.burning .sky {
+		fill-opacity: 0;
+	}
+
+	.art.burning .moon {
+		fill: #e0301e;
+	}
+
+	.art.burning .pixels {
+		box-shadow:
+			0 0 0 4px #070a1f,
+			0 0 0 8px #ff3b00,
+			0 0 60px rgba(255, 59, 0, 0.6);
+	}
+
+	.moon-hit {
+		position: absolute;
+		z-index: 2;
+		left: calc(4px + (100% - 8px) * 49 / 64);
+		top: calc(4px + (100% - 8px) * 3 / 80);
+		width: calc((100% - 8px) * 14 / 64);
+		height: calc((100% - 8px) * 13 / 80);
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		cursor: pointer;
+	}
+
+	.moon-hit:hover,
+	.moon-hit:focus-visible {
+		box-shadow: 0 0 24px 4px rgba(243, 231, 179, 0.35);
+	}
+
+	.moon-hit:focus-visible {
+		outline: 2px dashed #f5d300;
+		outline-offset: 2px;
+	}
+
+	:global(html.motion-off) .inferno,
+	:global(html.motion-off) .pixels .sky,
+	:global(html.motion-off) .pixels .moon {
+		transition: none;
+	}
+
+	figcaption {
+		text-align: center;
+		max-width: 46ch;
+		font-family: 'VT323', monospace;
+		line-height: 1.1;
+	}
+
+	.name {
+		display: block;
+		font-size: clamp(36px, 7vw, 56px);
+		color: #09fbd3;
+		text-shadow:
+			3px 3px 0 #33135c,
+			0 0 12px #12b296;
+	}
+
+	.sub {
+		display: block;
+		font-size: clamp(18px, 3.5vw, 24px);
+		color: #acacac;
+	}
+</style>
+
+<script>
+	import { DRAGON_UP, DRAGON_DOWN } from '../scripts/roll/strider-pixel-ranger-sprite.js';
+
+	// The secret: click the moon. The sky catches fire (the classic "rising
+	// fire" cellular automaton, one cell per pixel), a black dragon flies
+	// across it, roaring, and then the night slowly comes back.
+	const art = document.querySelector<HTMLElement>('.art');
+	const canvas = document.querySelector<HTMLCanvasElement>('.inferno');
+	const moon = document.querySelector<HTMLButtonElement>('.moon-hit');
+	const status = document.querySelector<HTMLElement>('.sky-status');
+	const motionOff = () => document.documentElement.classList.contains('motion-off');
+
+	if (art && canvas && moon && status) {
+		const ctx = canvas.getContext('2d');
+		const W = canvas.width;
+		const H = canvas.height;
+		const img = ctx?.createImageData(W, H);
+
+		// Dark red smoke at the top, through orange and yellow, to white-hot.
+		const STOPS: [number, number, number][] = [
+			[26, 4, 6],
+			[71, 7, 7],
+			[143, 15, 7],
+			[199, 31, 7],
+			[223, 79, 7],
+			[231, 111, 15],
+			[239, 151, 31],
+			[247, 191, 39],
+			[255, 223, 79],
+			[255, 247, 160],
+		];
+		const LEVELS = 37;
+		const PALETTE = Array.from({ length: LEVELS }, (_, i) => {
+			const t = (i / (LEVELS - 1)) * (STOPS.length - 1);
+			const a = STOPS[Math.floor(t)];
+			const b = STOPS[Math.min(STOPS.length - 1, Math.floor(t) + 1)];
+			const f = t - Math.floor(t);
+			return a.map((v, k) => Math.round(v + (b[k] - v) * f));
+		});
+
+		const heat = new Uint8Array(W * H);
+		let source = 0;
+
+		// The fire is fed from row BASE down (the tree line, hidden behind
+		// the art), so the whole visible sky above it burns.
+		const BASE = 48;
+		const spread = () => {
+			for (let y = BASE; y < H; y++) for (let x = 0; x < W; x++) heat[y * W + x] = source;
+			for (let y = 1; y <= BASE; y++) {
+				for (let x = 0; x < W; x++) {
+					const src = y * W + x;
+					const r = (Math.random() * 4) | 0;
+					const dst = src - W - (r & 1) + 1;
+					const cool = Math.random() < 0.42 ? 1 : 0;
+					if (dst >= 0) heat[dst] = Math.max(0, heat[src] - cool);
+				}
+			}
+		};
+
+		type Dragon = { x: number; y: number; frame: number };
+		const sprite = (rows: string[], d: Dragon) => {
+			if (!img) return;
+			rows.forEach((row, ry) => {
+				for (let rx = 0; rx < row.length; rx++) {
+					const ch = row[rx];
+					if (ch === '.') continue;
+					const px = Math.round(d.x) + rx;
+					const py = Math.round(d.y) + ry;
+					if (px < 0 || px >= W || py < 0 || py >= H) continue;
+					const i = (py * W + px) * 4;
+					const [r, g, b] = ch === 'r' ? [255, 40, 0] : ch === 'k' ? [24, 14, 18] : [6, 4, 8];
+					img.data[i] = r;
+					img.data[i + 1] = g;
+					img.data[i + 2] = b;
+					img.data[i + 3] = 255;
+				}
+			});
+		};
+
+		const paint = (dragon: Dragon | null) => {
+			if (!ctx || !img) return;
+			for (let i = 0; i < W * H; i++) {
+				const [r, g, b] = PALETTE[heat[i]];
+				img.data[i * 4] = r;
+				img.data[i * 4 + 1] = g;
+				img.data[i * 4 + 2] = b;
+				img.data[i * 4 + 3] = 255;
+			}
+			if (dragon) sprite(dragon.frame ? DRAGON_DOWN : DRAGON_UP, dragon);
+			ctx.putImageData(img, 0, 0);
+		};
+
+		// ---- sound: a roar (low growl + distorted noise) and wing beats
+		let audio: AudioContext | null = null;
+		const roar = () => {
+			try {
+				audio = audio || new AudioContext();
+				if (audio.state === 'suspended') audio.resume();
+				const a = audio;
+				const t = a.currentTime + 0.02;
+				const out = a.createDynamicsCompressor();
+				out.connect(a.destination);
+				const shaper = a.createWaveShaper();
+				const curve = new Float32Array(1024);
+				for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(((i / curve.length) * 2 - 1) * 8);
+				shaper.curve = curve;
+				const master = a.createGain();
+				master.gain.setValueAtTime(0.0001, t);
+				master.gain.exponentialRampToValueAtTime(1.3, t + 0.25);
+				master.gain.setValueAtTime(1.3, t + 1.6);
+				master.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+				shaper.connect(master).connect(out);
+				for (const [f, type] of [
+					[70, 'sawtooth'],
+					[106, 'square'],
+					[52, 'sawtooth'],
+				] as [number, OscillatorType][]) {
+					const o = a.createOscillator();
+					o.type = type;
+					o.frequency.setValueAtTime(f * 1.4, t);
+					o.frequency.exponentialRampToValueAtTime(f, t + 0.5);
+					o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 2.6);
+					const wob = a.createOscillator();
+					wob.frequency.value = 23;
+					const wg = a.createGain();
+					wg.gain.value = f * 0.25;
+					wob.connect(wg).connect(o.frequency);
+					const g = a.createGain();
+					g.gain.value = 0.35;
+					o.connect(g).connect(shaper);
+					o.start(t);
+					wob.start(t);
+					o.stop(t + 2.7);
+					wob.stop(t + 2.7);
+				}
+				const len = Math.floor(a.sampleRate * 2.7);
+				const buf = a.createBuffer(1, len, a.sampleRate);
+				const d = buf.getChannelData(0);
+				for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+				const n = a.createBufferSource();
+				n.buffer = buf;
+				const bp = a.createBiquadFilter();
+				bp.type = 'bandpass';
+				bp.frequency.setValueAtTime(900, t);
+				bp.frequency.exponentialRampToValueAtTime(300, t + 2.6);
+				const ng = a.createGain();
+				ng.gain.value = 0.6;
+				n.connect(bp).connect(ng).connect(shaper);
+				n.start(t);
+			} catch {}
+		};
+
+		const flap = () => {
+			if (!audio) return;
+			try {
+				const a = audio;
+				const t = a.currentTime;
+				const len = Math.floor(a.sampleRate * 0.25);
+				const buf = a.createBuffer(1, len, a.sampleRate);
+				const d = buf.getChannelData(0);
+				for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / len);
+				const n = a.createBufferSource();
+				n.buffer = buf;
+				const lp = a.createBiquadFilter();
+				lp.type = 'lowpass';
+				lp.frequency.value = 400;
+				const g = a.createGain();
+				g.gain.value = 0.9;
+				n.connect(lp).connect(g).connect(a.destination);
+				n.start(t);
+			} catch {}
+		};
+
+		let state: 'night' | 'burning' = 'night';
+		let raf = 0;
+
+		const restore = () => {
+			cancelAnimationFrame(raf);
+			art.classList.remove('burning');
+			state = 'night';
+			status.textContent = 'The flames die down. The moon is just the moon again.';
+		};
+
+		moon.addEventListener('click', () => {
+			// Wake the audio up inside the click, so the roar is allowed later.
+			try {
+				audio = audio || new AudioContext();
+				if (audio.state === 'suspended') audio.resume();
+			} catch {}
+			if (motionOff()) {
+				// Still version: the burning sky with the dragon frozen mid-flight.
+				// Click again to put it out.
+				if (state === 'burning') return restore();
+				state = 'burning';
+				source = LEVELS - 1;
+				for (let k = 0; k < 160; k++) spread();
+				paint({ x: 36, y: 1, frame: 0 });
+				art.classList.add('burning');
+				roar();
+				status.textContent = 'The sky bursts into flames and a huge black dragon hangs in the burning sky. Click the moon again to put it out.';
+				return;
+			}
+			if (state === 'burning') return;
+			state = 'burning';
+			heat.fill(0);
+			source = LEVELS - 1;
+			art.classList.add('burning');
+			status.textContent = 'You touched the moon. The sky bursts into flames, and a huge black dragon flies across it, roaring.';
+			const t0 = performance.now();
+			let lastStep = 0;
+			let lastFrame = -1;
+			const dragon: Dragon = { x: W + 4, y: 0, frame: 0 };
+			let roared = false;
+			const tick = (now: number) => {
+				const t = (now - t0) / 1000;
+				// The fire runs at ~30 steps a second, whatever the screen rate.
+				if (now - lastStep > 33) {
+					lastStep = now;
+					if (t > 8) source = Math.max(0, LEVELS - 1 - Math.floor((t - 8) * 14));
+					spread();
+				}
+				// The dragon: enters at 1.4 s, crosses in ~5.5 s.
+				let d: Dragon | null = null;
+				if (t > 1.4 && t < 7.2) {
+					const p = (t - 1.4) / 5.6;
+					dragon.x = W + 2 - p * (W + 40);
+					dragon.y = -1 + Math.sin(p * Math.PI * 3) * 2 + p * 3;
+					const frame = Math.floor(t / 0.28) % 2;
+					if (frame !== lastFrame) {
+						lastFrame = frame;
+						if (frame === 1) flap();
+					}
+					dragon.frame = frame;
+					d = dragon;
+					if (!roared && t > 2.4) {
+						roared = true;
+						roar();
+					}
+				}
+				paint(d);
+				if (t > 9.5 && art.classList.contains('burning')) art.classList.remove('burning');
+				if (t < 11.2) raf = requestAnimationFrame(tick);
+				else {
+					state = 'night';
+					status.textContent = 'The flames die down. The moon is just the moon again.';
+				}
+			};
+			raf = requestAnimationFrame(tick);
+		});
+	}
+</script>

@@ -1,0 +1,765 @@
+---
+import Roll from '../layouts/Roll.astro';
+import { decorative } from '../lib/svg.js';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import cat1 from '../images/cat1.svg?raw';
+import cat2 from '../images/cat2.svg?raw';
+import cat3 from '../images/cat3.svg?raw';
+import cat4 from '../images/cat4.svg?raw';
+import cat5 from '../images/cat5.svg?raw';
+import cat6 from '../images/cat6.svg?raw';
+
+// The cat SVGs share inner ids (layer1, ...). Nothing references them, so drop
+// them all to keep the page's ids unique.
+const cats = [cat1, cat2, cat3, cat4, cat5, cat6].map((svg) => decorative(svg.replace(/\sid="[^"]*"/g, '')));
+const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: url('${vt323}') format('woff2'); }`;
+---
+
+<Roll
+	slug="bouncing-whisker-saver"
+	description="The six Cat Facts cats, bouncing around the screen like an old-school screen saver."
+	about="Remember screen savers? These are the six cats from the Cat Facts section of the home page, bouncing off the edges of your screen and changing color every time they hit a wall. Moving the mouse won't stop them. Use the button in the corner to pause. Each cat can be poked (click, tap, or Tab to it and press Enter): it spins, speeds up, shrinks a little and starts crashing into the others. Poke all six and find out what happens. Cheat codes do something special."
+	background="#000"
+>
+	<Fragment set:html={`<style>${fontFace}</style>`} />
+	<main class="saver">
+		<h1 class="roll-sr-only">Cat saver: six cartoon cats bouncing around a black screen</h1>
+		<p class="roll-sr-only">
+			Six cartoon cats in different colors drift across a black screen, bouncing off the edges like an old DVD logo screen saver
+			and changing color each time they hit a wall. Each cat is a button: poke it and see what happens.
+		</p>
+		<div class="stage">
+			{
+				cats.map((svg, i) => (
+					<button type="button" class="kitty" data-cat={i} aria-label={`Poke cat ${i + 1}`} set:html={svg} />
+				))
+			}
+			<canvas class="fx" aria-hidden="true"></canvas>
+		</div>
+		<p class="status" aria-live="polite"></p>
+		<div class="controls">
+			<button type="button" class="toggle">Start screen saver</button>
+			<p class="credit"><a href="https://www.vecteezy.com/free-vector/isolated">Isolated Vectors by Vecteezy</a></p>
+		</div>
+	</main>
+</Roll>
+
+<style>
+	.saver {
+		position: fixed;
+		inset: 0;
+		overflow: hidden;
+		background: #000;
+		color: #fefefe;
+	}
+
+
+	.stage {
+		position: absolute;
+		inset: 0;
+	}
+
+	.kitty {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: clamp(72px, 13vw, 150px);
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		will-change: transform;
+		transition: filter 0.25s;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.kitty:focus-visible {
+		outline: 3px dashed #f5d300;
+		outline-offset: 4px;
+		border-radius: 8px;
+	}
+
+	.kitty.poked {
+		/* A pink glow so you can tell who's already riled up. */
+		filter: drop-shadow(0 0 8px #fe53bb);
+	}
+
+	.kitty.burning {
+		filter: sepia(1) saturate(4) brightness(0.55) hue-rotate(-15deg) !important;
+	}
+
+	.kitty.gone {
+		visibility: hidden;
+	}
+
+	.kitty :global(svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+		pointer-events: none;
+	}
+
+	.fx {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		z-index: 1;
+	}
+
+	.stage :global(.flash) {
+		position: absolute;
+		inset: 0;
+		background: #fff7c0;
+		z-index: 3;
+		pointer-events: none;
+		animation: flash 0.45s ease-out forwards;
+	}
+
+	@keyframes flash {
+		from {
+			opacity: 0.95;
+		}
+		to {
+			opacity: 0;
+		}
+	}
+
+	:global(html.motion-off) .stage :global(.flash) {
+		animation: none;
+		opacity: 0.5;
+	}
+
+	.status {
+		position: absolute;
+		top: 10px;
+		left: 50%;
+		transform: translateX(-50%);
+		width: max-content;
+		max-width: calc(100% - 32px);
+		margin: 0;
+		text-align: center;
+		font: 24px/1.1 'VT323', monospace;
+		color: #f5d300;
+		text-shadow: 0 0 8px #fe53bb;
+		z-index: 2;
+		pointer-events: none;
+	}
+
+	.controls {
+		position: absolute;
+		right: 12px;
+		bottom: 10px;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 6px;
+		z-index: 2;
+	}
+
+	.toggle {
+		font: 20px/1 'VT323', monospace;
+		color: #000;
+		background: #09fbd3;
+		border: 2px outset #fefefe;
+		padding: 6px 12px;
+		cursor: pointer;
+	}
+
+	.toggle:hover {
+		background: #08f7fe;
+	}
+
+	.toggle:active {
+		border-style: inset;
+	}
+
+	.credit {
+		margin: 0;
+		font: 12px/1.2 sans-serif;
+	}
+
+	.credit a {
+		color: #acacac;
+	}
+
+	.credit a:hover,
+	.credit a:focus-visible {
+		color: #fefefe;
+	}
+</style>
+
+<script>
+	import { goFullscreen } from '../scripts/roll/fullscreen.js';
+	import { summonGoat } from '../scripts/roll/goat.js';
+
+	const stage = document.querySelector<HTMLElement>('.stage');
+	const button = document.querySelector<HTMLButtonElement>('.toggle');
+	const canvas = document.querySelector<HTMLCanvasElement>('.fx');
+	const status = document.querySelector<HTMLElement>('.status');
+	const els = Array.from(document.querySelectorAll<HTMLButtonElement>('.kitty'));
+
+	if (stage && button && canvas && status && els.length) {
+		type Cat = {
+			el: HTMLButtonElement;
+			// Center position (px) and velocity (px/s).
+			x: number;
+			y: number;
+			vx: number;
+			vy: number;
+			w: number;
+			h: number;
+			hue: number;
+			scale: number;
+			spin: number; // degrees, eased toward spinTarget
+			spinTarget: number;
+			pokes: number;
+		};
+
+		// Different speeds (px/s) and angles for each cat.
+		const speeds = [140, 95, 180, 120, 75, 160];
+		const angles = [35, 125, 210, 300, 55, 160];
+		const MAX_SPEED = 950;
+		const MIN_SCALE = 0.45;
+
+		const fresh = (el: HTMLButtonElement, i: number): Cat => {
+			const a = (angles[i] * Math.PI) / 180;
+			return {
+				el,
+				x: 0,
+				y: 0,
+				vx: Math.cos(a) * speeds[i],
+				vy: Math.sin(a) * speeds[i],
+				w: 0,
+				h: 0,
+				hue: 0,
+				scale: 1,
+				spin: 0,
+				spinTarget: 0,
+				pokes: 0,
+			};
+		};
+		const cats: Cat[] = els.map(fresh);
+
+		const motionOff = () => document.documentElement.classList.contains('motion-off');
+		const bounds = () => ({ W: stage.clientWidth, H: stage.clientHeight });
+
+		const measure = () => {
+			for (const c of cats) {
+				c.w = c.el.offsetWidth;
+				c.h = c.el.offsetHeight;
+			}
+		};
+
+		const draw = (c: Cat) => {
+			c.el.style.transform = `translate(${c.x - c.w / 2}px, ${c.y - c.h / 2}px) rotate(${c.spin}deg) scale(${c.scale})`;
+			if (!c.el.classList.contains('burning')) {
+				// Inline filter wins over the .poked rule, so the pink glow goes in here too.
+				const glow = c.pokes > 0 ? ' drop-shadow(0 0 8px #fe53bb)' : '';
+				c.el.style.filter = (c.hue ? `hue-rotate(${c.hue}deg) saturate(1.4)` : '') + glow;
+			}
+		};
+
+		const halfW = (c: Cat) => (c.w * c.scale) / 2;
+		const halfH = (c: Cat) => (c.h * c.scale) / 2;
+		const radius = (c: Cat) => ((c.w + c.h) / 4) * c.scale * 0.85;
+
+		// Static, scattered layout: a loose 3x2 grid with a little jitter.
+		const scatter = () => {
+			measure();
+			const { W, H } = bounds();
+			const cols = W > H ? 3 : 2;
+			const rows = Math.ceil(cats.length / cols);
+			const jitter = [0.2, -0.25, 0.1, -0.1, 0.25, -0.2];
+			cats.forEach((c, i) => {
+				const cw = W / cols;
+				const rh = H / rows;
+				const col = i % cols;
+				const row = Math.floor(i / cols);
+				c.x = Math.max(c.w / 2, Math.min(W - c.w / 2, col * cw + cw / 2 + jitter[i] * (cw - c.w) * 0.5));
+				c.y = Math.max(c.h / 2, Math.min(H - c.h / 2, row * rh + rh / 2 + jitter[(i + 2) % 6] * (rh - c.h) * 0.5));
+				draw(c);
+			});
+		};
+
+		const clampAll = () => {
+			measure();
+			const { W, H } = bounds();
+			for (const c of cats) {
+				c.x = Math.max(halfW(c), Math.min(W - halfW(c), c.x));
+				c.y = Math.max(halfH(c), Math.min(H - halfH(c), c.y));
+				draw(c);
+			}
+		};
+
+		// Once a cat has been poked, it collides with every other cat: an
+		// elastic bounce between two circles, heavier (bigger) cats win.
+		const collide = () => {
+			for (let i = 0; i < cats.length; i++) {
+				for (let j = i + 1; j < cats.length; j++) {
+					const a = cats[i];
+					const b = cats[j];
+					if (!a.pokes && !b.pokes) continue;
+					if (a.el.classList.contains('gone') || b.el.classList.contains('gone')) continue;
+					const dx = b.x - a.x;
+					const dy = b.y - a.y;
+					const dist = Math.hypot(dx, dy) || 0.01;
+					const min = radius(a) + radius(b);
+					if (dist >= min) continue;
+					const nx = dx / dist;
+					const ny = dy / dist;
+					const ma = a.scale * a.scale;
+					const mb = b.scale * b.scale;
+					// Push apart so they don't stick together.
+					const overlap = min - dist;
+					a.x -= nx * overlap * (mb / (ma + mb));
+					a.y -= ny * overlap * (mb / (ma + mb));
+					b.x += nx * overlap * (ma / (ma + mb));
+					b.y += ny * overlap * (ma / (ma + mb));
+					const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+					if (rel <= 0) continue;
+					const imp = (2 * rel) / (ma + mb);
+					a.vx -= imp * mb * nx;
+					a.vy -= imp * mb * ny;
+					b.vx += imp * ma * nx;
+					b.vy += imp * ma * ny;
+					a.hue = (a.hue + 90) % 360;
+					b.hue = (b.hue + 90) % 360;
+					bonk(Math.min(1, rel / 600));
+				}
+			}
+		};
+
+		let running = false;
+		let raf = 0;
+		let last = 0;
+
+		const step = (now: number) => {
+			const dt = Math.min(0.05, (now - last) / 1000 || 0);
+			last = now;
+			const { W, H } = bounds();
+			for (const c of cats) {
+				c.x += c.vx * dt;
+				c.y += c.vy * dt;
+				c.spin += (c.spinTarget - c.spin) * Math.min(1, dt * 6);
+				let hit = false;
+				if (c.x - halfW(c) <= 0) {
+					c.x = halfW(c);
+					c.vx = Math.abs(c.vx);
+					hit = true;
+				} else if (c.x + halfW(c) >= W) {
+					c.x = W - halfW(c);
+					c.vx = -Math.abs(c.vx);
+					hit = true;
+				}
+				if (c.y - halfH(c) <= 0) {
+					c.y = halfH(c);
+					c.vy = Math.abs(c.vy);
+					hit = true;
+				} else if (c.y + halfH(c) >= H) {
+					c.y = H - halfH(c);
+					c.vy = -Math.abs(c.vy);
+					hit = true;
+				}
+				// New color on every wall bounce, like the DVD logo.
+				if (hit) c.hue = (c.hue + 60 + Math.floor(Math.random() * 240)) % 360;
+			}
+			collide();
+			cats.forEach(draw);
+			raf = requestAnimationFrame(step);
+		};
+
+		const start = (force = false) => {
+			if (running || (!force && motionOff())) return;
+			running = true;
+			measure();
+			last = performance.now();
+			raf = requestAnimationFrame(step);
+			button.textContent = 'Pause screen saver';
+		};
+
+		const stop = () => {
+			running = false;
+			cancelAnimationFrame(raf);
+			button.textContent = 'Start screen saver';
+		};
+
+		// ------------------------------------------------------------ sound
+
+		let audio: AudioContext | null = null;
+		const ac = () => {
+			try {
+				audio = audio || new AudioContext();
+				if (audio.state === 'suspended') audio.resume();
+				return audio;
+			} catch {
+				return null;
+			}
+		};
+
+		const noise = (ctx: AudioContext, seconds: number) => {
+			const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+			const d = buf.getChannelData(0);
+			for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+			const src = ctx.createBufferSource();
+			src.buffer = buf;
+			return src;
+		};
+
+		// A cartoon "mrrrow?" when poked: a quick upward pitch bend.
+		const mew = (pitch: number) => {
+			const ctx = ac();
+			if (!ctx) return;
+			const t = ctx.currentTime;
+			const o = ctx.createOscillator();
+			o.type = 'triangle';
+			o.frequency.setValueAtTime(500 * pitch, t);
+			o.frequency.exponentialRampToValueAtTime(1100 * pitch, t + 0.12);
+			o.frequency.exponentialRampToValueAtTime(700 * pitch, t + 0.3);
+			const g = ctx.createGain();
+			g.gain.setValueAtTime(0.0001, t);
+			g.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+			g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+			o.connect(g).connect(ctx.destination);
+			o.start(t);
+			o.stop(t + 0.4);
+		};
+
+		let lastBonk = 0;
+		const bonk = (strength: number) => {
+			const now = performance.now();
+			if (now - lastBonk < 60) return;
+			lastBonk = now;
+			const ctx = ac();
+			if (!ctx) return;
+			const t = ctx.currentTime;
+			const o = ctx.createOscillator();
+			o.type = 'sine';
+			o.frequency.setValueAtTime(260, t);
+			o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+			const g = ctx.createGain();
+			g.gain.setValueAtTime(0.0001, t);
+			g.gain.exponentialRampToValueAtTime(0.15 + strength * 0.35, t + 0.01);
+			g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+			o.connect(g).connect(ctx.destination);
+			o.start(t);
+			o.stop(t + 0.2);
+		};
+
+		const crackle = (seconds: number) => {
+			const ctx = ac();
+			if (!ctx) return;
+			const t = ctx.currentTime;
+			const src = noise(ctx, seconds);
+			const bp = ctx.createBiquadFilter();
+			bp.type = 'bandpass';
+			bp.frequency.value = 900;
+			bp.Q.value = 0.6;
+			const g = ctx.createGain();
+			g.gain.setValueAtTime(0.0001, t);
+			g.gain.exponentialRampToValueAtTime(0.5, t + 0.3);
+			g.gain.setValueAtTime(0.5, t + seconds - 0.2);
+			g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+			// Random pops on top of the roar.
+			const lfo = ctx.createOscillator();
+			lfo.type = 'square';
+			lfo.frequency.value = 13;
+			const lg = ctx.createGain();
+			lg.gain.value = 0.25;
+			lfo.connect(lg).connect(g.gain);
+			src.connect(bp).connect(g).connect(ctx.destination);
+			src.start(t);
+			lfo.start(t);
+			lfo.stop(t + seconds);
+		};
+
+		const boom = () => {
+			const ctx = ac();
+			if (!ctx) return;
+			const t = ctx.currentTime;
+			const comp = ctx.createDynamicsCompressor();
+			comp.connect(ctx.destination);
+			const src = noise(ctx, 1.6);
+			const lp = ctx.createBiquadFilter();
+			lp.type = 'lowpass';
+			lp.frequency.setValueAtTime(4000, t);
+			lp.frequency.exponentialRampToValueAtTime(120, t + 1.4);
+			const g = ctx.createGain();
+			g.gain.setValueAtTime(1.6, t);
+			g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+			src.connect(lp).connect(g).connect(comp);
+			src.start(t);
+			const o = ctx.createOscillator();
+			o.frequency.setValueAtTime(110, t);
+			o.frequency.exponentialRampToValueAtTime(30, t + 0.8);
+			const og = ctx.createGain();
+			og.gain.setValueAtTime(1.2, t);
+			og.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+			o.connect(og).connect(comp);
+			o.start(t);
+			o.stop(t + 1);
+		};
+
+		// ------------------------------------------------------------ fire and confetti
+
+		const ctx2d = canvas.getContext('2d');
+		type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; spin: number; rot: number; kind: 'fire' | 'confetti' };
+		let particles: Particle[] = [];
+		let fxRaf = 0;
+		let fxLast = 0;
+		let phase: 'calm' | 'fire' | 'boom' = 'calm';
+		const CONFETTI = ['#08f7fe', '#09fbd3', '#fe53bb', '#f5d300', '#de38c8', '#ffaa01', '#39ff14', '#7a8cff', '#fefefe'];
+
+		const sizeCanvas = () => {
+			const dpr = Math.min(2, window.devicePixelRatio || 1);
+			canvas.width = Math.round(stage.clientWidth * dpr);
+			canvas.height = Math.round(stage.clientHeight * dpr);
+			ctx2d?.setTransform(dpr, 0, 0, dpr, 0, 0);
+		};
+
+		const spawnFire = (c: Cat, n: number) => {
+			for (let k = 0; k < n; k++) {
+				particles.push({
+					x: c.x + (Math.random() - 0.5) * c.w * c.scale * 0.8,
+					y: c.y + (Math.random() - 0.1) * c.h * c.scale * 0.45,
+					vx: (Math.random() - 0.5) * 40,
+					vy: -60 - Math.random() * 120,
+					life: 0,
+					max: 0.4 + Math.random() * 0.5,
+					size: (8 + Math.random() * 14) * c.scale + 4,
+					color: '',
+					spin: 0,
+					rot: 0,
+					kind: 'fire',
+				});
+			}
+		};
+
+		const spawnConfetti = (c: Cat, n: number) => {
+			for (let k = 0; k < n; k++) {
+				const a = Math.random() * Math.PI * 2;
+				const v = 200 + Math.random() * 650;
+				particles.push({
+					x: c.x,
+					y: c.y,
+					vx: Math.cos(a) * v,
+					vy: Math.sin(a) * v - 200,
+					life: 0,
+					max: 2.2 + Math.random() * 1.2,
+					size: 5 + Math.random() * 7,
+					color: CONFETTI[Math.floor(Math.random() * CONFETTI.length)],
+					spin: (Math.random() - 0.5) * 20,
+					rot: Math.random() * Math.PI,
+					kind: 'confetti',
+				});
+			}
+		};
+
+		const fireColor = (t: number) => {
+			// t: 0 (fresh, hot) .. 1 (dying, smoke)
+			if (t < 0.15) return `rgba(255, 240, 150, ${0.45 - t})`;
+			if (t < 0.45) return `rgba(255, 149, 0, ${0.5 - t * 0.4})`;
+			if (t < 0.75) return `rgba(255, 50, 0, ${0.45 - t * 0.35})`;
+			return `rgba(70, 40, 40, ${0.35 * (1 - t)})`;
+		};
+
+		const paint = () => {
+			if (!ctx2d) return;
+			ctx2d.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
+			for (const p of particles) {
+				const t = p.life / p.max;
+				if (p.kind === 'fire') {
+					ctx2d.globalCompositeOperation = 'lighter';
+					ctx2d.fillStyle = fireColor(t);
+					ctx2d.beginPath();
+					ctx2d.ellipse(p.x, p.y, p.size * (1 - t * 0.7) * 0.7, p.size * (1 - t * 0.5), 0, 0, Math.PI * 2);
+					ctx2d.fill();
+				} else {
+					ctx2d.globalCompositeOperation = 'source-over';
+					ctx2d.save();
+					ctx2d.translate(p.x, p.y);
+					ctx2d.rotate(p.rot);
+					ctx2d.globalAlpha = Math.min(1, (1 - t) * 3);
+					ctx2d.fillStyle = p.color;
+					ctx2d.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+					ctx2d.restore();
+				}
+			}
+			ctx2d.globalCompositeOperation = 'source-over';
+			ctx2d.globalAlpha = 1;
+		};
+
+		const fxStep = (now: number) => {
+			const dt = Math.min(0.05, (now - fxLast) / 1000 || 0);
+			fxLast = now;
+			if (phase === 'fire') for (const c of cats) spawnFire(c, 3);
+			for (const p of particles) {
+				p.life += dt;
+				p.x += p.vx * dt;
+				p.y += p.vy * dt;
+				if (p.kind === 'confetti') {
+					p.vy += 700 * dt;
+					p.vx *= 1 - 1.5 * dt;
+					p.vy *= 1 - 0.8 * dt;
+					p.rot += p.spin * dt;
+				} else {
+					p.vx += (Math.random() - 0.5) * 300 * dt;
+				}
+			}
+			particles = particles.filter((p) => p.life < p.max);
+			paint();
+			if (particles.length || phase === 'fire') fxRaf = requestAnimationFrame(fxStep);
+			else fxRaf = 0;
+		};
+
+		const runFx = () => {
+			if (fxRaf) return;
+			fxLast = performance.now();
+			fxRaf = requestAnimationFrame(fxStep);
+		};
+
+		// With animations paused: one still frame of each step.
+		const stillFire = () => {
+			particles = [];
+			for (const c of cats) spawnFire(c, 40);
+			for (const p of particles) {
+				p.life = Math.random() * p.max * 0.7;
+				p.y += p.vy * p.life;
+			}
+			paint();
+		};
+
+		const stillConfetti = () => {
+			particles = [];
+			const { W, H } = bounds();
+			for (let k = 0; k < 260; k++) {
+				particles.push({
+					x: Math.random() * W,
+					y: Math.random() * H,
+					vx: 0,
+					vy: 0,
+					life: 0,
+					max: 1,
+					size: 6 + Math.random() * 7,
+					color: CONFETTI[k % CONFETTI.length],
+					spin: 0,
+					rot: Math.random() * Math.PI,
+					kind: 'confetti',
+				});
+			}
+			paint();
+		};
+
+		// ------------------------------------------------------------ the finale
+
+		const timers: number[] = [];
+		const say = (text: string) => {
+			status.textContent = '';
+			setTimeout(() => (status.textContent = text));
+		};
+
+		const poked = () => cats.filter((c) => c.pokes > 0).length;
+
+		const reset = () => {
+			timers.forEach(clearTimeout);
+			timers.length = 0;
+			cancelAnimationFrame(fxRaf);
+			fxRaf = 0;
+			particles = [];
+			paint();
+			phase = 'calm';
+			cats.forEach((c, i) => {
+				const f = fresh(c.el, i);
+				Object.assign(c, { ...f, x: c.x, y: c.y, w: c.w, h: c.h });
+				c.el.classList.remove('poked', 'burning', 'gone');
+				c.el.setAttribute('aria-label', `Poke cat ${i + 1}`);
+				c.el.disabled = false;
+			});
+			clampAll();
+			say('');
+		};
+
+		const finale = () => {
+			phase = 'fire';
+			sizeCanvas();
+			cats.forEach((c) => {
+				c.el.classList.add('burning');
+				c.el.disabled = true;
+			});
+			say('All six cats have spontaneously combusted!');
+			crackle(3);
+			if (motionOff()) stillFire();
+			else runFx();
+			timers.push(
+				window.setTimeout(() => {
+					phase = 'boom';
+					boom();
+					const flash = document.createElement('div');
+					flash.className = 'flash';
+					stage.append(flash);
+					setTimeout(() => flash.remove(), 500);
+					if (motionOff()) {
+						cats.forEach((c) => c.el.classList.add('gone'));
+						stillConfetti();
+					} else {
+						particles = particles.filter((p) => p.kind === 'confetti');
+						cats.forEach((c) => {
+							spawnConfetti(c, 70);
+							c.el.classList.add('gone');
+						});
+						runFx();
+					}
+					say('KABOOM! Cat-fetti everywhere. Uh oh, something heard that…');
+					timers.push(
+						window.setTimeout(() => {
+							summonGoat({ from: 'bouncing-whisker-saver', onClose: () => {
+								reset();
+								button.focus();
+							} });
+						}, 2600),
+					);
+				}, 3000),
+			);
+		};
+
+		const poke = (c: Cat, i: number) => {
+			if (phase !== 'calm') return;
+			c.pokes++;
+			c.el.classList.add('poked');
+			c.scale = Math.max(MIN_SCALE, c.scale * 0.88);
+			c.spinTarget += 360;
+			if (motionOff()) c.spin = c.spinTarget;
+			const v = Math.hypot(c.vx, c.vy);
+			const nv = Math.min(MAX_SPEED, v * 1.35 + 40);
+			c.vx = (c.vx / v) * nv;
+			c.vy = (c.vy / v) * nv;
+			c.el.setAttribute('aria-label', `Poke cat ${i + 1} (poked ${c.pokes} ${c.pokes === 1 ? 'time' : 'times'})`);
+			mew(1.4 - c.scale * 0.5);
+			clampAll();
+			const n = poked();
+			if (n === cats.length) finale();
+			else say(`${n} of ${cats.length} cats riled up.`);
+		};
+
+		cats.forEach((c, i) => c.el.addEventListener('click', () => poke(c, i)));
+
+		scatter();
+		sizeCanvas();
+		start();
+
+		button.addEventListener('click', () => {
+			if (running) return stop();
+			goFullscreen();
+			start(true);
+		});
+		stage.addEventListener('click', (e) => {
+			if (!(e.target as Element).closest('.kitty')) goFullscreen();
+		});
+		document.addEventListener('motionchange', () => (motionOff() ? stop() : start()));
+		window.addEventListener('resize', () => {
+			clampAll();
+			sizeCanvas();
+		});
+	}
+</script>

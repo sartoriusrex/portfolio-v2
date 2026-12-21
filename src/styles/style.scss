@@ -1,19 +1,5 @@
-@import "_variables";
+@use "variables" as *;
 
-/* merriweather-regular - latin */
-// @font-face {
-//   font-family: 'Merriweather';
-//   font-style: normal;
-//   font-weight: 400;
-//   font-display: swap;
-//   src: url('../fonts/Merriweather/Merriweather-Regular.eot'); /* IE9 Compat Modes */
-//   src: local('Merriweather Regular'), local('Merriweather-Regular'),
-//        url('../fonts/Merriweather/Merriweather-Regular.eot?#iefix') format('embedded-opentype'), /* IE6-IE8 */
-//        url('../fonts/Merriweather/Merriweather-Regular.woff2') format('woff2'), /* Super Modern Browsers */
-//        url('../fonts/Merriweather/Merriweather-Regular.woff') format('woff'), /* Modern Browsers */
-//        url('../fonts/Merriweather/Merriweather-Regular.ttf') format('truetype'), /* Safari, Android, iOS */
-//        url('../fonts/Merriweather/Merriweather-Regular.svg') format('svg'); /* Legacy iOS */
-// }
 
 /* Fira_mono-regular - latin */
 @font-face {
@@ -205,4 +191,68 @@ button {
       .1rem .1rem 0 $bottom-color,
       .2rem .2rem 0 $bottom-color,
   }  
+}
+// Mai Digital Services mark: the tile takes whatever neon color its context gives
+// svg children, so only the cut-out "M" and the accent dot need pinning.
+svg.icon--business {
+	.mark {
+		fill: none !important;
+		stroke: $black !important;
+	}
+
+	.dot {
+		fill: $neon-pink !important;
+		stroke: none !important;
+	}
+}
+
+a:hover svg.icon--business .dot,
+a:focus-visible svg.icon--business .dot {
+	fill: $neon-blue !important;
+}
+
+// ---------- accessibility ----------
+
+// A bright, obvious focus ring for keyboard users, on every page.
+:focus-visible {
+	outline: .2rem solid $neon-yellow !important;
+	outline-offset: .2rem;
+}
+
+main:focus {
+	outline: none;
+}
+
+.skip-link {
+	position: fixed;
+	top: .5rem;
+	left: .5rem;
+	z-index: 100;
+	padding: .5rem 1rem;
+	background-color: $neon-yellow;
+	color: $black;
+	font-weight: bold;
+	transform: translateY(-200%);
+
+	&:focus {
+		transform: none;
+	}
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+// Motion off (the footer toggle, or the system's reduced-motion setting):
+// freeze every CSS animation on the page. Scripts handle their own loops.
+html.motion-off *,
+html.motion-off *::before,
+html.motion-off *::after {
+	animation-play-state: paused !important;
+	scroll-behavior: auto !important;
 }

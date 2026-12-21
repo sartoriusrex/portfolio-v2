@@ -1,0 +1,295 @@
+---
+import Roll from '../layouts/Roll.astro';
+import '../styles/fonts.scss';
+
+// A tiny pixel-art laurel branch (one side; the other side is mirrored in CSS).
+// Each string is a row; "L" = leaf, "S" = stem, "." = empty.
+const branch = [
+	'..........LL',
+	'........LLL.',
+	'.......SLL..',
+	'..LL..S.....',
+	'.LLLLS......',
+	'..LLS.......',
+	'...S..LL....',
+	'..S..LLL....',
+	'.S.LLL......',
+	'S...........',
+];
+const px = branch.map((row) => [...row].reverse().join("")).flatMap((row, y) =>
+	[...row].flatMap((c, x) => (c === '.' ? [] : [{ x, y, c }])),
+);
+---
+
+<Roll
+	slug="stoic-morning-pebble"
+	description="A morning passage from Marcus Aurelius's Meditations."
+	about="A passage from Marcus Aurelius's Meditations (Book II.1), in George Long's 1862 public-domain translation. Read it slowly. One of the words is carved from heavier stone than the rest. Then go have a good morning anyway."
+	background="#0b0a0f"
+>
+	<main class="scroll">
+		<header>
+			<svg class="laurel" viewBox="0 0 24 10" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+				<g>
+					{px.map((p) => <rect x={p.x} y={p.y} width="1" height="1" class={p.c === 'S' ? 'stem' : 'leaf'} />)}
+				</g>
+				<g transform="translate(24 0) scale(-1 1)">
+					{px.map((p) => <rect x={p.x} y={p.y} width="1" height="1" class={p.c === 'S' ? 'stem' : 'leaf'} />)}
+				</g>
+			</svg>
+			<p class="kicker">Ta eis heauton · To himself</p>
+			<h1>Begin the morning</h1>
+		</header>
+
+		<figure>
+			<blockquote cite="https://www.gutenberg.org/ebooks/15877">
+				<p>
+					<span class="initial">B</span>egin the morning by saying to thyself, I shall meet with the busybody, the
+					ungrateful, <button type="button" class="stone-word" id="stone-word" title="This word feels heavier than the rest">arrogant</button>, deceitful, envious, unsocial. All these things happen to them by reason of their
+					ignorance of what is good and evil. But I who have seen the nature of the good that it is beautiful, and of
+					the bad that it is ugly, and the nature of him who does wrong, that it is akin to me; not [only] of the same
+					blood or seed, but that it participates in [the same] intelligence and [the same] portion of the divinity, I
+					can neither be injured by any of them, for no one can fix on me what is ugly, nor can I be angry with my
+					kinsman, nor hate him. For we are made for co-operation, like feet, like hands, like eyelids, like the rows of
+					the upper and lower teeth. To act against one another, then, is contrary to nature; and it is acting against
+					one another to be vexed and to turn away.
+				</p>
+			</blockquote>
+			<figcaption>
+				Marcus Aurelius, <cite>Meditations</cite>, Book II.1, translated by George Long (1862).
+				<span class="src">Text: <a href="https://www.gutenberg.org/ebooks/15877">Project Gutenberg</a>, public domain.</span>
+			</figcaption>
+		</figure>
+		<p class="roll-sr-only" aria-live="polite" id="stone-status"></p>
+	</main>
+</Roll>
+
+<script>
+	import { crumble, still } from '../scripts/roll/eggs/sfx.js';
+	import { summonGoat } from '../scripts/roll/goat.js';
+
+	const word = document.getElementById('stone-word');
+	const status = document.getElementById('stone-status');
+	const TEXT = 'arrogant';
+	let busy = false;
+
+	const restore = () => {
+		if (!word) return;
+		word.classList.remove('is-crumbling', 'is-still');
+		word.textContent = TEXT;
+		busy = false;
+	};
+
+	word?.addEventListener('click', () => {
+		if (busy) return;
+		busy = true;
+		crumble();
+		const calm = still();
+		// Split into letters (the button keeps its accessible name).
+		word.setAttribute('aria-label', TEXT);
+		word.replaceChildren(
+			...[...TEXT].map((c, i) => {
+				const s = document.createElement('span');
+				s.className = 'stone-letter';
+				s.textContent = c;
+				s.setAttribute('aria-hidden', 'true');
+				s.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 80)}px`);
+				s.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 220)}deg`);
+				s.style.setProperty('--delay', `${i * 45 + Math.round(Math.random() * 80)}ms`);
+				return s;
+			}),
+		);
+		for (let i = 0; i < (calm ? 0 : 14); i++) {
+			const dust = document.createElement('span');
+			dust.className = 'stone-dust';
+			dust.setAttribute('aria-hidden', 'true');
+			dust.style.left = `${Math.random() * 100}%`;
+			dust.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 60)}px`);
+			dust.style.setProperty('--delay', `${Math.round(Math.random() * 300)}ms`);
+			word.append(dust);
+		}
+		word.classList.add('is-crumbling');
+		if (calm) word.classList.add('is-still');
+		if (status) status.textContent = 'The word arrogant cracks and crumbles to dust.';
+
+		setTimeout(
+			() => {
+				summonGoat({
+					from: 'stoic-morning-pebble',
+					caption: 'Even the Stoics feared the Goat.',
+					onClose: () => {
+						restore();
+						word.removeAttribute('aria-label');
+						word.focus();
+					},
+				});
+			},
+			calm ? 700 : 1500,
+		);
+	});
+</script>
+
+<style>
+	.scroll {
+		--ink: #ece6da;
+		--muted: #a49d90;
+		--gold: #f5d300;
+		--leaf: #12b296;
+		--stem: #ffaa01;
+
+		min-height: 100vh;
+		min-height: 100dvh;
+		padding: clamp(32px, 8vw, 96px) 16px 64px;
+		color: var(--ink);
+		/* Faint marble veins over a dawn glow. */
+		background:
+			radial-gradient(ellipse 70% 40% at 50% 0%, rgb(255 170 1 / 0.16), transparent 70%),
+			repeating-linear-gradient(115deg, transparent 0 46px, rgb(254 254 254 / 0.025) 46px 47px, transparent 47px 120px),
+			repeating-linear-gradient(32deg, transparent 0 80px, rgb(222 56 200 / 0.03) 80px 81px, transparent 81px 190px),
+			#0b0a0f;
+	}
+
+	header {
+		max-width: 40rem;
+		margin: 0 auto 2.5rem;
+		text-align: center;
+	}
+
+	.laurel {
+		display: block;
+		width: min(14rem, 60vw);
+		margin: 0 auto 1.25rem;
+	}
+
+	.leaf {
+		fill: var(--leaf);
+	}
+
+	.stem {
+		fill: var(--stem);
+	}
+
+	.kicker {
+		margin: 0 0 0.5rem;
+		font: 0.8rem/1.4 'Fira Mono', monospace;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	h1 {
+		margin: 0;
+		font: 400 clamp(2rem, 7vw, 3.5rem) / 1.1 Georgia, 'Times New Roman', serif;
+		font-style: italic;
+		color: var(--gold);
+	}
+
+	figure {
+		max-width: 40rem;
+		margin: 0 auto;
+	}
+
+	blockquote {
+		margin: 0;
+		padding: 0 0 0 clamp(16px, 4vw, 32px);
+		border-left: 2px solid rgb(245 211 0 / 0.5);
+	}
+
+	blockquote p {
+		margin: 0;
+		font: clamp(1.15rem, 2.6vw, 1.45rem) / 1.75 Georgia, 'Times New Roman', serif;
+		hyphens: auto;
+	}
+
+	.initial {
+		float: left;
+		margin: 0.08em 0.12em 0 0;
+		font-size: 3.4em;
+		line-height: 0.85;
+		color: var(--gold);
+	}
+
+	figcaption {
+		margin-top: 2rem;
+		font: 0.85rem/1.6 'Fira Mono', monospace;
+		color: var(--muted);
+		text-align: right;
+	}
+
+	figcaption cite {
+		font-style: italic;
+	}
+
+	.src {
+		display: block;
+		margin-top: 0.25rem;
+	}
+
+	a {
+		color: #08f7fe;
+	}
+
+	/* The secret: one word looks like the rest, but it's a button. */
+	.stone-word {
+		position: relative;
+		display: inline;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		font: inherit;
+		letter-spacing: inherit;
+		color: inherit;
+		background: none;
+		cursor: pointer;
+	}
+
+	.stone-word:hover {
+		color: #d8d2c6;
+		text-shadow:
+			0 1px 0 #6d675d,
+			0 0 10px rgb(245 211 0 / 0.25);
+	}
+
+	.stone-word :global(.stone-letter) {
+		display: inline-block;
+		color: #9d978c;
+		text-shadow: 0 1px 0 #4a463f;
+		animation: stone-fall 1.1s cubic-bezier(0.5, 0, 0.9, 0.5) var(--delay) forwards;
+	}
+
+	.stone-word.is-still :global(.stone-letter) {
+		animation: none;
+		opacity: 0.35;
+		text-decoration: line-through 2px #4a463f;
+	}
+
+	.stone-word :global(.stone-dust) {
+		position: absolute;
+		top: 40%;
+		width: 3px;
+		height: 3px;
+		background: #a49d90;
+		animation: stone-dust 1s ease-out var(--delay) forwards;
+		pointer-events: none;
+	}
+
+	@keyframes stone-fall {
+		0% {
+			transform: none;
+		}
+		15% {
+			transform: translate(calc(var(--dx) * 0.05), -2px) rotate(calc(var(--rot) * 0.05));
+		}
+		100% {
+			transform: translate(var(--dx), 70vh) rotate(var(--rot));
+			opacity: 0;
+		}
+	}
+
+	@keyframes stone-dust {
+		to {
+			transform: translate(var(--dx), 40px);
+			opacity: 0;
+		}
+	}
+</style>

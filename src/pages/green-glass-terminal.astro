@@ -1,0 +1,401 @@
+---
+import Roll from '../layouts/Roll.astro';
+---
+
+<Roll
+	slug="green-glass-terminal"
+	description="An old-school DOS terminal that only wants one thing from you."
+	about="An old-school DOS terminal. Type something and press Enter. It has opinions about statements and questions, and it might invite you to a game."
+	background="#000"
+>
+	<main class="dos" id="dos">
+		<h1 class="roll-sr-only">C:\&gt; an old-school terminal</h1>
+		<p class="hint" aria-hidden="true">Type something and press Enter.</p>
+		<p class="roll-sr-only">
+			Type something into the command line below and press Enter. Replies appear in the terminal log.
+		</p>
+		<div id="log" class="log" role="log" aria-live="polite" aria-relevant="additions"></div>
+		<form id="line" class="line" autocomplete="off">
+			<label for="cmd" class="prompt"><span aria-hidden="true">C:\&gt;</span><span class="roll-sr-only">Command</span></label>
+			<input
+				id="cmd"
+				name="cmd"
+				type="text"
+				spellcheck="false"
+				autocapitalize="off"
+				autocorrect="off"
+				enterkeyhint="send"
+				maxlength="120"
+				autofocus
+			/>
+			<span class="cursor" aria-hidden="true"></span>
+		</form>
+	</main>
+</Roll>
+
+<style>
+	@font-face {
+		font-family: 'VT323';
+		font-style: normal;
+		font-weight: 400;
+		font-display: swap;
+		src: url('../fonts/VT323/VT323-Regular.woff2') format('woff2');
+	}
+
+	.dos {
+		--fg: #c0c0c0;
+		--bright: #ffffff;
+		--bg: #000000;
+		--yellow: #ffff55;
+		--cyan: #55ffff;
+		position: fixed;
+		inset: 0;
+		overflow-y: auto;
+		padding: 16px 16px 40px;
+		background: var(--bg);
+		color: var(--fg);
+		font: 26px/1.2 'VT323', 'Courier New', monospace;
+		cursor: text;
+		overflow-wrap: anywhere;
+	}
+
+	@media (max-width: 600px) {
+		.dos {
+			font-size: 22px;
+		}
+	}
+
+	.hint {
+		margin: 0 0 0.6em;
+		color: var(--cyan);
+	}
+
+	.log :global(p) {
+		margin: 0;
+		white-space: pre-wrap;
+	}
+
+	.log :global(.echo) {
+		color: var(--fg);
+	}
+
+	.log :global(.reply) {
+		color: var(--yellow);
+	}
+
+	.log :global(.win) {
+		color: var(--bright);
+		background: #0000aa;
+		display: inline-block;
+		padding: 0 0.3em;
+	}
+
+	.line {
+		display: flex;
+		align-items: baseline;
+		margin: 0;
+		max-width: 100%;
+	}
+
+	.prompt {
+		flex: none;
+		cursor: text;
+	}
+
+	.line input {
+		flex: none;
+		min-width: 0;
+		max-width: calc(100% - 4ch);
+		width: 1ch;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: var(--bright);
+		font: inherit;
+		caret-color: transparent;
+	}
+
+	.cursor {
+		flex: none;
+		display: inline-block;
+		width: 0.55em;
+		height: 1em;
+		transform: translateY(0.15em);
+		background: var(--fg);
+		animation: blink 1.06s step-end infinite;
+	}
+
+	/* Focus indicator: solid blinking block when focused, hollow box when not. */
+	.line:not(:focus-within) .cursor {
+		background: transparent;
+		box-shadow: inset 0 0 0 2px var(--fg);
+		animation: none;
+	}
+
+	:global(html.motion-off) .cursor {
+		animation: none;
+	}
+
+	.line.busy .cursor {
+		visibility: hidden;
+	}
+
+	@keyframes blink {
+		50% {
+			opacity: 0;
+		}
+	}
+</style>
+
+<script>
+	import { summonGoat } from '../scripts/roll/goat.js';
+
+	const PROMPT = 'C:\\>';
+	const REPLY_STATEMENT = 'Please ask a question.';
+	const REPLY_QUESTION = "What you really want to ask is 'Are you an AI?'";
+	const REPLY_OFFER = "No, but do you want to play 'Through the green glass door'?";
+	const REPLY_RIDDLE = 'What goes through the green glass door? Boots do, but shoes do not';
+	const REPLY_WIN = 'Nice. You win.';
+	const REPLY_FAIL = 'No, try again.';
+
+	const QUESTION_WORDS = new Set(
+		(
+			'who whom whose what which when where why how is are am was were do does did ' +
+			"can could would will should shall may might must have has had isn't aren't wasn't " +
+			"weren't don't doesn't didn't can't couldn't wouldn't won't shouldn't haven't hasn't"
+		).split(' '),
+	);
+
+	type Stage = 'start' | 'offered' | 'riddle';
+	let stage: Stage = 'start';
+	let busy = false;
+
+	const root = document.getElementById('dos') as HTMLElement;
+	const log = document.getElementById('log') as HTMLElement;
+	const form = document.getElementById('line') as HTMLFormElement;
+	const input = document.getElementById('cmd') as HTMLInputElement;
+
+	function isQuestion(text: string): boolean {
+		if (text.endsWith('?')) return true;
+		const first = text.toLowerCase().split(/\s+/)[0].replace(/[^a-z']/g, '');
+		return QUESTION_WORDS.has(first);
+	}
+
+	function isAiQuestion(text: string): boolean {
+		const t = text.toLowerCase().replace(/\s+/g, ' ').replace(/[?\s]+$/, '').trim();
+		return t === 'are you an ai';
+	}
+
+	// Ways of saying yes. An answer counts if it starts with one of these
+	// ("sure, why not", "yes please let's play") and doesn't back out after.
+	const YES = [
+		'yes', 'y', 'ye', 'yep', 'yeah', 'yea', 'yah', 'ya', 'yup', 'yas', 'yass', 'yesss',
+		'sure', 'sure thing', 'surely', 'ok', 'okay', 'k', 'kk', 'okie', 'okey dokey', 'okie dokie',
+		'alright', 'all right', 'aight', 'fine', 'of course', 'ofc', 'absolutely', 'definitely',
+		'certainly', 'totally', 'indeed', 'affirmative', 'aye', 'roger', 'yes please', 'please',
+		'why not', 'lets go', 'lets play', 'lets do it', 'i do', 'i would', 'id love to', 'i guess',
+		'i suppose', 'sounds good', 'sounds fun', 'go ahead', 'go for it', 'bring it on', 'bring it',
+		'you bet', 'heck yes', 'hell yes', 'hell yeah', 'heck yeah', 'oh yeah', 'oh yes', 'duh',
+		'obviously', 'naturally', 'gladly', 'with pleasure', 'deal', 'game on', 'im in', 'count me in',
+		'okay sure', 'yes sir', 'yes maam', 'si', 'oui', 'ja', '👍',
+	];
+	const YES_RE = new RegExp(
+		`^(?:${YES.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?:\\s|$)`,
+	);
+	function isYes(text: string): boolean {
+		const t = text
+			.toLowerCase()
+			.replace(/[’'`]/g, '')
+			.replace(/[^\p{L}\p{N}\s👍]+/gu, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+		if (!YES_RE.test(t)) return false;
+		// "ok no", "sure, not really": a later no wins. ("why not" is a yes.)
+		return !/\b(no|nope|nah|not|dont|never)\b/.test(t.replace(/\bwhy not\b/g, ''));
+	}
+
+	/** A word with two identical letters in a row (green, door, boots, cheese...). */
+	function hasDoubleLetters(text: string): boolean {
+		return text
+			.split(/\s+/)
+			.some((word) => /([a-z])\1/i.test(word.replace(/[^a-z]/gi, '')));
+	}
+
+	// Easter-egg DOS commands. They work anywhere except mid-riddle (where a
+	// typed word is an answer), and like any other detour they start the
+	// conversation over. Return null when the input isn't a command.
+	const FILES = [
+		['AUTOEXEC', 'BAT', '   420'],
+		['CONFIG', 'SYS', '   128'],
+		['CHEESE', 'EXE', ' 1,291'],
+		['WIZARD', 'COM', ' 6,666'],
+		['RAPTOR', 'EXE', '20,000'],
+		['README', 'TXT', '    42'],
+		['SECRETS', 'TXT', '     0'],
+	];
+	const TYPED: Record<string, string[]> = {
+		'readme.txt': ['Ask me a question. A real one.'],
+		'secrets.txt': ['Access denied. Nice try, though.'],
+		'autoexec.bat': ['@ECHO OFF', 'PROMPT $P$G', 'REM Ask a question to begin.'],
+		'config.sys': ['FILES=20', 'BUFFERS=20', 'DICE=D20'],
+		'cheese.exe': ['This file is not readable. It is edible.'],
+		'wizard.com': ['     /\\', '    /* \\', '   /____\\   Fireball loaded.', '   ( o o)   Try the About page.'],
+		'raptor.exe': ['WARNING: velociraptor arrives every 20 seconds.', 'Run. (Or roll the die until you find the game.)'],
+	};
+	function command(raw: string): string[] | 'CLS' | null {
+		const [cmd = '', ...rest] = raw.trim().split(/\s+/);
+		const arg = rest.join(' ');
+		switch (cmd.toLowerCase()) {
+			case 'help':
+				return [
+					'DIR      List files',
+					'TYPE     Show a file, e.g. TYPE README.TXT',
+					'CLS      Clear the screen',
+					'ECHO     Repeat after me',
+					'DATE     Show the date',
+					'TIME     Show the time',
+					'VER      Show the version',
+					'CD       Change directory',
+					'EXIT     Leave',
+					'Or just ask me something.',
+				];
+			case 'dir':
+				return [
+					' Volume in drive C is DENNIS',
+					' Directory of C:\\',
+					'',
+					...FILES.map(([n, e, size]) => `${n.padEnd(9)}${e}  ${size}  12-19-26  4:20p`),
+					`        ${FILES.length} file(s)    640K free`,
+				];
+			case 'cls':
+				return 'CLS';
+			case 'ver':
+				return ['DennisDOS Version 20.0 (rolled a natural 20)'];
+			case 'date':
+				return [`Current date is ${new Date().toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' })}`];
+			case 'time':
+				return [`Current time is ${new Date().toLocaleTimeString('en-US')}`];
+			case 'echo':
+				return [arg || 'ECHO is on.'];
+			case 'type': {
+				const file = TYPED[arg.toLowerCase()];
+				return file ?? [arg ? 'File not found' : 'Required parameter missing'];
+			}
+			case 'cd':
+			case 'cd..':
+			case 'chdir':
+				return ['There are no directories here. Only questions.'];
+			case 'format':
+				return ['Nice try. Your hard drive says thank you.'];
+			case 'del':
+			case 'deltree':
+			case 'erase':
+			case 'rm':
+				return ['Nope. Everything here stays.'];
+			case 'sudo':
+				return ['This is DOS. There is no sudo. There is only you and me.'];
+			case 'exit':
+			case 'quit':
+				return ['There is no escape. (There is: the die in the corner.)'];
+			case 'win':
+				return ['Windows not found. Probably for the best.'];
+			case 'cheese':
+			case 'cheese.exe':
+				return ['Melting fondue... ████████████ 100%', 'Done. Bring bread.'];
+			case 'wizard':
+			case 'wizard.com':
+				return ['The wizard raises his staff. Nothing happens. He looks embarrassed.'];
+			case 'raptor':
+			case 'raptor.exe':
+				return ['You hear clicking in the kitchen. Clever girl.'];
+			default:
+				return null;
+		}
+	}
+
+	function reply(text: string): string {
+		if (stage === 'riddle') {
+			if (hasDoubleLetters(text)) {
+				stage = 'start';
+				return REPLY_WIN;
+			}
+			return REPLY_FAIL;
+		}
+		if (stage === 'offered' && isYes(text)) {
+			stage = 'riddle';
+			return REPLY_RIDDLE;
+		}
+		// Anything off the path starts over.
+		stage = 'start';
+		if (isAiQuestion(text)) {
+			stage = 'offered';
+			return REPLY_OFFER;
+		}
+		return isQuestion(text) ? REPLY_QUESTION : REPLY_STATEMENT;
+	}
+
+	function print(text: string, cls: string) {
+		const p = document.createElement('p');
+		p.className = cls;
+		p.textContent = text;
+		log.append(p);
+		return p;
+	}
+
+	function sizeInput() {
+		input.style.width = `${Math.max(1, input.value.length + 0.2)}ch`;
+	}
+
+	function scrollToBottom() {
+		root.scrollTop = root.scrollHeight;
+	}
+
+	form.addEventListener('submit', (event) => {
+		event.preventDefault();
+		if (busy) return;
+		const text = input.value.trim();
+		print(`${PROMPT}${input.value}`, 'echo');
+		input.value = '';
+		sizeInput();
+		const out = text && stage !== 'riddle' ? command(text) : null;
+		if (out === 'CLS') {
+			stage = 'start';
+			log.replaceChildren();
+		} else if (out) {
+			stage = 'start';
+			for (const line of out) print(line || '\u00a0', 'reply');
+		} else if (text) {
+			const answer = reply(text);
+			print(answer, answer === REPLY_WIN ? 'reply win' : 'reply');
+			if (answer === REPLY_WIN) {
+				busy = true;
+				form.classList.add('busy');
+				setTimeout(() => {
+					log.replaceChildren();
+					busy = false;
+					form.classList.remove('busy');
+					// Winners get the Goat; Esc or "stay" returns to the prompt.
+					summonGoat({
+						from: 'green-glass-terminal',
+						caption: 'You got through the green glass door. The Goat approves. Roll the die.',
+						onClose: () => input.focus(),
+					});
+				}, 1500);
+			}
+		}
+		scrollToBottom();
+	});
+
+	input.addEventListener('input', sizeInput);
+
+	// Clicking anywhere on the screen puts you back at the prompt,
+	// unless you're selecting text.
+	root.addEventListener('click', () => {
+		if (!window.getSelection()?.toString()) input.focus();
+	});
+
+	sizeInput();
+	input.focus();
+</script>

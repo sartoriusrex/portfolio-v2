@@ -1,0 +1,39 @@
+---
+import { decorative } from '../lib/svg.js';
+import star_background from '../images/star-background.svg?raw';
+import cat_dialog from '../images/cat-dialog.svg?raw';
+import cat1 from '../images/cat1.svg?raw';
+import cat2 from '../images/cat2.svg?raw';
+import cat3 from '../images/cat3.svg?raw';
+import cat4 from '../images/cat4.svg?raw';
+import cat5 from '../images/cat5.svg?raw';
+import cat6 from '../images/cat6.svg?raw';
+---
+
+<div class="container--interactive-cat" role="dialog" aria-modal="true" aria-labelledby="cat-message" aria-describedby="cat-fact" inert>
+    <div class="star-background">
+        <Fragment set:html={decorative(star_background)} />
+        <div class="talk-box">
+            <Fragment set:html={decorative(cat_dialog)} />
+            <div class="container--talk-box-text">
+                <p id='cat-message'>Thank you for subscribing to Cat Facts!</p>
+                <p id='cat-fact'></p>
+                <div class="container--cat-choice">
+                    <p>Would you like to subscribe to daily Cat Facts! ?
+                    </p>
+                    <div class="container--cat-buttons">
+                        <button class="cancel">No?</button>
+                        <button class="subscribe">Absolutely!</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <Fragment set:html={decorative(cat1)} />
+        <Fragment set:html={decorative(cat2)} />
+        <Fragment set:html={decorative(cat3)} />
+        <Fragment set:html={decorative(cat4)} />
+        <Fragment set:html={decorative(cat5)} />
+        <Fragment set:html={decorative(cat6)} />
+        <a class='cat-attribution' href="https://www.vecteezy.com/free-vector/isolated">Isolated Vectors by Vecteezy</a>
+    </div>
+</div>

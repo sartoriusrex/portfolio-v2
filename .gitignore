@@ -2,3 +2,7 @@
 node_modules
 .env
 .xcf
+._*
+dist
+.astro
+.claude/worktrees

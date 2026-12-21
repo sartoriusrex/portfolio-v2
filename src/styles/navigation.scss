@@ -1,11 +1,11 @@
-@import "_variables";
+@use "variables" as *;
 
 header {
 	width: 100%;
 	position: fixed;
 	top: 0;
 	z-index: 40;
-	background-color: $black;
+	background-color: transparent;
 	margin: 0;
 	display: flex;
 	justify-content: center;
@@ -51,7 +51,7 @@ nav {
 }
 
 .button--burger-menu {
-	background-color: $black;
+	background-color: transparent;
 	width: 3rem;
 
 	&[data-burger="closed"] {
@@ -157,6 +157,7 @@ nav {
 		&[data-burger] {
 			display: flex;
 			border: none;
+			background-color: transparent;
 			flex-direction: row;
 			height: auto;
 			width: auto;
@@ -241,6 +242,43 @@ nav {
 		&::before,
 		&::after {
 			color: $neon-pink;
+		}
+	}
+}
+// Over light sections (marked data-nav-surface="light"), the nav switches to dark.
+header {
+	#logo path,
+	.ul--burger-menu a,
+	.ul--burger-menu svg *,
+	.button--burger-menu svg * {
+		transition: color 200ms, fill 200ms, stroke 200ms;
+	}
+}
+
+header.nav--on-light {
+	#logo path {
+		fill: $black !important;
+		stroke: $black !important;
+	}
+
+	.button--burger-menu svg * {
+		fill: $black;
+		stroke: $black;
+	}
+
+	.ul--burger-menu[data-burger="closed"] li {
+		a,
+		button {
+			color: $black;
+
+			&:hover {
+				color: $about-dark-purple;
+			}
+		}
+
+		svg * {
+			fill: $black;
+			stroke: $black;
 		}
 	}
 }

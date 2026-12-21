@@ -1,0 +1,77 @@
+---
+import { decorative } from '../lib/svg.js';
+import Base from '../layouts/Base.astro';
+import questionArrow from '../images/question-arrow.svg?raw';
+import eggHatching from '../images/egg-hatching.svg?raw';
+import business from '../images/icons/mai-digital.svg?raw';
+import '../styles/contact.scss';
+---
+
+<Base
+	title="Dennis Mai // Contact me!"
+	description="The easiest way to contact Dennis Mai, even if you're sitting next to him."
+>
+	<section class="section--contact">
+		<h1 class="visually-hidden">Contact me</h1>
+		<p class="inquiry-label">For personal inquiries,</p>
+		<h2>
+			Just <a href="mailto:dmai.developer@gmail.com?subject=Contact Dennis Mai">e-mail</a> Please.
+		</h2>
+
+		<div class="squiggle" aria-hidden="true"><Fragment set:html={decorative(questionArrow)} /></div>
+		<p class="inquiry-label">For professional inquiries,</p>
+		<div class="squiggle squiggle--mirrored" aria-hidden="true"><Fragment set:html={decorative(questionArrow)} /></div>
+
+		<div class="container--business">
+			<a class="business-card" href="https://maidigital.dev" target="_blank" rel="noopener">
+				<Fragment set:html={decorative(business)} />
+				<span class="business-name">Mai Digital Services</span>
+				<span class="business-url">maidigital.dev</span>
+			</a>
+		</div>
+
+		<p>You can also find links to my business, Resume, LinkedIn, and GitHub accounts below.</p>
+		<p>And for more fun, just answer a quick question.</p>
+		<Fragment set:html={decorative(questionArrow)} />
+		<form>
+			<fieldset>
+				<legend>
+					<p>Suddenly a pack of angry miniature Centaurs attack you.</p>
+					<p>What heroic Pokemon would you call upon to defend you?</p>
+				</legend>
+				<div class="input-group">
+					<input type="radio" id="stupid" name="answer" value="stupid" checked />
+					<label for="stupid">Stupid question (select this if you don't want to reach me)</label>
+				</div>
+				<div class="input-group">
+					<input type="radio" id="jet-li" name="answer" value="jet-li" />
+					<label for="jet-li">Jet Li</label>
+				</div>
+				<div class="input-group">
+					<input type="radio" id="jackie-chan" name="answer" value="jackie-chan" />
+					<label for="jackie-chan">Jackie Chan</label>
+				</div>
+				<div class="input-group">
+					<input type="radio" id="neither" name="answer" value="neither" />
+					<label for="neither">Neither</label>
+				</div>
+				<div class="input-group">
+					<input type="radio" id="not-pokemon" name="answer" value="not-pokemon" />
+					<label for="not-pokemon">Those aren't Pokemon!</label>
+				</div>
+			</fieldset>
+			<button type="submit" id="submit-answer">That's my final answer</button>
+		</form>
+		<div class="container--contact-animation">
+			<a href="mailto:dmai.developer@gmail.com?subject='warning'" id="email-link">dmai.developer@gmail.com</a>
+			<div id="container--egg-hatcher">
+				<Fragment set:html={decorative(eggHatching)} />
+			</div>
+		</div>
+	</section>
+</Base>
+
+<script>
+	import '../scripts/burger-menu';
+	import '../scripts/contact-question';
+</script>

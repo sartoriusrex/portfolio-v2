@@ -1,7 +1,7 @@
-@import "_variables";
-@import "style";
-@import "navigation";
-@import "footer";
+@use "variables" as *;
+@use "style" as *;
+@use "navigation" as *;
+@use "footer" as *;
 
 .container--404 {
     width: 100%;
@@ -11,7 +11,7 @@
         width: 100%;
     }
 
-    h6 {
+    .lost {
         margin-bottom: 6rem;
         text-align: center;
         text-shadow: none;

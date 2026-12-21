@@ -1,0 +1,286 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+---
+
+<Roll
+	slug="paddle-fury-twentyone"
+	description="Paddle Fury: a neon paddle duel against a computer that gets angrier every time you score. First to 21 wins. Good luck."
+	about="Paddle Fury: a neon paddle duel. You are the cyan paddle on the left, the computer is the pink one on the right. Press Start (or Enter), then move with the mouse, a finger on the game, W and S, or the arrow keys. First to 21 wins. Every point you score makes the computer nastier: the ball gets faster, its paddle gets quicker, bigger and smarter, yours shrinks, and from your 8th point its returns curve. Points it scores only nudge things a little. Hit the ball near the end of your paddle for a steep angle; swing while you hit for a bit of extra speed. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	background="#05050C"
+>
+	<style set:html={fontFace}></style>
+	<main class="pf">
+		<h1 class="pf-title">Paddle Fury</h1>
+		<p class="pf-rules" id="pf-rules">First to 21 wins. Every point you score makes the computer angrier.</p>
+		<p class="pf-controls">
+			Move: mouse, finger, <kbd>W</kbd>/<kbd>S</kbd> or <kbd>↑</kbd>/<kbd>↓</kbd>. Pause: <kbd>Esc</kbd> or <kbd>P</kbd>.
+			<button type="button" class="pf-sound" id="pf-sound" aria-pressed="true">Sound: on</button>
+		</p>
+
+		<div class="pf-cabinet" id="pf-game" tabindex="0" aria-describedby="pf-rules pf-status">
+			<canvas
+				id="pf-canvas"
+				width="320"
+				height="180"
+				role="img"
+				aria-label="Game screen: a dark court with a dashed line down the middle. Your cyan paddle is on the left, the computer's pink paddle on the right, and a yellow square ball bounces between them. The score is written below the game."
+			></canvas>
+
+			<div class="pf-overlay" id="pf-start">
+				<p class="pf-big">Think you can win?</p>
+				<button type="button" class="pf-button" id="pf-start-button">Start</button>
+			</div>
+
+			<div class="pf-overlay" id="pf-paused" hidden>
+				<p class="pf-big">Paused</p>
+				<button type="button" class="pf-button" id="pf-resume-button">Resume</button>
+			</div>
+
+			<div class="pf-overlay" id="pf-over" hidden>
+				<p class="pf-big" id="pf-over-title">Game over</p>
+				<p class="pf-result" id="pf-result"></p>
+				<button type="button" class="pf-button" id="pf-again-button">Play again</button>
+				<button type="button" class="pf-button pf-share" id="pf-share-button">Share my score</button>
+			</div>
+		</div>
+
+		<p class="pf-status" id="pf-status">
+			<span>You: <strong id="pf-you">0</strong></span>
+			<span>Computer: <strong class="pf-cpu" id="pf-cpu">0</strong></span>
+			<span id="pf-mood">Computer: napping</span>
+		</p>
+		<p class="roll-sr-only" id="pf-live" aria-live="polite"></p>
+
+		<section class="pf-scores" aria-labelledby="pf-scores-heading">
+			<h2 id="pf-scores-heading">Best this week</h2>
+			<ol id="pf-score-list"></ol>
+			<p class="pf-empty" id="pf-score-empty">No matches yet. The computer is waiting.</p>
+			<p class="pf-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+		</section>
+	</main>
+</Roll>
+
+<style>
+	.pf {
+		width: min(100%, 960px);
+		margin: 0 auto;
+		padding: 16px 16px 72px;
+		color: #fefefe;
+		font-family: 'VT323', monospace;
+		font-size: 1.35rem;
+		line-height: 1.25;
+	}
+
+	.pf-title {
+		margin: 0.2em 0 0.1em;
+		font-size: clamp(2rem, 7vw, 3.4rem);
+		font-weight: 400;
+		line-height: 1;
+		color: #00ffff;
+		text-shadow:
+			3px 3px 0 #ff3cf0,
+			6px 6px 0 #33135c;
+	}
+
+	.pf-rules {
+		margin: 0.4em 0 0.1em;
+		font-size: 1.5rem;
+		color: #fff700;
+	}
+
+	.pf-controls {
+		margin: 0 0 0.8em;
+		color: #acacac;
+	}
+
+	kbd {
+		padding: 0 0.3em;
+		border: 1px solid #7a8cff;
+		border-bottom-width: 3px;
+		border-radius: 3px;
+		font-family: inherit;
+		color: #fefefe;
+	}
+
+	.pf-sound {
+		margin-left: 0.4em;
+		padding: 0 0.5em;
+		border: 1px solid #7a8cff;
+		background: transparent;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.pf-sound[aria-pressed='false'] {
+		color: #acacac;
+		text-decoration: line-through;
+	}
+
+	.pf-sound:focus-visible {
+		outline: 3px solid #f5d300;
+		outline-offset: 3px;
+	}
+
+	.pf-cabinet {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		border: 3px solid #00ffff;
+		box-shadow:
+			0 0 0 3px #05050c,
+			0 0 0 6px #ff3cf0;
+		background: #05050c;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+		cursor: ns-resize;
+	}
+
+	.pf-cabinet:focus-visible {
+		outline: 3px solid #f5d300;
+		outline-offset: 8px;
+	}
+
+	canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+	}
+
+	.pf-overlay {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3em;
+		padding: 8px;
+		text-align: center;
+		background: rgba(5, 5, 12, 0.62);
+		cursor: default;
+	}
+
+	.pf-overlay[hidden] {
+		display: none;
+	}
+
+	.pf-big {
+		margin: 0;
+		font-size: clamp(1.8rem, 7vw, 3.6rem);
+		line-height: 1;
+		color: #fff700;
+		text-shadow: 3px 3px 0 #ff3cf0;
+	}
+
+	.pf-result {
+		margin: 0;
+		font-size: clamp(1.1rem, 3.6vw, 1.8rem);
+		line-height: 1.1;
+	}
+
+	.pf-button {
+		margin-top: 0.2em;
+		padding: 0.15em 0.9em 0.25em;
+		border: 3px solid #05050c;
+		box-shadow:
+			0 0 0 3px #00ffff,
+			5px 5px 0 3px #ff3cf0;
+		background: #fff700;
+		color: #05050c;
+		font: inherit;
+		font-size: clamp(1.3rem, 4.5vw, 2rem);
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.pf-share {
+		margin-top: 8px;
+		font-size: clamp(1.1rem, 3.6vw, 1.6rem);
+	}
+
+	.pf-button:hover {
+		background: #39ff14;
+	}
+
+	.pf-button:active {
+		transform: translate(3px, 3px);
+		box-shadow:
+			0 0 0 3px #00ffff,
+			2px 2px 0 3px #ff3cf0;
+	}
+
+	.pf-button:focus-visible {
+		outline: 3px solid #fefefe;
+		outline-offset: 7px;
+	}
+
+	.pf-status {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.2em 1em;
+		margin: 0.9em 0 0;
+		font-size: 1.5rem;
+	}
+
+	.pf-status strong {
+		font-weight: 400;
+		color: #00ffff;
+	}
+
+	.pf-status .pf-cpu {
+		color: #ff3cf0;
+	}
+
+	#pf-mood {
+		color: #ff9500;
+	}
+
+	.pf-scores {
+		margin-top: 1.2em;
+		padding: 0.6em 1em 0.8em;
+		border: 2px dashed #652ec7;
+	}
+
+	.pf-scores h2 {
+		margin: 0 0 0.3em;
+		font-size: 1.7rem;
+		font-weight: 400;
+		color: #ff3cf0;
+	}
+
+	.pf-scores ol {
+		margin: 0;
+		padding-left: 1.6em;
+	}
+
+	.pf-scores li::marker {
+		color: #7a8cff;
+	}
+
+	.pf-empty,
+	.pf-note {
+		margin: 0.3em 0 0;
+		color: #acacac;
+	}
+
+	.pf-empty[hidden] {
+		display: none;
+	}
+
+	.pf-note {
+		font-size: 1.1rem;
+	}
+</style>
+
+<script>
+	import '../scripts/roll/paddle-fury-twentyone.js';
+</script>

@@ -1,0 +1,240 @@
+---
+// Layout for the 20 "Roll" pages: no site chrome, just the page, plus two links
+// in the bottom-left corner: a visible die to roll again, and a home link that
+// stays invisible until focused or highlighted,
+// and a note in the browser console explaining where you are.
+import { bySlug } from '../lib/rolls.js';
+import dice from '../images/dice.svg?raw';
+
+const d20 = dice
+	.replace(/<text[\s\S]*?<\/text>/, '')
+	.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+
+interface Props {
+	slug: string;
+	description: string;
+	/** What the page is and what to do, printed to the browser console. */
+	about: string;
+	/** Page background, so overscroll and edges match. */
+	background?: string;
+	/** Extra Content-Security-Policy directives, e.g. for an embedded video. */
+	csp?: string;
+}
+
+const { slug, description, about, background = '#05050C', csp = '' } = Astro.props;
+const roll = bySlug[slug];
+if (!roll) throw new Error(`Unknown roll page: ${slug}`);
+
+const policy = [
+	"default-src 'self' 'unsafe-inline'",
+	"img-src 'self' data: blob:",
+	"media-src 'self' blob: data:",
+	csp,
+]
+	.filter(Boolean)
+	.join('; ');
+
+const consoleNote = {
+	title: `🎲 You rolled a ${roll.n}: ${roll.title}`,
+	about,
+	links:
+		'Home: / . Roll again: /roll.html . (Both links also hide in the bottom-left corner of the page; press Tab to find them.)',
+};
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta http-equiv="Content-Security-Policy" content={policy} />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="description" content={description} />
+		<meta name="robots" content="noindex" />
+		<meta name="theme-color" content="#FE53BB" />
+		<title>{roll.title} // Dennis Mai</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/png" sizes="32x32" href="/imgs/favicon32x32.png" />
+		<link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png" />
+		<script is:inline>
+			(function () {
+				var choice = null;
+				try { choice = localStorage.getItem('motion'); } catch (e) {}
+				var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				if (choice === 'off' || (choice !== 'on' && reduce)) {
+					document.documentElement.classList.add('motion-off');
+				}
+			})();
+		</script>
+		<script is:inline define:vars={{ consoleNote }}>
+			console.log(
+				'%c' + consoleNote.title + '\n\n%c' + consoleNote.about + '\n\n' + consoleNote.links,
+				'font: bold 16px monospace; color: #FE53BB',
+				'font: 13px monospace; color: inherit',
+			);
+		</script>
+		<style is:global define:vars={{ background }}>
+			html {
+				background: var(--background);
+			}
+
+			body {
+				margin: 0;
+			}
+
+			*,
+			*::before,
+			*::after {
+				box-sizing: border-box;
+			}
+
+			.roll-sr-only {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+
+			:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 2px;
+			}
+
+			html.motion-off *,
+			html.motion-off *::before,
+			html.motion-off *::after {
+				animation-play-state: paused !important;
+			}
+
+			/* The way out: invisible, but selectable, focusable and announced. */
+			.roll-escape {
+				position: fixed;
+				left: 4px;
+				/* Pages that scroll sideways raise this to clear the scrollbar. */
+				bottom: var(--roll-escape-bottom, 4px);
+				z-index: 2147483647;
+				display: flex;
+				gap: 12px;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+				font: 12px/1.2 monospace;
+			}
+
+			.roll-escape {
+				align-items: center;
+			}
+
+			.roll-escape .roll-home {
+				color: transparent;
+				text-decoration: none;
+			}
+
+			.roll-escape .roll-home::selection {
+				color: #fefefe;
+				background: #fe53bb;
+			}
+
+.roll-escape.roll-hint .roll-home {
+				color: #222;
+				background: #f5d300;
+				padding: 1px 4px;
+				box-shadow: 0 0 10px #f5d300;
+			}
+
+			html:not(.motion-off) .roll-escape.roll-hint {
+				animation: roll-wiggle 0.5s ease-in-out 3;
+			}
+
+			@keyframes roll-wiggle {
+				0%, 100% { transform: rotate(0); }
+				25% { transform: rotate(-4deg) translateY(-2px); }
+				75% { transform: rotate(4deg) translateY(-2px); }
+			}
+
+			.roll-die {
+				display: block;
+				width: 40px;
+				height: 40px;
+				padding: 3px;
+				border-radius: 50%;
+				background: rgba(5, 5, 12, 0.75);
+				color: #08f7fe;
+				opacity: 0.8;
+				transition: opacity 150ms, transform 300ms;
+			}
+
+			.roll-die svg {
+				display: block;
+				width: 100%;
+				height: 100%;
+				stroke: currentColor;
+				filter: drop-shadow(0 0 4px #08f7fe);
+			}
+
+			.roll-die:hover,
+			.roll-die:focus-visible {
+				opacity: 1;
+				color: #f5d300;
+			}
+
+			html:not(.motion-off) .roll-die:hover {
+				transform: rotate(72deg);
+			}
+
+			.roll-die:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 2px;
+			}
+
+			.roll-escape .roll-home:focus-visible {
+				color: #222;
+				background: #f5d300;
+				outline-color: #222;
+			}
+		</style>
+	</head>
+	<body>
+		<slot />
+		<nav aria-label="Leave this page">
+			<ul class="roll-escape">
+				<li>
+					<a class="roll-die" href={`/roll.html?from=${slug}`} title="Roll again">
+						<Fragment set:html={d20} /><span class="roll-sr-only">Roll again: go to another random page</span>
+					</a>
+				</li>
+				<li><a class="roll-home" href="/">Back to Dennis Mai's home page</a></li>
+			</ul>
+		</nav>
+		<script define:vars={{ slug }}>
+			window.__ROLL_SLUG__ = slug;
+		</script>
+		<script>
+			import { markSeen } from '../lib/roll-progress.js';
+			import '../scripts/secrets/index.js';
+			import '../scripts/secrets/ambient-roll.js';
+
+			markSeen((window as unknown as { __ROLL_SLUG__: string }).__ROLL_SLUG__);
+
+			// Stuck? After 30 s with no click, tap or key press, the hidden corner
+			// links show themselves for a few seconds, once.
+			const hint = document.querySelector('.roll-escape');
+			let timer = 0;
+			const arm = () => {
+				clearTimeout(timer);
+				timer = window.setTimeout(() => {
+					hint?.classList.add('roll-hint');
+					setTimeout(() => hint?.classList.remove('roll-hint'), 4000);
+					stop();
+				}, 30000);
+			};
+			const stop = () => {
+				clearTimeout(timer);
+				for (const e of ['pointerdown', 'keydown']) removeEventListener(e, arm, true);
+			};
+			for (const e of ['pointerdown', 'keydown']) addEventListener(e, arm, true);
+			arm();
+		</script>
+	</body>
+</html>
