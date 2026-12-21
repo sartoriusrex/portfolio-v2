@@ -41,12 +41,14 @@ const consoleNote = {
 		'Home: / . Roll again: /roll.html . (The die sits in the bottom-left corner; the home link hides in the bottom-right one. Press Tab to find them.)',
 };
 import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<Keep />
+		<AudioUnlock />
 		<meta charset="UTF-8" />
 		<meta http-equiv="Content-Security-Policy" content={policy} />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />

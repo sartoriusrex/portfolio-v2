@@ -7,12 +7,14 @@ import '../styles/fonts.scss';
 
 const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<Keep />
+		<AudioUnlock />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<meta name="robots" content="noindex" />

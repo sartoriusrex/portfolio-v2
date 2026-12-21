@@ -1,0 +1,144 @@
+---
+// Makes Web Audio work on phones, iPhones above all. Runs inline in <head>,
+// before any page script creates an AudioContext. Every page that can make a
+// sound (games, the orchestra, the secrets, the Goat) goes through it, so the
+// sound code in each page can stay simple.
+//
+// What goes wrong on iOS Safari, and what this does about it:
+// 1. A context only starts inside a gesture WebKit counts as "user activation"
+//    for media: touchend, click or keydown. pointerdown and touchstart do NOT
+//    count, so a context created or resumed there stays 'suspended'. We listen
+//    to touchend/click/keydown (capture, passive) and resume every context
+//    that isn't running, plus play a 1-sample silent buffer on it once, which
+//    is what unlocks it for good.
+// 2. Web Audio follows the ringer/silent switch unless the page's audio
+//    session is 'playback'. Safari 17+ has navigator.audioSession for that; on
+//    older iOS, playing an <audio> element inside a gesture does the same.
+//    Only pages that actually make sound switch: 'playback' would otherwise
+//    pause the visitor's music on every page they tap.
+// 3. WebKit has no "sticky" activation: a context created later from a timer
+//    (the Goat screams 2.2 s after game over) stays suspended until the next
+//    tap. So on the first gesture we unlock one spare context and park it
+//    (suspended, which a context once unlocked may leave without a gesture);
+//    the next `new AudioContext()` made outside a gesture gets that spare.
+// 4. A phone call, the app switcher or the back/forward cache can leave a
+//    context 'suspended' or 'interrupted': we resume on pageshow and when the
+//    page becomes visible again, once the visitor has interacted.
+---
+
+<script is:inline>
+	(function () {
+		var w = window;
+		var Native = w.AudioContext || w.webkitAudioContext;
+		if (!Native || Native.__unlocked) return;
+		var contexts = [];
+		var kicked = typeof WeakSet === 'function' ? new WeakSet() : null;
+		var activated = false;
+		var inGesture = false;
+		var spare = null;
+		var sessionDone = false;
+		var htmlTrickDone = false;
+
+		// 2. Play through the silent switch, but only once the page makes sound.
+		function playbackSession() {
+			if (sessionDone) return;
+			sessionDone = true;
+			try {
+				if (navigator.audioSession) navigator.audioSession.type = 'playback';
+			} catch (e) {}
+		}
+		function htmlAudioTrick() {
+			// Older iOS (no navigator.audioSession): a media element started in a
+			// gesture moves the page's audio session to 'playback'.
+			if (htmlTrickDone || navigator.audioSession || !contexts.length) return;
+			if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+			htmlTrickDone = true;
+			try {
+				var el = new Audio('/sounds/silence.wav');
+				el.setAttribute('x-webkit-airplay', 'deny');
+				var p = el.play();
+				if (p && p.catch) p.catch(function () {});
+			} catch (e) {}
+		}
+
+		// 1. Resume, and play one silent sample the first time (inside the gesture).
+		function kick(ctx) {
+			try {
+				if (ctx.state !== 'running' && ctx.state !== 'closed') {
+					var r = ctx.resume();
+					if (r && r.catch) r.catch(function () {});
+				}
+				if (kicked && !kicked.has(ctx) && ctx.state !== 'closed') {
+					kicked.add(ctx);
+					var src = ctx.createBufferSource();
+					src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+					src.connect(ctx.destination);
+					src.start(0);
+				}
+			} catch (e) {}
+		}
+
+		function makeSpare() {
+			if (spare) return;
+			try {
+				spare = new Native();
+				kick(spare);
+				var s = spare;
+				// Parked: unlocked, but not holding the audio output.
+				setTimeout(function () {
+					if (s === spare && s.state === 'running') s.suspend().catch(function () {});
+				}, 300);
+			} catch (e) {
+				spare = null;
+			}
+		}
+
+		function onGesture() {
+			activated = true;
+			inGesture = true;
+			setTimeout(function () {
+				inGesture = false;
+			}, 0);
+			for (var i = 0; i < contexts.length; i++) kick(contexts[i]);
+			htmlAudioTrick();
+			makeSpare();
+		}
+		['touchend', 'click', 'keydown'].forEach(function (type) {
+			addEventListener(type, onGesture, { capture: true, passive: true });
+		});
+
+		// 4. Back from the app switcher, a call or the back/forward cache.
+		function wake() {
+			if (!activated || document.visibilityState !== 'visible') return;
+			for (var i = 0; i < contexts.length; i++) {
+				var c = contexts[i];
+				if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(function () {});
+			}
+		}
+		addEventListener('pageshow', wake);
+		document.addEventListener('visibilitychange', wake);
+
+		// Every context the page makes is tracked; 3. outside a gesture, hand over
+		// the unlocked spare instead of a new one that would stay silent.
+		function Tracked(options) {
+			var ctx;
+			playbackSession();
+			if (options === undefined && spare && !inGesture) {
+				ctx = spare;
+				spare = null;
+			} else {
+				ctx = options === undefined ? new Native() : new Native(options);
+			}
+			contexts.push(ctx);
+			if (inGesture || (activated && ctx.state !== 'running')) kick(ctx);
+			return ctx;
+		}
+		Tracked.prototype = Native.prototype;
+		Tracked.__unlocked = true;
+		try {
+			Object.setPrototypeOf(Tracked, Native);
+		} catch (e) {}
+		w.AudioContext = Tracked;
+		if (w.webkitAudioContext) w.webkitAudioContext = Tracked;
+	})();
+</script>

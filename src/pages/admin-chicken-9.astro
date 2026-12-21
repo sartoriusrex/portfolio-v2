@@ -307,6 +307,7 @@ const ROLL_ONLY = [
 	'The d20 (bottom left) rolls again; the hidden Home link (bottom right) lights up after 30 s without input.',
 ];
 import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
 
 // In-page anchor for a page entry: "/roll/x.html" → "p-roll-x".
 const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home');
@@ -316,6 +317,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 <html lang="en">
 	<head>
 		<Keep />
+		<AudioUnlock />
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex, nofollow" />
