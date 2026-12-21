@@ -9,6 +9,7 @@ import { scare } from './ambient.js';
 import { togglePaperclip } from './paperclip.js';
 import { deusCheat, pixelCar, revealSecrets, rollMap } from './classics.js';
 import { kombat } from './kombat.js';
+import { kaioken, playAGame } from './showtime.js';
 import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
 
 // Each returns true if it ran (the badge counts only those), false if it was
@@ -33,6 +34,8 @@ const CODES = {
 	whosyourdaddy: deusCheat,
 	poweroverwhelming: deusCheat,
 	abacabb: () => Boolean(kombat()),
+	kaioken: kaioken,
+	iwanttoplayagame: playAGame,
 };
 
 // Codes that share one badge slot.

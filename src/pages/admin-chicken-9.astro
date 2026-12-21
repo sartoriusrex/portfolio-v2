@@ -3,6 +3,7 @@
 // one-line description. Not linked from anywhere and kept out of search engines.
 import { rolls } from '../lib/rolls.js';
 import { SECRETS, SECRETS_NEEDED } from '../lib/achievements.js';
+import { ALL_CHEATS } from '../lib/cheat-log.js';
 
 // Roll pages describe themselves (the `description` prop they pass to the
 // Roll layout), so new pages show up here with no extra work.
@@ -209,7 +210,7 @@ const tree: Item[] = [
 		details: [
 			'Visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!" and their progress.',
 			'This link adds ?peek so you can see it anyway.',
-			'Combo badge "Master of Cheats" on the certificate once every cheat was used (14 today: the two money codes count once, and so do the two Deus codes). Below the Hall of Fame: "Cheat codes used: n of 14" and "Goat sightings: n".',
+			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n".`,
 			'Tell Dennis: a "Send Dennis feedback" button opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
 			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode.',
 		],
@@ -240,12 +241,14 @@ const CHEATS: [string, string][] = [
 	['iddt', 'Dungeon map of the 20 Roll pages: found rooms lit and linked, "you are here", unfound rooms "???", "7 of 20 found."'],
 	['howdoyouturnthison', 'A pixel hot-rod hatchback drives across the bottom: honk, wheelie, backfire, exhaust (motion off: parked for 3 s, "Vroom.").'],
 	['abacabb', 'The next of three 16-bit finishing moves on a stone temple arena, with cartoon pixel blood on the "glass" (localStorage "secrets.kombat" remembers which): 1. Hornet (yellow spear ninja, "COME HERE!") harpoons Glacier (blue ice ninja), yanks him in, blows him to chunks → FATALITY. 2. Lotus (red-headband monk, "HIIYAAA!") flying-kicks Slither (green lizard ninja) into the screen edge, splat → FATALITY. 3. Kragg (four-armed giant) rips the head and spine off Stormhat (straw-hat lightning monk), stomps the body → FLAWLESS VICTORY! ~7–8 s each; Esc or a click ends it; motion off: a still final frame.'],
+	['kaioken', 'A pixel martial artist (orange gi, blue undershirt, spiky black hair) crouches, screams "KAIOKEN!" (big pixel text, synthesized shout), bulks up in three stages inside a giant blue flame aura with rising sparks and floating rocks, the screen shakes, a deep roar rises, then the aura bursts and fades ("Power level: off the charts."). ~6 s; Esc or a click ends it; motion off: a still of the powered-up pose in the aura for 3 s.'],
+	['iwanttoplayagame', 'The screen dims; a creepy clown (white face, red spiral cheeks, red nose, ruffled collar, black suit, big red shoes) pedals in from the right on a tiny squeaky bike, stops, turns his head, then the whole bike, to stare at you with glowing red eyes ("I want to play a game…"), a beat of silence… then he pops into confetti with a party horn ("Just kidding. You win!") and the dark lifts. ~6 s; Esc or a click ends it; motion off: him staring, still, then the dark lifts without confetti.'],
 	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 1 minute, with Zeus ("Zeus grants you 1 minute of godhood."). Then a 15-minute cooldown from when it was used ("The gods need a break. Try again in 12 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
 ];
 const CHEAT_NOTES = [
 	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
 	'The codes are never printed on the site (the terminal\'s RTFM only hints).',
-	'Used codes are remembered in localStorage "secrets.cheats"; all 14 → "Master of Cheats" badge on the certificate.',
+	`Used codes are remembered in localStorage "secrets.cheats"; all ${ALL_CHEATS.length} → "Master of Cheats" badge on the certificate.`,
 ];
 
 // Deus Mode unlock: src/lib/achievements.js (localStorage "secrets.olympus").

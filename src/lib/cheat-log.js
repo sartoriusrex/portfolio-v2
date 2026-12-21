@@ -20,6 +20,8 @@ export const ALL_CHEATS = [
 	'howdoyouturnthison',
 	'deus',
 	'abacabb',
+	'kaioken',
+	'iwanttoplayagame',
 ];
 
 export function usedCheats() {
