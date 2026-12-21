@@ -765,8 +765,14 @@ export function init() {
 		if (!playing) draw();
 	});
 
+	// Every visit starts from the defaults. Browsers (Firefox especially) put
+	// back the slider positions from the last visit on reload, so write the
+	// defaults into the sliders instead of reading the sliders.
 	for (const el of form.elements) {
-		if (el instanceof HTMLInputElement && el.name in settings && el.type === 'range') settings[el.name] = Number(el.value);
+		if (el instanceof HTMLInputElement && el.name in settings && el.type === 'range') {
+			el.value = String(settings[el.name]);
+			showOut(el);
+		}
 	}
 	renderSwatches();
 	syncDeusInputs();
