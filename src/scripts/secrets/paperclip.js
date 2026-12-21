@@ -81,6 +81,9 @@ function injectStyles() {
 .clipford__tip::before { content: ''; position: absolute; top: -10px; right: 34px; border: 8px solid transparent;
 	border-top: 0; border-bottom: 10px solid #222; }
 .clipford__tip[hidden] { display: none; }
+.clipford--up { flex-direction: column-reverse; top: auto; bottom: var(--clipford-bottom, 10px); }
+.clipford--up .clipford__tip::before { top: auto; bottom: -10px; border-bottom: 0; border-top: 10px solid #222; }
+.clipford__tip { max-height: calc(100vh - 120px); overflow: auto; }
 .clipford__name { display: block; font-weight: bold; color: #652ec7; margin-bottom: 2px; }
 @keyframes cf-blink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
 @keyframes cf-brows { 0%, 70%, 100% { transform: translateY(0); } 74%, 82% { transform: translateY(-3px); } 78% { transform: translateY(0); } }
@@ -96,7 +99,8 @@ html.motion-off .clipford *, html.motion-off .clipford__me { animation: none !im
 // Sit below the main site's nav bar, so we don't cover the menu, and slide
 // further down past any controls a page keeps in its top-right corner (e.g.
 // the lava lamp's knobs).
-const CONTROLS = 'a, button, input, select, textarea, summary, details, label, [tabindex], [contenteditable]';
+// (tabindex="-1" is a skip-link target such as <main>, not a control.)
+const CONTROLS = 'a, button, input, select, textarea, summary, details, label, [tabindex]:not([tabindex="-1"]), [contenteditable]';
 function blocked(top) {
 	for (let y = top; y <= top + 90; y += 15)
 		for (let x = innerWidth - 100; x <= innerWidth - 8; x += 23)
@@ -111,8 +115,16 @@ function place() {
 	const header = document.querySelector('body > header');
 	const bottom = header ? header.getBoundingClientRect().bottom : 0;
 	let top = Math.max(10, Math.round(bottom) + 8);
+	const start = top;
 	while (blocked(top) && top < innerHeight - 200) top += 20;
+	// Nowhere clear: better on top of something than down in a corner.
+	if (top >= innerHeight - 200) top = start;
 	el.style.setProperty('--clipford-top', `${top}px`);
+	// Low on the screen: the tip opens upward so it isn't cut off.
+	// Anchored by his feet, so Clipford stays put while the tip grows above him.
+	const up = top > innerHeight / 2;
+	el.classList.toggle('clipford--up', up);
+	el.style.setProperty('--clipford-bottom', `${Math.max(10, innerHeight - top - 84)}px`);
 }
 
 let lastTip = -1;
