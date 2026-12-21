@@ -290,6 +290,7 @@ const SECRET_INFO: Record<string, string> = {
 
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
+	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
 	'The Goat (summonGoat): screen dims, an ASCII goat head with flaming eyes descends, screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
@@ -304,7 +305,8 @@ const ROLL_ONLY = [
 	'Random surprises: each click or tap has a 1 in 10 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (1 in 8 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
 	'Games set <html data-quiet> while running (the paint page while drawing), so surprises wait.',
 	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (stage or Start). Esc leaves.',
-	'The d20 (bottom left) rolls again; the hidden Home link (bottom right) lights up after 30 s without input.',
+	'The d20 (bottom left) rolls again; the hidden Home link (bottom right) lights up after 30 s without input. On phones and touch screens both sit 16 px in from the edges, plus the safe-area insets (viewport-fit=cover), so rounded screen corners and the iPhone home bar don\'t hide them.',
+	'Desktop note (src/components/DesktopNote.astro) on the 7 games (Hearts, Banana Raptor Sprint, Paddle Fury, Nebula Swarm, Goat Slalom, Solitaire, Noodle Maze): "⌨ Best played on a computer with a keyboard. It works on phones too, just not as well." Shown above the game on touch screens and windows up to 700 px wide only; each page tints its border.',
 ];
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
