@@ -168,7 +168,7 @@ const tree: Item[] = [
 		details: [
 			'Progress lives in localStorage "roll.progress" (rolls, pages seen, first roll date, when the Critical Hit happened).',
 			'The roll right after finding all 20 is a natural 20 → "Critical Hit!" page (once).',
-			'Every Roll page: a d20 in the bottom-left corner rolls again; a hidden "Home" link in the bottom-right corner lights up and wiggles after 30 s without input. Clicks may set off a random surprise (see Everywhere).',
+			'Every Roll page: a d20 in the bottom-left corner rolls again; a hidden "Home" link in the bottom-right corner lights up and wiggles after 30 s without input. Clicks may set off a random surprise (see "Roll pages only" below).',
 			'Every Roll page console note: "🎲 You rolled a N: Title", then the page\'s own text (shown below), then where the home and roll links are.',
 		],
 		children: rolls.map((r) => ({
@@ -201,18 +201,39 @@ const tree: Item[] = [
 	{ href: '/admin-chicken-9.html', label: 'Admin', note: 'This page. Unlisted: only reachable by knowing the address.' },
 ];
 
-// Things that work everywhere.
+// Cheat codes: typed anywhere on the main pages and the 20 Roll pages.
+const CHEATS: [string, string][] = [
+	['↑ ↑ ↓ ↓ ← → ← → B A', 'Hadouken: a pixel fighter throws a fireball (phones: swipe the arrows, then tap twice).'],
+	['iddqd', 'It rains fire for 8 s.'],
+	['idclip', 'Clipford the paperclip on / off.'],
+	['thereisnocowlevel', '"There is no cow level." … "...but there is a goat." (a goat trots by and bleats)'],
+	['motherlode / showmethemoney', 'A shower of franc coins (both count as one cheat for the badge).'],
+	['xyzzy', '"Nothing happens." then the page flips upside down.'],
+	['hesoyam', '+HEALTH +ARMOR +$250,000 and hearts.'],
+	['goat', 'Summons the Goat.'],
+	['boo', 'Jump scare.'],
+];
+const CHEAT_NOTES = [
+	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
+	'The codes are never printed on the site (the terminal\'s RTFM only hints).',
+	'Used codes are remembered in localStorage "secrets.cheats"; all 9 → "Master of Cheats" badge on the certificate.',
+];
+
+// Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
-	'Cheat codes, typed anywhere on the main pages and the 20 Roll pages (not on the roll screen, the Critical Hit page or this page; not in text boxes; also while playing the Nyquist and alphabet orchestra pages, on purpose): ↑ ↑ ↓ ↓ ← → ← → B A = hadouken (phones: swipe the arrows, then tap twice) · iddqd = it rains fire for 8 s · idclip = Clipford the paperclip on/off · thereisnocowlevel = "There is no cow level." … "...but there is a goat." · motherlode / showmethemoney = shower of franc coins · xyzzy = "Nothing happens." then the page flips upside down · hesoyam = +HEALTH +ARMOR +$250,000 and hearts · goat = the Goat · boo = jump scare. The codes are never printed on the site.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
-	'Random surprises, Roll pages only: each click or tap has a 1 in 10 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (1 in 8 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
-	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
-	'Cheats used are remembered in localStorage "secrets.cheats" (for the combo badge).',
 	'The Goat (summonGoat): screen dims, an ASCII goat head with flaming eyes descends, screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
-	'Games set <html data-quiet> while running, so surprises wait.',
+	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
-	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (stage or Start). Esc leaves.',
 	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
+];
+
+// Only on the 20 Roll pages.
+const ROLL_ONLY = [
+	'Random surprises: each click or tap has a 1 in 10 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (1 in 8 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
+	'Games set <html data-quiet> while running (the paint page while drawing), so surprises wait.',
+	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (stage or Start). Esc leaves.',
+	'The d20 (bottom left) rolls again; the hidden Home link (bottom right) lights up after 30 s without input.',
 ];
 ---
 
@@ -304,6 +325,10 @@ const SITEWIDE = [
 			ul.details li {
 				margin: 0.15rem 0;
 			}
+			.cheats code {
+				color: #09fbd3;
+				font-size: 1.1em;
+			}
 			h2 {
 				margin: 2rem 0 0.5rem;
 				font-size: 1.1rem;
@@ -361,9 +386,28 @@ const SITEWIDE = [
 				}
 			</ul>
 
+			<h2>Cheat codes</h2>
+			<ul class="details cheats">
+				{
+					CHEATS.map(([code, what]) => (
+						<li>
+							<code>{code}</code> {what}
+						</li>
+					))
+				}
+			</ul>
+			<ul class="details">
+				{CHEAT_NOTES.map((d) => <li>{d}</li>)}
+			</ul>
+
 			<h2>Everywhere</h2>
 			<ul class="details">
 				{SITEWIDE.map((d) => <li>{d}</li>)}
+			</ul>
+
+			<h2>Roll pages only</h2>
+			<ul class="details">
+				{ROLL_ONLY.map((d) => <li>{d}</li>)}
 			</ul>
 		</main>
 	</body>
