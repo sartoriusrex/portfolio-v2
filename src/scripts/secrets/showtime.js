@@ -4,7 +4,8 @@
 //   three stages inside a giant blue flame aura, and the aura bursts.
 // - iwanttoplayagame: the screen dims, a creepy clown pedals in on a tiny
 //   bike, turns to stare at you... and pops into confetti.
-// Fan homages drawn as our own pixel art; every sound is synthesized.
+// Fan homages drawn as our own pixel art; every sound is synthesized, except
+// the KAI-OH-KEN shout (see voiceShout).
 
 import { audio, claimCheat, dismissOn, hideToast, loop, motionOff, pixelLayer, rand, sprite, toast } from './fx.js';
 
@@ -347,6 +348,9 @@ function roarSound() {
 	const { a } = b;
 	const t = a.currentTime + 0.05;
 	const END = t + 6;
+	// The roar and wind run through a duck gain, so the shout can cut through.
+	b.duck = a.createGain();
+	b.duck.connect(b.g);
 	const f = a.createBiquadFilter();
 	f.type = 'lowpass';
 	f.Q.value = 6;
@@ -360,7 +364,7 @@ function roarSound() {
 		[4.55, 0.36],
 		[5.6, 0.0001],
 	]);
-	f.connect(g).connect(b.g);
+	f.connect(g).connect(b.duck);
 	for (const [fr, type] of [
 		[36, 'sawtooth'],
 		[36.7, 'sawtooth'],
@@ -385,7 +389,7 @@ function roarSound() {
 		[4.3, 0.28],
 		[5.5, 0.0001],
 	]);
-	n.connect(nf).connect(ng).connect(b.g);
+	n.connect(nf).connect(ng).connect(b.duck);
 	// The burst: a boom and a big whoosh.
 	const bt = t + 4.35;
 	const boom = osc(b, 'sine', 90, bt, bt + 1.2);
@@ -399,7 +403,69 @@ function roarSound() {
 	return b;
 }
 
-/** "KAI-O-KEN!": a gravelly sawtooth voice pushed through moving vowel formants. */
+// The shout is a ~1.3 s, 7 KB voice clip: Piper TTS (github.com/OHF-Voice/piper1-gpl),
+// voice "en_US-john-medium" (Bryce Beattie, trained on public-domain LibriVox
+// recordings; model card: public domain), saying "Kai! Oh! Ken!", then cut
+// tight and pitched up a little higher each syllable with ffmpeg (KEN loudest),
+// with light compression, grit and a short echo.
+const SHOUT_URL = '/sounds/kaioken.mp3';
+let shoutClip = null;
+
+/** The decoded clip, fetched on first use only (null if it can't load or decode). */
+function loadShout(a) {
+	if (!shoutClip) {
+		shoutClip = fetch(SHOUT_URL)
+			.then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+			.then((buf) => new Promise((ok, fail) => a.decodeAudioData(buf, ok, fail)))
+			.catch(() => {
+				shoutClip = null; // try again next time
+				return null;
+			});
+	}
+	return shoutClip;
+}
+
+/**
+ * "KAI-OH-KEN!" `at` s from now on bus `b`: the voice clip, or the synth below
+ * if the clip isn't decoded in time. Either way it plays through `b`, so
+ * hush(b) cuts it.
+ */
+function voiceShout(b, at) {
+	if (!b) return;
+	const { a } = b;
+	const t = a.currentTime + 0.02 + at;
+	let done = false;
+	// Pull the roar down under the voice, then let it swell back.
+	if (b.duck) {
+		const d = b.duck.gain;
+		d.setValueAtTime(1, t - 0.08);
+		d.linearRampToValueAtTime(0.12, t);
+		d.setValueAtTime(0.12, t + 1.15);
+		d.linearRampToValueAtTime(1, t + 1.5);
+	}
+	const synth = () => {
+		if (done || b.hushed) return;
+		done = true;
+		shout(b, Math.max(0, t - 0.02 - a.currentTime));
+	};
+	// Give up on the file shortly before the shout is due.
+	const timer = setTimeout(synth, Math.max(0, at - 0.15) * 1000);
+	loadShout(a).then((buf) => {
+		if (done || b.hushed) return;
+		if (!buf || a.currentTime > t - 0.03) return synth();
+		done = true;
+		clearTimeout(timer);
+		const src = a.createBufferSource();
+		src.buffer = buf;
+		const g = a.createGain();
+		g.gain.value = 1.2;
+		src.connect(g).connect(b.g);
+		src.start(t);
+		b.nodes.push(src);
+	});
+}
+
+/** Fallback "KAI-O-KEN!": a gravelly sawtooth voice pushed through moving vowel formants. */
 function shout(b, at) {
 	if (!b) return;
 	const { a } = b;
@@ -543,7 +609,7 @@ export function kaioken() {
 		drawFighter(g, cx, fy, { bulk: 3, scream: true });
 		drawAura(g, cx, fy, auraH * 0.92, auraW * 0.85, 0.9, 0.06, true);
 		bigText(g, 'KAIOKEN!', cx, Math.max(3, Math.round(H * 0.1)), tsc);
-		toast('KAIOKEN! Power level: off the charts.', 3200, '#08f7fe');
+		toast('KAIOKEN! Power level: Over 9000!', 3200, '#08f7fe');
 		snd = bus(1);
 		pump(snd, 0);
 		timer = setTimeout(finish, 3200);
@@ -551,7 +617,7 @@ export function kaioken() {
 	}
 
 	snd = roarSound();
-	shout(snd, 1.35);
+	voiceShout(snd, 1.35);
 	const STAGES = [2.0, 2.7, 3.4];
 	STAGES.forEach((s) => pump(snd, s));
 	const sparks = [];
@@ -668,7 +734,7 @@ export function kaioken() {
 		g.globalAlpha = 1;
 		if (t > 4.45 && !told) {
 			told = true;
-			toast('Power level: off the charts.', 3500, '#08f7fe');
+			toast('Power level: Over 9000!', 3500, '#08f7fe');
 		}
 		if (t > DUR) {
 			finish();
