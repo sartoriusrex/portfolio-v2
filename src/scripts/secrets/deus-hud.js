@@ -31,6 +31,8 @@ function injectStyles() {
 .deus-hud[data-spot$='c'] { left: 50%; translate: -50% 0; }
 .deus-hud[data-spot$='l'] { left: 8px; }
 .deus-hud[data-spot$='r'] { right: 8px; }
+/* Each list opens beside its own badge. */
+.deus-hud__item { position: relative; }
 .deus-hud__item[hidden] { display: none; }
 .deus-hud__btn { display: flex; align-items: center; gap: 6px; margin: 0; padding: 3px 9px; cursor: pointer;
 	font: inherit; font-weight: 700; letter-spacing: 0.04em; color: #fff700; background: rgba(5, 5, 12, 0.88);
@@ -49,7 +51,7 @@ html:not(.motion-off) .deus-hud__item--bullet .deus-hud__btn { animation-name: b
 @keyframes bullet-hud-glow { to { box-shadow: 0 0 14px rgba(57, 255, 20, 0.8), inset 0 0 8px rgba(57, 255, 20, 0.35); } }
 .deus-hud__item--bullet .deus-hud__bolt { text-shadow: 0 0 6px #39ff14; }
 .deus-hud__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.deus-hud__pop { position: absolute; width: max-content; max-width: calc(100vw - 32px);
+.deus-hud__pop { position: absolute; z-index: 1; width: max-content; max-width: calc(100vw - 32px);
 	margin: 0; padding: 8px 12px; list-style: none; color: #fefefe; background: #05050c; border: 1px solid #f5d300;
 	border-radius: 6px; box-shadow: 0 0 14px rgba(245, 211, 0, 0.45); font-size: 13px; text-align: left; }
 .deus-hud__pop--bullet { border-color: #39ff14; box-shadow: 0 0 14px rgba(57, 255, 20, 0.4); }
@@ -111,7 +113,9 @@ const BADGES = [
 
 let el = null;
 let tick = 0;
-let hidePop = 0;
+// Each list closes itself after a while: one timer per badge, so closing one
+// list never cancels the other's.
+const hidePop = new Map();
 
 // Where it sits: the first spot that covers nothing important (top center,
 // bottom center, then the corners, clear of the die, the hidden Home link and
@@ -189,14 +193,15 @@ function update() {
 function setPop(b, open) {
 	const node = item(b);
 	if (!node) return;
-	clearTimeout(hidePop);
+	clearTimeout(hidePop.get(b.id));
+	hidePop.delete(b.id);
 	const pop = node.querySelector('.deus-hud__pop');
 	// Games found since the badge appeared show up too.
 	if (open) {
 		pop.innerHTML = b.pop();
 		// One list at a time.
 		for (const other of BADGES) if (other !== b) setPop(other, false);
-		hidePop = setTimeout(() => setPop(b, false), 6000);
+		hidePop.set(b.id, setTimeout(() => setPop(b, false), 6000));
 	}
 	pop.hidden = !open;
 	node.querySelector('.deus-hud__btn').setAttribute('aria-expanded', String(open));
@@ -229,6 +234,8 @@ function show() {
 	for (const b of BADGES) {
 		const node = item(b);
 		node.querySelector('.deus-hud__btn').addEventListener('click', () => setPop(b, node.querySelector('.deus-hud__pop').hidden));
+		// With both badges up, an open list covers the other badge: a click on the list closes it.
+		node.querySelector('.deus-hud__pop').addEventListener('click', () => setPop(b, false));
 	}
 	document.addEventListener('keydown', onDocKey);
 	document.addEventListener('pointerdown', onDocDown, true);
@@ -245,7 +252,8 @@ function show() {
 
 function remove() {
 	clearInterval(tick);
-	clearTimeout(hidePop);
+	for (const t of hidePop.values()) clearTimeout(t);
+	hidePop.clear();
 	clearTimeout(placeTimer);
 	removeEventListener('resize', placeSoon);
 	removeEventListener('scroll', placeSoon);

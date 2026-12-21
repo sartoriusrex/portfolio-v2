@@ -2,7 +2,7 @@ import { summonGoat } from './goat.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
-import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
@@ -1307,7 +1307,7 @@ onDeusChange((on) => {
 onBulletTimeChange((on) => {
 	if (state === 'running' || state === 'paused') {
 		if (on) s.slow = true;
-		announce(on ? 'Bullet time: the Goat and the other skiers move in slow motion.' : 'Bullet time is over. Full speed again.');
+		announce(on ? 'Bullet time: the Goat and the other skiers move in slow motion.' : bulletTimePaused() ? 'Bullet time is on hold.' : 'Bullet time is over. Full speed again.');
 	}
 	if (state === 'paused') render();
 });

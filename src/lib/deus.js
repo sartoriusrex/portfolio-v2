@@ -49,11 +49,17 @@ export function deusActive() {
 }
 
 let expiryTimer = 0;
+// setTimeout's longest delay (about 24.8 days); longer ones fire at once.
+const MAX_DELAY = 2 ** 31 - 1;
 function scheduleExpiry() {
 	clearTimeout(expiryTimer);
 	const left = deusRemainingMs();
 	// No timer to run out (and setTimeout(Infinity) would fire at once).
-	if (left > 0 && Number.isFinite(left)) expiryTimer = setTimeout(() => notify(), left + 50);
+	if (!(left > 0 && Number.isFinite(left))) return;
+	// An end time edited by hand can be years away: wait the longest
+	// setTimeout can, then look again (instead of firing at once, over and over).
+	if (left + 50 > MAX_DELAY) expiryTimer = setTimeout(scheduleExpiry, MAX_DELAY);
+	else expiryTimer = setTimeout(() => notify(), left + 50);
 }
 
 function notify() {

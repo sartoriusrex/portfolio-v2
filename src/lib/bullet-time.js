@@ -22,6 +22,9 @@ const KEY = 'secrets.bulletTime';
 export const BULLET_MS = 15 * 60 * 1000;
 export const BULLET_COOLDOWN_MS = 30 * 60 * 1000;
 const EVENT = 'bullettimechange';
+const SLACK_MS = 5000;
+// setTimeout's longest delay (about 24.8 days); longer ones fire at once.
+const MAX_DELAY = 2 ** 31 - 1;
 
 function read() {
 	try {
@@ -29,6 +32,20 @@ function read() {
 		if (!v || typeof v !== 'object') return {};
 		const out = {};
 		for (const k of ['until', 'paused', 'ended']) if (typeof v[k] === 'number' && Number.isFinite(v[k])) out[k] = v[k];
+		// Nothing runs longer than BULLET_MS: a value edited by hand (or a
+		// clock set back) is cut down to a full run from now, and saved like
+		// that so it counts down from here.
+		const now = Date.now();
+		let cut = false;
+		if (out.until > now + BULLET_MS + SLACK_MS) {
+			out.until = now + BULLET_MS;
+			cut = true;
+		}
+		if (out.paused > BULLET_MS) {
+			out.paused = BULLET_MS;
+			cut = true;
+		}
+		if (cut) write(out);
 		return out;
 	} catch {
 		return {};
@@ -84,7 +101,8 @@ let expiryTimer = 0;
 function scheduleExpiry() {
 	clearTimeout(expiryTimer);
 	const left = Math.max(0, until() - Date.now());
-	if (left > 0) expiryTimer = setTimeout(() => notify(), left + 50);
+	// Capped anyway (read() keeps it short): a delay past MAX_DELAY would fire at once, over and over.
+	if (left > 0) expiryTimer = setTimeout(() => (left + 50 > MAX_DELAY ? scheduleExpiry() : notify()), Math.min(left + 50, MAX_DELAY));
 }
 
 function notify() {
@@ -94,7 +112,7 @@ function notify() {
 }
 
 /**
- * Starts Bullet Time for `ms` (15 minutes by default). Returns true if it is
+ * Starts Bullet Time for `ms` (15 minutes, also the most). Returns true if it is
  * running afterwards (false when storage is blocked). Doesn't check the
  * cooldown: the cheat does that (bulletTimeCooldownMs) so it can say why.
  */

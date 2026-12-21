@@ -1,35 +1,18 @@
-// Two showpiece cheat effects, each ~6 s, Esc or a click ends them early:
+// Two showpiece cheat effects, each 6 to 8 s. Esc or a click ends them early
+// (and is used up, so it doesn't also pause a game or click the page below):
 // - kaioken: a pixel martial artist crouches, screams "KAIOKEN!", bulks up in
 //   three stages inside a giant blue flame aura, and the aura bursts.
 // - iwanttoplayagame: the screen dims, a creepy clown pedals in on a tiny
 //   bike, turns to stare at you... and pops into confetti.
 // Fan homages drawn as our own pixel art; every sound is synthesized.
 
-import { audio, claimCheat, hideToast, loop, motionOff, pixelLayer, rand, sprite, toast } from './fx.js';
+import { audio, claimCheat, dismissOn, hideToast, loop, motionOff, pixelLayer, rand, sprite, toast } from './fx.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const span = (t, a, b) => clamp((t - a) / (b - a));
 const ease = (k) => k * k * (3 - 2 * k);
 const INK = '#05050c';
-
-/**
- * Esc or a click (anywhere) ends the effect. Listens from the next tick, so
- * the keystroke or click that started things doesn't count.
- */
-function dismissOn(finish) {
-	const onKey = (e) => {
-		if (e.key === 'Escape') finish();
-	};
-	const onDown = () => finish();
-	addEventListener('keydown', onKey, true);
-	const t = setTimeout(() => addEventListener('pointerdown', onDown, true), 0);
-	return () => {
-		clearTimeout(t);
-		removeEventListener('keydown', onKey, true);
-		removeEventListener('pointerdown', onDown, true);
-	};
-}
 
 /** A gain node into the shared output, so a whole sound can be faded out at once. */
 function bus(vol) {
@@ -481,6 +464,25 @@ function shout(b, at) {
 	}
 }
 
+/** One heavy breath out: a soft puff of filtered noise. */
+function pant(b, at) {
+	if (!b) return;
+	const { a } = b;
+	const t = a.currentTime + 0.02 + at;
+	const n = noiseSrc(b, t, t + 0.4);
+	const f = a.createBiquadFilter();
+	f.type = 'bandpass';
+	f.Q.value = 1.2;
+	f.frequency.setValueAtTime(1300, t);
+	f.frequency.exponentialRampToValueAtTime(700, t + 0.35);
+	const g = a.createGain();
+	env(g.gain, t, [
+		[0.06, 0.16],
+		[0.35, 0.0001],
+	]);
+	n.connect(f).connect(g).connect(b.g);
+}
+
 /** A short thud for each muscle stage. */
 function pump(b, at) {
 	if (!b) return;
@@ -503,7 +505,8 @@ function kaiScale() {
 
 /**
  * KAIOKEN: crouch, scream, three muscle stages in a giant blue flame aura,
- * then the aura bursts. ~6 s. Returns false if the screen is taken.
+ * then the aura bursts and he stands there panting in what's left of the glow.
+ * ~7.7 s. Returns false if the screen is taken.
  */
 export function kaioken() {
 	const release = claimCheat({ quiet: true });
@@ -530,7 +533,7 @@ export function kaioken() {
 		hideToast();
 		release();
 	};
-	const undo = dismissOn(finish);
+	const undo = dismissOn(finish, { swallowClicks: true });
 
 	if (motionOff()) {
 		// One still frame: the powered-up pose inside the aura.
@@ -556,13 +559,17 @@ export function kaioken() {
 	for (let i = 0; i < 10; i++) rocks.push({ x: cx + rand(-auraW * 1.6, auraW * 1.6), y: fy + rand(-1, 2), vy: rand(-14, -5), s: Math.round(rand(1, 3)), at: rand(1.5, 3) });
 	let sparkClock = 0;
 	let told = false;
-	const DUR = 6.2;
+	// After the burst (4.4 s) he holds the pose, panting in a softly pulsing
+	// leftover glow, until everything fades out from OUT to DUR.
+	const OUT = 6.8;
+	const DUR = 7.7;
+	for (let i = 0; i < 4; i++) pant(snd, 4.95 + i * 0.7);
 
 	stopLoop = loop((dt, t) => {
 		if (ended) return false;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		g.clearRect(0, 0, W, H);
-		const out = span(t, 5.3, DUR);
+		const out = span(t, OUT, DUR);
 		const fade = Math.min(span(t, 0, 0.35), 1 - out);
 		// Dim the page.
 		g.fillStyle = `rgba(5,5,20,${0.72 * fade})`;
@@ -577,6 +584,9 @@ export function kaioken() {
 		g.setTransform(1, 0, 0, 1, sx, sy);
 
 		const crouch = t < 0.4 ? 0 : t < 1.3 ? ease(span(t, 0.4, 1.0)) : 1 - ease(span(t, 1.35, 1.8));
+		// Panting after the burst: shoulders heave (a pixel or two), mouth open on each breath.
+		const breath = Math.sin((t - 4.9) * Math.PI * 2 * 1.4);
+		const heave = ease(span(t, 4.9, 5.3)) * (0.2 + 0.2 * breath);
 		let bulk = 0;
 		for (const s of STAGES) if (t >= s) bulk += 1;
 		// Each stage swells past its size, then settles.
@@ -584,12 +594,18 @@ export function kaioken() {
 
 		// Aura height: a flicker while crouching, then grows stage by stage.
 		const grow = t < 1.35 ? 0.12 * span(t, 0.5, 1.3) : lerp(0.25, 1, ease(span(t, 1.35, 3.6)));
-		const burst = span(t, 4.4, 5.1);
+		// The burst blows the aura out, then it settles back to his size.
+		const burst = span(t, 4.4, 5.1) * (1 - ease(span(t, 5.1, 6.0)));
 		const ah = auraH * grow * (1 + burst * 0.5);
 		const aw = auraW * Math.sqrt(grow) * (1 + burst * 1.2);
-		const auraAlpha = 1 - ease(span(t, 4.5, 5.4));
+		// It fades to a leftover glow that pulses slowly (under once a second).
+		const auraAlpha = t < 5.4 ? 1 - 0.62 * ease(span(t, 4.5, 5.4)) : 0.38 + 0.07 * Math.sin((t - 5.4) * 5);
 		drawAura(g, cx, fy, ah, aw, t, auraAlpha);
-		if (t > 1.35 && auraAlpha > 0) drawTongues(g, cx, fy, ah, aw, t);
+		if (t > 1.35) {
+			g.globalAlpha = fade * Math.min(1, auraAlpha * 1.6);
+			drawTongues(g, cx, fy, ah, aw, t);
+			g.globalAlpha = fade;
+		}
 
 		// Rocks lifting off the ground.
 		for (const r of rocks) {
@@ -601,7 +617,8 @@ export function kaioken() {
 			g.fillRect(Math.round(r.x), Math.round(r.y) + r.s - 1, r.s, 1);
 		}
 
-		drawFighter(g, cx, fy, { bulk, crouch, scream: t > 1.35 && t < 4.6 });
+		const scream = (t > 1.35 && t < 4.6) || (t > 4.9 && breath > 0.2);
+		drawFighter(g, cx, fy, { bulk, crouch: crouch + heave, scream });
 		// A thin veil of aura over him, so he's inside the flame.
 		if (ah > 10) drawAura(g, cx, fy, ah * 0.92, aw * 0.85, t + 0.3, 0.06 * auraAlpha, true);
 
@@ -641,7 +658,9 @@ export function kaioken() {
 		// KAIOKEN! slams in with the scream.
 		if (t > 1.35 && t < 4.3) {
 			const slam = 1 - ease(span(t, 1.35, 1.55));
-			const sc = tsc + Math.round(slam * 2);
+			let sc = tsc + Math.round(slam * 2);
+			// On a narrow screen the slam can't go wider than the screen.
+			while (sc > 1 && textWidth('KAIOKEN!', sc) > W - 4) sc -= 1;
 			const ty = Math.max(3, Math.round(H * 0.1)) - Math.round(slam * 3);
 			g.globalAlpha = fade * (1 - span(t, 3.9, 4.3));
 			bigText(g, 'KAIOKEN!', cx + sx, ty + sy, sc);
@@ -649,7 +668,7 @@ export function kaioken() {
 		g.globalAlpha = 1;
 		if (t > 4.45 && !told) {
 			told = true;
-			toast('Power level: off the charts.', 2000, '#08f7fe');
+			toast('Power level: off the charts.', 3500, '#08f7fe');
 		}
 		if (t > DUR) {
 			finish();
@@ -1043,7 +1062,7 @@ export function playAGame() {
 		hideToast();
 		release();
 	};
-	const undo = dismissOn(finish);
+	const undo = dismissOn(finish, { swallowClicks: true });
 
 	if (motionOff()) {
 		// Him, still, staring; then the dark fades away (no confetti).

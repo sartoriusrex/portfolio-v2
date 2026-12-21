@@ -1,7 +1,7 @@
 import { summonGoat } from './goat.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
-import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
@@ -11,7 +11,8 @@ let goatTimer = 0;
 	with chunky pixels. The runner stays put; the world scrolls right to left.
 
 	- Fixed 60 Hz simulation step, so speed doesn't depend on the monitor's refresh rate.
-	- Velociraptors arrive on a fixed schedule: every RAPTOR_EVERY seconds of survival.
+	- Velociraptors arrive on a fixed schedule: every RAPTOR_EVERY seconds of survival
+	  (world time: in Bullet Time the world's clock, s.wt, runs slow).
 	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro), nowhere else.
 */
 
@@ -473,6 +474,7 @@ let s; // the current run
 function newRun() {
 	return {
 		t: 0,
+		wt: 0, // the world's clock: runs at k in Bullet Time (velociraptors, the quiet around them)
 		speed: SPEED_START,
 		dist: 0,
 		health: MAX_HEALTH,
@@ -500,6 +502,8 @@ s = newRun();
 
 function inRaptorQuiet(t) {
 	// No regular obstacles shortly before and after a velociraptor, so it's always dodgeable.
+	// t is world time (s.wt): in Bullet Time everything in the world, velociraptors
+	// included, runs slow, so the gap holds in distance, not just in seconds.
 	const k = Math.round(t / RAPTOR_EVERY);
 	if (k < 1) return false;
 	const tr = k * RAPTOR_EVERY;
@@ -763,6 +767,7 @@ function update(dt) {
 	if (deusActive()) s.deus = true;
 	const k = bulletTimeActive() ? SLOW : 1;
 	if (k !== 1) s.slow = true;
+	s.wt += dt * k;
 	s.speed = Math.min(SPEED_MAX, SPEED_START + SPEED_GAIN * s.t);
 	const move = s.speed * dt * k; // the world, in slow motion during Bullet Time
 	s.dist += move;
@@ -791,15 +796,15 @@ function update(dt) {
 		}
 	}
 
-	// velociraptors, on schedule
-	if (s.t >= s.nextRaptor) {
+	// velociraptors, on schedule (world time: in Bullet Time they come slower too)
+	if (s.wt >= s.nextRaptor) {
 		spawnObstacle('raptor');
 		s.nextRaptor += RAPTOR_EVERY;
 	}
 
 	// regular obstacles, spaced by distance
 	s.sinceSpawn += move;
-	if (s.sinceSpawn >= s.nextGap && !inRaptorQuiet(s.t)) {
+	if (s.sinceSpawn >= s.nextGap && !inRaptorQuiet(s.wt)) {
 		spawnObstacle(weighted(GROUND_POOL, s.t));
 		s.sinceSpawn = 0;
 		// Uneven spacing: sometimes a breather, sometimes two in quick succession.
@@ -810,7 +815,7 @@ function update(dt) {
 
 	// birds, on their own clock, more often as time goes on
 	s.sinceBird += dt * k;
-	if (s.sinceBird >= s.nextBird && !inRaptorQuiet(s.t)) {
+	if (s.sinceBird >= s.nextBird && !inRaptorQuiet(s.wt)) {
 		spawnObstacle(weighted(SKY_POOL, s.t));
 		s.sinceBird = 0;
 		s.nextBird = Math.max(0.6, 2.6 - s.t * 0.025) * rand(0.5, 1.5);
@@ -1033,7 +1038,7 @@ function drawHud() {
 	text(time, W - 6 - textWidth(time, 2), 5, C.yellow, 2);
 
 	// velociraptor warning, flashing at the right edge
-	const until = s.nextRaptor - s.t;
+	const until = s.nextRaptor - s.wt;
 	if (state === 'running' && until > 0 && until < RAPTOR_WARN && Math.floor(until * 8) % 2 === 0) {
 		text('!', W - 12, GROUND - 26, C.red, 3);
 	}
@@ -1151,7 +1156,7 @@ onDeusChange((on) => {
 onBulletTimeChange((on) => {
 	if (state === 'running' || state === 'paused') {
 		if (on) s.slow = true;
-		announce(on ? 'Bullet time: the obstacles come in slow motion.' : 'Bullet time is over. Full speed again.');
+		announce(on ? 'Bullet time: the obstacles come in slow motion.' : bulletTimePaused() ? 'Bullet time is on hold.' : 'Bullet time is over. Full speed again.');
 	}
 	if (state === 'paused' || state === 'idle') render();
 });
@@ -1174,5 +1179,6 @@ if (new URLSearchParams(location.search).has('debug')) {
 		spawnObstacle,
 		spawnTree,
 		jump,
+		update,
 	};
 }

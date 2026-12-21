@@ -23,7 +23,7 @@ import {
 	startDeus,
 } from '../../lib/deus.js';
 import { summonZeus } from './zeus.js';
-import { Z, audio, claimCheat, hideToast, loop, motionOff, noise, pixelLayer, rand, sprite, toast, tone } from './fx.js';
+import { Z, audio, claimCheat, dismissOn, hideToast, loop, motionOff, noise, pixelLayer, rand, sprite, toast, tone } from './fx.js';
 
 /**
  * Claims the screen for one effect (fx's one cheat lock, plus a hold on <html
@@ -31,24 +31,10 @@ import { Z, audio, claimCheat, hideToast, loop, motionOff, noise, pixelLayer, ra
  */
 const claim = () => claimCheat({ quiet: true });
 
-/**
- * Esc or a click (anywhere) ends the effect. The click is not swallowed: a
- * click on a secret still sets it off.
- */
-function dismissOn(finish) {
-	const onKey = (e) => {
-		if (e.key === 'Escape') finish();
-	};
-	const onDown = () => finish();
-	addEventListener('keydown', onKey, true);
-	// Next tick, so the click that typed nothing (or a stray one) doesn't count.
-	const t = setTimeout(() => addEventListener('pointerdown', onDown, true), 0);
-	return () => {
-		clearTimeout(t);
-		removeEventListener('keydown', onKey, true);
-		removeEventListener('pointerdown', onDown, true);
-	};
-}
+// Esc or a click ends these effects (fx.js dismissOn). The Esc is used up, but
+// the click is not: both effects are see-through and don't block the page, so
+// a click on a secret that blacksheepwall reveals still sets it off, and a
+// click while the car drives by still lands where it was aimed.
 
 let styled = false;
 function injectStyles() {

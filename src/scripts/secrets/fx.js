@@ -191,8 +191,11 @@ html.motion-off .secret-toast { transition: none; }
 	document.head.append(css);
 }
 
-/** Shows (or updates) the one toast. ms = 0 keeps it until the next call. */
-export function toast(text, ms = 2600, color) {
+/**
+ * Shows (or updates) the one toast. ms = 0 keeps it until the next call.
+ * above: show it over the Goat and Zeus too (normally it sits under them).
+ */
+export function toast(text, ms = 2600, color, above = false) {
 	injectStyles();
 	if (!toastEl) {
 		toastEl = document.createElement('p');
@@ -203,6 +206,7 @@ export function toast(text, ms = 2600, color) {
 	}
 	toastEl.textContent = text;
 	toastEl.style.color = color || '';
+	toastEl.style.zIndex = above ? String(Z.scare + 1) : '';
 	clearTimeout(toastTimer);
 	requestAnimationFrame(() => toastEl?.classList.add('on'));
 	if (ms) toastTimer = window.setTimeout(hideToast, ms);
@@ -253,6 +257,65 @@ export function loop(step) {
 	};
 	requestAnimationFrame(tick);
 	return () => (stopped = true);
+}
+
+/** Stops an event cold: no default action, no other listeners. */
+function swallow(e) {
+	e.preventDefault();
+	e.stopImmediatePropagation();
+}
+
+/**
+ * Esc or a click (anywhere) ends an effect: calls finish(). Returns the undo
+ * function (call it from finish).
+ *
+ * The Esc that ends the effect is used up (capture phase on window, before any
+ * page or game listener), so it doesn't also pause a game or close something
+ * else. The click is listened for from the next tick, so the keystroke or
+ * click that started things doesn't count.
+ *
+ * swallowClicks: the effect covers the page (click-to-dismiss overlay), so the
+ * dismissing click is used up too, including the click event that follows
+ * the pointerdown. Leave it off for see-through effects where a click is
+ * meant to reach the page as well (blacksheepwall: a click on a revealed
+ * secret still sets it off).
+ * @param {() => void} finish
+ * @param {{ swallowClicks?: boolean }} [opts]
+ */
+export function dismissOn(finish, { swallowClicks = false } = {}) {
+	const onKey = (e) => {
+		if (e.key !== 'Escape') return;
+		swallow(e);
+		finish();
+	};
+	const onDown = (e) => {
+		if (swallowClicks) {
+			swallow(e);
+			// preventDefault on pointerdown doesn't cancel the click that follows
+			// (and a touch still makes one): eat that click too. On its own
+			// clock, since finish() removes the listeners below right away.
+			const stopEating = () => {
+				clearTimeout(fallback);
+				removeEventListener('click', swallow, true);
+				removeEventListener('pointerup', onUp, true);
+				removeEventListener('pointercancel', stopEating, true);
+			};
+			// The click comes right after pointerup: stop eating soon after.
+			const onUp = () => setTimeout(stopEating, 50);
+			const fallback = setTimeout(stopEating, 5000);
+			addEventListener('click', swallow, { capture: true, once: true });
+			addEventListener('pointerup', onUp, { capture: true, once: true });
+			addEventListener('pointercancel', stopEating, { capture: true, once: true });
+		}
+		finish();
+	};
+	addEventListener('keydown', onKey, true);
+	const t = setTimeout(() => addEventListener('pointerdown', onDown, true), 0);
+	return () => {
+		clearTimeout(t);
+		removeEventListener('keydown', onKey, true);
+		removeEventListener('pointerdown', onDown, true);
+	};
 }
 
 /** Renders a pixel sprite (rows of chars, '.' = empty) to a small canvas. */

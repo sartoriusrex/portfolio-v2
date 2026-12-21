@@ -2,7 +2,7 @@ import { summonGoat } from './goat.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
-import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
@@ -224,7 +224,7 @@ function newMatch() {
 		p: 0,
 		c: 0,
 		player: { y: H / 2 - 18, h: 36, v: 0 },
-		ai: { y: H / 2 - 15, h: 30, v: 0, target: H / 2, locked: false, moveAt: 0, lazy: 0 },
+		ai: { y: H / 2 - 15, h: 30, v: 0, target: H / 2, locked: false, wait: 0, lazy: 0 },
 		ball: { x: W / 2 - BALL / 2, y: H / 2 - BALL / 2, vx: 0, vy: 0, curve: 0, speed: 0 },
 		serveIn: SERVE_PAUSE,
 		serveDir: -1,
@@ -304,7 +304,9 @@ function moveAi(dt, k = 1) {
 	if (b.vx > 0 && s.serveIn <= 0) {
 		if (!ai.locked && b.x >= L.reactX) {
 			ai.locked = true;
-			ai.moveAt = s.t + L.reactDelay / k;
+			// Seconds of AI time before it moves, counted down at k below: bullet
+			// time stretches it only while it lasts (an expiry mid-wait speeds it up).
+			ai.wait = L.reactDelay;
 			const hitY = predictY(b, AI_X - BALL, L.readsCurve) + BALL / 2;
 			// Aim: hit with the part of the paddle that sends the ball away from you.
 			const playerCenter = s.player.y + s.player.h / 2;
@@ -319,7 +321,9 @@ function moveAi(dt, k = 1) {
 		ai.locked = false;
 		ai.target = H / 2 + (b.y - H / 2) * (1 - L.aim) * 0.5;
 	}
-	const speed = ai.locked && s.t < ai.moveAt ? 0 : ai.locked ? L.aiSpeed : L.aiSpeed * 0.45;
+	const waiting = ai.locked && ai.wait > 0;
+	if (waiting) ai.wait -= dt * k;
+	const speed = waiting ? 0 : ai.locked ? L.aiSpeed : L.aiSpeed * 0.45;
 	const want = ai.target - ai.h / 2;
 	const max = speed * dt * k;
 	ai.y = clamp(ai.y + clamp(want - ai.y, -max, max), 0, H - ai.h);
@@ -882,7 +886,7 @@ onDeusChange((on) => {
 onBulletTimeChange((on) => {
 	if (state === 'running' || state === 'paused') {
 		if (on) s.slow = true;
-		announce(on ? 'Bullet time: the ball and the computer move in slow motion.' : 'Bullet time is over. Full speed again.');
+		announce(on ? 'Bullet time: the ball and the computer move in slow motion.' : bulletTimePaused() ? 'Bullet time is on hold.' : 'Bullet time is over. Full speed again.');
 	}
 	if (state === 'paused' || state === 'idle') render();
 });

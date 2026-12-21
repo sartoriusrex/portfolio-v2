@@ -2,7 +2,10 @@
 // then a 30-minute break. Starting it plays a short "bullet time" moment:
 // the page drains to a green-tinted gray, slow ripples spread from the middle,
 // a few pixel bullets crawl across trailing afterimages, and a deep whoosh
-// winds down. Motion off: just the toast (and the sound).
+// winds down. Motion off: just the toast (and the sound). Bullet time is a
+// state, not just an effect: it starts even while the Goat, Zeus or another
+// cheat has the screen, and only the slow-motion moment is skipped then.
+// Esc or a click ends the moment early.
 
 import {
 	BULLET_MS,
@@ -12,39 +15,43 @@ import {
 	bulletTimeRemainingMs,
 	startBulletTime,
 } from '../../lib/bullet-time.js';
-import { Z, claimCheat, flipped, loop, motionOff, noise, pixelLayer, rand, sprite, toast, tone } from './fx.js';
+import { Z, claimCheat, dismissOn, flipped, loop, motionOff, noise, pixelLayer, rand, sprite, toast, tone } from './fx.js';
 
 const GREEN = '#39ff14';
 const minutes = (ms) => Math.max(1, Math.ceil(ms / 60000));
 
 /**
  * The cheat. Returns true when Bullet Time started, false when it was refused
- * (already on, recharging, storage blocked, or another effect has the screen).
+ * (already on, on hold, recharging, or storage blocked).
  */
 export function bulletTimeCheat() {
-	const done = claimCheat({ quiet: true });
-	if (!done) return false;
+	// The screen for the slow-motion moment. Null while the Goat, Zeus or
+	// another cheat holds it: Bullet Time still starts, without the moment,
+	// and the toasts show over the top.
+	const claim = claimCheat({ quiet: true });
+	const claimed = Boolean(claim);
+	const done = claim ?? (() => {});
 	if (bulletTimeActive() || bulletTimePaused()) {
 		const m = minutes(bulletTimeRemainingMs());
-		toast(bulletTimePaused() ? `Bullet time is on hold: ${m} min left.` : `Bullet time is already on: ${m} min left.`, 3200, GREEN);
+		toast(bulletTimePaused() ? `Bullet time is on hold: ${m} min left.` : `Bullet time is already on: ${m} min left.`, 3200, GREEN, !claimed);
 		done();
 		return false;
 	}
 	const wait = bulletTimeCooldownMs();
 	if (wait > 0) {
-		toast(`Bullet time is recharging. Try again in ${minutes(wait)} min.`, 3600, '#ff9500');
+		toast(`Bullet time is recharging. Try again in ${minutes(wait)} min.`, 3600, '#ff9500', !claimed);
 		tone({ freq: 196, to: 98, type: 'square', dur: 0.4, vol: 0.08 });
 		done();
 		return false;
 	}
 	if (!startBulletTime()) {
-		toast('This browser cannot remember bullet time. No slow motion today.', 3600, '#ff9500');
+		toast('This browser cannot remember bullet time. No slow motion today.', 3600, '#ff9500', !claimed);
 		done();
 		return false;
 	}
-	toast(`BULLET TIME: ${BULLET_MS / 60000} minutes of slow motion.`, 3600, GREEN);
+	toast(`BULLET TIME: ${BULLET_MS / 60000} minutes of slow motion.`, 3600, GREEN, !claimed);
 	whoosh();
-	if (motionOff()) {
+	if (motionOff() || !claimed) {
 		done();
 		return true;
 	}
@@ -107,7 +114,20 @@ function slowMo(done) {
 	const back = flipped(BULLET);
 	const END = 2.9;
 	let fading = false;
-	loop((dt, t) => {
+	let ended = false;
+	// It's see-through and the page stays usable under it, so the click that
+	// ends it still lands; the Esc is used up.
+	const undo = dismissOn(() => finish());
+	function finish() {
+		if (ended) return;
+		ended = true;
+		stopLoop();
+		undo();
+		remove();
+		tint.remove();
+		done();
+	}
+	const stopLoop = loop((dt, t) => {
 		g.clearRect(0, 0, W, H);
 		for (const r of rings) {
 			const u = t - r.at;
@@ -154,9 +174,7 @@ function slowMo(done) {
 			tint.classList.add('out');
 		}
 		if (t > END) {
-			remove();
-			tint.remove();
-			done();
+			finish();
 			return false;
 		}
 	});
