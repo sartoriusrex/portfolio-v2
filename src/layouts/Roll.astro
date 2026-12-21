@@ -1,7 +1,7 @@
 ---
-// Layout for the 20 "Roll" pages: no site chrome, just the page, plus two links
-// in the bottom-left corner: a visible die to roll again, and a home link that
-// stays invisible until focused or highlighted,
+// Layout for the 20 "Roll" pages: no site chrome, just the page, plus two links:
+// a visible die in the bottom-left corner to roll again, and a home link in the
+// bottom-right corner that stays invisible until focused or highlighted,
 // and a note in the browser console explaining where you are.
 import { bySlug } from '../lib/rolls.js';
 import dice from '../images/dice.svg?raw';
@@ -38,7 +38,7 @@ const consoleNote = {
 	title: `🎲 You rolled a ${roll.n}: ${roll.title}`,
 	about,
 	links:
-		'Home: / . Roll again: /roll.html . (Both links also hide in the bottom-left corner of the page; press Tab to find them.)',
+		'Home: / . Roll again: /roll.html . (The die sits in the bottom-left corner; the home link hides in the bottom-right one. Press Tab to find them.)',
 };
 ---
 
@@ -127,6 +127,10 @@ const consoleNote = {
 			}
 
 			.roll-escape .roll-home {
+				/* Its own corner, bottom right, well away from the die. */
+				position: fixed;
+				right: 4px;
+				bottom: var(--roll-escape-bottom, 4px);
 				color: transparent;
 				text-decoration: none;
 			}
@@ -136,14 +140,14 @@ const consoleNote = {
 				background: #fe53bb;
 			}
 
-.roll-escape.roll-hint .roll-home {
+			.roll-escape.roll-hint .roll-home {
 				color: #222;
 				background: #f5d300;
 				padding: 1px 4px;
 				box-shadow: 0 0 10px #f5d300;
 			}
 
-			html:not(.motion-off) .roll-escape.roll-hint {
+			html:not(.motion-off) .roll-escape.roll-hint .roll-home {
 				animation: roll-wiggle 0.5s ease-in-out 3;
 			}
 
@@ -204,7 +208,7 @@ const consoleNote = {
 						<Fragment set:html={d20} /><span class="roll-sr-only">Roll again: go to another random page</span>
 					</a>
 				</li>
-				<li><a class="roll-home" href="/">Back to Dennis Mai's home page</a></li>
+				<li><a class="roll-home" href="/" aria-label="Back to Dennis Mai's home page">Home</a></li>
 			</ul>
 		</nav>
 		<script define:vars={{ slug }}>
@@ -217,8 +221,8 @@ const consoleNote = {
 
 			markSeen((window as unknown as { __ROLL_SLUG__: string }).__ROLL_SLUG__);
 
-			// Stuck? After 30 s with no click, tap or key press, the hidden corner
-			// links show themselves for a few seconds, once.
+			// Stuck? After 30 s with no click, tap or key press, the hidden Home link
+			// in the bottom-right corner shows itself for a few seconds, once.
 			const hint = document.querySelector('.roll-escape');
 			let timer = 0;
 			const arm = () => {

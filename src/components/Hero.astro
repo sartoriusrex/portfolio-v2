@@ -14,3 +14,65 @@
 		<button class="insert-coin" type="button">Insert coin</button>
 	</div>
 </section>
+
+<style>
+	/* Night mode (midnight to 4 a.m., set by hero.js): the cabinet glows blood red. */
+	.arcade.is-night {
+		background-color: #12030a;
+		border-color: #b3001b;
+		box-shadow:
+			0 0 0 0.25rem #6e0012,
+			0 0 2rem 0.25rem #b3001b,
+			0 0 4rem 0.5rem rgba(255, 26, 26, 0.25);
+		animation: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		:global(html:not(.motion-off)) .arcade.is-night {
+			animation: night-flicker 7s linear infinite;
+		}
+	}
+
+	.is-night .arcade-hud,
+	.is-night .arcade-hud span {
+		color: #ff4d4d;
+	}
+
+	.is-night .arcade-hud b {
+		color: #ff2a2a;
+	}
+
+	.is-night .insert-coin {
+		color: #ff2a2a;
+		border-color: #ff2a2a;
+	}
+
+	.is-night .insert-coin:hover,
+	.is-night .insert-coin:focus-visible {
+		color: #12030a;
+		background-color: #ff2a2a;
+		border-color: #ff2a2a;
+	}
+
+	/* a slow, dying-bulb dim instead of the daytime neon flicker */
+	@keyframes night-flicker {
+		0%,
+		70%,
+		74%,
+		80%,
+		100% {
+			box-shadow:
+				0 0 0 0.25rem #6e0012,
+				0 0 2rem 0.25rem #b3001b,
+				0 0 4rem 0.5rem rgba(255, 26, 26, 0.25);
+		}
+
+		72%,
+		77% {
+			box-shadow:
+				0 0 0 0.25rem #3a0a14,
+				0 0 0.5rem 0 #6e0012,
+				0 0 1rem 0 rgba(255, 26, 26, 0.08);
+		}
+	}
+</style>

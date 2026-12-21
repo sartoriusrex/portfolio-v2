@@ -244,6 +244,52 @@ import Roll from '../layouts/Roll.astro';
 		'wizard.com': ['     /\\', '    /* \\', '   /____\\   Fireball loaded.', '   ( o o)   Try the About page.'],
 		'raptor.exe': ['WARNING: velociraptor arrives every 20 seconds.', 'Run. (Or roll the die until you find the game.)'],
 	};
+	// RTFM: the website's own manual page, 1993 style. (Hints, never codes.)
+	const MANUAL = [
+		'DENNISMAI.DEV(1)        DennisDOS Reference Manual        DENNISMAI.DEV(1)',
+		'',
+		'NAME',
+		'     dennismai.dev - a personal website, making it interesting since 1988',
+		'',
+		'SYNOPSIS',
+		'     dennismai.dev [--about] [--contact] [--roll] [--curious]',
+		'',
+		'DESCRIPTION',
+		'     A small website about Dennis. Mostly harmless. The visible pages',
+		'     are Home, About and Contact. The rest of it is below the floor.',
+		'',
+		'     The menu holds a twenty-sided die. Rolling it opens one of 20',
+		'     rooms at random. Find all 20 and the next roll is a critical hit.',
+		'',
+		'OPTIONS',
+		'     --roll       Roll the die. Then roll again. Then again.',
+		'     --curious    Click things that should not be clicked. Moons,',
+		'                  flags, faces, counters, single words.',
+		'     --pause      "Pause animations" lives at the bottom of each page.',
+		'',
+		'ENVIRONMENT',
+		'     CHEATS       Old gamers know. Type them anywhere. They are not',
+		'                  printed here, and they are not printed anywhere.',
+		'     GOAT         Do not summon the Goat. He remembers every visit.',
+		'',
+		'FILES',
+		'     /roll.html             the die',
+		'     localStorage           everything you found. Nothing leaves',
+		'                            your browser.',
+		'',
+		'BUGS',
+		'     The raptor arrives every 20 seconds. This is not a bug.',
+		'     The Goat always catches you. This is also not a bug.',
+		'',
+		'SEE ALSO',
+		'     cheese(6), fondue(6), wizard(8), goat(666)',
+		'',
+		'AUTHOR',
+		'     Dennis, with help from a wizard.',
+		'',
+		'DennisDOS 20.0                  12 December 1993          DENNISMAI.DEV(1)',
+	];
+
 	function command(raw: string): string[] | 'CLS' | null {
 		const [cmd = '', ...rest] = raw.trim().split(/\s+/);
 		const arg = rest.join(' ');
@@ -260,6 +306,7 @@ import Roll from '../layouts/Roll.astro';
 					'CD       Change directory',
 					'EXIT     Leave',
 					'Or just ask me something.',
+					'Still lost? RTFM.',
 				];
 			case 'dir':
 				return [
@@ -310,6 +357,9 @@ import Roll from '../layouts/Roll.astro';
 			case 'raptor':
 			case 'raptor.exe':
 				return ['You hear clicking in the kitchen. Clever girl.'];
+			case 'rtfm':
+			case 'man':
+				return MANUAL;
 			default:
 				return null;
 		}

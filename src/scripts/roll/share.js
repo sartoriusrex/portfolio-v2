@@ -4,7 +4,7 @@
 //   import { shareScore } from '../scripts/roll/share.js';
 //   button.addEventListener('click', () => shareScore(button, 'I scored 12 in Paddle Fury 🏓'));
 
-async function copyText(str) {
+export async function copyText(str) {
 	try {
 		await navigator.clipboard.writeText(str);
 	} catch {

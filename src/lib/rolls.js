@@ -2,7 +2,7 @@
 // sends the visitor to one of these at random.
 export const rolls = [
 	{ n: 1, slug: 'steaming-brown-almanac', title: 'Oh sh*t!' },
-	{ n: 2, slug: 'cave-aged-moon-wheel', title: 'Gruyère' },
+	{ n: 2, slug: 'crayon-static-easel', title: 'Pixel Smudge' },
 	{ n: 3, slug: 'thunder-staff-wyrm-duel', title: 'The duel' },
 	{ n: 4, slug: 'stoic-morning-pebble', title: 'Meditations' },
 	{ n: 5, slug: 'banana-raptor-sprint', title: 'Banana Raptor Sprint' },

@@ -1,0 +1,26 @@
+// Which cheat codes this visitor has used, kept only in this browser
+// (localStorage "secrets.cheats"). The Critical Hit certificate shows a combo
+// badge once every one of them has been used.
+
+const KEY = 'secrets.cheats';
+
+/** Every cheat, as counted for the badge (the two money codes count once). */
+export const ALL_CHEATS = ['konami', 'iddqd', 'idclip', 'thereisnocowlevel', 'money', 'xyzzy', 'goat', 'boo', 'hesoyam'];
+
+export function usedCheats() {
+	try {
+		const list = JSON.parse(localStorage.getItem(KEY) || '[]');
+		return Array.isArray(list) ? ALL_CHEATS.filter((c) => list.includes(c)) : [];
+	} catch {
+		return [];
+	}
+}
+
+export function noteCheat(name) {
+	if (!ALL_CHEATS.includes(name)) return;
+	const used = usedCheats();
+	if (used.includes(name)) return;
+	try {
+		localStorage.setItem(KEY, JSON.stringify([...used, name]));
+	} catch {}
+}
