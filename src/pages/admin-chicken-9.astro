@@ -207,7 +207,7 @@ const tree: Item[] = [
 		details: [
 			'Visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!" and their progress.',
 			'This link adds ?peek so you can see it anyway.',
-			'Combo badge "Master of Cheats" on the certificate once all 9 cheats were used (the two money codes count once). Below the Hall of Fame: "Cheat codes used: n of 9" and "Goat sightings: n".',
+			'Combo badge "Master of Cheats" on the certificate once every cheat was used (13 today: the two money codes count once, and so do the two Deus codes). Below the Hall of Fame: "Cheat codes used: n of 9" and "Goat sightings: n".',
 			'Hall of Fame (shown to everyone): the best run of the week in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode.',
 		],
 	},
@@ -233,11 +233,15 @@ const CHEATS: [string, string][] = [
 	['hesoyam', '+HEALTH +ARMOR +$250,000 and hearts.'],
 	['goat', 'Summons the Goat.'],
 	['boo', 'Jump scare.'],
+	['blacksheepwall', 'Reveals the page: every secret gets a pulsing dashed outline and a "secret · …" tag (from data-secret attributes), and the hidden Home link lights up. 8 s, Esc or a click ends it.'],
+	['iddt', 'Dungeon map of the 20 Roll pages: found rooms lit and linked, "you are here", unfound rooms "???", "7 of 20 found."'],
+	['howdoyouturnthison', 'A pixel hot-rod hatchback drives across the bottom: honk, wheelie, backfire, exhaust (motion off: parked for 3 s, "Vroom.").'],
+	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 5 minutes, with Zeus. Then a 1-hour cooldown ("The gods need a break. Try again in 42 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
 ];
 const CHEAT_NOTES = [
 	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
 	'The codes are never printed on the site (the terminal\'s RTFM only hints).',
-	'Used codes are remembered in localStorage "secrets.cheats"; all 9 → "Master of Cheats" badge on the certificate.',
+	'Used codes are remembered in localStorage "secrets.cheats"; all 13 → "Master of Cheats" badge on the certificate.',
 ];
 
 // Things that work on every page (main site and Roll pages).

@@ -7,6 +7,7 @@ import { noteCheat } from '../../lib/cheat-log.js';
 import { summonGoat } from '../roll/goat.js';
 import { scare } from './ambient.js';
 import { togglePaperclip } from './paperclip.js';
+import { deusCheat, pixelCar, revealSecrets, rollMap } from './classics.js';
 import { effects, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
 
 const CODES = {
@@ -19,7 +20,16 @@ const CODES = {
 	goat: () => summonGoat(),
 	boo: () => scare(),
 	hesoyam,
+	// These guard themselves (one at a time) and set data-quiet.
+	blacksheepwall: revealSecrets,
+	iddt: rollMap,
+	howdoyouturnthison: pixelCar,
+	whosyourdaddy: deusCheat,
+	poweroverwhelming: deusCheat,
 };
+
+// Codes that share one badge slot.
+const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus' };
 
 // One cheat effect at a time. (Ambient events don't block cheats; cheats
 // do hold off ambient events.)
@@ -47,7 +57,7 @@ addEventListener(
 		for (const code in CODES) {
 			if (typed.endsWith(code)) {
 				typed = '';
-				noteCheat(code === 'motherlode' || code === 'showmethemoney' ? 'money' : code);
+				noteCheat(BADGE_NAME[code] ?? code);
 				CODES[code]();
 				return;
 			}
