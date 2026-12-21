@@ -42,6 +42,17 @@ const TWEAKS = {
 	density: 1, // how thick the gas looks
 };
 
+// Slider ranges for the Deus knobs (same as DEUS_KNOBS in the page), used to
+// pull settings saved under the old, wider ranges back inside the sliders.
+const KNOB_RANGES = {
+	flow: [0, 1],
+	swirl: [0, 1],
+	trail: [0.1, 0.9],
+	brush: [0.1, 0.5],
+	glow: [0, 1],
+	density: [0.4, 1.6],
+};
+
 const STORE = 'liquid-neon-lava.settings';
 const MAX_RIPPLES = 6;
 const MAX_DPR = 2;
@@ -349,7 +360,11 @@ function load() {
 				if (c.length) s.custom = c;
 			}
 			if (v.deus && typeof v.deus === 'object') {
-				for (const k in TWEAKS) if (Number.isFinite(v.deus[k])) s.deus[k] = v.deus[k];
+				for (const k in TWEAKS) {
+					if (!Number.isFinite(v.deus[k])) continue;
+					const [lo, hi] = KNOB_RANGES[k];
+					s.deus[k] = Math.min(hi, Math.max(lo, v.deus[k]));
+				}
 			}
 		}
 	} catch {}

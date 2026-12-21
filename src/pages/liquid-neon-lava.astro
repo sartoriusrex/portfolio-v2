@@ -2,15 +2,17 @@
 import Roll from '../layouts/Roll.astro';
 
 // Deus Mode knobs: name, label, min, max, step (1 = everyone's default).
-// [name, label, min, max, step, default]; defaults match TWEAKS in liquid-neon-lava.js.
+// [name, label, min, max, step, default]. Every default sits in the middle of
+// its slider. Keep in step with TWEAKS and KNOB_RANGES in liquid-neon-lava.js.
 const DEUS_KNOBS: [string, string, number, number, number, number][] = [
-	['flow', 'Flow', 0.2, 3, 0.1, 0.5],
-	['swirl', 'Swirl', 0, 4, 0.1, 0.5],
-	['trail', 'Trail', 0.2, 4, 0.1, 0.5],
-	['brush', 'Brush', 0.3, 3, 0.1, 0.3],
-	['glow', 'Glow', 0, 3, 0.1, 0.5],
-	['density', 'Density', 0.4, 1.8, 0.1, 1],
+	['flow', 'Flow', 0, 1, 0.05, 0.5],
+	['swirl', 'Swirl', 0, 1, 0.05, 0.5],
+	['trail', 'Trail', 0.1, 0.9, 0.05, 0.5],
+	['brush', 'Brush', 0.1, 0.5, 0.05, 0.3],
+	['glow', 'Glow', 0, 1, 0.05, 0.5],
+	['density', 'Density', 0.4, 1.6, 0.1, 1],
 ];
+const decimals = (step: number) => Math.max(1, String(step).split('.')[1]?.length ?? 0);
 ---
 
 <Roll
@@ -39,12 +41,12 @@ const DEUS_KNOBS: [string, string, number, number, number, number][] = [
 			<form id="lava-controls">
 				<div class="field">
 					<label for="lava-speed">Speed</label>
-					<input id="lava-speed" name="speed" type="range" min="0" max="3" step="0.1" value="3" />
+					<input id="lava-speed" name="speed" type="range" min="0" max="6" step="0.1" value="3" />
 					<output for="lava-speed">3.0</output>
 				</div>
 				<div class="field">
 					<label for="lava-zoom">Zoom</label>
-					<input id="lava-zoom" name="zoom" type="range" min="0.8" max="6" step="0.1" value="6" />
+					<input id="lava-zoom" name="zoom" type="range" min="2" max="10" step="0.1" value="6" />
 					<output for="lava-zoom">6.0</output>
 				</div>
 				<div class="field">
@@ -77,7 +79,7 @@ const DEUS_KNOBS: [string, string, number, number, number, number][] = [
 							<div class="field">
 								<label for={`lava-deus-${name}`}>{label}</label>
 								<input id={`lava-deus-${name}`} name={`deus-${name}`} type="range" min={min} max={max} step={step} value={value} />
-								<output for={`lava-deus-${name}`}>{value.toFixed(1)}</output>
+								<output for={`lava-deus-${name}`}>{value.toFixed(decimals(step))}</output>
 							</div>
 						))
 					}
