@@ -213,6 +213,7 @@ const upCount = sites.filter((s) => s.url).length;
 <style>
 	.page {
 		min-height: 100vh;
+		min-height: 100dvh;
 		padding: 16px;
 		color: #fefefe;
 		font: 14px/1.45 Verdana, Tahoma, Geneva, sans-serif;
@@ -500,6 +501,17 @@ const upCount = sites.filter((s) => s.url).length;
 		.links__year::before {
 			content: 'Since ';
 			font-family: Verdana, sans-serif;
+		}
+
+		/* Phone-readable text and finger-sized links. */
+		.links caption,
+		.links__memory {
+			font-size: 14px;
+		}
+
+		.links__name a {
+			display: inline-block;
+			padding: 6px 0;
 		}
 	}
 </style>
