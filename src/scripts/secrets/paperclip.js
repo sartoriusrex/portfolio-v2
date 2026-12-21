@@ -58,7 +58,8 @@ function injectStyles() {
 	styled = true;
 	const css = document.createElement('style');
 	css.textContent = `
-.clipford { position: fixed; right: 10px; top: var(--clipford-top, 10px); z-index: ${Z.clip};
+/* Safe-area insets: clear of phone notches and rounded corners. */
+.clipford { position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(var(--clipford-top, 10px) + env(safe-area-inset-top, 0px)); z-index: ${Z.clip};
 	display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none;
 	font: 15px/1.3 'Fira Mono', 'Courier New', monospace; }
 .clipford > * { pointer-events: auto; }
@@ -81,7 +82,7 @@ function injectStyles() {
 .clipford__tip::before { content: ''; position: absolute; top: -10px; right: 34px; border: 8px solid transparent;
 	border-top: 0; border-bottom: 10px solid #222; }
 .clipford__tip[hidden] { display: none; }
-.clipford--up { flex-direction: column-reverse; top: auto; bottom: var(--clipford-bottom, 10px); }
+.clipford--up { flex-direction: column-reverse; top: auto; bottom: calc(var(--clipford-bottom, 10px) + env(safe-area-inset-bottom, 0px)); }
 .clipford--up .clipford__tip::before { top: auto; bottom: -10px; border-bottom: 0; border-top: 10px solid #222; }
 .clipford__tip { max-height: calc(100vh - 120px); overflow: auto; }
 .clipford__name { display: block; font-weight: bold; color: #652ec7; margin-bottom: 2px; }
