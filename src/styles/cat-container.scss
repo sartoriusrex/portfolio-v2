@@ -2,53 +2,18 @@
 
 .container--interactive-cat {
     position: absolute;
+    transform: scale(0);
+    border-radius: 50%;
     width: 100%;
     height: calc(100vh + 3rem);
+    background-color: $neon-yellow;
+    transition: transform 250ms linear, border-radius 300ms linear;
+    transition-delay: 250ms;
     z-index: 50;
     top: 0;
-    left: 0;
     overflow: hidden;
-    // Closed: hidden and click-through once the circle has shrunk away.
-    visibility: hidden;
-    pointer-events: none;
-    transition: visibility 0s linear 600ms;
-
-    // The yellow burst. Only its transform animates, so the browser can grow
-    // it on the GPU without repainting the page each frame. (It used to scale
-    // the whole box and animate border-radius, which repainted and re-clipped
-    // the full screen, cats and all, on every frame.)
-    &::before {
-        content: '';
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        width: 160vmax;
-        height: 160vmax;
-        margin: -80vmax 0 0 -80vmax;
-        border-radius: 50%;
-        background-color: $neon-yellow;
-        transform: scale(0);
-        transition: transform 350ms cubic-bezier(.3, 0, .2, 1) 250ms;
-        will-change: transform;
-    }
-
-    &.is-open {
-        visibility: visible;
-        pointer-events: auto;
-        transition-delay: 0s;
-
-        &::before {
-            transform: scale(1);
-        }
-
-        .star-background {
-            opacity: 1;
-            transition-delay: 0s;
-        }
-    }
 
     .star-background {
-        position: relative;
         width: 100%;
         height: 100%;
         overflow: hidden;
@@ -56,9 +21,6 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        // Contents vanish quickly on close while the circle shrinks.
-        opacity: 0;
-        transition: opacity 150ms linear;
     }
 
     svg:not(.cat) {

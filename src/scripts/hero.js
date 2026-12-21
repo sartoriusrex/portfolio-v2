@@ -619,7 +619,8 @@ const resetCatBox = function () {
 
 const closeCatBox = function () {
 	catContainer.inert = true;
-	catContainer.classList.remove('is-open');
+	catContainer.style.transform = 'scale(0)';
+	catContainer.style.borderRadius = '50%';
 	clearCatStyle();
 	enableScroll();
 	paused = false;
@@ -676,7 +677,8 @@ coinButton.addEventListener('click', () => {
 	paused = true;
 	catContainer.inert = false;
 	window.scrollTo(0, 0);
-	catContainer.classList.add('is-open');
+	catContainer.style.transform = 'scale(1)';
+	catContainer.style.borderRadius = '0';
 	updateFact();
 	animateRandomCat();
 	starAnimation.play();
