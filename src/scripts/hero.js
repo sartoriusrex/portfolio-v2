@@ -1,6 +1,7 @@
 import { starAnimation, animateCat } from './animations';
 import { enableScroll, disableScroll } from './enableDisableScrolling';
 import { noteSecret } from '../lib/achievements.js';
+import { showRollHint } from './roll-hint';
 
 starAnimation.pause();
 
@@ -464,6 +465,7 @@ else checkClock();
 draw();
 start();
 
+let d20Clicks = 0;
 canvas.addEventListener('click', (e) => {
 	const rect = canvas.getBoundingClientRect();
 	const x = ((e.clientX - rect.left) / rect.width) * W;
@@ -474,6 +476,16 @@ canvas.addEventListener('click', (e) => {
 	if (bits.length > 120) bits = bits.slice(-120);
 	addScore(100);
 	if (motionIsOff()) draw();
+	// A die that only spins can't take you anywhere: after 3 clicks (and every
+	// 10 after that), point to the real one.
+	d20Clicks += 1;
+	if (d20Clicks >= 3 && (d20Clicks - 3) % 10 === 0) {
+		showRollHint({
+			text: 'This die only spins. The real one rolls you somewhere weird.',
+			link: 'Roll it →',
+			after: canvas.closest('.container--hero'),
+		});
+	}
 });
 
 // ---------- Cat Facts, behind the coin slot ----------
