@@ -1,5 +1,6 @@
 import { summonGoat } from './goat.js';
 import { shareScore } from './share.js';
+import { deusActive, onDeusChange } from '../../lib/deus.js';
 
 /*
 	Paddle Fury: a neon paddle duel on a 320x180 canvas that CSS scales up with
@@ -26,6 +27,9 @@ const MAX_ANGLE = (62 * Math.PI) / 180; // edge hits leave this steeply
 const PLAYER_MAX_SPEED = 430; // px/s, mouse/touch follow speed cap
 const KEY_SPEED = 300; // px/s with W/S or the arrows
 const SERVE_PAUSE = 0.9;
+// Deus Mode: your paddle is taller and twice as thick, and your misses don't count.
+const DEUS_PAD_H = 64;
+const DEUS_PAD_W = 8;
 
 const SCORE_KEY = 'paddle-fury-twentyone.scores';
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -97,6 +101,57 @@ const motionIsOff = () => root.classList.contains('motion-off');
 const rand = (min, max) => min + Math.random() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+// ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
+// deusActive() is checked live wherever it matters, so a start or an expiry mid-game
+// takes effect right away. A run that had Deus Mode on at any moment gets its score
+// saved with deus: true and a ⚡ in "Best this week".
+
+const DEUS_GOLD = '#FFD700';
+// "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
+const DEUS_BADGE = (() => {
+	const g = [
+		['00110', '01100', '11111', '00110', '01100', '01000'],
+		['110', '101', '101', '101', '110', '000'],
+		['111', '100', '110', '100', '111', '000'],
+		['101', '101', '101', '101', '111', '000'],
+		['011', '100', '010', '001', '110', '000'],
+	];
+	return [0, 1, 2, 3, 4, 5].map((r) => g.map((c, i) => c[r] + (i === 0 ? '00' : '0')).join(''));
+})();
+const DEUS_INF = ['0100010', '1010101', '1001001', '1010101', '0100010']; // ∞
+
+function deusPixels(rows, x, y, color, scale = 1) {
+	ctx.fillStyle = color;
+	rows.forEach((row, ry) => {
+		for (let rx = 0; rx < row.length; rx++) if (row[rx] === '1') ctx.fillRect(Math.round(x) + rx * scale, Math.round(y) + ry * scale, scale, scale);
+	});
+}
+
+function drawDeusBadge(x, y, scale = 1) {
+	ctx.fillStyle = 'rgba(5, 5, 12, 0.75)';
+	ctx.fillRect(Math.round(x) - scale, Math.round(y) - scale, (DEUS_BADGE[0].length + 1) * scale, 8 * scale);
+	deusPixels(DEUS_BADGE, x, y, DEUS_GOLD, scale);
+}
+
+// "⚡" after a Deus Mode score in the list, spelled out for screen readers.
+function deusMark() {
+	const span = document.createElement('span');
+	span.title = 'Scored in Deus Mode';
+	span.style.color = DEUS_GOLD;
+	const bolt = document.createElement('span');
+	bolt.setAttribute('aria-hidden', 'true');
+	bolt.textContent = ' ⚡';
+	const sr = document.createElement('span');
+	sr.className = 'roll-sr-only';
+	sr.textContent = ' (Deus Mode)';
+	span.append(bolt, sr);
+	return span;
+}
+
+const deusOn = () => !sim && deusActive();
+const playerW = () => (deusOn() ? DEUS_PAD_W : PAD_W);
+const playerTargetH = () => (deusOn() ? DEUS_PAD_H : s.L.playerH);
+
 // ---------- sound (synthesized, no files) ----------
 
 let audio = null;
@@ -167,6 +222,7 @@ function newMatch() {
 		trail: [],
 		confetti: [],
 		won: false,
+		deus: false, // Deus Mode was on at some point in this match
 	};
 	m.L = levelFor(0, 0);
 	m.player.h = m.L.playerH;
@@ -277,6 +333,19 @@ function bounceOff(paddleY, paddleH, dir) {
 }
 
 function point(who) {
+	if (who === 'cpu' && deusOn()) {
+		// Deus Mode: your misses don't count. No point for the computer, the ball comes back to you.
+		s.lastPoint = '';
+		s.serveIn = SERVE_PAUSE;
+		s.serveDir = -1;
+		s.ai.locked = false;
+		s.ball.vx = 0;
+		s.ball.vy = 0;
+		s.trail = [];
+		sfx.wall();
+		announce(`Missed, but in Deus Mode it does not count. You ${s.p}, computer ${s.c}.`);
+		return false;
+	}
 	if (who === 'you') s.p++;
 	else s.c++;
 	s.lastPoint = who;
@@ -308,7 +377,8 @@ function update(dt) {
 	s.t += dt;
 	s.flash = Math.max(0, s.flash - dt);
 	// Paddle sizes ease toward their level size so a shrink isn't a jump.
-	s.player.h += (s.L.playerH - s.player.h) * Math.min(1, dt * 3);
+	if (deusOn()) s.deus = true;
+	s.player.h += (playerTargetH() - s.player.h) * Math.min(1, dt * 3);
 	s.ai.h += (s.L.aiH - s.ai.h) * Math.min(1, dt * 3);
 	movePlayer(dt);
 	moveAi(dt);
@@ -336,8 +406,9 @@ function update(dt) {
 	}
 
 	const pl = s.player;
-	if (b.vx < 0 && b.x <= PLAYER_X + PAD_W && b.x + BALL >= PLAYER_X && b.y + BALL >= pl.y && b.y <= pl.y + pl.h) {
-		b.x = PLAYER_X + PAD_W;
+	const pw = playerW();
+	if (b.vx < 0 && b.x <= PLAYER_X + pw && b.x + BALL >= PLAYER_X && b.y + BALL >= pl.y && b.y <= pl.y + pl.h) {
+		b.x = PLAYER_X + pw;
 		bounceOff(pl.y, pl.h, 1);
 		if (!sim) sfx.paddle();
 	}
@@ -479,7 +550,12 @@ function start() {
 	busy(true);
 	show(null);
 	game.focus({ preventScroll: true });
-	announce('Go! First to 21. Move with the mouse, a finger, W and S, or the arrow keys.');
+	s.deus = deusActive();
+	s.player.h = playerTargetH();
+	announce(
+		'Go! First to 21. Move with the mouse, a finger, W and S, or the arrow keys.' +
+			(s.deus ? ' Deus Mode active: a giant paddle, and your misses do not count.' : ''),
+	);
 	updateText();
 	loop();
 }
@@ -513,7 +589,7 @@ function gameOver() {
 	lastScore = s.p;
 	scores = loadScores();
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(s.p);
+	recordScore(s.p, s.deus);
 	const best = scores[0].score;
 	const isBest = s.p >= best && s.p > prevBest;
 	if (s.won) {
@@ -651,10 +727,12 @@ function render() {
 	// paddles with a pixel glow
 	const pl = s.player;
 	const ai = s.ai;
-	ctx.fillStyle = 'rgba(0, 255, 255, 0.25)';
-	ctx.fillRect(PLAYER_X - 2, Math.round(pl.y) - 2, PAD_W + 4, Math.round(pl.h) + 4);
-	ctx.fillStyle = C.cyan;
-	ctx.fillRect(PLAYER_X, Math.round(pl.y), PAD_W, Math.round(pl.h));
+	const deusNow = deusOn();
+	const pw = deusNow ? DEUS_PAD_W : PAD_W;
+	ctx.fillStyle = deusNow ? 'rgba(255, 215, 0, 0.3)' : 'rgba(0, 255, 255, 0.25)';
+	ctx.fillRect(PLAYER_X - 2, Math.round(pl.y) - 2, pw + 4, Math.round(pl.h) + 4);
+	ctx.fillStyle = deusNow ? DEUS_GOLD : C.cyan;
+	ctx.fillRect(PLAYER_X, Math.round(pl.y), pw, Math.round(pl.h));
 	ctx.fillStyle = 'rgba(255, 60, 240, 0.25)';
 	ctx.fillRect(AI_X - 2, Math.round(ai.y) - 2, PAD_W + 4, Math.round(ai.h) + 4);
 	ctx.fillStyle = C.pink;
@@ -682,6 +760,8 @@ function render() {
 		ctx.fillStyle = c.c;
 		ctx.fillRect(Math.round(c.x), Math.round(c.y), c.w, c.w);
 	}
+
+	if (deusOn()) drawDeusBadge(24, H - 9);
 }
 
 // ---------- text mirror, scores ----------
@@ -738,9 +818,9 @@ function save(list) {
 	}
 }
 
-function recordScore(score) {
+function recordScore(score, deus = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now() });
+	scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -759,11 +839,23 @@ function renderScores() {
 		...scores.slice(0, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${e.score === WIN_AT ? '21 (a WIN!)' : `${e.score} point${e.score === 1 ? '' : 's'}`}, ${when(e.at)}`;
+			if (e.deus) li.append(deusMark());
 			return li;
 		}),
 	);
 	scoreEmpty.hidden = scores.length > 0;
 }
+
+// Deus Mode switched on or off (here, by its timer, or in another tab).
+onDeusChange((on) => {
+	s.player.h = playerTargetH();
+	s.player.y = clamp(s.player.y, 0, H - s.player.h);
+	if (state === 'running' || state === 'paused') {
+		if (on) s.deus = true;
+		announce(on ? 'Deus Mode active: a giant paddle, and your misses do not count.' : 'Deus Mode is over. Back to normal.');
+	}
+	if (state === 'paused' || state === 'idle') render();
+});
 
 // ---------- boot: one still frame ----------
 

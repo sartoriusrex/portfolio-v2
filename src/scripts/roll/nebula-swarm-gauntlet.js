@@ -1,5 +1,6 @@
 import { summonGoat } from './goat.js';
 import { shareScore } from './share.js';
+import { deusActive, onDeusChange } from '../../lib/deus.js';
 
 /*
 	Nebula Swarm: a fixed shooter on a 240x320 canvas that CSS scales up with chunky
@@ -26,6 +27,9 @@ const DRAG_SPEED = 215; // px per second chasing a finger/mouse
 const SHOT_COOLDOWN = 0.26; // seconds between shots, also when holding fire
 const MAX_SHOTS = 2; // player bullets on screen at once
 const SHOT_SPEED = 340;
+// Deus Mode: rapid fire, and lost ships come back for free.
+const DEUS_SHOT_COOLDOWN = 0.08;
+const DEUS_MAX_SHOTS = 7;
 const RESPAWN_DELAY = 1.6;
 const INVULNERABLE = 2.2;
 
@@ -102,6 +106,53 @@ const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const fmt = (n) => n.toLocaleString('en-US');
+
+// ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
+// deusActive() is checked live wherever it matters, so a start or an expiry mid-game
+// takes effect right away. A run that had Deus Mode on at any moment gets its score
+// saved with deus: true and a ⚡ in "Best this week".
+
+const DEUS_GOLD = '#FFD700';
+// "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
+const DEUS_BADGE = (() => {
+	const g = [
+		['00110', '01100', '11111', '00110', '01100', '01000'],
+		['110', '101', '101', '101', '110', '000'],
+		['111', '100', '110', '100', '111', '000'],
+		['101', '101', '101', '101', '111', '000'],
+		['011', '100', '010', '001', '110', '000'],
+	];
+	return [0, 1, 2, 3, 4, 5].map((r) => g.map((c, i) => c[r] + (i === 0 ? '00' : '0')).join(''));
+})();
+const DEUS_INF = ['0100010', '1010101', '1001001', '1010101', '0100010']; // ∞
+
+function deusPixels(rows, x, y, color, scale = 1) {
+	ctx.fillStyle = color;
+	rows.forEach((row, ry) => {
+		for (let rx = 0; rx < row.length; rx++) if (row[rx] === '1') ctx.fillRect(Math.round(x) + rx * scale, Math.round(y) + ry * scale, scale, scale);
+	});
+}
+
+function drawDeusBadge(x, y, scale = 1) {
+	ctx.fillStyle = 'rgba(5, 5, 12, 0.75)';
+	ctx.fillRect(Math.round(x) - scale, Math.round(y) - scale, (DEUS_BADGE[0].length + 1) * scale, 8 * scale);
+	deusPixels(DEUS_BADGE, x, y, DEUS_GOLD, scale);
+}
+
+// "⚡" after a Deus Mode score in the list, spelled out for screen readers.
+function deusMark() {
+	const span = document.createElement('span');
+	span.title = 'Scored in Deus Mode';
+	span.style.color = DEUS_GOLD;
+	const bolt = document.createElement('span');
+	bolt.setAttribute('aria-hidden', 'true');
+	bolt.textContent = ' ⚡';
+	const sr = document.createElement('span');
+	sr.className = 'roll-sr-only';
+	sr.textContent = ' (Deus Mode)';
+	span.append(bolt, sr);
+	return span;
+}
 
 function rect(x, y, w, h, color) {
 	ctx.fillStyle = color;
@@ -324,6 +375,7 @@ function newRun() {
 		nextWaveAt: 0,
 		p: waveParams(1),
 		capped: false,
+		deus: false, // Deus Mode was on at some point in this run
 	};
 }
 
@@ -514,7 +566,8 @@ function start() {
 	show(null);
 	game.focus({ preventScroll: true });
 	startWave();
-	announce('Wave 1. Move with the arrow keys, hold Space to fire.');
+	s.deus = deusActive();
+	announce('Wave 1. Move with the arrow keys, hold Space to fire.' + (s.deus ? ' Deus Mode active: rapid fire, and you never run out of ships.' : ''));
 	loop();
 }
 
@@ -550,7 +603,7 @@ function gameOver() {
 	lastScore = score;
 	scores = loadScores();
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(score);
+	recordScore(score, s.deus);
 	const best = scores[0].score;
 	const isBest = score >= best && score > prevBest;
 	overTitle.textContent = s.capped ? 'Too good' : 'Game over';
@@ -617,9 +670,10 @@ function addScore(n, x, y) {
 
 function tryFire() {
 	const pl = s && s.player;
-	if (!pl || !pl.alive || pl.cooldown > 0 || s.shots.length >= MAX_SHOTS) return;
+	const deus = deusActive();
+	if (!pl || !pl.alive || pl.cooldown > 0 || s.shots.length >= (deus ? DEUS_MAX_SHOTS : MAX_SHOTS)) return;
 	s.shots.push({ x: pl.x, y: PLAYER_Y - 2 });
-	pl.cooldown = SHOT_COOLDOWN;
+	pl.cooldown = deus ? DEUS_SHOT_COOLDOWN : SHOT_COOLDOWN;
 	sfx.pew();
 }
 
@@ -673,10 +727,15 @@ function killPlayer() {
 	const pl = s.player;
 	if (!pl.alive || pl.invuln > 0) return;
 	pl.alive = false;
-	s.lives -= 1;
+	const free = deusActive();
+	if (!free) s.lives -= 1;
 	burst(pl.x, PLAYER_Y + 4, [C.cyan, C.pink, C.white, C.yellow], 40, 90, 1.1);
 	sfx.bigBoom();
-	if (s.lives <= 0) {
+	if (free) {
+		// Deus Mode: the ship comes back and no life is lost.
+		s.respawnAt = s.t + RESPAWN_DELAY;
+		announce('Ship destroyed. Deus Mode: no ship lost.');
+	} else if (s.lives <= 0) {
 		s.overAt = s.t + 1.4;
 		announce('Ship destroyed. No ships left.');
 	} else {
@@ -704,6 +763,7 @@ function hitAlien(a) {
 
 function update(dt) {
 	s.t += dt;
+	if (deusActive()) s.deus = true;
 	const pl = s.player;
 
 	for (const st of stars) {
@@ -924,8 +984,15 @@ function render() {
 	const best = scores.length ? Math.max(scores[0].score, s.score) : s.score;
 	const hi = `HI ${best}`;
 	text(hi, W - 4 - textWidth(hi), 4, C.pink);
-	for (let i = 0; i < Math.min(s.lives - (pl.alive ? 1 : 0), 6); i++) {
-		sprite(SHIP, SHIP_COLORS, 4 + i * 15, H - 12);
+	if (deusActive()) {
+		// Deus Mode: ships without end
+		sprite(SHIP, SHIP_COLORS, 4, H - 12);
+		deusPixels(DEUS_INF, 20, H - 9, DEUS_GOLD);
+		drawDeusBadge(4, 13);
+	} else {
+		for (let i = 0; i < Math.min(s.lives - (pl.alive ? 1 : 0), 6); i++) {
+			sprite(SHIP, SHIP_COLORS, 4 + i * 15, H - 12);
+		}
 	}
 	const wv = `W${s.wave}`;
 	text(wv, W - 4 - textWidth(wv), H - 9, C.cyan);
@@ -957,7 +1024,7 @@ function updateText(force = false) {
 	if (!force && now - lastText < 200) return;
 	lastText = now;
 	scoreEl.textContent = fmt(s ? s.score : 0);
-	livesEl.textContent = String(s ? Math.max(0, s.lives) : LIVES);
+	livesEl.textContent = s && deusActive() ? '∞ (Deus Mode)' : String(s ? Math.max(0, s.lives) : LIVES);
 	waveEl.textContent = String(s ? Math.max(1, s.wave) : 1);
 }
 
@@ -1000,9 +1067,9 @@ function save(list) {
 	}
 }
 
-function recordScore(score) {
+function recordScore(score, deus = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now() });
+	scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -1021,11 +1088,22 @@ function renderScores() {
 		...scores.slice(0, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} points (${when(e.at)})`;
+			if (e.deus) li.append(deusMark());
 			return li;
 		}),
 	);
 	scoreEmpty.hidden = scores.length > 0;
 }
+
+// Deus Mode switched on or off (here, by its timer, or in another tab).
+onDeusChange((on) => {
+	updateText(true);
+	if (state === 'running' || state === 'paused') {
+		if (on) s.deus = true;
+		announce(on ? 'Deus Mode active: rapid fire, and you never run out of ships.' : `Deus Mode is over. ${s.lives} ${s.lives === 1 ? 'ship' : 'ships'} left.`);
+	}
+	if (state === 'paused') render();
+});
 
 // ---------- boot: one still frame, no idle animation ----------
 

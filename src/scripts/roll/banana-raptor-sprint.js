@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { deusActive, onDeusChange } from '../../lib/deus.js';
 
 let goatTimer = 0;
 /*
@@ -65,6 +66,7 @@ const resumeButton = document.getElementById('brs-resume-button');
 const againButton = document.getElementById('brs-again-button');
 const resultEl = document.getElementById('brs-result');
 const healthEl = document.getElementById('brs-health');
+const healthMaxEl = document.getElementById('brs-health-max');
 const timeEl = document.getElementById('brs-time');
 const liveEl = document.getElementById('brs-live');
 const scoreList = document.getElementById('brs-score-list');
@@ -78,6 +80,53 @@ const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (x) => x * x * (3 - 2 * x);
+
+// ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
+// deusActive() is checked live wherever it matters, so a start or an expiry mid-game
+// takes effect right away. A run that had Deus Mode on at any moment gets its score
+// saved with deus: true and a ⚡ in "Best this week".
+
+const DEUS_GOLD = '#FFD700';
+// "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
+const DEUS_BADGE = (() => {
+	const g = [
+		['00110', '01100', '11111', '00110', '01100', '01000'],
+		['110', '101', '101', '101', '110', '000'],
+		['111', '100', '110', '100', '111', '000'],
+		['101', '101', '101', '101', '111', '000'],
+		['011', '100', '010', '001', '110', '000'],
+	];
+	return [0, 1, 2, 3, 4, 5].map((r) => g.map((c, i) => c[r] + (i === 0 ? '00' : '0')).join(''));
+})();
+const DEUS_INF = ['0100010', '1010101', '1001001', '1010101', '0100010']; // ∞
+
+function deusPixels(rows, x, y, color, scale = 1) {
+	ctx.fillStyle = color;
+	rows.forEach((row, ry) => {
+		for (let rx = 0; rx < row.length; rx++) if (row[rx] === '1') ctx.fillRect(Math.round(x) + rx * scale, Math.round(y) + ry * scale, scale, scale);
+	});
+}
+
+function drawDeusBadge(x, y, scale = 1) {
+	ctx.fillStyle = 'rgba(5, 5, 12, 0.75)';
+	ctx.fillRect(Math.round(x) - scale, Math.round(y) - scale, (DEUS_BADGE[0].length + 1) * scale, 8 * scale);
+	deusPixels(DEUS_BADGE, x, y, DEUS_GOLD, scale);
+}
+
+// "⚡" after a Deus Mode score in the list, spelled out for screen readers.
+function deusMark() {
+	const span = document.createElement('span');
+	span.title = 'Scored in Deus Mode';
+	span.style.color = DEUS_GOLD;
+	const bolt = document.createElement('span');
+	bolt.setAttribute('aria-hidden', 'true');
+	bolt.textContent = ' ⚡';
+	const sr = document.createElement('span');
+	sr.className = 'roll-sr-only';
+	sr.textContent = ' (Deus Mode)';
+	span.append(bolt, sr);
+	return span;
+}
 
 function rect(x, y, w, h, color) {
 	ctx.fillStyle = color;
@@ -429,6 +478,7 @@ function newRun() {
 		hurt: 0,
 		shake: 0,
 		off: { cloud: 0, hill: 0, tree: 0, floor: 0 },
+		deus: false, // Deus Mode was on at some point in this run
 	};
 }
 
@@ -487,6 +537,12 @@ function jump() {
 	} else if (r.jumps === 1 && s.t - r.lastJumpAt <= DOUBLE_WINDOW) {
 		r.vy = DOUBLE_V;
 		r.jumps = 2;
+		r.lastJumpAt = s.t;
+	} else if (r.jumps === 2 && deusActive() && s.t - r.lastJumpAt <= DOUBLE_WINDOW) {
+		// Deus Mode: a third jump, with the same window after the second one.
+		r.vy = DOUBLE_V;
+		r.jumps = 3;
+		r.lastJumpAt = s.t;
 	} else {
 		s.bufferedJump = s.t;
 	}
@@ -597,7 +653,8 @@ function start() {
 	quiet();
 	show(null);
 	game.focus({ preventScroll: true });
-	announce('Go! Jump with Space, Arrow Up, a click or a tap.');
+	s.deus = deusActive();
+	announce('Go! Jump with Space, Arrow Up, a click or a tap.' + (s.deus ? ' Deus Mode active: nothing hurts you, and you can jump three times.' : ''));
 	updateText(true);
 	loop();
 }
@@ -631,7 +688,7 @@ function gameOver() {
 	lastScore = score;
 	scores = loadScores(); // another tab may have changed them
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(score);
+	recordScore(score, s.deus);
 	const best = scores[0].score;
 	const isBest = score >= best && score > prevBest;
 	resultEl.textContent = isBest ? `${fmt(score)}. New best!` : `${fmt(score)} · Best: ${fmt(best)}`;
@@ -683,6 +740,7 @@ function runnerBox() {
 
 function update(dt) {
 	s.t += dt;
+	if (deusActive()) s.deus = true;
 	s.speed = Math.min(SPEED_MAX, SPEED_START + SPEED_GAIN * s.t);
 	const move = s.speed * dt;
 	s.dist += move;
@@ -765,6 +823,11 @@ function update(dt) {
 			const hb = { x: o.x + inset, y: o.y + inset, w: o.w - inset * 2, h: o.h - inset };
 			if (overlaps(box, hb)) {
 				o.hit = true;
+				if (deusActive()) {
+					// Deus Mode: nothing hurts.
+					popup('-0', r.x, r.y - 22, DEUS_GOLD);
+					continue;
+				}
 				s.health = Math.max(0, s.health - def.dmg);
 				s.hurt = 0.45;
 				if (def.dmg >= 30) s.shake = 0.3;
@@ -912,7 +975,14 @@ function drawRunner() {
 	}
 	const rows = !r.onGround ? RUNNER_JUMP : state === 'idle' ? RUNNER_FRAMES[1] : RUNNER_FRAMES[Math.floor(r.phase / 14) % 2];
 	sprite(rows, RUNNER_COLORS, r.x, r.y - 14);
-	if (r.jumps === 2 && !r.onGround) {
+	if (r.jumps === 3 && !r.onGround) {
+		// a bigger, golden sparkle on a Deus Mode triple jump
+		rect(r.x - 1, r.y + 1, 1, 1, DEUS_GOLD);
+		rect(r.x + 3, r.y + 4, 1, 1, DEUS_GOLD);
+		rect(r.x + 7, r.y + 1, 1, 1, DEUS_GOLD);
+		rect(r.x + 10, r.y + 3, 1, 1, DEUS_GOLD);
+	}
+	if (r.jumps >= 2 && !r.onGround) {
 		// little sparkle under the feet on a double jump
 		rect(r.x + 1, r.y + 2, 1, 1, C.yellow);
 		rect(r.x + 5, r.y + 3, 1, 1, C.cyan);
@@ -924,9 +994,16 @@ function drawHud() {
 	text('HP', 6, 6, C.white);
 	rect(16, 5, 52, 7, C.white);
 	rect(17, 6, 50, 5, C.screen);
-	const hpColor = s.health > 50 ? C.green : s.health > 25 ? C.yellow : C.red;
-	rect(17, 6, Math.round((50 * s.health) / MAX_HEALTH), 5, hpColor);
-	text(String(s.health), 72, 6, C.white);
+	if (deusActive()) {
+		// Deus Mode: infinite health, a full golden bar
+		rect(17, 6, 50, 5, DEUS_GOLD);
+		deusPixels(DEUS_INF, 72, 6, DEUS_GOLD);
+		drawDeusBadge(84, 6);
+	} else {
+		const hpColor = s.health > 50 ? C.green : s.health > 25 ? C.yellow : C.red;
+		rect(17, 6, Math.round((50 * s.health) / MAX_HEALTH), 5, hpColor);
+		text(String(s.health), 72, 6, C.white);
+	}
 
 	const time = s.t.toFixed(1);
 	text(time, W - 6 - textWidth(time, 2), 5, C.yellow, 2);
@@ -963,7 +1040,9 @@ function updateText(force = false) {
 	const now = performance.now();
 	if (!force && now - lastTextUpdate < 250) return;
 	lastTextUpdate = now;
-	healthEl.textContent = String(s.health);
+	const deus = deusActive();
+	healthEl.textContent = deus ? '∞ (Deus Mode)' : String(s.health);
+	if (healthMaxEl) healthMaxEl.hidden = deus;
 	timeEl.textContent = fmt(Math.floor(s.t * 10) / 10);
 }
 
@@ -1005,9 +1084,9 @@ function save(list) {
 	}
 }
 
-function recordScore(score) {
+function recordScore(score, deus = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now() });
+	scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -1026,11 +1105,22 @@ function renderScores() {
 		...scores.slice(0, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} (${when(e.at)})`;
+			if (e.deus) li.append(deusMark());
 			return li;
 		}),
 	);
 	scoreEmpty.hidden = scores.length > 0;
 }
+
+// Deus Mode switched on or off (here, by its timer, or in another tab).
+onDeusChange((on) => {
+	updateText(true);
+	if (state === 'running' || state === 'paused') {
+		if (on) s.deus = true;
+		announce(on ? 'Deus Mode active: nothing hurts you, and you can jump three times.' : `Deus Mode is over. Health ${s.health}.`);
+	}
+	if (state === 'paused' || state === 'idle') render();
+});
 
 // ---------- boot: one still frame, no idle animation ----------
 

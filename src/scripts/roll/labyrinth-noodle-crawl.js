@@ -1,5 +1,6 @@
 import { summonGoat } from './goat.js';
 import { shareScore } from './share.js';
+import { deusActive, onDeusChange } from '../../lib/deus.js';
 
 /*
 	Noodle Maze: a grid snake (a neon noodle) inside a maze of glowing walls, on a
@@ -229,6 +230,58 @@ const root = document.documentElement;
 const motionIsOff = () => root.classList.contains('motion-off');
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
+// ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
+// deusActive() is checked live wherever it matters, so a start or an expiry mid-game
+// takes effect right away. A run that had Deus Mode on at any moment gets its score
+// saved with deus: true and a ⚡ in "Best this week".
+
+const DEUS_GOLD = '#FFD700';
+// "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
+const DEUS_BADGE = (() => {
+	const g = [
+		['00110', '01100', '11111', '00110', '01100', '01000'],
+		['110', '101', '101', '101', '110', '000'],
+		['111', '100', '110', '100', '111', '000'],
+		['101', '101', '101', '101', '111', '000'],
+		['011', '100', '010', '001', '110', '000'],
+	];
+	return [0, 1, 2, 3, 4, 5].map((r) => g.map((c, i) => c[r] + (i === 0 ? '00' : '0')).join(''));
+})();
+const DEUS_INF = ['0100010', '1010101', '1001001', '1010101', '0100010']; // ∞
+
+function deusPixels(rows, x, y, color, scale = 1) {
+	ctx.fillStyle = color;
+	rows.forEach((row, ry) => {
+		for (let rx = 0; rx < row.length; rx++) if (row[rx] === '1') ctx.fillRect(Math.round(x) + rx * scale, Math.round(y) + ry * scale, scale, scale);
+	});
+}
+
+function drawDeusBadge(x, y, scale = 1) {
+	ctx.fillStyle = 'rgba(5, 5, 12, 0.75)';
+	ctx.fillRect(Math.round(x) - scale, Math.round(y) - scale, (DEUS_BADGE[0].length + 1) * scale, 8 * scale);
+	deusPixels(DEUS_BADGE, x, y, DEUS_GOLD, scale);
+}
+
+// "⚡" after a Deus Mode score in the list, spelled out for screen readers.
+function deusMark() {
+	const span = document.createElement('span');
+	span.title = 'Scored in Deus Mode';
+	span.style.color = DEUS_GOLD;
+	const bolt = document.createElement('span');
+	bolt.setAttribute('aria-hidden', 'true');
+	bolt.textContent = ' ⚡';
+	const sr = document.createElement('span');
+	sr.className = 'roll-sr-only';
+	sr.textContent = ' (Deus Mode)';
+	span.append(bolt, sr);
+	return span;
+}
+
+// Deus Mode: the noodle goes through walls, through itself, and off one edge of the
+// board onto the other. (Never in the headless test harness.)
+let sim = false; // true while the headless harness (?debug) runs
+const deusOn = () => !sim && deusActive();
+
 // ---------- sound (synthesized) ----------
 
 let audio = null;
@@ -371,7 +424,7 @@ let goatTimer = 0;
 let lastScore = 0;
 
 function newRun() {
-	const run = { score: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false };
+	const run = { score: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false, deus: false };
 	enterLevel(run, 1, START_LENGTH);
 	return run;
 }
@@ -419,10 +472,18 @@ function reachable(run) {
 	return out;
 }
 
+function openCells(maze) {
+	const out = [];
+	for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!isWall(maze, x, y)) out.push({ x, y });
+	return out;
+}
+
 function spawnFood(run) {
 	const onBody = new Set(run.body.map((b) => b.y * COLS + b.x));
 	const head = run.body[0];
-	const free = reachable(run).filter((c) => !onBody.has(c.y * COLS + c.x));
+	// In Deus Mode every open cell is reachable (walls don't stop the noodle).
+	const cells = deusOn() ? openCells(run.maze) : reachable(run);
+	const free = cells.filter((c) => !onBody.has(c.y * COLS + c.x));
 	// Not right under its nose, if there's room.
 	const roomy = free.filter((c) => Math.abs(c.x - head.x) + Math.abs(c.y - head.y) >= 4);
 	const pool = roomy.length ? roomy : free;
@@ -439,6 +500,7 @@ function spawnFood(run) {
 
 function update(dt) {
 	s.t += dt;
+	if (deusOn()) s.deus = true;
 	s.flash = Math.max(0, s.flash - dt);
 	if (s.banner > 0) {
 		s.banner -= dt;
@@ -458,13 +520,15 @@ function step() {
 	}
 	const d = DIRS[s.dir];
 	const head = s.body[0];
-	const nx = head.x + d.x;
-	const ny = head.y + d.y;
+	const deus = deusOn();
+	// Deus Mode: off one edge, back in on the other.
+	const nx = deus ? (head.x + d.x + COLS) % COLS : head.x + d.x;
+	const ny = deus ? (head.y + d.y + ROWS) % ROWS : head.y + d.y;
 	const eating = s.food && s.food.x === nx && s.food.y === ny;
 	// The tail moves out of the way this step unless we're eating.
 	const bodyToCheck = eating ? s.body : s.body.slice(0, -1);
 	const hitsSelf = bodyToCheck.some((b) => b.x === nx && b.y === ny);
-	if (isWall(s.maze, nx, ny) || hitsSelf) {
+	if (!deus && (isWall(s.maze, nx, ny) || hitsSelf)) {
 		s.crashed = { x: nx, y: ny, wall: isWall(s.maze, nx, ny) };
 		if (!sim) sfx.crash();
 		gameOver();
@@ -503,7 +567,6 @@ function step() {
 	}
 }
 
-let sim = false;
 
 // ---------- input ----------
 
@@ -621,7 +684,11 @@ function start() {
 	busy(true);
 	show(null);
 	game.focus({ preventScroll: true });
-	announce(`Go! Level 1: ${s.maze.name}. Steer with the arrow keys, W A S D, swipes, or the arrow buttons.`);
+	s.deus = deusActive();
+	announce(
+		`Go! Level 1: ${s.maze.name}. Steer with the arrow keys, W A S D, swipes, or the arrow buttons.` +
+			(s.deus ? ' Deus Mode active: you pass through walls, yourself, and the edges.' : ''),
+	);
 	updateText();
 	loop();
 }
@@ -655,7 +722,7 @@ function gameOver() {
 	lastScore = s.score;
 	scores = loadScores();
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(s.score);
+	recordScore(s.score, s.deus);
 	const best = scores[0].score;
 	const isBest = s.score >= best && s.score > prevBest;
 	const snacks = `${s.score} snack${s.score === 1 ? '' : 's'}`;
@@ -804,6 +871,7 @@ function render() {
 		sprite(f.rows, f.colors, s.food.x * CELL + 1, s.food.y * CELL + 1 + bob);
 	}
 	drawNoodle();
+	if (deusOn()) drawDeusBadge(3, 3);
 	if (s.crashed) {
 		const cx = s.crashed.x * CELL + CELL / 2;
 		const cy = s.crashed.y * CELL + CELL / 2;
@@ -862,9 +930,9 @@ function save(list) {
 	}
 }
 
-function recordScore(score) {
+function recordScore(score, deus = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now() });
+	scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -883,11 +951,23 @@ function renderScores() {
 		...scores.slice(0, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${e.score} snack${e.score === 1 ? '' : 's'}, ${when(e.at)}`;
+			if (e.deus) li.append(deusMark());
 			return li;
 		}),
 	);
 	scoreEmpty.hidden = scores.length > 0;
 }
+
+// Deus Mode switched on or off (here, by its timer, or in another tab).
+onDeusChange((on) => {
+	if (state === 'running' || state === 'paused') {
+		if (on) s.deus = true;
+		// Back to normal: a snack that only a ghost noodle could reach moves somewhere reachable.
+		if (!on && s.food && !reachable(s).some((c) => c.x === s.food.x && c.y === s.food.y)) spawnFood(s);
+		announce(on ? 'Deus Mode active: you pass through walls, yourself, and the edges.' : 'Deus Mode is over. Walls are walls again.');
+	}
+	if (state === 'paused' || state === 'idle') render();
+});
 
 // ---------- boot: one still frame ----------
 
