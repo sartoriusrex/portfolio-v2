@@ -27,10 +27,14 @@ async function copyText(str) {
  */
 export async function shareScore(button, text) {
 	const url = location.origin + location.pathname;
-	const label = button.textContent;
+	// Remember the real label once, so a second click during "Copied!" can't
+	// make "Copied!" the label for good.
+	button.dataset.label ??= button.textContent;
+	const label = button.dataset.label;
 	const flash = (msg) => {
 		button.textContent = msg;
-		setTimeout(() => (button.textContent = label), 2500);
+		clearTimeout(Number(button.dataset.flashTimer));
+		button.dataset.flashTimer = String(setTimeout(() => (button.textContent = label), 2500));
 	};
 	try {
 		if (navigator.share && matchMedia('(pointer: coarse)').matches) {

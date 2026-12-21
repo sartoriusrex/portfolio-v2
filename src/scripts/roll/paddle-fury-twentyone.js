@@ -433,6 +433,10 @@ document.addEventListener('keydown', (e) => {
 	}
 });
 document.addEventListener('keyup', (e) => onKey(e, false));
+// Switching windows swallows the keyup: let go of the keys.
+window.addEventListener('blur', () => {
+	input.up = input.down = false;
+});
 
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);

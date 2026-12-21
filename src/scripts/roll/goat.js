@@ -239,9 +239,9 @@ export function summonGoat(opts = {}) {
 			e.stopPropagation();
 			close();
 		} else if (e.key === 'Tab') {
-			// Keep focus inside: die ↔ stay.
+			// Keep focus inside: die ↔ stay (only once they're visible).
 			e.preventDefault();
-			(document.activeElement === die ? stay : die).focus();
+			if (layer.classList.contains('spit')) (document.activeElement === die ? stay : die).focus();
 		}
 	};
 	document.addEventListener('keydown', onKey, true);

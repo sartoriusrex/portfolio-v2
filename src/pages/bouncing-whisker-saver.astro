@@ -254,7 +254,11 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 		const draw = (c: Cat) => {
 			c.el.style.transform = `translate(${c.x - c.w / 2}px, ${c.y - c.h / 2}px) rotate(${c.spin}deg) scale(${c.scale})`;
-			if (!c.el.classList.contains('burning')) c.el.style.filter = c.hue ? `hue-rotate(${c.hue}deg) saturate(1.4)` : '';
+			if (!c.el.classList.contains('burning')) {
+				// Inline filter wins over the .poked rule, so the pink glow goes in here too.
+				const glow = c.pokes > 0 ? ' drop-shadow(0 0 8px #fe53bb)' : '';
+				c.el.style.filter = (c.hue ? `hue-rotate(${c.hue}deg) saturate(1.4)` : '') + glow;
+			}
 		};
 
 		const halfW = (c: Cat) => (c.w * c.scale) / 2;

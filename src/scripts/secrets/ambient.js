@@ -13,7 +13,7 @@
 //
 // Testing: ?ambient=starship|chomper|scare makes the next click run that one.
 
-import { Z, effects, loop, motionOff, noise, pixelLayer, rand, screenBusy, sprite, flipped, tone } from './fx.js';
+import { Z, effects, loop, motionOff, noise, pixelLayer, rand, sprite, flipped, tone } from './fx.js';
 
 // ---------------------------------------------------------------- starship
 
@@ -271,7 +271,7 @@ export function scare() {
 
 	// Two flashes in 1.2 s (well under 3 per second), plus a hard shake.
 	const flashAt = [0, 0.55];
-	loop((dt, t) => {
+	loop((_dt, t) => {
 		draw(t);
 		const flash = flashAt.some((f) => t >= f && t < f + 0.07);
 		if (flash) {

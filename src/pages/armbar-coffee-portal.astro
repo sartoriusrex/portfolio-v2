@@ -16,22 +16,22 @@ import '../styles/fonts.scss';
 		<div class="belt-lane" id="belt-lane" aria-hidden="true"></div>
 		<p class="roll-sr-only" aria-live="polite" id="tap-status"></p>
 	</main>
+	<template id="belt-tpl">
+		<div class="belt">
+			<svg viewBox="0 0 48 16" shape-rendering="crispEdges" focusable="false">
+				<!-- A pixel belt with a knot and two hanging tails. -->
+				<rect class="belt__cloth" x="0" y="5" width="48" height="5"></rect>
+				<rect class="belt__bar" x="34" y="5" width="8" height="5"></rect>
+				<rect class="belt__cloth" x="19" y="3" width="9" height="9"></rect>
+				<rect class="belt__shade" x="19" y="7" width="9" height="1"></rect>
+				<rect class="belt__cloth" x="17" y="11" width="4" height="5"></rect>
+				<rect class="belt__cloth" x="26" y="11" width="4" height="5"></rect>
+				<rect class="belt__shade" x="0" y="9" width="48" height="1"></rect>
+			</svg>
+		</div>
+	</template>
 </Roll>
 
-<template id="belt-tpl">
-	<div class="belt">
-		<svg viewBox="0 0 48 16" shape-rendering="crispEdges" focusable="false">
-			<!-- A pixel belt with a knot and two hanging tails. -->
-			<rect class="belt__cloth" x="0" y="5" width="48" height="5"></rect>
-			<rect class="belt__bar" x="34" y="5" width="8" height="5"></rect>
-			<rect class="belt__cloth" x="19" y="3" width="9" height="9"></rect>
-			<rect class="belt__shade" x="19" y="7" width="9" height="1"></rect>
-			<rect class="belt__cloth" x="17" y="11" width="4" height="5"></rect>
-			<rect class="belt__cloth" x="26" y="11" width="4" height="5"></rect>
-			<rect class="belt__shade" x="0" y="9" width="48" height="1"></rect>
-		</svg>
-	</div>
-</template>
 
 <script>
 	import { tap, fanfare, still } from '../scripts/roll/eggs/sfx.js';
