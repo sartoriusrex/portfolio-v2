@@ -307,6 +307,9 @@ const ROLL_ONLY = [
 	'The d20 (bottom left) rolls again; the hidden Home link (bottom right) lights up after 30 s without input.',
 ];
 import Keep from '../components/Keep.astro';
+
+// In-page anchor for a page entry: "/roll/x.html" → "p-roll-x".
+const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home');
 ---
 
 <!doctype html>
@@ -417,6 +420,52 @@ import Keep from '../components/Keep.astro';
 			#deus-state {
 				margin-left: 0.6rem;
 			}
+			html {
+				scroll-behavior: smooth;
+			}
+			:target {
+				scroll-margin-top: 1rem;
+			}
+			.toc {
+				margin: 1rem 0 1.5rem;
+				padding: 0.6rem 1rem;
+				border: 1px dashed #444;
+			}
+			.toc h2 {
+				margin-top: 0;
+			}
+			.toc ol {
+				margin: 0;
+				padding-left: 1.4rem;
+			}
+			.toc li {
+				margin: 0.2rem 0;
+			}
+			.toc-pages {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.15rem 1rem;
+				margin: 0.3rem 0 0.4rem;
+				padding: 0;
+				list-style: none;
+				font-size: 0.85em;
+			}
+			.to-top {
+				position: fixed;
+				right: 12px;
+				bottom: 12px;
+				z-index: 5;
+				padding: 0.3rem 0.6rem;
+				background: #1a1a1a;
+				border: 1px solid #444;
+				border-radius: 4px;
+				font-size: 0.85em;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				html {
+					scroll-behavior: auto;
+				}
+			}
 			.cheats code {
 				color: #09fbd3;
 				font-size: 1.1em;
@@ -432,6 +481,29 @@ import Keep from '../components/Keep.astro';
 		<main>
 			<h1>Site map</h1>
 			<p class="lede">Every page on the site, with its console message, rules and secrets. Hidden: nothing links here and search engines are told to skip it.</p>
+			<nav class="toc" aria-labelledby="toc-h">
+				<h2 id="toc-h">Contents</h2>
+				<ol>
+					<li><a href="#controls-h">Admin controls</a></li>
+					<li>
+						<a href="#pages">Pages</a>
+						<ul class="toc-pages">
+							{
+								tree.flatMap((item) => [item, ...(item.children ?? [])]).filter((i) => !i.folder).map((i) => (
+									<li>
+										<a href={`#${anchor(i.href)}`}>{i.label}</a>
+									</li>
+								))
+							}
+						</ul>
+					</li>
+					<li><a href="#cheats">Cheat codes</a></li>
+					<li><a href="#olympus">Deus Mode: what Olympus wants</a></li>
+					<li><a href="#everywhere">Everywhere</a></li>
+					<li><a href="#roll-only">Roll pages only</a></li>
+				</ol>
+			</nav>
+			<a class="to-top" href="#toc-h">↑ Contents</a>
 			<section class="controls" aria-labelledby="controls-h">
 				<h2 id="controls-h">Admin controls</h2>
 				<p>
@@ -440,10 +512,11 @@ import Keep from '../components/Keep.astro';
 				</p>
 				<p class="note">On until you switch it off. Only in this browser; visitors are not affected.</p>
 			</section>
+			<h2 id="pages">Pages</h2>
 			<ul>
 				{
 					tree.map((item) => (
-						<li>
+						<li id={anchor(item.href)}>
 							{item.folder ? <span class="folder">{item.label}</span> : <a href={item.href}>{item.label}</a>}{' '}
 							<span class="path">{item.href}</span>
 							<span class="note">{item.note}</span>
@@ -462,7 +535,7 @@ import Keep from '../components/Keep.astro';
 							{item.children && (
 								<ul>
 									{item.children.map((c) => (
-										<li>
+										<li id={anchor(c.href)}>
 											<a href={c.href}>{c.label}</a> <span class="path">{c.href}</span>
 											{c.note && <span class="note">{c.note}</span>}
 											{c.console && (
@@ -486,7 +559,7 @@ import Keep from '../components/Keep.astro';
 				}
 			</ul>
 
-			<h2>Cheat codes</h2>
+			<h2 id="cheats">Cheat codes</h2>
 			<ul class="details cheats">
 				{
 					CHEATS.map(([code, what]) => (
@@ -500,7 +573,7 @@ import Keep from '../components/Keep.astro';
 				{CHEAT_NOTES.map((d) => <li>{d}</li>)}
 			</ul>
 
-			<h2>Deus Mode: what Olympus wants</h2>
+			<h2 id="olympus">Deus Mode: what Olympus wants</h2>
 			<ul class="details">
 				{OLYMPUS.map((d) => <li>{d}</li>)}
 			</ul>
@@ -514,12 +587,12 @@ import Keep from '../components/Keep.astro';
 				}
 			</ul>
 
-			<h2>Everywhere</h2>
+			<h2 id="everywhere">Everywhere</h2>
 			<ul class="details">
 				{SITEWIDE.map((d) => <li>{d}</li>)}
 			</ul>
 
-			<h2>Roll pages only</h2>
+			<h2 id="roll-only">Roll pages only</h2>
 			<ul class="details">
 				{ROLL_ONLY.map((d) => <li>{d}</li>)}
 			</ul>
