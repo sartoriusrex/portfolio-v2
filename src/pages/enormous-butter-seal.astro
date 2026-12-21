@@ -513,6 +513,12 @@ import Roll from '../layouts/Roll.astro';
 		outline-offset: -5px;
 	}
 
+	@media (pointer: coarse) {
+		.dlg__ok {
+			min-height: 40px;
+		}
+	}
+
 	.dlg--behind {
 		filter: saturate(0.6);
 	}
