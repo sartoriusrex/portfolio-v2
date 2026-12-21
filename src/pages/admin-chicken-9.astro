@@ -30,9 +30,13 @@ const EXTRA: Record<string, string[]> = {
 		'SECRET: click (or Tab + Enter) either fly }o{ → loud fart (/sounds/fart.mp3), the pile wobbles, the fly spins away.',
 		'Facts to double-check: sloths\' "most dangerous thing they do all week", the dung-beetle "six double-decker buses" comparison, and the scarab/Khepri line.',
 	],
-	'cave-aged-moon-wheel': [
-		'Hover or tap the photo: "yummmmmmm :)". Photo: Jon Sullivan, public domain.',
-		'SECRET: a mouse hole in the long side of the cheese wedge (ears show; the mouse peeks out every 6 s). Click → squeak, the mouse runs off, fondue drips, "Fondue time." 3rd time: the Goat ("The Goat smelled fondue.").',
+	'crayon-static-easel': [
+		'Pixel Smudge: a retro paint program (our own look and icons), 480 × 320 canvas, zooms crisply to fit.',
+		'Tools: pencil, brush (3 sizes), spray can (3), paint bucket, color picker, eraser (3, paints the secondary color), line / rectangle / ellipse (outline or filled; Shift snaps), text (VT323).',
+		'Left click = primary color, right click = secondary. Palette: click = primary; right-click, Shift+click or Shift+Enter = secondary. Undo/redo 40 steps (Ctrl+Z, Ctrl+Y). Clear can be undone; New (asks first) wipes everything.',
+		'Share my masterpiece: 960 × 640 PNG signed "dennismai.dev". Phones: share sheet; elsewhere: downloads pixel-smudge-masterpiece.png and copies a brag line.',
+		'SECRET: the last color, "Goat gray" (tiny horns, tooltip "Nobody picks Goat gray. Nobody.") summons the Goat ("Somebody picked Goat gray. The Goat approves.").',
+		'Storage: localStorage "crayon-static-easel.drawing". Marks the page busy while drawing (and 0.5 s after), so strokes never set off surprises.',
 	],
 	'thunder-staff-wyrm-duel': [
 		'Deliberately NOT responsive: a fixed 180 × 56 character scene in 16 px text; smaller screens scroll sideways.',
@@ -63,6 +67,8 @@ const EXTRA: Record<string, string[]> = {
 	],
 	'green-glass-terminal': [
 		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins · anything else → "No, try again."',
+		'Winning brings the Goat ("You got through the green glass door. The Goat approves.").',
+		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM."',
 		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl.").',
 	],
 	'strider-pixel-ranger': [
@@ -145,6 +151,7 @@ const tree: Item[] = [
 			'"Insert coin" opens a random Cat Fact; Escape closes it.',
 			'Clicking the arcade makes a burst of bits.',
 			'The nav turns dark while it is over the cyan "About this place" band.',
+			'Night mode: between midnight and 4 a.m. (visitor\'s local time) the arcade turns spooky: red stars, blood-red cabinet glow, the d20 drips blood that splats on the floor, critters with red eyes. Switches live at midnight and 4 a.m. Force it with /?night=1 (or day with /?night=0).',
 		],
 	},
 	{ href: '/about.html', label: 'About', note: 'The ASCII wizard (with fireball), the facts list and the videos.' },
@@ -179,6 +186,8 @@ const tree: Item[] = [
 		details: [
 			'Visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!" and their progress.',
 			'This link adds ?peek so you can see it anyway.',
+			'Combo badge "Master of Cheats" on the certificate once all 9 cheats were used (the two money codes count once). Below the Hall of Fame: "Cheat codes used: n of 9" and "Goat sightings: n".',
+			'Hall of Fame (shown to everyone): the best run of the week in each of the 5 games, read from their score lists.',
 		],
 	},
 	{ href: '/404.html', label: '404', note: 'The "you are lost" page.' },
@@ -197,6 +206,8 @@ const SITEWIDE = [
 	'Cheat codes, typed anywhere on the main pages and the 20 Roll pages (not on the roll screen, the Critical Hit page or this page; not in text boxes; also while playing the Nyquist and alphabet orchestra pages, on purpose): ↑ ↑ ↓ ↓ ← → ← → B A = hadouken (phones: swipe the arrows, then tap twice) · iddqd = it rains fire for 8 s · idclip = Clipford the paperclip on/off · thereisnocowlevel = "There is no cow level." … "...but there is a goat." · motherlode / showmethemoney = shower of franc coins · xyzzy = "Nothing happens." then the page flips upside down · hesoyam = +HEALTH +ARMOR +$250,000 and hearts · goat = the Goat · boo = jump scare. The codes are never printed on the site.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
 	'Random surprises, Roll pages only: each click or tap has a 1 in 10 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (1 in 8 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
+	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
+	'Cheats used are remembered in localStorage "secrets.cheats" (for the combo badge).',
 	'The Goat (summonGoat): screen dims, an ASCII goat head with flaming eyes descends, screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
 	'Games set <html data-quiet> while running, so surprises wait.',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
