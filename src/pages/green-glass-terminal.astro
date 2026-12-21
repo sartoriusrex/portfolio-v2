@@ -67,6 +67,20 @@ import Roll from '../layouts/Roll.astro';
 		}
 	}
 
+	/* Phones: menu lines can be tapped; keep the last line clear of the corner
+	   die and the home bar, and the text clear of the notch when sideways. */
+	@media (pointer: coarse) {
+		.dos {
+			padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(72px + env(safe-area-inset-bottom, 0px))
+				max(16px, env(safe-area-inset-left, 0px));
+		}
+
+		.log :global(.option) {
+			cursor: pointer;
+			padding: 0.15em 0;
+		}
+	}
+
 	.hint {
 		margin: 0 0 0.6em;
 		color: var(--cyan);
@@ -966,9 +980,32 @@ import Roll from '../layouts/Roll.astro';
 
 	// Clicking anywhere on the screen puts you back at the prompt,
 	// unless you're selecting text.
-	root.addEventListener('click', () => {
+	root.addEventListener('click', (event) => {
+		// Phones: tap a menu line to pick it (same as typing its number).
+		const option = (event.target as HTMLElement).closest?.('.option');
+		if (option && mode === 'menu' && !busy && matchMedia('(pointer: coarse)').matches) {
+			const n = option.textContent?.trim().match(/^\d/)?.[0];
+			if (n) {
+				input.value = n;
+				form.requestSubmit();
+			}
+		}
 		if (!window.getSelection()?.toString()) input.focus();
 	});
+
+	// Phones: the on-screen keyboard covers the bottom of the screen without
+	// shrinking this fixed full-screen box, hiding the command line. Keep the
+	// box the size of the part you can see.
+	const vv = window.visualViewport;
+	if (vv && matchMedia('(pointer: coarse)').matches) {
+		const fitView = () => {
+			root.style.top = `${vv.offsetTop}px`;
+			root.style.height = `${vv.height}px`;
+			scrollToBottom();
+		};
+		vv.addEventListener('resize', fitView);
+		vv.addEventListener('scroll', fitView);
+	}
 
 	// Earned on another page and Zeus came there: the terminal just remembers
 	// it (DEUS, option 5, RTFM), without the achievement fanfare.
