@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
@@ -9,7 +10,7 @@ let goatTimer = 0;
 
 	- Fixed 60 Hz simulation step, so speed doesn't depend on the monitor's refresh rate.
 	- Velociraptors arrive on a fixed schedule: every RAPTOR_EVERY seconds of survival.
-	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/lib/keep.js), nowhere else.
+	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro), nowhere else.
 */
 
 const W = 320;
@@ -452,8 +453,8 @@ const CLOUDS = [
 let state = 'idle'; // idle | running | paused | over
 // While a run is on, mark the page busy so the random surprises wait.
 function quiet() {
-	if (state === 'running') document.documentElement.dataset.quiet = '';
-	else delete document.documentElement.dataset.quiet;
+	if (state === 'running') holdQuiet('banana-raptor-sprint');
+	else releaseQuiet('banana-raptor-sprint');
 }
 let s; // the current run
 

@@ -9,7 +9,7 @@
 // cloud. "Behold!" or Esc closes it. With animations paused he simply stands
 // there: no flashes, no movement, just a low rumble and the text.
 
-import { audio, noise, tone, motionOff } from './fx.js';
+import { audio, holdQuiet, noise, releaseQuiet, tone, motionOff } from './fx.js';
 import { deusPowers, deusRemainingMs, hiddenDeusPowers } from '../../lib/deus.js';
 
 const Z_LAYER = 2147483600; // same layer as the Goat
@@ -345,9 +345,8 @@ export function summonZeus(opts = {}) {
 	injectStyles();
 	const still = motionOff();
 	const previousFocus = document.activeElement;
-	const root = document.documentElement;
-	const wasQuiet = 'quiet' in root.dataset;
-	root.dataset.quiet = '';
+	const quietOwner = {};
+	holdQuiet(quietOwner);
 
 	const layer = document.createElement('div');
 	layer.className = `zeus-layer${still ? ' still' : ''}`;
@@ -412,7 +411,7 @@ export function summonZeus(opts = {}) {
 		document.removeEventListener('keydown', onKey, true);
 		layer.remove();
 		active = null;
-		if (!wasQuiet) delete root.dataset.quiet;
+		releaseQuiet(quietOwner);
 		if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
 		const queued = laterOnClose;
 		laterOnClose = [];

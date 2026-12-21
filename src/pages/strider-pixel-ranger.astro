@@ -388,7 +388,9 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		};
 
 		moon.addEventListener('click', () => {
-			noteSecret('strider-moon');
+			// Zeus (if this was the 10th secret) waits for the sky fire and the
+			// dragon: the burn ends at 9.5 s, the last frame at 11.2 s.
+			noteSecret('strider-moon', { zeusAfter: 11500 });
 			// Wake the audio up inside the click, so the roar is allowed later.
 			try {
 				audio = audio || new AudioContext();

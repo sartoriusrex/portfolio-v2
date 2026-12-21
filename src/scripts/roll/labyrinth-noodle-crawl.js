@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
@@ -12,7 +13,7 @@ import { noteGamePlayed } from '../../lib/achievements.js';
 	  length and re-enters coiled up on a safe start cell.
 	- Snacks only spawn on free cells the head can actually reach.
 	- Fixed 60 Hz simulation; the noodle moves `speed` cells per second.
-	- Best scores (snacks eaten) live in localStorage (the site forgets everything 30 days after the last visit, see src/lib/keep.js).
+	- Best scores (snacks eaten) live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro).
 */
 
 const COLS = 32;
@@ -671,8 +672,8 @@ function show(overlay) {
 }
 
 function busy(on) {
-	if (on) root.dataset.quiet = '';
-	else delete root.dataset.quiet;
+	if (on) holdQuiet('labyrinth-noodle-crawl');
+	else releaseQuiet('labyrinth-noodle-crawl');
 }
 
 function start() {

@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
@@ -10,7 +11,7 @@ import { noteGamePlayed } from '../../lib/achievements.js';
 
 	- Fixed 60 Hz simulation step, so speed doesn't depend on the monitor's refresh rate.
 	- Every wave is harder: more divers at once, faster dives, more bullets.
-	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/lib/keep.js), nowhere else.
+	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro), nowhere else.
 */
 
 const SLUG = 'nebula-swarm-gauntlet';
@@ -546,8 +547,8 @@ let last = 0;
 let acc = 0;
 
 function setQuiet(on) {
-	if (on) document.documentElement.dataset.quiet = '';
-	else delete document.documentElement.dataset.quiet;
+	if (on) holdQuiet('nebula-swarm-gauntlet');
+	else releaseQuiet('nebula-swarm-gauntlet');
 }
 
 function show(overlay) {

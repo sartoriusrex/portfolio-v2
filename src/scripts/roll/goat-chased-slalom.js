@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
@@ -11,7 +12,7 @@ import { noteGamePlayed } from '../../lib/achievements.js';
 	  down is fastest, sideways is almost a stop.
 	- Fixed 60 Hz simulation step, so speed doesn't depend on the monitor's refresh rate.
 	- At GOAT_AT meters the Goat starts chasing you down the hill. He only gets faster.
-	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/lib/keep.js), nowhere else.
+	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro), nowhere else.
 */
 
 const SLUG = 'goat-chased-slalom';
@@ -598,8 +599,8 @@ let last = 0;
 let acc = 0;
 
 function setQuiet(on) {
-	if (on) document.documentElement.dataset.quiet = '';
-	else delete document.documentElement.dataset.quiet;
+	if (on) holdQuiet('goat-chased-slalom');
+	else releaseQuiet('goat-chased-slalom');
 }
 
 function show(overlay) {

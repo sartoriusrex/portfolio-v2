@@ -142,7 +142,10 @@ import Keep from '../components/Keep.astro';
 				background: #fe53bb;
 			}
 
-			.roll-escape.roll-hint .roll-home {
+			/* roll-hint: the 30 s idle hint; roll-reveal: blacksheepwall (own class,
+			   so one ending doesn't switch the other off). */
+			.roll-escape.roll-hint .roll-home,
+			.roll-escape.roll-reveal .roll-home {
 				color: #222;
 				background: #f5d300;
 				padding: 1px 4px;

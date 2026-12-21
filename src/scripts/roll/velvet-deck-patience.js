@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { noteGameWon } from '../../lib/achievements.js';
@@ -531,8 +532,8 @@ function announce(msg) {
 }
 
 function busy(on) {
-	if (on) root.dataset.quiet = '';
-	else delete root.dataset.quiet;
+	if (on) holdQuiet('velvet-deck-patience');
+	else releaseQuiet('velvet-deck-patience');
 }
 
 const inProgress = () => started && !won && !autoRunning;

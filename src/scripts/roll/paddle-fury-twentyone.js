@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
@@ -12,7 +13,7 @@ import { noteGamePlayed } from '../../lib/achievements.js';
 	- Fixed 240 Hz simulation step, so speed doesn't depend on the monitor and the
 	  fast ball can't tunnel through a paddle.
 	- All difficulty lives in levelFor(p, c), p = your points, c = computer points.
-	- Best scores (points you scored, 21 = a win) live in localStorage (the site forgets everything 30 days after the last visit, see src/lib/keep.js).
+	- Best scores (points you scored, 21 = a win) live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro).
 */
 
 const W = 320;
@@ -534,8 +535,8 @@ function show(overlay) {
 }
 
 function busy(on) {
-	if (on) root.dataset.quiet = '';
-	else delete root.dataset.quiet;
+	if (on) holdQuiet('paddle-fury-twentyone');
+	else releaseQuiet('paddle-fury-twentyone');
 }
 
 function start() {

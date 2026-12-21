@@ -189,6 +189,8 @@ import Roll from '../layouts/Roll.astro';
 		olympusTodo,
 		olympusUnlockedAt,
 		takeZeus,
+		UNLOCK_EVENT,
+		zeusPending,
 	} from '../lib/achievements.js';
 
 	const PROMPT = 'C:\\>';
@@ -687,7 +689,8 @@ import Roll from '../layouts/Roll.astro';
 			`Riddles ${count('r')}/${RIDDLES.length} · Questions ${count('q')}/${QUESTIONS.length} · Jokes ${count('j')}/${JOKES.length}`,
 			'reply score',
 		);
-		if (allDone() && !progress.deus) print(`Olympus still wants: ${olympusTodo().join(' · ')}`, 'reply score');
+		const todo = allDone() && !progress.deus ? olympusTodo() : [];
+		if (todo.length) print(`Olympus still wants: ${todo.join(' · ')}`, 'reply score');
 		print(`Type a number (1-${maxOption()}) and press Enter.`, 'reply hint-line');
 	}
 	const maxOption = () => (progress.deus ? 5 : 4);
@@ -748,31 +751,33 @@ import Roll from '../layouts/Roll.astro';
 	function finish() {
 		if (allDone() && !progress.deus) {
 			const fresh = !olympusStatus().terminal;
-			if (noteTerminalDone({ zeusAfter: 2000 })) {
-				takeZeus();
-				return unlock();
-			}
-			if (fresh) {
+			if (noteTerminalDone({ zeusAfter: 2000 })) return unlock(takeZeus());
+			const todo = olympusTodo();
+			if (fresh && todo.length) {
 				print('');
 				print('Olympus is watching, but not yet impressed.', 'reply win');
-				print(`Still to do: ${olympusTodo().join(' · ')}.`, 'reply ask');
+				print(`Still to do: ${todo.join(' · ')}.`, 'reply ask');
 			}
 		}
 		showMenu();
 	}
 
-	/** Everything Olympus wants is done (here or on another page): Zeus comes here. */
+	/**
+	 * Everything Olympus wants is done (here, on another page, or in another
+	 * tab while this one was open): the terminal remembers it (DEUS, option 5,
+	 * RTFM) and prints the achievement. Zeus comes here if he is still owed;
+	 * if he already came (olympus.js, another tab), not a second time.
+	 */
 	function maybeUnlock(): boolean {
 		if (progress.deus) return false;
 		if (allDone()) noteTerminalDone();
 		checkOlympus();
-		// Earned (just now, or on another page with Zeus still owed): the terminal brings him.
-		if (!olympusUnlockedAt() || !takeZeus()) return false;
-		unlock();
+		if (!olympusUnlockedAt()) return false;
+		unlock(takeZeus());
 		return true;
 	}
 
-	function unlock() {
+	function unlock(withZeus: boolean) {
 		progress.deus = olympusUnlockedAt() || Date.now();
 		saveProgress();
 		mode = 'menu';
@@ -784,8 +789,34 @@ import Roll from '../layouts/Roll.astro';
 			'Type DEUS any time to call Zeus again.',
 		])
 			print(line, 'reply win');
-		callZeus(true);
+		if (withZeus) callZeus(true);
+		else showMenu();
 	}
+
+	// Unlocked while this page is open, by something other than finish() (the
+	// 10th secret was RTFM or the door, or another tab): catch up once the
+	// terminal is calm (not mid-Goat, mid-Zeus or busy, and visible, so a
+	// hidden tab doesn't take Zeus from the one being used).
+	let syncTimer = 0;
+	function syncUnlock() {
+		clearTimeout(syncTimer);
+		syncTimer = 0;
+		if (progress.deus || !olympusUnlockedAt()) return;
+		if (busy || document.hidden || document.querySelector('.goat-layer, .zeus-layer')) {
+			syncTimer = window.setTimeout(syncUnlock, 400);
+			return;
+		}
+		maybeUnlock();
+		scrollToBottom();
+	}
+	const syncSoon = () => {
+		clearTimeout(syncTimer);
+		// After the current command has printed its reply.
+		syncTimer = window.setTimeout(syncUnlock, 0);
+	};
+	addEventListener(UNLOCK_EVENT, syncSoon);
+	addEventListener('deuschange', syncSoon);
+	addEventListener('storage', syncSoon);
 
 	function callZeus(first: boolean) {
 		if (!first) print('You call out. The clouds answer.', 'reply ask');
@@ -939,13 +970,14 @@ import Roll from '../layouts/Roll.astro';
 		if (!window.getSelection()?.toString()) input.focus();
 	});
 
-	// Everything done and Zeus still owed: he comes here, with the terminal's fanfare.
-	maybeUnlock();
-	// Earned on another page (Zeus came there): the terminal remembers it (DEUS, option 5, RTFM).
-	if (!progress.deus && olympusUnlockedAt()) {
+	// Earned on another page and Zeus came there: the terminal just remembers
+	// it (DEUS, option 5, RTFM), without the achievement fanfare.
+	if (!progress.deus && olympusUnlockedAt() && !zeusPending()) {
 		progress.deus = olympusUnlockedAt();
 		saveProgress();
 	}
+	// Everything done and Zeus still owed: he comes here, with the terminal's fanfare.
+	maybeUnlock();
 
 	sizeInput();
 	input.focus();

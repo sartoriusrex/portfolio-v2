@@ -8,8 +8,8 @@
 //   poweroverwhelming   → deusCheat(): 1 minute of Deus Mode, then a 15-minute break
 //
 // Pages mark their secrets with data-secret="short label" (any element: a
-// button, a canvas, an input...). Each export guards itself (one of these at
-// a time), so call it directly, not inside cheats.js's begin().
+// button, a canvas, an input...). Each export claims fx's one cheat lock
+// itself (and returns false when it can't), so call it directly.
 
 import { bySlug, rolls } from '../../lib/rolls.js';
 import { readProgress } from '../../lib/roll-progress.js';
@@ -23,26 +23,13 @@ import {
 	startDeus,
 } from '../../lib/deus.js';
 import { summonZeus } from './zeus.js';
-import { Z, audio, effects, hideToast, loop, motionOff, noise, pixelLayer, rand, sprite, toast, tone } from './fx.js';
-
-let busy = false;
+import { Z, audio, claimCheat, hideToast, loop, motionOff, noise, pixelLayer, rand, sprite, toast, tone } from './fx.js';
 
 /**
- * Claims the screen for one effect: counts in fx's effects, sets <html
- * data-quiet> (unless a game already did), and returns the release function.
+ * Claims the screen for one effect (fx's one cheat lock, plus a hold on <html
+ * data-quiet>). Returns the release function, or null if the screen is taken.
  */
-function claim() {
-	busy = true;
-	const end = effects.start();
-	const root = document.documentElement;
-	const wasQuiet = 'quiet' in root.dataset;
-	root.dataset.quiet = '';
-	return () => {
-		busy = false;
-		end();
-		if (!wasQuiet) delete root.dataset.quiet;
-	};
-}
+const claim = () => claimCheat({ quiet: true });
 
 /**
  * Esc or a click (anywhere) ends the effect. The click is not swallowed: a
@@ -136,18 +123,19 @@ function visible(el) {
 
 /** Outlines every secret on the page (and lights the hidden Home link) for 8 s. */
 export function revealSecrets() {
-	if (busy) return false;
-	injectStyles();
 	const release = claim();
+	if (!release) return false;
+	injectStyles();
 	const targets = [...document.querySelectorAll('[data-secret]')].map((el) => ({ el, label: el.dataset.secret || '' }));
 	const home = document.querySelector('.roll-home');
 	const escape = document.querySelector('.roll-escape');
-	const hadHint = escape?.classList.contains('roll-hint');
 	if (home) {
-		escape?.classList.add('roll-hint');
+		// Its own class: the layout's 30 s idle hint uses roll-hint.
+		escape?.classList.add('roll-reveal');
 		targets.push({ el: home, label: 'the way home' });
 	}
-	const found = targets.filter((t) => t.el !== home).length;
+	// Secrets, not elements: six cats are one secret, and so are two flies.
+	const found = new Set(targets.filter((t) => t.el !== home).map((t) => t.label)).size;
 
 	// Shimmer: a rising arpeggio, like a fog lifting.
 	[392, 523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, type: 'triangle', at: i * 0.06, dur: 0.35, vol: 0.07 }));
@@ -210,7 +198,7 @@ export function revealSecrets() {
 		cancelAnimationFrame(raf);
 		undoDismiss();
 		layer.remove();
-		if (!hadHint) escape?.classList.remove('roll-hint');
+		escape?.classList.remove('roll-reveal');
 		release();
 	}
 	return true;
@@ -223,9 +211,9 @@ let mapOpen = null;
 /** A dungeon map of the 20 Roll pages: found rooms lit (links), the rest dark. */
 export function rollMap() {
 	if (mapOpen) return false;
-	if (busy) return false;
-	injectStyles();
 	const release = claim();
+	if (!release) return false;
+	injectStyles();
 	const seen = new Set(readProgress().seen);
 	const here = location.pathname.replace(/^\//, '').replace(/\.html$/, '');
 	const count = rolls.filter((r) => seen.has(r.slug)).length;
@@ -250,9 +238,9 @@ export function rollMap() {
 		.join('');
 	box.innerHTML = `
 		<h2 id="ddt-title">Dungeon map</h2>
-		<p class="ddt-count" id="ddt-count">${count} of 20 found${count === 20 ? '. Every room explored!' : '.'}</p>
-		<ul class="ddt-grid" aria-label="The 20 rooms">${rooms}</ul>
-		<p class="ddt-foot">${count === 20 ? 'Nothing left in the dark. Roll the die.' : 'The dark rooms are still out there. Roll the die to find them.'}</p>
+		<p class="ddt-count" id="ddt-count">${count} of ${rolls.length} found${count === rolls.length ? '. Every room explored!' : '.'}</p>
+		<ul class="ddt-grid" aria-label="The ${rolls.length} rooms">${rooms}</ul>
+		<p class="ddt-foot">${count === rolls.length ? 'Nothing left in the dark. Roll the die.' : 'The dark rooms are still out there. Roll the die to find them.'}</p>
 		<button type="button" class="ddt-close" aria-label="Close the map">×</button>`;
 	back.append(box);
 	document.body.append(back);
@@ -389,8 +377,8 @@ function drawCar(g, x, ground, tilt, wheelFrame) {
 
 /** A pixel hot rod drives across the screen: engine, honk, exhaust, a wheelie. */
 export function pixelCar() {
-	if (busy) return false;
 	const release = claim();
+	if (!release) return false;
 	// Chunkier pixels on big screens, so the car isn't a speck.
 	const { g, W, H, remove } = pixelLayer(innerWidth >= 700 ? 6 : 4);
 	const ground = H - 3;
@@ -503,6 +491,18 @@ function minutes(ms) {
  * used). Never cuts short a Deus Mode that is already on.
  */
 export function deusCheat() {
+	// Not over another cheat effect, the Goat or Zeus. The lock is only held
+	// while deciding: once Zeus is on screen, his layer keeps the others out.
+	const release = claimCheat();
+	if (!release) return false;
+	try {
+		return deusCheatNow();
+	} finally {
+		release();
+	}
+}
+
+function deusCheatNow() {
 	if (deusActive()) {
 		if (deusForever()) toast('Deus Mode is already on, with no end in sight.', 3200, '#fff700');
 		else {

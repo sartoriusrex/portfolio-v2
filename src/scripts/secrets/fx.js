@@ -16,6 +16,55 @@ export function screenBusy() {
 	return 'quiet' in document.documentElement.dataset || !!document.querySelector('.goat-layer');
 }
 
+// <html data-quiet> is shared: games set it while running, effects and Zeus
+// while on screen. Each holder names itself; the attribute stays while anyone
+// holds it, so one ending never clears another's. (Read it as before:
+// 'quiet' in document.documentElement.dataset.)
+const quietOwners = new Set();
+
+/** Sets <html data-quiet> on behalf of owner (any string or object). */
+export function holdQuiet(owner) {
+	quietOwners.add(owner);
+	document.documentElement.dataset.quiet = '';
+}
+
+/** Drops owner's hold; the attribute goes once nobody holds it. */
+export function releaseQuiet(owner) {
+	quietOwners.delete(owner);
+	if (!quietOwners.size) delete document.documentElement.dataset.quiet;
+}
+
+/** holdQuiet(owner) when on, releaseQuiet(owner) when off. */
+export function setQuiet(owner, on) {
+	if (on) holdQuiet(owner);
+	else releaseQuiet(owner);
+}
+
+// One cheat effect at a time, across cheats.js, classics.js and kombat.js.
+let cheatHeld = false;
+
+/**
+ * Claims the screen for one cheat effect (it also counts in `effects`, so
+ * ambient events hold off). Returns the release function, or null when
+ * another cheat effect, the Goat or Zeus is on screen.
+ * @param {{ quiet?: boolean }} [opts] quiet: also hold <html data-quiet>
+ */
+export function claimCheat(opts = {}) {
+	if (cheatHeld || document.querySelector('.goat-layer, .zeus-layer')) return null;
+	cheatHeld = true;
+	const end = effects.start();
+	const owner = {};
+	if (opts.quiet) holdQuiet(owner);
+	let done = false;
+	return () => {
+		if (done) return;
+		done = true;
+		cheatHeld = false;
+		end();
+		releaseQuiet(owner);
+	};
+}
+
 // One effect at a time (cheats and ambient events share this).
 let current = 0;
 export const effects = {

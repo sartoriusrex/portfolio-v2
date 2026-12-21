@@ -6,6 +6,7 @@
 // localStorage as a PNG data URL a moment after each change.
 
 import { summonGoat } from './goat.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { noteSecret } from '../../lib/achievements.js';
 import { copyText } from './share.js';
 
@@ -419,10 +420,10 @@ let quietTimer = 0;
 
 function quiet(on) {
 	clearTimeout(quietTimer);
-	if (on) document.documentElement.dataset.quiet = '';
+	if (on) holdQuiet('crayon-static-easel');
 	// Wait past the click that follows pointerup, so that click can't start a
 	// random surprise either.
-	else quietTimer = setTimeout(() => delete document.documentElement.dataset.quiet, 500);
+	else quietTimer = setTimeout(() => releaseQuiet('crayon-static-easel'), 500);
 }
 
 function paint(x0, y0, x1, y1, c) {

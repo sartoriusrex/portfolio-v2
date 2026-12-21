@@ -15,7 +15,7 @@
 //   kombat();                 // next scene in the cycle
 //   kombat({ scene: 2 });     // a given scene (0-2), cycle untouched
 
-import { Z, effects, loop, motionOff, noise, rand, sprite, toast, tone } from './fx.js';
+import { Z, claimCheat, loop, motionOff, noise, rand, sprite, toast, tone } from './fx.js';
 
 const KEY = 'secrets.kombat';
 const SCENE_COUNT = 3;
@@ -1289,20 +1289,21 @@ const TITLE_HOLD = 2.6;
 const FADE = 0.6;
 
 /**
- * Plays the next finishing move (or opts.scene). Returns a close function.
+ * Plays the next finishing move (or opts.scene). Returns a close function,
+ * or null when it didn't start (it is already on, or another cheat effect,
+ * the Goat or Zeus has the screen).
  * @param {{ scene?: number, onClose?: () => void }} [opts]
  */
 export function kombat(opts = {}) {
-	if (active) return active;
+	if (active) return null;
 	buildLooks();
 	injectStyles();
 	const idx = Number.isInteger(opts.scene) ? ((opts.scene % SCENE_COUNT) + SCENE_COUNT) % SCENE_COUNT : takeScene();
 	const sc = SCENES[idx];
 	const still = motionOff();
-	const root = document.documentElement;
-	const wasQuiet = 'quiet' in root.dataset;
-	root.dataset.quiet = '';
-	const endEffect = effects.start();
+	// One cheat effect at a time (and never over the Goat or Zeus).
+	const endEffect = claimCheat({ quiet: true });
+	if (!endEffect) return null;
 
 	const scale = innerWidth < 360 ? 2 : Math.max(3, Math.min(7, Math.round(innerWidth / 213)));
 	const W = Math.ceil(innerWidth / scale);
@@ -1436,15 +1437,21 @@ export function kombat(opts = {}) {
 		document.removeEventListener('keydown', onKey, true);
 		layer.removeEventListener('click', close);
 		layer.remove();
-		if (!wasQuiet) delete root.dataset.quiet;
 		endEffect();
 		opts.onClose?.();
 	};
+	// Esc closes. While it's open, other keys stay here, so Enter or Space
+	// can't start (or steer) a game underneath. Browser shortcuts still work.
 	const onKey = (e) => {
-		if (e.key !== 'Escape') return;
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			e.stopPropagation();
+			close();
+			return;
+		}
+		if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab' || /^F\d/.test(e.key)) return;
 		e.preventDefault();
 		e.stopPropagation();
-		close();
 	};
 	document.addEventListener('keydown', onKey, true);
 	layer.addEventListener('click', close);

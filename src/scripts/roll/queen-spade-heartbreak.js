@@ -1,4 +1,5 @@
 import { summonGoat } from "./goat.js";
+import { holdQuiet, releaseQuiet } from "../secrets/fx.js";
 import { shareScore } from "./share.js";
 import { deusActive, onDeusChange } from "../../lib/deus.js";
 import { noteGameWon } from "../../lib/achievements.js";
@@ -539,8 +540,8 @@ function resolvePending(kind, value) {
 }
 
 function busy(on) {
-  if (on) root.dataset.quiet = "";
-  else delete root.dataset.quiet;
+  if (on) holdQuiet("queen-spade-heartbreak");
+  else releaseQuiet("queen-spade-heartbreak");
 }
 
 function show(overlay) {
@@ -1187,7 +1188,6 @@ function loadScores() {
         e &&
         typeof e.score === "number" &&
         typeof e.at === "number" &&
-       
         e.at <= now + 60000,
     )
     .sort((a, b) => a.score - b.score)

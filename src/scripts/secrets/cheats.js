@@ -9,41 +9,38 @@ import { scare } from './ambient.js';
 import { togglePaperclip } from './paperclip.js';
 import { deusCheat, pixelCar, revealSecrets, rollMap } from './classics.js';
 import { kombat } from './kombat.js';
-import { effects, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
+import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
 
+// Each returns true if it ran (the badge counts only those), false if it was
+// refused (another cheat effect, the Goat or Zeus has the screen).
 const CODES = {
 	iddqd: fireRain,
-	idclip: () => toast(togglePaperclip() ? 'Clipford has joined the chat.' : 'Clipford has left the building.'),
+	idclip: () => {
+		toast(togglePaperclip() ? 'Clipford has joined the chat.' : 'Clipford has left the building.');
+		return true;
+	},
 	thereisnocowlevel: cowLevel,
 	motherlode: coins,
 	showmethemoney: coins,
 	xyzzy,
-	goat: () => summonGoat(),
-	boo: () => scare(),
+	goat: () => Boolean(summonGoat()),
+	boo: () => scare() !== false,
 	hesoyam,
-	// These guard themselves (one at a time) and set data-quiet.
+	// These claim the same cheat lock themselves (and hold data-quiet).
 	blacksheepwall: revealSecrets,
 	iddt: rollMap,
 	howdoyouturnthison: pixelCar,
 	whosyourdaddy: deusCheat,
 	poweroverwhelming: deusCheat,
-	abacabb: () => kombat(),
+	abacabb: () => Boolean(kombat()),
 };
 
 // Codes that share one badge slot.
 const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus' };
 
-// One cheat effect at a time. (Ambient events don't block cheats; cheats
-// do hold off ambient events.)
-let cheatBusy = false;
-function begin() {
-	cheatBusy = true;
-	const end = effects.start();
-	return () => {
-		cheatBusy = false;
-		end();
-	};
-}
+// One cheat effect at a time, shared with classics.js and kombat.js (see
+// fx.js claimCheat). Ambient events don't block cheats; cheats do hold off
+// ambient events.
 
 const LONGEST = Math.max(...Object.keys(CODES).map((c) => c.length));
 let typed = '';
@@ -59,8 +56,7 @@ addEventListener(
 		for (const code in CODES) {
 			if (typed.endsWith(code)) {
 				typed = '';
-				noteCheat(BADGE_NAME[code] ?? code);
-				CODES[code]();
+				if (CODES[code]() === true) noteCheat(BADGE_NAME[code] ?? code);
 				return;
 			}
 		}
@@ -76,8 +72,8 @@ const FIREBALL = sprite(
 );
 
 function fireRain() {
-	if (cheatBusy) return;
-	const done = begin();
+	const done = claimCheat();
+	if (!done) return false;
 	toast('GOD MODE: it is raining fire.', 3000, '#ff9500');
 	const { g, W, H, remove } = pixelLayer(4);
 	const still = motionOff();
@@ -99,7 +95,7 @@ function fireRain() {
 			remove();
 			done();
 		}, 3000);
-		return;
+		return true;
 	}
 	const balls = [];
 	const sparks = [];
@@ -152,6 +148,7 @@ function fireRain() {
 			return false;
 		}
 	});
+	return true;
 }
 
 // ---------------------------------------------------------------- cow level (a goat)
@@ -182,8 +179,8 @@ const GOAT_FRAMES = [
 ].map((rows) => sprite(rows, { h: '#8a7f6a', w: '#fefefe', e: '#fefefe', k: '#05050c', b: '#acacac', t: '#acacac' }));
 
 function cowLevel() {
-	if (cheatBusy) return;
-	const done = begin();
+	const done = claimCheat();
+	if (!done) return false;
 	toast('There is no cow level.', 0);
 	tone({ freq: 220, to: 110, type: 'square', dur: 0.4, vol: 0.1 });
 	setTimeout(() => {
@@ -222,6 +219,7 @@ function cowLevel() {
 			}
 		});
 	}, 1600);
+	return true;
 }
 
 // ---------------------------------------------------------------- motherlode / showmethemoney
@@ -268,8 +266,8 @@ function makeCoin() {
 let COIN = null;
 
 function coins() {
-	if (cheatBusy) return;
-	const done = begin();
+	const done = claimCheat();
+	if (!done) return false;
 	COIN ??= makeCoin();
 	toast('+50,000 Simoleons... I mean, francs.', 3500, '#ffe45c');
 	const { g, W, H, remove } = pixelLayer(3);
@@ -285,7 +283,7 @@ function coins() {
 			remove();
 			done();
 		}, 3000);
-		return;
+		return true;
 	}
 	const list = [];
 	for (let i = 0; i < 70; i++)
@@ -318,13 +316,14 @@ function coins() {
 			return false;
 		}
 	});
+	return true;
 }
 
 // ---------------------------------------------------------------- xyzzy
 
 function xyzzy() {
-	if (cheatBusy) return;
-	const done = begin();
+	const done = claimCheat();
+	if (!done) return false;
 	toast('Nothing happens.', 0);
 	setTimeout(() => {
 		toast('...or does it?', 3500);
@@ -347,6 +346,7 @@ function xyzzy() {
 			}, 650);
 		}, 3600);
 	}, 2000);
+	return true;
 }
 
 // ---------------------------------------------------------------- hesoyam
@@ -354,8 +354,8 @@ function xyzzy() {
 const HEART = sprite(['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], { r: '#ff3cf0', w: '#fefefe' });
 
 function hesoyam() {
-	if (cheatBusy) return;
-	const done = begin();
+	const done = claimCheat();
+	if (!done) return false;
 	toast('+HEALTH  +ARMOR  +$250,000', 3200, '#39ff14');
 	// Power-up jingle.
 	[523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone({ freq: f, type: 'square', at: i * 0.07, dur: 0.12, vol: 0.08 }));
@@ -366,7 +366,7 @@ function hesoyam() {
 			remove();
 			done();
 		}, 3000);
-		return;
+		return true;
 	}
 	const hearts = [];
 	for (let i = 0; i < 40; i++) hearts.push({ x: rand(0, W - 7), y: H + rand(0, H * 0.8), vy: rand(25, 60), ph: rand(0, 6) });
@@ -385,4 +385,5 @@ function hesoyam() {
 			return false;
 		}
 	});
+	return true;
 }

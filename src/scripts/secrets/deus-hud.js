@@ -125,7 +125,10 @@ function update() {
 function setPop(open) {
 	if (!el) return;
 	clearTimeout(hidePop);
-	el.querySelector('.deus-hud__pop').hidden = !open;
+	const pop = el.querySelector('.deus-hud__pop');
+	// Games found since the badge appeared show up too.
+	if (open) pop.innerHTML = `<li class="head">Deus Mode powers</li>${powerItems()}`;
+	pop.hidden = !open;
 	el.querySelector('.deus-hud__btn').setAttribute('aria-expanded', String(open));
 	if (open) hidePop = setTimeout(() => setPop(false), 6000);
 }

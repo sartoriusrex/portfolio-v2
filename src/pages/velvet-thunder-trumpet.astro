@@ -83,7 +83,7 @@ import Roll from '../layouts/Roll.astro';
 	rec?.addEventListener('click', () => {
 		if (dunBusy || !leak || !dun) return;
 		dunBusy = true;
-		noteSecret('trumpet-rec');
+		noteSecret('trumpet-rec', { zeusAfter: 4000 }); // after the 3.4 s zoom
 		dunDunDunn();
 		const calm = still();
 		const r = rec.getBoundingClientRect();
