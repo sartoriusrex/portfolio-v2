@@ -72,10 +72,16 @@ const EXTRA: Record<string, string[]> = {
 		'Cats by Vecteezy, credited on the page.',
 	],
 	'green-glass-terminal': [
+		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, plus 5 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-4." MENU goes back.',
+		'Riddles (5): 3 tries, then the answer; counts only when solved. Questions (10, about the visitor): any answer counts, with a witty reply. Jokes (10): setup, Enter, punchline. Unseen ones come first. Progress line on the menu: "Riddles 2/5 · Questions 4/10 · Jokes 7/10".',
+		'Storage: "green-glass-terminal.progress" = {seen, done, deus}.',
+		'ACHIEVEMENT: 5/5 riddles + 10/10 questions + 10/10 jokes → Deus Mode (15 min) and Zeus. After that, DEUS / ZEUS or option 5 restarts the 15 minutes; before, DEUS says "Zeus does not know you. Yet."',
+		'Option 4 is the old green glass door game, unchanged (below).',
 		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins · anything else → "No, try again."',
 		'Winning brings the Goat ("You got through the green glass door. The Goat approves.").',
 		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM."',
 		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl.").',
+		'?debug → window.termDebug (completeAll(), completeAllButOne(), reset(), progress()).'
 	],
 	'strider-pixel-ranger': [
 		'Original 64 × 80 pixel art (no film stills). The campfire flickers.',
@@ -239,6 +245,7 @@ const SITEWIDE = [
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
 	'The Goat (summonGoat): screen dims, an ASCII goat head with flaming eyes descends, screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
+	'Deus Mode (earned on the terminal page): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game). Scores made in it get a ⚡.',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
 	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
 ];
