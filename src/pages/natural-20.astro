@@ -70,6 +70,12 @@ import Keep from '../components/Keep.astro';
 			</table>
 			<p class="fame-extra" id="fame-extra"></p>
 
+			<section class="feedback" aria-labelledby="feedback-h">
+				<h2 id="feedback-h">Tell Dennis</h2>
+				<p class="fine">Found a bug, a favorite page, or a better joke for the terminal? Your email app opens with your stats filled in. Edit anything before sending.</p>
+				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Roll%20feedback">Send Dennis feedback</a></p>
+			</section>
+
 			<h2>Your collection</h2>
 			<ol id="list" class="list"></ol>
 
@@ -108,6 +114,26 @@ import Keep from '../components/Keep.astro';
 			} else {
 				$('peeking').hidden = false;
 				$('p-count').textContent = String(found.length);
+			}
+
+			// Feedback email, pre-filled with this visitor's stats (nothing is sent
+			// until they press Send in their own email app).
+			{
+				const lines = [
+					'Hi Dennis,',
+					'',
+					'',
+					'',
+					'---',
+					`Pages found: ${found.length} of ${pages.length}`,
+					`Rolls: ${p.rolls}`,
+					p.first ? `First roll: ${day(p.first)}` : '',
+					p.nat20 ? `Critical Hit: ${day(p.nat20)}` : '',
+					`Cheat codes used: ${usedCheats().length} of ${ALL_CHEATS.length}`,
+				].filter((l, i) => i < 5 || l);
+				const subject = earned ? 'Critical Hit! Feedback on the Roll pages' : 'Feedback on the Roll pages';
+				($('feedback') as HTMLAnchorElement).href =
+					`mailto:dmai.developer@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
 			}
 
 			// Combo badge: every cheat code used (only on the earned certificate).
@@ -329,6 +355,22 @@ import Keep from '../components/Keep.astro';
 			.badge__icon {
 				font-size: 1.6rem;
 				color: #f5d300;
+			}
+			.feedback-btn {
+				display: inline-block;
+				padding: 0.4rem 1rem;
+				border: 2px solid #09fbd3;
+				border-radius: 4px;
+				color: #09fbd3;
+				text-decoration: none;
+			}
+			.feedback-btn:hover {
+				background: #09fbd3;
+				color: #05050c;
+			}
+			.feedback-btn:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 3px;
 			}
 			.fame {
 				width: 100%;
