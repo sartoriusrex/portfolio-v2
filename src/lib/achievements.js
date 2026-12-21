@@ -38,6 +38,7 @@ export const SECRETS = [
 	'dialup-counter', // dial-up: spin the hit counter
 	'dialup-666', // dial-up: the counter lands on 666666
 	'clackers-name', // keyboard: type the name
+	'about-eyes', // about: click the red eyes in the wizard's night scene
 ];
 export const SECRET_COUNT = SECRETS.length;
 export const SECRETS_NEEDED = 10;

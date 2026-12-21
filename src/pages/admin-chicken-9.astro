@@ -188,7 +188,16 @@ const tree: Item[] = [
 			'Night mode: between midnight and 4 a.m. (visitor\'s local time) the arcade turns spooky: red stars, blood-red cabinet glow, the d20 drips blood that splats on the floor, critters with red eyes. Switches live at midnight and 4 a.m. Force it with /?night=1 (or day with /?night=0).',
 		],
 	},
-	{ href: '/about.html', label: 'About', note: 'The ASCII wizard (with fireball), the facts list and the videos.' },
+	{
+		href: '/about.html',
+		label: 'About',
+		note: 'The ASCII wizard (with fireball) in a night scene, the facts list and the videos.',
+		details: [
+			'The wizard stands in an ASCII night landscape (built at build time by src/lib/wizard-scene.js): twinkling stars, a full moon with a cloud drifting across it, two mountain ranges, pines, a distant forest and a river that flows. On phones the scene is cropped at the sides; the wizard and the eyes stay in view.',
+			'Red eyes in the forest blink slowly every 4 to 9 seconds (sometimes twice). SECRET: click them (a real button, "Red eyes in the distance") → hint card at the bottom: "The eyes blink. Something out there wants you to roll the die." with a link to the Roll page. Counts as a page secret (about-eyes).',
+			'Paused animations (or reduced motion): a still scene, eyes open, fireball hanging in the air.',
+		],
+	},
 	{
 		href: '/contact.html',
 		label: 'Contact',
@@ -291,6 +300,7 @@ const SECRET_INFO: Record<string, string> = {
 	'dialup-counter': 'Dial-up: click the visitor counter.',
 	'dialup-666': 'Dial-up: the counter lands on 666666 (every 3rd spin, the Goat).',
 	'clackers-name': 'Keyboard: type "dennis".',
+	'about-eyes': 'About: click the red eyes in the forest behind the wizard (hint to the Roll page).',
 };
 
 // Things that work on every page (main site and Roll pages).
