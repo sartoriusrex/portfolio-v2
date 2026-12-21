@@ -62,7 +62,7 @@ import Roll from '../layouts/Roll.astro';
 	button?.addEventListener('click', () => {
 		if (!screen) return;
 		const frame = document.createElement('iframe');
-		frame.src = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1';
+		frame.src = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1';
 		frame.title = 'Rick Astley: Never Gonna Give You Up (official music video)';
 		frame.allow = 'autoplay; encrypted-media; picture-in-picture';
 		frame.allowFullscreen = true;
