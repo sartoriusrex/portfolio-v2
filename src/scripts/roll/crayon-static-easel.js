@@ -291,6 +291,8 @@ function load() {
 	if (!saved || !saved.startsWith('data:image/png')) return;
 	const pic = new Image();
 	pic.onload = () => {
+		// Someone was quicker than the image: keep their drawing instead.
+		if (undoStack.length) return;
 		ctx.drawImage(pic, 0, 0);
 		img.data.set(ctx.getImageData(0, 0, W, H).data);
 		// Fully opaque, always (an old save could have had transparent bits).
