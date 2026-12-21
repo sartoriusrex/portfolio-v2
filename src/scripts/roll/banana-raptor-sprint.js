@@ -1,5 +1,6 @@
 import { summonGoat } from './goat.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { noteGamePlayed } from '../../lib/achievements.js';
 
 let goatTimer = 0;
 /*
@@ -647,6 +648,7 @@ function show(overlay) {
 
 function start() {
 	clearTimeout(goatTimer);
+	noteGamePlayed('banana-raptor-sprint');
 	s = newRun();
 	state = 'running';
 	quiet();

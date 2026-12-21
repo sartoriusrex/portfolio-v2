@@ -390,6 +390,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 </style>
 
 <script>
+	import { noteSecret } from '../lib/achievements.js';
+
 	const board = document.querySelector<SVGSVGElement>('.board');
 	const status = document.getElementById('last-key');
 
@@ -440,6 +442,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 				if (typed === SECRET) {
 					typed = '';
 					honk();
+					noteSecret('clackers-name');
 				}
 			}
 			const hits = keys.filter((k) => k.dataset.code && k.dataset.code === e.code);

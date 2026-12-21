@@ -506,6 +506,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 </style>
 
 <script>
+	import { noteSecret } from '../lib/achievements.js';
+
 	// 30 true poop facts, one per calendar page.
 	const FACTS: string[] = [
 		'<b>Wombats poop cubes.</b> A wombat leaves dozens of little dice-shaped droppings a night and stacks them on rocks and logs to mark its turf. The shape comes from stiff and stretchy bands in the wall of its gut.',
@@ -613,6 +615,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		fart.preload = 'auto';
 		document.querySelectorAll<HTMLButtonElement>('.fly').forEach((fly) => {
 			fly.addEventListener('click', () => {
+				noteSecret('almanac-fly');
 				fart.currentTime = 0;
 				fart.volume = 1;
 				fart.play().catch(() => {});

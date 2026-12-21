@@ -1,5 +1,6 @@
-// Deus Mode: the reward for finishing everything on the terminal page (and,
-// for 5 minutes, the whosyourdaddy / poweroverwhelming cheats).
+// Deus Mode: the reward for everything Olympus asks (src/lib/achievements.js:
+// the terminal, two wins, every game, 10 secrets), and, for 1 minute with a
+// 15-minute cooldown, the whosyourdaddy / poweroverwhelming cheats.
 // For 15 minutes every game is easier (infinite lives and a per-game power;
 // see each game). State lives only in this browser (localStorage
 // "secrets.deus" = { until: <ms timestamp> }, or { forever: true } when switched
@@ -96,8 +97,8 @@ export function endDeus() {
 // then the gods need a break. localStorage "secrets.deusCheat" = { at: <ms> },
 // when the cheat last granted it.
 const CHEAT_KEY = 'secrets.deusCheat';
-export const DEUS_CHEAT_MS = 5 * 60 * 1000;
-export const DEUS_CHEAT_COOLDOWN_MS = 60 * 60 * 1000;
+export const DEUS_CHEAT_MS = 60 * 1000;
+export const DEUS_CHEAT_COOLDOWN_MS = 15 * 60 * 1000;
 
 /** Milliseconds until the Deus cheat works again (0 = ready). */
 export function deusCheatCooldownMs() {

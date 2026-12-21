@@ -29,6 +29,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <script>
 	import { playFile, hiss, still } from '../scripts/roll/eggs/sfx.js';
 	import { summonGoat } from '../scripts/roll/goat.js';
+	import { noteSecret } from '../lib/achievements.js';
 
 	const figure = document.querySelector('.photo-page figure');
 	const status = document.getElementById('cat-status');
@@ -49,6 +50,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 		face.addEventListener('click', (e) => {
 			e.stopPropagation();
+			noteSecret('cat-face');
 			pokes++;
 			const line = LINES[Math.min(pokes, 3) - 1];
 			playFile('/sounds/meow.mp3', { gain: 2.2, rate: 0.8 });
@@ -74,6 +76,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 				shout = null;
 				if (pokes >= 3) {
 					pokes = 0;
+					noteSecret('cat-lawyer');
 					summonGoat({
 						from: 'outraged-velvet-pasha',
 						caption: 'The cat has called his lawyer.',

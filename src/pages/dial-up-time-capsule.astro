@@ -140,6 +140,7 @@ const upCount = sites.filter((s) => s.url).length;
 <script>
 	import { modem, still } from '../scripts/roll/eggs/sfx.js';
 	import { summonGoat } from '../scripts/roll/goat.js';
+	import { noteSecret } from '../lib/achievements.js';
 
 	const counter = document.getElementById('hit-counter') as HTMLButtonElement | null;
 	const label = document.getElementById('hit-counter-label');
@@ -153,6 +154,8 @@ const upCount = sites.filter((s) => s.url).length;
 		if (busy) return;
 		busy = true;
 		spins++;
+		// The spin takes a few seconds; every 3rd one ends with the Goat.
+		noteSecret('dialup-counter', { zeusAfter: 7000 });
 		const goat = spins % 3 === 0;
 		const target = goat ? '666666' : String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
 		const seconds = modem();
@@ -192,6 +195,7 @@ const upCount = sites.filter((s) => s.url).length;
 					if (status) status.textContent = `Connected. You are visitor number ${n}.`;
 					busy = false;
 					if (goat) {
+						noteSecret('dialup-666');
 						summonGoat({
 							from: 'dial-up-time-capsule',
 							caption: 'Visitor number 666666 has arrived.',

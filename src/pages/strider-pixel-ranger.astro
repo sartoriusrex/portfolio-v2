@@ -204,6 +204,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 </style>
 
 <script>
+	import { noteSecret } from '../lib/achievements.js';
 	import { DRAGON_UP, DRAGON_DOWN } from '../scripts/roll/strider-pixel-ranger-sprite.js';
 
 	// The secret: click the moon. The sky catches fire (the classic "rising
@@ -387,6 +388,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		};
 
 		moon.addEventListener('click', () => {
+			noteSecret('strider-moon');
 			// Wake the audio up inside the click, so the roar is allowed later.
 			try {
 				audio = audio || new AudioContext();

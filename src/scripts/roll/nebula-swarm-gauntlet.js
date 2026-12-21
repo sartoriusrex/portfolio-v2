@@ -1,6 +1,7 @@
 import { summonGoat } from './goat.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
 	Nebula Swarm: a fixed shooter on a 240x320 canvas that CSS scales up with chunky
@@ -555,6 +556,7 @@ function show(overlay) {
 
 function start() {
 	clearTimeout(goatTimer);
+	noteGamePlayed('nebula-swarm-gauntlet');
 	ensureAudio();
 	audio?.resume?.();
 	s = newRun();

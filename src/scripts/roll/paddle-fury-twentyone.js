@@ -1,6 +1,7 @@
 import { summonGoat } from './goat.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
 	Paddle Fury: a neon paddle duel on a 320x180 canvas that CSS scales up with
@@ -539,6 +540,7 @@ function busy(on) {
 
 function start() {
 	clearTimeout(goatTimer);
+	noteGamePlayed('paddle-fury-twentyone');
 	cancelAnimationFrame(celebrateRaf);
 	ensureAudio();
 	audio?.resume?.();

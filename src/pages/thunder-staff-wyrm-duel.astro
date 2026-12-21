@@ -547,6 +547,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { summonGoat } from '../scripts/roll/goat.js';
+	import { noteSecret } from '../lib/achievements.js';
 
 	// The secret: click the flag on the tallest tower and the Goat descends
 	// from the sky, lands between the wizard and the dragon, and screams.
@@ -633,6 +634,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		flag.addEventListener('click', () => {
 			if (busy) return;
 			busy = true;
+			// The Goat follows ~5.7 s later: Zeus (if this unlocks him) waits for it.
+			noteSecret('wizard-flag', { zeusAfter: 6500 });
 			const still = motionOff();
 			const beam = document.createElement('div');
 			beam.className = 'beam';

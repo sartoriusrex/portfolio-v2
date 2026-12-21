@@ -1,6 +1,7 @@
 import { summonGoat } from './goat.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { noteGameWon } from '../../lib/achievements.js';
 import { FACE_URLS, BACK_URL, cardName, isRed, rankOf, suitOf } from './velvet-deck-patience-cards.js';
 
 /*
@@ -1005,6 +1006,8 @@ function win() {
 	const before = loadScores();
 	const prevBest = before.length ? before[0].score : Infinity;
 	recordScore(secs);
+	// The Goat comes 6.5 s later; Zeus (if this unlocks him) waits for it.
+	noteGameWon(SLUG, { zeusAfter: 7500 });
 	const isBest = secs < prevBest;
 	winResult.textContent =
 		`${fmt(secs)} (${secs} second${secs === 1 ? '' : 's'}), ${g.moves} moves.` +

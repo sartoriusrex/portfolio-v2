@@ -2,6 +2,7 @@
 // Hidden site map for Dennis: every page, indented by where it lives, with a
 // one-line description. Not linked from anywhere and kept out of search engines.
 import { rolls } from '../lib/rolls.js';
+import { SECRETS, SECRETS_NEEDED } from '../lib/achievements.js';
 
 // Roll pages describe themselves (the `description` prop they pass to the
 // Roll layout), so new pages show up here with no extra work.
@@ -75,13 +76,14 @@ const EXTRA: Record<string, string[]> = {
 		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, plus 5 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-4." MENU goes back.',
 		'Riddles (5): 3 tries, then the answer; counts only when solved. Questions (10, about the visitor): any answer counts, with a witty reply. Jokes (10): setup, Enter, punchline. Unseen ones come first. Progress line on the menu: "Riddles 2/5 · Questions 4/10 · Jokes 7/10".',
 		'Storage: "green-glass-terminal.progress" = {seen, done, deus}.',
-		'ACHIEVEMENT: 5/5 riddles + 10/10 questions + 10/10 jokes → Deus Mode (15 min) and Zeus. After that, DEUS / ZEUS or option 5 restarts the 15 minutes; before, DEUS says "Zeus does not know you. Yet."',
+		'Finishing 5/5 riddles + 10/10 questions + 10/10 jokes is only one of the Deus Mode requirements (see "Deus Mode: what Olympus wants" below). If the rest is missing: "Olympus is watching, but not yet impressed. Still to do: win at Hearts · win at Solitaire · play every game (3/5) · find secrets (4/10)." and the menu shows "Olympus still wants: …" under the progress line.',
+		'When everything is met (checked here on load, at the menu and after each finished item, and on every other page the moment the last thing happens): "*** ACHIEVEMENT UNLOCKED: DEUS MODE ***" and Zeus. After that, DEUS / ZEUS or option 5 restarts the 15 minutes; before, DEUS / ZEUS is just an unknown command and option 5 does not exist.',
 		'Option 4 is the old green glass door game, unchanged (below).',
 		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins · anything else → "No, try again."',
 		'Winning brings the Goat ("You got through the green glass door. The Goat approves.").',
-		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM."',
+		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM." The line "Finish them all and the gods take notice. Type DEUS." (and HELP\'s DEUS line) only show once Deus Mode is earned.',
 		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl.").',
-		'?debug → window.termDebug (completeAll(), completeAllButOne(), reset(), progress()).'
+		'No debug hook any more (?debug / window.termDebug was removed so nobody can skip to Deus Mode). To test, seed localStorage "green-glass-terminal.progress" and "secrets.olympus".',
 	],
 	'strider-pixel-ranger': [
 		'Original 64 × 80 pixel art (no film stills). The campfire flickers.',
@@ -237,7 +239,7 @@ const CHEATS: [string, string][] = [
 	['iddt', 'Dungeon map of the 20 Roll pages: found rooms lit and linked, "you are here", unfound rooms "???", "7 of 20 found."'],
 	['howdoyouturnthison', 'A pixel hot-rod hatchback drives across the bottom: honk, wheelie, backfire, exhaust (motion off: parked for 3 s, "Vroom.").'],
 	['abacabb', 'The next of three 16-bit finishing moves on a stone temple arena, with cartoon pixel blood on the "glass" (localStorage "secrets.kombat" remembers which): 1. Hornet (yellow spear ninja, "COME HERE!") harpoons Glacier (blue ice ninja), yanks him in, blows him to chunks → FATALITY. 2. Lotus (red-headband monk, "HIIYAAA!") flying-kicks Slither (green lizard ninja) into the screen edge, splat → FATALITY. 3. Kragg (four-armed giant) rips the head and spine off Stormhat (straw-hat lightning monk), stomps the body → FLAWLESS VICTORY! ~7–8 s each; Esc or a click ends it; motion off: a still final frame.'],
-	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 5 minutes, with Zeus. Then a 1-hour cooldown ("The gods need a break. Try again in 42 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
+	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 1 minute, with Zeus ("Zeus grants you 1 minute of godhood."). Then a 15-minute cooldown from when it was used ("The gods need a break. Try again in 12 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
 ];
 const CHEAT_NOTES = [
 	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
@@ -245,12 +247,42 @@ const CHEAT_NOTES = [
 	'Used codes are remembered in localStorage "secrets.cheats"; all 14 → "Master of Cheats" badge on the certificate.',
 ];
 
+// Deus Mode unlock: src/lib/achievements.js (localStorage "secrets.olympus").
+const OLYMPUS = [
+	'All of these, in any order: (1) everything on the terminal (5 riddles solved, 10 questions, 10 jokes); (2) win one game of Hearts; (3) win one game of Solitaire; (4) play each of Raptor, Paddle Fury, Nebula Swarm, Slalom and Noodle Maze at least once (pressing Start counts); (5) find at least ' +
+		SECRETS_NEEDED +
+		' of the ' +
+		SECRETS.length +
+		' page secrets below. Cheat codes do not count as secrets, and the old ?debug hooks of the games still count (they are real wins).',
+	'Unlocks the moment the last one is done, on whatever page that is. Zeus waits for a calm screen: no Goat, no running game or cheat effect, tab visible, and a few seconds (longer after a Hearts / Solitaire win, the castle flag or the dial-up counter) so a Goat that is about to come shows up first. If the visitor leaves (e.g. the Goat\'s d20), Zeus comes on the next page that loads the site scripts (not the roll screen or the Critical Hit page). The 15 minutes start when Zeus appears.',
+	'On the terminal: when the terminal part is done but something else is missing, it prints "Olympus is watching, but not yet impressed. Still to do: …" and the menu repeats "Olympus still wants: …". If Zeus is still owed when the terminal loads, he comes there with the ACHIEVEMENT UNLOCKED banner.',
+	'Storage: "secrets.olympus" = {secrets: [ids], played: [slugs], won: [slugs], terminal, unlocked: <ms>, zeusPending}. The terminal also stores "deus" in "green-glass-terminal.progress"; visitors who earned it under the old rule (terminal only) keep it.',
+	'Nothing on the site mentions Deus, Zeus or the gods before it is earned, except the terminal\'s "Olympus is watching" once the terminal part is done (and the two cheat codes, which work for anyone).',
+];
+const SECRET_INFO: Record<string, string> = {
+	'home-arcade': 'Home: click the arcade (burst of bits).',
+	'404-digits': '404: click one of the 4-0-4 digits.',
+	'almanac-fly': 'Poop almanac: swat a fly (fart, wobble).',
+	'paint-goat-gray': 'Paint: pick the "Goat gray" swatch (the Goat).',
+	'wizard-flag': 'Wizard vs dragon: the flag on the tallest tower (goat descends).',
+	'strider-moon': 'Ranger: click the moon (burning sky, dragon).',
+	'cat-face': 'Outraged cat: touch the cat\'s face.',
+	'cat-lawyer': 'Outraged cat: the third poke, "The cat has called his lawyer." (the Goat).',
+	'cat-saver-kaboom': 'Cat saver: poke all six cats → KABOOM.',
+	'terminal-rtfm': 'Terminal: type RTFM or MAN.',
+	'terminal-door': 'Terminal: win the green glass door game.',
+	'trumpet-rec': 'Rickroll: click the REC light (DUN DUN DUNNN).',
+	'dialup-counter': 'Dial-up: click the visitor counter.',
+	'dialup-666': 'Dial-up: the counter lands on 666666 (every 3rd spin, the Goat).',
+	'clackers-name': 'Keyboard: type "dennis".',
+};
+
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
 	'The Goat (summonGoat): screen dims, an ASCII goat head with flaming eyes descends, screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
-	'Deus Mode (earned on the terminal page): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game). Scores made in it get a ⚡.',
+	'Deus Mode (earned by doing everything Olympus wants, see below): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game). Scores made in it get a ⚡.',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
 	'Memory: everything stored (scores, Roll progress, the drawing, secrets, Deus Mode, Goat count…) is kept until 30 days after the visitor\'s LAST visit; any page load counts. After 30 days away it is all wiped, except the "Pause animations" choice. localStorage "site.lastVisit"; see src/components/Keep.astro.',
 	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
@@ -455,6 +487,20 @@ import Keep from '../components/Keep.astro';
 			</ul>
 			<ul class="details">
 				{CHEAT_NOTES.map((d) => <li>{d}</li>)}
+			</ul>
+
+			<h2>Deus Mode: what Olympus wants</h2>
+			<ul class="details">
+				{OLYMPUS.map((d) => <li>{d}</li>)}
+			</ul>
+			<ul class="details cheats">
+				{
+					SECRETS.map((id) => (
+						<li>
+							<code>{id}</code> {SECRET_INFO[id] ?? ''}
+						</li>
+					))
+				}
 			</ul>
 
 			<h2>Everywhere</h2>

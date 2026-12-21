@@ -53,6 +53,7 @@ import Roll from '../layouts/Roll.astro';
 <script>
 	import { goFullscreen } from '../scripts/roll/fullscreen.js';
 	import { dunDunDunn, still } from '../scripts/roll/eggs/sfx.js';
+	import { noteSecret } from '../lib/achievements.js';
 
 	const screen = document.getElementById('leak-screen');
 	const button = document.getElementById('leak-play');
@@ -82,6 +83,7 @@ import Roll from '../layouts/Roll.astro';
 	rec?.addEventListener('click', () => {
 		if (dunBusy || !leak || !dun) return;
 		dunBusy = true;
+		noteSecret('trumpet-rec');
 		dunDunDunn();
 		const calm = still();
 		const r = rec.getBoundingClientRect();

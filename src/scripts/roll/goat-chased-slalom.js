@@ -1,6 +1,7 @@
 import { summonGoat } from './goat.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
 	Goat Slalom: a top-down downhill ski game on a 240x320 canvas that CSS scales up
@@ -607,6 +608,7 @@ function show(overlay) {
 
 function start() {
 	clearTimeout(goatTimer);
+	noteGamePlayed('goat-chased-slalom');
 	ensureAudio();
 	audio?.resume?.();
 	s = newRun();

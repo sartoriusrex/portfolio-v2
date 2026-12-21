@@ -35,10 +35,14 @@ import '../styles/404.scss';
 <script>
 	import '../scripts/burger-menu';
 	import { animate404, fourZeroFour, playNum } from '../scripts/animations';
+	import { noteSecret } from '../lib/achievements.js';
 
 	animate404();
 
 	fourZeroFour.forEach((num, i) => {
-		num.addEventListener('click', () => playNum(i));
+		num.addEventListener('click', () => {
+			playNum(i);
+			noteSecret('404-digits');
+		});
 	});
 </script>

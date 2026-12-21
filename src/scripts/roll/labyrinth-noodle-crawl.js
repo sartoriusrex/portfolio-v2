@@ -1,6 +1,7 @@
 import { summonGoat } from './goat.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
 	Noodle Maze: a grid snake (a neon noodle) inside a maze of glowing walls, on a
@@ -676,6 +677,7 @@ function busy(on) {
 
 function start() {
 	clearTimeout(goatTimer);
+	noteGamePlayed('labyrinth-noodle-crawl');
 	ensureAudio();
 	audio?.resume?.();
 	s = newRun();

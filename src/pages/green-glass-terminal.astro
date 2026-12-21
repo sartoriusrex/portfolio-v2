@@ -5,7 +5,7 @@ import Roll from '../layouts/Roll.astro';
 <Roll
 	slug="green-glass-terminal"
 	description="An old-school DOS terminal with riddles, questions, jokes and a green glass door."
-	about="An old-school DOS terminal. Type anything and press Enter for the menu: answer riddles, answer questions about yourself, hear jokes, or pass through the green glass door. Your progress stays in this browser. Finish every riddle, question and joke for a divine surprise. HELP lists the DOS commands."
+	about="An old-school DOS terminal. Type anything and press Enter for the menu: answer riddles, answer questions about yourself, hear jokes, or pass through the green glass door. Your progress stays in this browser. Finish every riddle, question and joke and see who is watching. HELP lists the DOS commands."
 	background="#000"
 >
 	<main class="dos" id="dos">
@@ -181,6 +181,15 @@ import Roll from '../layouts/Roll.astro';
 	import { summonGoat } from '../scripts/roll/goat.js';
 	import { summonZeus } from '../scripts/secrets/zeus.js';
 	import { startDeus, deusActive } from '../lib/deus.js';
+	import {
+		checkOlympus,
+		noteSecret,
+		noteTerminalDone,
+		olympusStatus,
+		olympusTodo,
+		olympusUnlockedAt,
+		takeZeus,
+	} from '../lib/achievements.js';
 
 	const PROMPT = 'C:\\>';
 
@@ -507,7 +516,8 @@ import Roll from '../layouts/Roll.astro';
 		'     rooms at random. Find all 20 and the next roll is a critical hit.',
 		'',
 		'     This terminal has a menu of its own: riddles, questions, jokes',
-		'     and a green glass door. Finish them all and the gods take notice.',
+		'     and a green glass door.',
+		'@deus     Finish them all and the gods take notice. Type DEUS.',
 		'',
 		'OPTIONS',
 		'     --roll       Roll the die. Then roll again. Then again.',
@@ -564,7 +574,8 @@ import Roll from '../layouts/Roll.astro';
 				return 'MENU';
 			case 'deus':
 			case 'zeus':
-				return progress.deus ? 'DEUS' : ['Zeus does not know you. Yet.'];
+				// Before it is earned: just another unknown command.
+				return progress.deus ? 'DEUS' : null;
 			case 'dir':
 				return [
 					' Volume in drive C is DENNIS',
@@ -616,7 +627,9 @@ import Roll from '../layouts/Roll.astro';
 				return ['You hear clicking in the kitchen. Clever girl.'];
 			case 'rtfm':
 			case 'man':
-				return MANUAL;
+				noteSecret('terminal-rtfm');
+				// The line about the gods only shows once Deus Mode is earned.
+				return MANUAL.flatMap((l) => (l.startsWith('@deus') ? (progress.deus ? [l.slice(5)] : []) : [l]));
 			default:
 				return null;
 		}
@@ -663,6 +676,7 @@ import Roll from '../layouts/Roll.astro';
 	const OPTIONS = ['Answer a riddle', 'Answer a question', 'Hear a joke', 'Pass through the green glass door'];
 
 	function showMenu() {
+		if (maybeUnlock()) return;
 		mode = 'menu';
 		stage = 'start';
 		print('');
@@ -673,6 +687,7 @@ import Roll from '../layouts/Roll.astro';
 			`Riddles ${count('r')}/${RIDDLES.length} · Questions ${count('q')}/${QUESTIONS.length} · Jokes ${count('j')}/${JOKES.length}`,
 			'reply score',
 		);
+		if (allDone() && !progress.deus) print(`Olympus still wants: ${olympusTodo().join(' · ')}`, 'reply score');
 		print(`Type a number (1-${maxOption()}) and press Enter.`, 'reply hint-line');
 	}
 	const maxOption = () => (progress.deus ? 5 : 4);
@@ -729,19 +744,42 @@ import Roll from '../layouts/Roll.astro';
 		}
 	}
 
-	/** Finished one: back to the menu, or up to Olympus. */
+	/** Finished one: back to the menu, up to Olympus, or told what Olympus still wants. */
 	function finish() {
-		if (allDone() && !progress.deus) unlock();
-		else showMenu();
+		if (allDone() && !progress.deus) {
+			const fresh = !olympusStatus().terminal;
+			if (noteTerminalDone({ zeusAfter: 2000 })) {
+				takeZeus();
+				return unlock();
+			}
+			if (fresh) {
+				print('');
+				print('Olympus is watching, but not yet impressed.', 'reply win');
+				print(`Still to do: ${olympusTodo().join(' · ')}.`, 'reply ask');
+			}
+		}
+		showMenu();
+	}
+
+	/** Everything Olympus wants is done (here or on another page): Zeus comes here. */
+	function maybeUnlock(): boolean {
+		if (progress.deus) return false;
+		if (allDone()) noteTerminalDone();
+		checkOlympus();
+		// Earned (just now, or on another page with Zeus still owed): the terminal brings him.
+		if (!olympusUnlockedAt() || !takeZeus()) return false;
+		unlock();
+		return true;
 	}
 
 	function unlock() {
-		progress.deus = Date.now();
+		progress.deus = olympusUnlockedAt() || Date.now();
 		saveProgress();
+		mode = 'menu';
 		print('');
 		for (const line of [
 			'*** ACHIEVEMENT UNLOCKED: DEUS MODE ***',
-			'5 riddles. 10 questions. 10 jokes. Olympus noticed.',
+			'The terminal, two wins, every game, ten secrets. Olympus noticed.',
 			'15 minutes of godhood: infinite lives in every game you find.',
 			'Type DEUS any time to call Zeus again.',
 		])
@@ -821,6 +859,7 @@ import Roll from '../layouts/Roll.astro';
 
 	function doorWin() {
 		print(REPLY_WIN, 'reply win');
+		noteSecret('terminal-door');
 		setBusy(true);
 		setTimeout(() => {
 			log.replaceChildren();
@@ -900,33 +939,12 @@ import Roll from '../layouts/Roll.astro';
 		if (!window.getSelection()?.toString()) input.focus();
 	});
 
-	// Testing hook: ?debug
-	if (new URLSearchParams(location.search).has('debug')) {
-		const fill = (allButOneJoke: boolean) => {
-			for (const k of ['r', 'q', 'j'] as Kind[]) {
-				progress.seen[k] = LISTS[k].map((x) => x.id);
-				progress.done[k] = LISTS[k].map((x) => x.id);
-			}
-			if (allButOneJoke) progress.done.j.pop();
-			saveProgress();
-		};
-		(window as unknown as { termDebug: unknown }).termDebug = {
-			/** Everything done: unlocks Deus Mode now (Zeus appears). */
-			completeAll: () => {
-				fill(false);
-				delete progress.deus;
-				finish();
-				scrollToBottom();
-			},
-			/** Everything but one joke: hear it to unlock. */
-			completeAllButOne: () => fill(true),
-			reset: () => {
-				progress = emptyProgress();
-				saveProgress();
-			},
-			progress: () => JSON.parse(JSON.stringify(progress)),
-			mode: () => mode,
-		};
+	// Everything done and Zeus still owed: he comes here, with the terminal's fanfare.
+	maybeUnlock();
+	// Earned on another page (Zeus came there): the terminal remembers it (DEUS, option 5, RTFM).
+	if (!progress.deus && olympusUnlockedAt()) {
+		progress.deus = olympusUnlockedAt();
+		saveProgress();
 	}
 
 	sizeInput();

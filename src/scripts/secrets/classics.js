@@ -5,7 +5,7 @@
 //   iddt                → rollMap(): a dungeon map of the 20 Roll pages
 //   howdoyouturnthison  → pixelCar(): a little hot-rod hatchback drives by
 //   whosyourdaddy /
-//   poweroverwhelming   → deusCheat(): 5 minutes of Deus Mode, then a 1 hour break
+//   poweroverwhelming   → deusCheat(): 1 minute of Deus Mode, then a 15-minute break
 //
 // Pages mark their secrets with data-secret="short label" (any element: a
 // button, a canvas, an input...). Each export guards itself (one of these at
@@ -499,7 +499,7 @@ function minutes(ms) {
 }
 
 /**
- * Deus Mode for 5 minutes, then the cheat rests for an hour (from when it was
+ * Deus Mode for 1 minute, then the cheat rests for 15 minutes (from when it was
  * used). Never cuts short a Deus Mode that is already on.
  */
 export function deusCheat() {

@@ -6,6 +6,7 @@
 // localStorage as a PNG data URL a moment after each change.
 
 import { summonGoat } from './goat.js';
+import { noteSecret } from '../../lib/achievements.js';
 import { copyText } from './share.js';
 
 const SLUG = 'crayon-static-easel';
@@ -666,6 +667,7 @@ function pickSwatch(s, which) {
 	say(`${which === 'primary' ? 'Primary' : 'Secondary'} color: ${s.dataset.name}.`);
 	if ('goat' in s.dataset && !goatOpen) {
 		goatOpen = true;
+		noteSecret('paint-goat-gray');
 		summonGoat({
 			from: SLUG,
 			caption: 'Somebody picked Goat gray. The Goat approves.',

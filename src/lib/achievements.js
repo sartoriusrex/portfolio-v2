@@ -1,0 +1,208 @@
+// What Olympus wants before it grants Deus Mode, kept only in this browser
+// (localStorage "secrets.olympus"; every access is wrapped):
+//
+//   - everything on the terminal page (5 riddles, 10 questions, 10 jokes),
+//   - a win at Hearts and a win at Solitaire,
+//   - at least one run of each of the other five games (pressing Start counts),
+//   - at least SECRETS_NEEDED of the SECRET_COUNT page secrets.
+//
+//   import { noteSecret, noteGamePlayed, noteGameWon } from '../../lib/achievements.js';
+//   noteSecret('strider-moon');            // the moment a page secret fires
+//   noteGamePlayed('banana-raptor-sprint'); // when a run starts
+//   noteGameWon('queen-spade-heartbreak', { zeusAfter: 5000 });
+//
+// The moment the last requirement is met, on whatever page, Deus Mode is
+// unlocked: "unlocked" is stored, and "zeusPending" asks src/scripts/secrets/
+// olympus.js (on every page) to bring Zeus once the screen is calm (no Goat,
+// no game running). If the visitor leaves first, Zeus comes on the next page.
+// Cheat codes don't count as secrets.
+
+const KEY = 'secrets.olympus';
+const TERMINAL_KEY = 'green-glass-terminal.progress';
+export const UNLOCK_EVENT = 'olympusunlock';
+
+/** Every page secret, by stable id. */
+export const SECRETS = [
+	'home-arcade', // home: click the arcade
+	'404-digits', // 404: click a digit
+	'almanac-fly', // poop page: swat a fly
+	'paint-goat-gray', // paint: pick "Goat gray"
+	'wizard-flag', // wizard vs dragon: the castle flag
+	'strider-moon', // ranger: the moon
+	'cat-face', // outraged cat: touch the cat
+	'cat-lawyer', // outraged cat: third poke, the cat calls his lawyer
+	'cat-saver-kaboom', // cat saver: poke all six cats
+	'terminal-rtfm', // terminal: RTFM / MAN
+	'terminal-door', // terminal: through the green glass door
+	'trumpet-rec', // rickroll: the REC light
+	'dialup-counter', // dial-up: spin the hit counter
+	'dialup-666', // dial-up: the counter lands on 666666
+	'clackers-name', // keyboard: type the name
+];
+export const SECRET_COUNT = SECRETS.length;
+export const SECRETS_NEEDED = 10;
+
+/** The games that only need to be played once. */
+export const PLAY_GAMES = [
+	['banana-raptor-sprint', 'Raptor'],
+	['paddle-fury-twentyone', 'Paddle Fury'],
+	['nebula-swarm-gauntlet', 'Nebula Swarm'],
+	['goat-chased-slalom', 'Slalom'],
+	['labyrinth-noodle-crawl', 'Noodle Maze'],
+];
+const HEARTS = 'queen-spade-heartbreak';
+const SOLITAIRE = 'velvet-deck-patience';
+
+function load() {
+	const s = { secrets: [], played: [], won: [], terminal: false, unlocked: 0, zeusPending: false };
+	try {
+		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		if (v && typeof v === 'object') {
+			const strings = (a) => (Array.isArray(a) ? [...new Set(a.filter((x) => typeof x === 'string'))] : []);
+			s.secrets = strings(v.secrets).filter((id) => SECRETS.includes(id));
+			s.played = strings(v.played);
+			s.won = strings(v.won);
+			s.terminal = v.terminal === true;
+			s.unlocked = typeof v.unlocked === 'number' ? v.unlocked : 0;
+			s.zeusPending = v.zeusPending === true;
+		}
+	} catch {}
+	return s;
+}
+
+function save(s) {
+	try {
+		localStorage.setItem(KEY, JSON.stringify(s));
+	} catch {}
+}
+
+/** When the terminal page recorded Deus Mode as earned (the old rule, or a new unlock), if it did. */
+function terminalDeus() {
+	try {
+		const v = JSON.parse(localStorage.getItem(TERMINAL_KEY) || 'null');
+		return v && typeof v.deus === 'number' ? v.deus : 0;
+	} catch {
+		return 0;
+	}
+}
+
+/** True once Deus Mode has been earned in this browser (either way). */
+export function olympusUnlocked() {
+	return Boolean(load().unlocked || terminalDeus());
+}
+
+/** When it was earned (ms), or 0. */
+export function olympusUnlockedAt() {
+	return load().unlocked || terminalDeus();
+}
+
+/**
+ * Which requirements are met.
+ * @returns {{ terminal: boolean, hearts: boolean, solitaire: boolean, played: number, playTotal: number,
+ *   missingGames: string[], secrets: number, secretsNeeded: number, secretTotal: number, all: boolean, unlocked: boolean }}
+ */
+export function olympusStatus() {
+	const s = load();
+	const missing = PLAY_GAMES.filter(([slug]) => !s.played.includes(slug)).map(([, name]) => name);
+	const st = {
+		terminal: s.terminal,
+		hearts: s.won.includes(HEARTS),
+		solitaire: s.won.includes(SOLITAIRE),
+		played: PLAY_GAMES.length - missing.length,
+		playTotal: PLAY_GAMES.length,
+		missingGames: missing,
+		secrets: s.secrets.length,
+		secretsNeeded: SECRETS_NEEDED,
+		secretTotal: SECRET_COUNT,
+		all: false,
+		unlocked: Boolean(s.unlocked || terminalDeus()),
+	};
+	st.all = st.terminal && st.hearts && st.solitaire && !missing.length && st.secrets >= SECRETS_NEEDED;
+	return st;
+}
+
+/** "win at Hearts · play every game (3/5) · find secrets (4/10)": what is still missing. */
+export function olympusTodo() {
+	const st = olympusStatus();
+	const out = [];
+	if (!st.terminal) out.push('finish everything on the terminal');
+	if (!st.hearts) out.push('win at Hearts');
+	if (!st.solitaire) out.push('win at Solitaire');
+	if (st.played < st.playTotal) out.push(`play every game (${st.played}/${st.playTotal})`);
+	if (st.secrets < st.secretsNeeded) out.push(`find secrets (${st.secrets}/${st.secretsNeeded})`);
+	return out;
+}
+
+// The minimum calm before Zeus may appear, asked for by whatever completed
+// the list (e.g. a win that brings the Goat 4.5 s later). Same page only.
+let zeusAfterMs = 0;
+/** How long the caller that unlocked asked Zeus to wait (ms). */
+export function zeusAfter() {
+	return zeusAfterMs;
+}
+
+/**
+ * Unlocks Deus Mode if everything is met and it isn't unlocked yet.
+ * @param {{ zeusAfter?: number }} [opts]
+ * @returns {boolean} true if it unlocked just now
+ */
+export function checkOlympus(opts = {}) {
+	const st = olympusStatus();
+	if (!st.all || st.unlocked) return false;
+	const s = load();
+	s.unlocked = Date.now();
+	s.zeusPending = true;
+	save(s);
+	// Storage blocked: nothing can be remembered, so nothing unlocks.
+	if (!load().unlocked) return false;
+	zeusAfterMs = Math.max(0, opts.zeusAfter ?? 0);
+	dispatchEvent(new CustomEvent(UNLOCK_EVENT));
+	return true;
+}
+
+function update(fn, opts) {
+	const s = load();
+	if (fn(s) === false) return false;
+	save(s);
+	return checkOlympus(opts);
+}
+
+/** A page secret just fired. @param {string} id @param {{ zeusAfter?: number }} [opts] */
+export function noteSecret(id, opts) {
+	if (!SECRETS.includes(id)) return false;
+	return update((s) => (s.secrets.includes(id) ? false : void s.secrets.push(id)), opts);
+}
+
+/** A run of a game just started. @param {string} slug */
+export function noteGamePlayed(slug, opts) {
+	return update((s) => (s.played.includes(slug) ? false : void s.played.push(slug)), opts);
+}
+
+/** The visitor won a game. @param {string} slug @param {{ zeusAfter?: number }} [opts] */
+export function noteGameWon(slug, opts) {
+	return update((s) => {
+		let changed = false;
+		if (!s.played.includes(slug)) changed = Boolean(s.played.push(slug));
+		if (!s.won.includes(slug)) changed = Boolean(s.won.push(slug));
+		return changed ? undefined : false;
+	}, opts);
+}
+
+/** Everything on the terminal is done. @param {{ zeusAfter?: number }} [opts] */
+export function noteTerminalDone(opts) {
+	return update((s) => (s.terminal ? false : void (s.terminal = true)), opts);
+}
+
+/** Is Zeus still owed an appearance? */
+export function zeusPending() {
+	return load().zeusPending;
+}
+
+/** Claims the pending Zeus (so only one page or tab shows him). @returns {boolean} true if it was pending */
+export function takeZeus() {
+	const s = load();
+	if (!s.zeusPending) return false;
+	s.zeusPending = false;
+	save(s);
+	return true;
+}

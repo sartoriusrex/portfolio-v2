@@ -1,6 +1,7 @@
 import { summonGoat } from "./goat.js";
 import { shareScore } from "./share.js";
 import { deusActive, onDeusChange } from "../../lib/deus.js";
+import { noteGameWon } from "../../lib/achievements.js";
 
 /*
 	Hearts: you (South) against Wizzle the wizard (West), Tiny Arms the raptor
@@ -772,6 +773,8 @@ function gameOver() {
   if (youWon) {
     prevBest = loadScores()[0]?.score ?? null;
     recordScore(you, Boolean(g.deus));
+    // The Goat comes 4.5 s later; Zeus (if this unlocks him) waits for it.
+    noteGameWon("queen-spade-heartbreak", { zeusAfter: 5500 });
   }
   const title = $("qh-over-title");
   const result = $("qh-result");
