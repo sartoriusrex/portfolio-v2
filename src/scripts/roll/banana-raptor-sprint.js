@@ -1037,9 +1037,11 @@ function drawHud() {
 	const time = s.t.toFixed(1);
 	text(time, W - 6 - textWidth(time, 2), 5, C.yellow, 2);
 
-	// velociraptor warning, flashing at the right edge
+	// velociraptor warning, blinking at the right edge: 2.5 blinks per real
+	// second (under the 3/s flash limit), steady when animations are paused.
 	const until = s.nextRaptor - s.wt;
-	if (state === 'running' && until > 0 && until < RAPTOR_WARN && Math.floor(until * 8) % 2 === 0) {
+	const blinkOn = document.documentElement.classList.contains('motion-off') || Math.floor(performance.now() / 200) % 2 === 0;
+	if (state === 'running' && until > 0 && until < RAPTOR_WARN && blinkOn) {
 		text('!', W - 12, GROUND - 26, C.red, 3);
 	}
 }
