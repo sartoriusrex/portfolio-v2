@@ -4,3 +4,4 @@
 import '../konami.js';
 import './paperclip.js';
 import './cheats.js';
+import './deus-hud.js';
