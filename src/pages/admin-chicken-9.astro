@@ -489,6 +489,26 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 					scroll-behavior: auto;
 				}
 			}
+			/* Fingers: contents links far enough apart to hit the right one, and
+			   the back-to-top button above the home bar. */
+			@media (pointer: coarse) {
+				.toc-pages {
+					font-size: 1em;
+				}
+				.toc li,
+				.toc .toc-pages li {
+					margin: 0;
+				}
+				.toc a {
+					display: inline-block;
+					padding: 0.4rem 0;
+				}
+				.to-top {
+					right: max(12px, env(safe-area-inset-right, 0px));
+					bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+					padding: 0.6rem 0.9rem;
+				}
+			}
 			.cheats code {
 				color: #09fbd3;
 				font-size: 1.1em;
