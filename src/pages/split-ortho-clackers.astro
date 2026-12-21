@@ -390,6 +390,14 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		font-size: 0.75em;
 		color: #7a8cff;
 	}
+
+	/* Phones held sideways: keep everything clear of the notch. */
+	@media (pointer: coarse) and (orientation: landscape) {
+		.desk {
+			padding-left: max(16px, env(safe-area-inset-left, 0px));
+			padding-right: max(16px, env(safe-area-inset-right, 0px));
+		}
+	}
 </style>
 
 <script>

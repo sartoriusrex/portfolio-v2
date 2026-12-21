@@ -389,4 +389,12 @@ import Roll from '../layouts/Roll.astro';
 				0 0;
 		}
 	}
+
+	/* Phones held sideways: keep everything clear of the notch. */
+	@media (pointer: coarse) and (orientation: landscape) {
+		.leak {
+			padding-left: max(16px, env(safe-area-inset-left, 0px));
+			padding-right: max(16px, env(safe-area-inset-right, 0px));
+		}
+	}
 </style>

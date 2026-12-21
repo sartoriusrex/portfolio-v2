@@ -304,6 +304,14 @@ import Roll from '../layouts/Roll.astro';
 			aspect-ratio: 3 / 4;
 		}
 	}
+
+	/* Phones held sideways: keep everything clear of the notch. */
+	@media (pointer: coarse) and (orientation: landscape) {
+		.orchestra {
+			padding-left: max(16px, env(safe-area-inset-left, 0px));
+			padding-right: max(16px, env(safe-area-inset-right, 0px));
+		}
+	}
 </style>
 
 <script>

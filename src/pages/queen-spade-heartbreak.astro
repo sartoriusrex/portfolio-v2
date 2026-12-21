@@ -776,6 +776,14 @@ const opponents = [
 			font-size: 1.15rem;
 		}
 	}
+
+	/* Phones held sideways: keep everything clear of the notch. */
+	@media (pointer: coarse) and (orientation: landscape) {
+		.qh {
+			padding-left: max(16px, env(safe-area-inset-left, 0px));
+			padding-right: max(16px, env(safe-area-inset-right, 0px));
+		}
+	}
 </style>
 
 <script>
