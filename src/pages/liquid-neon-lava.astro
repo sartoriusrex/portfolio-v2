@@ -172,6 +172,36 @@ import Roll from '../layouts/Roll.astro';
 	.play:hover {
 		background: #08f7fe22;
 	}
+
+	/* Fingers: roomier knobs, a 16 px menu (iPhones zoom into smaller ones),
+	   and the panel clear of the notch when sideways. */
+	@media (pointer: coarse) {
+		.panel {
+			top: max(16px, env(safe-area-inset-top, 0px));
+			right: max(16px, env(safe-area-inset-right, 0px));
+		}
+
+		.panel summary {
+			padding-block: 12px;
+		}
+
+		.play {
+			min-height: 44px;
+		}
+
+		.field {
+			min-height: 40px;
+		}
+
+		.field input[type='range'] {
+			height: 32px;
+		}
+
+		.field select {
+			min-height: 40px;
+			font-size: 16px;
+		}
+	}
 </style>
 
 <script>
