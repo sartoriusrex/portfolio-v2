@@ -1,7 +1,8 @@
 // Deus Mode: the reward for finishing everything on the terminal page.
 // For 15 minutes every game is easier (infinite lives and a per-game power;
 // see each game). State lives only in this browser (localStorage
-// "secrets.deus" = { until: <ms timestamp> }); every access is wrapped.
+// "secrets.deus" = { until: <ms timestamp> }, or { forever: true } when switched
+// on from the admin page with no time limit); every access is wrapped.
 //
 //   import { deusActive, deusRemainingMs, startDeus, onDeusChange } from '../../lib/deus.js';
 //   if (deusActive()) lives = Infinity;
@@ -17,14 +18,21 @@ const EVENT = 'deuschange';
 function until() {
 	try {
 		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		if (v && v.forever === true) return Infinity;
 		return v && typeof v.until === 'number' ? v.until : 0;
 	} catch {
 		return 0;
 	}
 }
 
+/** Milliseconds left; Infinity when switched on with no time limit. */
 export function deusRemainingMs() {
 	return Math.max(0, until() - Date.now());
+}
+
+/** True when switched on from the admin page with no time limit. */
+export function deusForever() {
+	return deusRemainingMs() === Infinity;
 }
 
 export function deusActive() {
@@ -35,7 +43,8 @@ let expiryTimer = 0;
 function scheduleExpiry() {
 	clearTimeout(expiryTimer);
 	const left = deusRemainingMs();
-	if (left > 0) expiryTimer = setTimeout(() => notify(), left + 50);
+	// No timer to run out (and setTimeout(Infinity) would fire at once).
+	if (left > 0 && Number.isFinite(left)) expiryTimer = setTimeout(() => notify(), left + 50);
 }
 
 function notify() {
@@ -43,10 +52,19 @@ function notify() {
 	dispatchEvent(new CustomEvent(EVENT, { detail: { on: deusActive() } }));
 }
 
-/** Start (or restart) the 15 minutes. */
+/** Start (or restart) the 15 minutes. Never shortens a no-limit Deus Mode. */
 export function startDeus() {
+	if (deusForever()) return notify();
 	try {
 		localStorage.setItem(KEY, JSON.stringify({ until: Date.now() + DEUS_MS }));
+	} catch {}
+	notify();
+}
+
+/** Admin: Deus Mode with no time limit, until endDeus(). */
+export function startDeusForever() {
+	try {
+		localStorage.setItem(KEY, JSON.stringify({ forever: true }));
 	} catch {}
 	notify();
 }

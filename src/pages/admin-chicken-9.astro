@@ -347,6 +347,25 @@ const ROLL_ONLY = [
 			ul.details li {
 				margin: 0.15rem 0;
 			}
+			.controls button {
+				font: inherit;
+				padding: 0.35rem 0.8rem;
+				border: 2px solid #ffd319;
+				background: transparent;
+				color: #ffd319;
+				cursor: pointer;
+			}
+			.controls button[aria-pressed='true'] {
+				background: #ffd319;
+				color: #1a1a1a;
+			}
+			.controls button:focus-visible {
+				outline: 2px solid #09fbd3;
+				outline-offset: 2px;
+			}
+			#deus-state {
+				margin-left: 0.6rem;
+			}
 			.cheats code {
 				color: #09fbd3;
 				font-size: 1.1em;
@@ -362,6 +381,14 @@ const ROLL_ONLY = [
 		<main>
 			<h1>Site map</h1>
 			<p class="lede">Every page on the site, with its console message, rules and secrets. Hidden: nothing links here and search engines are told to skip it.</p>
+			<section class="controls" aria-labelledby="controls-h">
+				<h2 id="controls-h">Admin controls</h2>
+				<p>
+					<button type="button" id="deus-toggle" aria-pressed="false">Deus Mode (no timer)</button>
+					<span id="deus-state" aria-live="polite"></span>
+				</p>
+				<p class="note">On until you switch it off. Only in this browser; visitors are not affected.</p>
+			</section>
 			<ul>
 				{
 					tree.map((item) => (
@@ -432,5 +459,24 @@ const ROLL_ONLY = [
 				{ROLL_ONLY.map((d) => <li>{d}</li>)}
 			</ul>
 		</main>
+		<script>
+			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
+
+			const btn = document.getElementById('deus-toggle') as HTMLButtonElement;
+			const state = document.getElementById('deus-state') as HTMLElement;
+			const render = () => {
+				const on = deusActive();
+				btn.setAttribute('aria-pressed', String(deusForever()));
+				const left = deusRemainingMs();
+				state.textContent = !on
+					? 'Off.'
+					: deusForever()
+						? 'On, no time limit.'
+						: `On, ${Math.ceil(left / 60000)} min left (earned). Pressing switches to no time limit.`;
+			};
+			btn.addEventListener('click', () => (deusForever() ? endDeus() : startDeusForever()));
+			onDeusChange(render);
+			render();
+		</script>
 	</body>
 </html>
