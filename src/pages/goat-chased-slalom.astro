@@ -63,6 +63,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<p class="roll-sr-only" id="gcs-live" aria-live="polite"></p>
 		<p class="gcs-tools">
 			<button type="button" class="gcs-small" id="gcs-sound" aria-pressed="true">Sound: on</button>
+			<button type="button" class="gcs-small gcs-touch-pause" id="gcs-pause">Pause</button>
 		</p>
 
 		<section class="gcs-scores" aria-labelledby="gcs-scores-heading">
@@ -317,6 +318,46 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 	.gcs-note {
 		font-size: 1.1rem;
+	}
+
+	/* Phones held sideways: keep text clear of the notch (0 elsewhere). */
+	.gcs {
+		padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+	}
+
+	/* Phones have no Esc key: a Pause button, shown only on touch screens mid-run. */
+	.gcs-touch-pause {
+		display: none;
+	}
+
+	@media (pointer: coarse) {
+		:global(html[data-quiet]) .gcs-touch-pause {
+			display: inline-block;
+		}
+
+		.gcs-small {
+			min-height: 44px;
+		}
+	}
+
+	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+		/* Sideways phone: the slope fits the height, and mid-run the pad moves
+		   beside it, under the right thumb. */
+		.gcs-cabinet {
+			min-width: 0;
+			width: calc((100svh - 24px) * 0.75);
+		}
+
+		:global(html[data-quiet]) .gcs-pad {
+			position: fixed;
+			z-index: 5;
+			top: 50%;
+			right: max(12px, env(safe-area-inset-right, 0px));
+			width: 136px;
+			margin: 0;
+			grid-template-columns: repeat(2, 1fr);
+			transform: translateY(-50%);
+		}
 	}
 </style>
 

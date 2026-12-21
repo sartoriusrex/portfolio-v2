@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
@@ -532,6 +533,7 @@ window.addEventListener('blur', () => {
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+wireTouchPause(document.getElementById('pf-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const text = s.won
 		? `I beat the computer 21–${s.c} at Paddle Fury 🏓🔥 (they said it was impossible)`
@@ -570,6 +572,7 @@ function start() {
 	state = 'running';
 	busy(true);
 	show(null);
+	bringIntoView(game);
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();

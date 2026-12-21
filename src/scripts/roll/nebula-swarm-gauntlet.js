@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
@@ -536,6 +537,7 @@ canvas.addEventListener('pointercancel', release);
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+wireTouchPause(document.getElementById('nsg-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const how = s && s.capped ? 'broke the scoreboard' : `scored ${fmt(lastScore)} points`;
 	shareScore(shareButton, `I ${how} and reached wave ${lastWave} in Nebula Swarm 👾 Your turn.`).then((r) => {
@@ -578,6 +580,7 @@ function start() {
 	state = 'running';
 	setQuiet(true);
 	show(null);
+	bringIntoView(game);
 	game.focus({ preventScroll: true });
 	startWave();
 	s.deus = deusActive();

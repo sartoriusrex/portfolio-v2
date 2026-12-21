@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
@@ -588,6 +589,7 @@ for (const b of pad.querySelectorAll('button')) {
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+wireTouchPause(document.getElementById('gcs-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const how = lastCaught
 		? `made it ${fmt(lastDist)} m down Goat Slalom before the Goat got me (${fmt(lastScore)} points) 🐐⛷️`
@@ -631,6 +633,7 @@ function start() {
 	state = 'running';
 	setQuiet(true);
 	show(null);
+	bringIntoView(game, pad);
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();

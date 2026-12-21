@@ -55,6 +55,9 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<span id="pf-mood">Computer: napping</span>
 		</p>
 		<p class="roll-sr-only" id="pf-live" aria-live="polite"></p>
+		<p class="pf-touch-pause">
+			<button type="button" class="pf-small" id="pf-pause">Pause</button>
+		</p>
 
 		<section class="pf-scores" aria-labelledby="pf-scores-heading">
 			<h2 id="pf-scores-heading">Best scores</h2>
@@ -280,6 +283,42 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 	.pf-note {
 		font-size: 1.1rem;
+	}
+
+	/* Phones held sideways: keep text clear of the notch (0 elsewhere). */
+	.pf {
+		padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+	}
+
+	/* Phones have no Esc key: a Pause button, shown only on touch screens mid-run. */
+	.pf-touch-pause {
+		display: none;
+		margin: 0.6em 0 0;
+		text-align: right;
+	}
+
+	@media (pointer: coarse) {
+		:global(html[data-quiet]) .pf-touch-pause {
+			display: block;
+		}
+	}
+
+	.pf-small {
+		min-height: 44px;
+		padding: 0.05em 0.9em;
+		border: 2px solid #7a8cff;
+		background: transparent;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+		/* Sideways phone: the whole court fits the height. */
+		.pf-cabinet {
+			width: min(100%, calc((100svh - 24px) * 16 / 9));
+			margin-inline: auto;
+		}
 	}
 </style>
 

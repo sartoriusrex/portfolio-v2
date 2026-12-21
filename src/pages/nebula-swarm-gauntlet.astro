@@ -55,6 +55,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<p class="roll-sr-only" id="nsg-live" aria-live="polite"></p>
 		<p class="nsg-tools">
 			<button type="button" class="nsg-small" id="nsg-sound" aria-pressed="true">Sound: on</button>
+			<button type="button" class="nsg-small nsg-touch-pause" id="nsg-pause">Pause</button>
 		</p>
 
 		<section class="nsg-scores" aria-labelledby="nsg-scores-heading">
@@ -279,6 +280,34 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 	.nsg-note {
 		font-size: 1.1rem;
+	}
+
+	/* Phones held sideways: keep text clear of the notch (0 elsewhere). */
+	.nsg {
+		padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+	}
+
+	/* Phones have no Esc key: a Pause button, shown only on touch screens mid-run. */
+	.nsg-touch-pause {
+		display: none;
+	}
+
+	@media (pointer: coarse) {
+		:global(html[data-quiet]) .nsg-touch-pause {
+			display: inline-block;
+		}
+
+		.nsg-small {
+			min-height: 44px;
+		}
+	}
+
+	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+		/* Sideways phone: the whole screen fits the height. */
+		.nsg-cabinet {
+			min-width: 0;
+			width: calc((100svh - 24px) * 0.75);
+		}
 	}
 </style>
 

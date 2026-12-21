@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
@@ -650,6 +651,7 @@ for (const button of pad.querySelectorAll('button[data-dir]')) {
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+wireTouchPause(document.getElementById('nm-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const text = s.capped
 		? `I ate ${lastScore} snacks and broke Noodle Maze 🍜🧀 The Goat had to step in.`
@@ -685,6 +687,7 @@ function start() {
 	state = 'running';
 	busy(true);
 	show(null);
+	bringIntoView(game, pad);
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
 	announce(

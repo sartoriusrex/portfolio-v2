@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
@@ -648,6 +649,7 @@ shareButton?.addEventListener('click', async () => {
 });
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+wireTouchPause(document.getElementById('brs-pause'), () => state === 'running', pause);
 
 document.addEventListener('visibilitychange', () => {
 	if (document.hidden && state === 'running') pause();
@@ -672,6 +674,7 @@ function start() {
 	quiet();
 	show(null);
 	game.focus({ preventScroll: true });
+	bringIntoView(game);
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
 	announce(
