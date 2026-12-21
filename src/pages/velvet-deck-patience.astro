@@ -1,0 +1,438 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+---
+
+<Roll
+	slug="velvet-deck-patience"
+	description="Solitaire, the classic patience game, in neon. Build every suit from Ace to King as fast as you can."
+	about="Solitaire (Klondike). Build each suit from Ace to King on the four foundations at the top right. On the seven piles below, stack cards downward in alternating colors; only a King can fill an empty pile. Click the stock (top left) to draw 1 card, or 3 if you switch it. Drag cards, tap a card to send it to the best spot, or double-click to send it to a foundation. Keyboard: Tab or the arrow keys move between piles (Up and Down walk through a pile), Enter picks up and drops, F sends to a foundation, U or Ctrl+Z undoes, P or Esc pauses. The clock starts with your first move, and your score is the time it takes to win: lower is better. When everything is face up, the game finishes itself. Your fastest wins from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	background="#05050C"
+>
+	<style set:html={fontFace}></style>
+	<main class="sol">
+		<h1 class="sol-title">Solitaire</h1>
+		<p class="sol-rules" id="sol-rules">Build every suit from Ace to King. The fastest win counts.</p>
+		<p class="sol-help" id="sol-help">
+			Drag cards, or tap one to send it to the best spot. Double-click: foundation. Keys: <kbd>Tab</kbd>/arrows move, <kbd>Enter</kbd> picks
+			up and drops, <kbd>F</kbd> foundation, <kbd>U</kbd> undo, <kbd>P</kbd> pause.
+		</p>
+
+		<div class="sol-bar">
+			<div class="sol-buttons">
+				<button type="button" class="sol-btn" id="sol-new">New game</button>
+				<button type="button" class="sol-btn" id="sol-undo" disabled>Undo</button>
+				<button type="button" class="sol-btn" id="sol-draw">Draw: 1 card</button>
+				<button type="button" class="sol-btn" id="sol-pause" aria-pressed="false" disabled>Pause</button>
+				<button type="button" class="sol-btn sol-divine" id="sol-hint" hidden>Divine hint</button>
+			</div>
+			<p class="sol-status">
+				<span>Time <strong id="sol-time">0:00</strong></span>
+				<span>Moves <strong id="sol-moves">0</strong></span>
+			</p>
+		</div>
+
+		<section class="sol-win" id="sol-win" aria-labelledby="sol-win-title" hidden>
+			<p class="sol-big" id="sol-win-title">You win!</p>
+			<p class="sol-result" id="sol-win-result"></p>
+			<div class="sol-win-buttons">
+				<button type="button" class="sol-btn sol-btn-big" id="sol-again">New game</button>
+				<button type="button" class="sol-btn sol-btn-big" id="sol-share">Share my score</button>
+			</div>
+		</section>
+
+		<div class="sol-table" id="sol-table">
+			<div class="sol-board" id="sol-board" role="group" aria-label="Card table" aria-describedby="sol-rules sol-help"></div>
+			<div class="sol-paused" id="sol-paused" hidden>
+				<p class="sol-big">Paused</p>
+				<p>The clock is stopped.</p>
+				<button type="button" class="sol-btn sol-btn-big" id="sol-resume">Resume</button>
+			</div>
+		</div>
+		<p class="roll-sr-only" id="sol-live" aria-live="polite"></p>
+
+		<section class="sol-scores" aria-labelledby="sol-scores-heading">
+			<h2 id="sol-scores-heading">Best this week</h2>
+			<p class="sol-note">Fastest wins first.</p>
+			<ol id="sol-score-list"></ol>
+			<p class="sol-empty" id="sol-score-empty">No wins yet. The cards are waiting.</p>
+			<p class="sol-note">Times stay in this browser for 7 days. Nothing is sent anywhere.</p>
+		</section>
+	</main>
+</Roll>
+
+<style>
+	.sol {
+		width: min(100%, 940px);
+		margin: 0 auto;
+		padding: 16px 16px 76px;
+		color: #fefefe;
+		font-family: 'VT323', monospace;
+		font-size: 1.3rem;
+		line-height: 1.25;
+	}
+
+	.sol [hidden] {
+		display: none !important;
+	}
+
+	.sol-title {
+		margin: 0.2em 0 0.1em;
+		font-size: clamp(2rem, 7vw, 3.4rem);
+		font-weight: 400;
+		line-height: 1;
+		color: #ff3cf0;
+		text-shadow:
+			3px 3px 0 #00ffff,
+			6px 6px 0 #33135c;
+	}
+
+	.sol-rules {
+		margin: 0.4em 0 0.1em;
+		font-size: 1.45rem;
+		color: #fff700;
+	}
+
+	.sol-help {
+		margin: 0 0 0.7em;
+		color: #acacac;
+	}
+
+	kbd {
+		padding: 0 0.3em;
+		border: 1px solid #7a8cff;
+		border-bottom-width: 3px;
+		border-radius: 3px;
+		font-family: inherit;
+		color: #fefefe;
+	}
+
+	.sol-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+		margin-bottom: 12px;
+	}
+
+	.sol-buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.sol-btn {
+		padding: 0.05em 0.6em 0.15em;
+		border: 2px solid #7a8cff;
+		background: #05050c;
+		color: #fefefe;
+		font: inherit;
+		line-height: 1.1;
+		cursor: pointer;
+	}
+
+	.sol-btn:hover:not(:disabled) {
+		border-color: #00ffff;
+		color: #00ffff;
+	}
+
+	.sol-btn:disabled {
+		color: #6c6c7c;
+		border-color: #33135c;
+		cursor: default;
+	}
+
+	.sol-btn:focus-visible {
+		outline: 3px solid #fff700;
+		outline-offset: 3px;
+	}
+
+	.sol-divine {
+		border-color: #fff700;
+		color: #fff700;
+		box-shadow: 0 0 10px rgba(255, 247, 0, 0.45);
+	}
+
+	.sol-btn-big {
+		padding: 0.1em 0.8em 0.2em;
+		border: 3px solid #05050c;
+		box-shadow:
+			0 0 0 3px #00ffff,
+			5px 5px 0 3px #ff3cf0;
+		background: #fff700;
+		color: #05050c;
+		font-size: clamp(1.3rem, 4.5vw, 1.8rem);
+	}
+
+	.sol-btn-big:hover:not(:disabled) {
+		background: #39ff14;
+		color: #05050c;
+		border-color: #05050c;
+	}
+
+	.sol-status {
+		display: flex;
+		gap: 1em;
+		margin: 0;
+		font-size: 1.45rem;
+	}
+
+	.sol-status strong {
+		font-weight: 400;
+		color: #00ffff;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.sol-win {
+		margin: 0 0 14px;
+		padding: 10px 14px 16px;
+		border: 3px solid #ff3cf0;
+		background: #150a2e;
+		text-align: center;
+	}
+
+	.sol-big {
+		margin: 0;
+		font-size: clamp(1.8rem, 7vw, 3rem);
+		line-height: 1;
+		color: #fff700;
+		text-shadow: 3px 3px 0 #ff3cf0;
+	}
+
+	.sol-result {
+		margin: 0.3em 0 0.6em;
+	}
+
+	.sol-win-buttons {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 16px;
+	}
+
+	.sol-table {
+		position: relative;
+		padding: 10px;
+		border: 2px solid #33135c;
+		background:
+			radial-gradient(ellipse at 50% 0%, rgba(101, 46, 199, 0.28), transparent 70%),
+			#05050c;
+	}
+
+	@media (max-width: 480px) {
+		.sol-table {
+			padding: 4px;
+			border-width: 1px;
+		}
+	}
+
+	.sol-is-paused .sol-board {
+		visibility: hidden;
+	}
+
+	.sol-paused {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 0.4em;
+		padding-top: 40px;
+		text-align: center;
+	}
+
+	.sol-paused p {
+		margin: 0;
+	}
+
+	.sol-board {
+		position: relative;
+		width: 100%;
+		min-height: 200px;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.sol-board :global(.sol-pile) {
+		position: absolute;
+		width: var(--cw);
+		height: var(--ch);
+	}
+
+	.sol-board :global(.sol-slot) {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		width: var(--cw);
+		height: var(--ch);
+		padding: 0;
+		border: 2px dashed #652ec7;
+		border-radius: calc(var(--cw) * 0.07);
+		background: rgba(51, 19, 92, 0.25);
+		color: #652ec7;
+		font: inherit;
+		font-size: calc(var(--cw) * 0.5);
+		cursor: default;
+	}
+
+	.sol-board :global(.sol-pile-s .sol-slot) {
+		cursor: pointer;
+	}
+
+	.sol-board :global(.sol-slot-recycle) {
+		border-color: #00ffff;
+		color: #00ffff;
+	}
+
+	.sol-board :global(.sol-slot-recycle span::before) {
+		content: '↻';
+	}
+
+	.sol-board :global(.sol-slot-cover) {
+		z-index: 90;
+		border-color: transparent;
+		background: transparent;
+	}
+
+	.sol-board :global(.sol-card) {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: var(--cw);
+		height: var(--ch);
+		padding: 0;
+		border: 0;
+		border-radius: calc(var(--cw) * 0.07);
+		background: center / 100% 100% no-repeat;
+		image-rendering: pixelated;
+		cursor: default;
+		touch-action: manipulation;
+	}
+
+	.sol-board :global(.sol-card.sol-up) {
+		cursor: grab;
+		touch-action: none;
+	}
+
+	.sol-board :global(.sol-pile-s .sol-card) {
+		pointer-events: none;
+	}
+
+	.sol-board :global(.sol-card:focus-visible),
+	.sol-board :global(.sol-slot:focus-visible) {
+		outline: 3px solid #fff700;
+		outline-offset: 2px;
+		z-index: 95;
+	}
+
+	.sol-board :global(.sol-held) {
+		box-shadow:
+			0 0 0 2px #fff700,
+			0 0 14px 2px rgba(255, 247, 0, 0.7);
+	}
+
+	.sol-board :global(.sol-hint) {
+		box-shadow:
+			0 0 0 3px #fff700,
+			0 0 18px 6px rgba(255, 247, 0, 0.75);
+	}
+
+	:global(html:not(.motion-off)) .sol-board :global(.sol-hint) {
+		animation: sol-glow 0.9s ease-in-out infinite alternate;
+	}
+
+	@keyframes sol-glow {
+		from {
+			box-shadow:
+				0 0 0 2px #fff700,
+				0 0 6px 2px rgba(255, 247, 0, 0.4);
+		}
+		to {
+			box-shadow:
+				0 0 0 3px #fff700,
+				0 0 22px 8px rgba(255, 247, 0, 0.85);
+		}
+	}
+
+	.sol-board :global(.sol-flying),
+	.sol-board :global(.sol-dragging) {
+		z-index: 200 !important;
+	}
+
+	.sol-board :global(.sol-dragging) {
+		cursor: grabbing;
+		box-shadow: 4px 8px 0 rgba(255, 60, 240, 0.45);
+	}
+
+	:global(html:not(.motion-off)) .sol-board :global(.sol-nudge) {
+		animation: sol-nudge 0.3s;
+	}
+
+	@keyframes sol-nudge {
+		25% {
+			translate: -4px 0;
+		}
+		50% {
+			translate: 4px 0;
+		}
+		75% {
+			translate: -2px 0;
+		}
+	}
+
+	:global(.sol-cascade) {
+		position: fixed;
+		inset: 0;
+		width: 100vw;
+		height: 100vh;
+		z-index: 1000;
+		pointer-events: none;
+		transition: opacity 0.5s;
+	}
+
+	:global(.sol-cascade-out) {
+		opacity: 0;
+	}
+
+	.sol-scores {
+		margin-top: 1.2em;
+		padding: 0.6em 1em 0.8em;
+		border: 2px dashed #652ec7;
+	}
+
+	.sol-scores h2 {
+		margin: 0;
+		font-size: 1.7rem;
+		font-weight: 400;
+		color: #00ffff;
+	}
+
+	.sol-scores ol {
+		margin: 0.3em 0 0;
+		padding-left: 1.6em;
+	}
+
+	.sol-scores li::marker {
+		color: #ff3cf0;
+	}
+
+	.sol-empty,
+	.sol-note {
+		margin: 0.2em 0 0;
+		color: #acacac;
+	}
+
+	.sol-note {
+		font-size: 1.1rem;
+	}
+</style>
+
+<script>
+	import '../scripts/roll/velvet-deck-patience.js';
+</script>
