@@ -468,6 +468,8 @@ canvas.addEventListener('click', (e) => {
 	const x = ((e.clientX - rect.left) / rect.width) * W;
 	const y = ((e.clientY - rect.top) / rect.height) * H;
 	for (let i = 0; i < 24; i++) spawnBit(x, y, true);
+	// With animations paused nothing ever ages the bits away: keep the newest.
+	if (bits.length > 120) bits = bits.slice(-120);
 	addScore(100);
 	if (motionIsOff()) draw();
 });

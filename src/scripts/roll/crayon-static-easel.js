@@ -6,7 +6,7 @@
 // localStorage as a PNG data URL a moment after each change.
 
 import { summonGoat } from './goat.js';
-import { shareScore } from './share.js';
+import { copyText } from './share.js';
 
 const SLUG = 'crayon-static-easel';
 const NAME = 'Pixel Smudge';
@@ -238,6 +238,7 @@ const undoStack = [];
 const redoStack = [];
 
 function remember() {
+	touched = true;
 	undoStack.push(px.slice());
 	if (undoStack.length > HISTORY) undoStack.shift();
 	redoStack.length = 0;
@@ -268,6 +269,7 @@ let saveTimer = 0;
 function save() {
 	clearTimeout(saveTimer);
 	saveTimer = setTimeout(() => {
+		saveTimer = 0;
 		try {
 			ctx.putImageData(img, 0, 0);
 			localStorage.setItem(STORE, canvas.toDataURL('image/png'));
@@ -276,11 +278,28 @@ function save() {
 		}
 	}, 600);
 }
+// Leaving within those 600 ms: save right now instead.
+function saveNow() {
+	if (!saveTimer) return;
+	clearTimeout(saveTimer);
+	saveTimer = 0;
+	try {
+		ctx.putImageData(img, 0, 0);
+		localStorage.setItem(STORE, canvas.toDataURL('image/png'));
+	} catch {}
+}
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => {
+	if (document.hidden) saveNow();
+});
 
 function blank() {
 	px.fill(toU32('#FFFFFF'));
 	flush();
 }
+
+// Set by any edit and by New, so a late-loading saved picture never wins.
+let touched = false;
 
 function load() {
 	blank();
@@ -291,8 +310,8 @@ function load() {
 	if (!saved || !saved.startsWith('data:image/png')) return;
 	const pic = new Image();
 	pic.onload = () => {
-		// Someone was quicker than the image: keep their drawing instead.
-		if (undoStack.length) return;
+		// Someone was quicker than the image (drew, or pressed New): keep theirs.
+		if (touched) return;
 		ctx.drawImage(pic, 0, 0);
 		img.data.set(ctx.getImageData(0, 0, W, H).data);
 		// Fully opaque, always (an old save could have had transparent bits).
@@ -421,6 +440,9 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
 	if (stroke || (e.button !== 0 && e.button !== 2)) return;
 	e.preventDefault();
+	// Every press on the canvas holds off the random surprises (strokes until
+	// they end, the text box while it is open, clicks for a moment).
+	quiet(true);
 	if (tool === 'text') return startText(e);
 	commitText();
 	const alt = e.button === 2;
@@ -432,10 +454,12 @@ canvas.addEventListener('pointerdown', (e) => {
 		setColor(alt ? 'secondary' : 'primary', toHex(px[y * W + x]));
 		say(`Picked ${colorName(colors[alt ? 'secondary' : 'primary'])}.`);
 		selectTool(lastTool);
+		quiet(false);
 		return;
 	}
 	if (tool === 'fill') {
 		const before = px.slice();
+		touched = true;
 		if (floodFill(x, y, c)) {
 			undoStack.push(before);
 			if (undoStack.length > HISTORY) undoStack.shift();
@@ -444,12 +468,14 @@ canvas.addEventListener('pointerdown', (e) => {
 			flush();
 			save();
 		}
+		quiet(false);
 		return;
 	}
 
 	remember();
-	canvas.setPointerCapture(e.pointerId);
-	quiet(true);
+	try {
+		canvas.setPointerCapture(e.pointerId);
+	} catch {}
 	stroke = { id: e.pointerId, c, x0: x, y0: y, x, y, base: null, timer: 0 };
 	if (tool === 'line' || tool === 'rect' || tool === 'ellipse') {
 		stroke.base = px.slice();
@@ -523,9 +549,7 @@ function startText(e) {
 	const [x, y] = where(e);
 	const color = colors.primary;
 	const size = Number(settings.textSize);
-	// Open the box after this press has finished moving focus around, or a
-	// blur from the previous box would close the new one straight away.
-	setTimeout(() => {
+	const open = () => {
 		const scale = canvas.getBoundingClientRect().width / W;
 		textAt = { x, y, size, color };
 		textInput.value = '';
@@ -537,13 +561,19 @@ function startText(e) {
 		textInput.style.color = color;
 		textInput.style.maxWidth = `${(W - x) * scale}px`;
 		textInput.focus();
-	}, 0);
+	};
+	// Phones only raise the keyboard for focus() inside the tap itself.
+	// Elsewhere, open the box after this press has finished moving focus
+	// around, or a blur from the previous box would close the new one.
+	if (e.pointerType === 'touch') open();
+	else setTimeout(open, 0);
 }
 
 function commitText() {
 	if (!textAt) return;
 	const t = textAt;
 	textAt = null;
+	quiet(false);
 	const words = textInput.value;
 	textInput.hidden = true;
 	textInput.value = '';
@@ -575,6 +605,7 @@ textInput.addEventListener('keydown', (e) => {
 	} else if (e.key === 'Escape') {
 		e.preventDefault();
 		textAt = null;
+		quiet(false);
 		textInput.hidden = true;
 		toolButtons.find((b) => b.dataset.tool === 'text')?.focus();
 	}
@@ -671,6 +702,7 @@ $('ps-clear').addEventListener('click', () => {
 $('ps-new').addEventListener('click', () => {
 	commitText();
 	if (!confirm('Start a new picture? The current one will be gone for good.')) return;
+	touched = true;
 	undoStack.length = 0;
 	redoStack.length = 0;
 	renderHistory();
@@ -685,7 +717,7 @@ $('ps-new').addEventListener('click', () => {
 document.addEventListener('keydown', (e) => {
 	const t = e.target;
 	if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-	if (document.querySelector('.goat-layer')) return;
+	if (document.querySelector('.goat-layer') || stroke) return;
 	const mod = e.ctrlKey || e.metaKey;
 	const k = e.key.toLowerCase();
 	if (mod && k === 'z' && !e.shiftKey) {
@@ -748,12 +780,12 @@ shareBtn.addEventListener('click', async () => {
 	a.click();
 	a.remove();
 	setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-	const how = await shareScore(shareBtn, BRAG);
-	say(
-		how === 'copied'
-			? `Saved ${FILE} to your downloads, and copied a brag line with the link.`
-			: `Saved ${FILE} to your downloads.`,
-	);
+	let copied = false;
+	try {
+		await copyText(`${BRAG} ${location.origin + location.pathname}`);
+		copied = true;
+	} catch {}
+	say(copied ? `Saved ${FILE} to your downloads, and copied a brag line with the link.` : `Saved ${FILE} to your downloads.`);
 });
 
 // ------------------------------------------------------------------ start

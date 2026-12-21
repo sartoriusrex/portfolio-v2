@@ -60,3 +60,9 @@
   to = "/"
   status = 301
 
+
+# The Gruyère Roll page became the paint page.
+[[redirects]]
+  from = "/cave-aged-moon-wheel.html"
+  to = "/crayon-static-easel.html"
+  status = 301

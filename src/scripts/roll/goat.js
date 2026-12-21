@@ -103,26 +103,24 @@ function injectStyles() {
 .goat-layer { position: fixed; inset: 0; z-index: 2147483600; display: grid; place-items: center;
   background: rgba(0, 0, 0, 0); transition: background 600ms ease-out; overflow: hidden;
   font-family: 'Fira Mono', 'Courier New', monospace; }
-.goat-layer.on { background: rgba(0, 0, 0, 0.9); }
+.goat-layer.on { background: rgba(calc(var(--rage, 0) * 9), 0, 0, 0.9); }
 .goat-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
 .goat-head { margin: 0; font-size: clamp(6px, min(2.2vw, 2.1vh), 17px); line-height: 1.05; color: #d9d2c5;
   text-shadow: 0 0 6px rgba(255, 149, 0, 0.45); white-space: pre;
   transform: translateY(-120vh); transition: transform 2200ms cubic-bezier(0.25, 0.9, 0.3, 1); }
 .goat-layer.on .goat-head { transform: translateY(0); }
-.goat-head .eye { color: #ff3b00; text-shadow: 0 0 6px #ff9500, 0 0 14px #ff3b00, 0 -6px 18px #fff700;
+.goat-head .eye { color: #ff3b00; text-shadow: 0 0 calc(6px + var(--rage, 0) * 3px) #ff9500, 0 0 calc(14px + var(--rage, 0) * 5px) #ff3b00, 0 -6px calc(18px + var(--rage, 0) * 6px) #fff700;
   animation: goat-flame 140ms steps(2) infinite; }
 .goat-head .mouth { color: #fefefe; text-shadow: 0 0 4px #ff3cf0; }
 .goat-head .throat { color: #3a0008; text-shadow: 0 0 10px #ff0030; }
 .goat-head .flame { display: inline-block; font-weight: bold; animation: goat-lick 380ms ease-in-out infinite alternate;
   scale: calc(1 + var(--rage, 0) * 0.22); transform-origin: 50% 100%; }
-.goat-layer.on { background: rgba(calc(var(--rage, 0) * 9), 0, 0, 0.9); }
 .goat-tally { margin: 0.25rem 0 0; color: #ff3b00; font-size: 0.8rem; opacity: 0; transition: opacity 400ms 500ms; text-align: center; }
 .goat-layer.spit .goat-tally { opacity: 1; }
 .goat-head .f1 { color: #ff3b00; text-shadow: 0 0 8px #ff3b00; }
 .goat-head .f2 { color: #ff9500; text-shadow: 0 0 8px #ff9500; animation-delay: -120ms; }
 .goat-head .f3 { color: #fff700; text-shadow: 0 0 10px #fff700; animation-delay: -250ms; animation-duration: 300ms; }
 @keyframes goat-flame { 0% { color: #ff3b00; } 50% { color: #fff700; } }
-.goat-head .eye { text-shadow: 0 0 calc(6px + var(--rage, 0) * 3px) #ff9500, 0 0 calc(14px + var(--rage, 0) * 5px) #ff3b00, 0 -6px calc(18px + var(--rage, 0) * 6px) #fff700; }
 @keyframes goat-lick { 0% { transform: translate(0, 0) scaleY(1); opacity: 1; } 100% { transform: translate(2px, -5px) scaleY(1.5); opacity: 0.55; } }
 .goat-layer.scream .goat-head { animation: goat-shake 90ms linear calc(10 + var(--rage, 0) * 4); }
 @keyframes goat-shake { 0%, 100% { translate: 0 0; } 25% { translate: -6px 3px; } 50% { translate: 5px -4px; } 75% { translate: -3px -2px; } }

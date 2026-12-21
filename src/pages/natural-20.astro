@@ -91,7 +91,9 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 			const p = readProgress();
 			const found = pages.filter((x) => p.seen.includes(x.slug));
 			const peek = new URLSearchParams(location.search).has('peek');
-			const earned = peek || found.length === pages.length;
+			// Anyone who once got the Critical Hit keeps the certificate, even after the
+			// lineup changes (a page swapped for a new one).
+			const earned = peek || found.length === pages.length || Boolean(p.nat20);
 			const $ = (id: string) => document.getElementById(id) as HTMLElement;
 			const day = (iso: string) =>
 				iso ? new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '–';
@@ -112,7 +114,7 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 
 			// Hall of Fame: the best score of the week from each game's own list.
 			const GAMES: { slug: string; name: string; show: (n: number) => string }[] = [
-				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n} s` },
+				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n.toFixed(1)} s` },
 				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n) => (n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
 				{ slug: 'labyrinth-noodle-crawl', name: 'Noodle Maze', show: (n) => `${n} snacks` },
 				{ slug: 'nebula-swarm-gauntlet', name: 'Nebula Swarm', show: (n) => `${n.toLocaleString('en-US')} pts` },
@@ -139,10 +141,17 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 				const tr = document.createElement('tr');
 				const name = document.createElement('th');
 				name.scope = 'row';
-				const a = document.createElement('a');
-				a.href = `/${g.slug}.html`;
-				a.textContent = g.name;
-				name.append(a);
+				// Only link (and name) games this visitor has found: no free rooms.
+				if (p.seen.includes(g.slug)) {
+					const a = document.createElement('a');
+					a.href = `/${g.slug}.html`;
+					a.textContent = g.name;
+					name.append(a);
+				} else {
+					name.textContent = '???';
+					name.className = 'missing';
+					name.setAttribute('aria-label', 'A game you have not found yet');
+				}
 				const score = document.createElement('td');
 				score.textContent = top ? g.show(top.score) : '–';
 				const when = document.createElement('td');
