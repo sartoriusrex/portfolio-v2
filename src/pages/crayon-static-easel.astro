@@ -1,0 +1,677 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+
+// 16 × 16 pixel icons, drawn for this page. Shapes in one color (currentColor)
+// plus an accent (--ps-accent).
+const TOOLS = [
+	{
+		id: 'pencil',
+		label: 'Pencil',
+		hint: 'Pencil: one pixel at a time.',
+		icon: '<path d="M11 2h2v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H3v-3h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1V4h1V3z" fill="var(--ps-accent)"/><path d="M3 11h1v1h1v1h1v1H3zM11 2h2v1h1v2h-1V4h-1V3h-1z"/>',
+	},
+	{
+		id: 'brush',
+		label: 'Brush',
+		hint: 'Brush: three sizes, round tip.',
+		icon: '<path d="M12 1h2v2h-1v2h-1v2h-1v1h-1V7H9V6h1V4h1V2h1z"/><path d="M6 8h3v1h1v3H9v1H8v1H6v1H2v-1h1v-2h1v-2h1V9h1z" fill="var(--ps-accent)"/>',
+	},
+	{
+		id: 'spray',
+		label: 'Spray can',
+		hint: 'Spray can: hold it down for more paint.',
+		icon: '<path d="M4 6h5v9H4zM5 4h3v2H5z"/><path d="M5 8h3v4H5z" fill="var(--ps-accent)"/><path d="M10 3h1v1h-1zM12 2h1v1h-1zM12 5h1v1h-1zM14 3h1v1h-1zM14 6h1v1h-1zM11 7h1v1h-1z" fill="var(--ps-accent)"/>',
+	},
+	{
+		id: 'fill',
+		label: 'Paint bucket',
+		hint: 'Paint bucket: fills an area with one color.',
+		icon: '<path d="M7 2h1v1h1v1h1v1h1v1h1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5v-1H4V9H3V8h1V7h1V6h1V5h1V3H7z"/><path d="M5 8h6v1h-1v1H9v1H8v1H7v-1H6v-1H5z" fill="var(--ps-accent)"/><path d="M12 9h2v4h-1v1h-1v-1h-1v-2h1z" fill="var(--ps-accent)"/>',
+	},
+	{
+		id: 'picker',
+		label: 'Color picker',
+		hint: 'Color picker: borrow a color from the picture.',
+		icon: '<path d="M11 1h3v1h1v3h-1v1h-2v1h-1V6h-1V5H9V4h1V2h1z"/><path d="M8 5h1v1h1v1h1v1h-1v1H9v1H8v1H7v1H6v1H4v1H2v-2h1v-2h1v-1h1V9h1V8h1V7h1z" fill="var(--ps-accent)"/>',
+	},
+	{
+		id: 'eraser',
+		label: 'Eraser',
+		hint: 'Eraser: paints with the secondary color.',
+		icon: '<path d="M8 2h2v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1V9H9V8H8V7H7V6H6V5h1V3h1z" fill="var(--ps-accent)"/><path d="M5 6h1v1h1v1h1v1h1v1h1v1H9v1H8v1H6v-1H5v-1H4v-1H3V9h1V8h1zM3 14h11v1H3z"/>',
+	},
+	{
+		id: 'line',
+		label: 'Line',
+		hint: 'Line: hold Shift for straight angles.',
+		icon: '<path d="M13 2h1v2h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H3v1H2v-2h1v-1h1v-1h1v-1h1V9h1V8h1V7h1V6h1V5h1V4h1V3h1z"/>',
+	},
+	{
+		id: 'rect',
+		label: 'Rectangle',
+		hint: 'Rectangle: outline or filled. Shift makes a square.',
+		icon: '<path d="M2 3h12v10H2zm1 1v8h10V4z"/><path d="M4 5h8v6H4z" fill="var(--ps-accent)"/>',
+	},
+	{
+		id: 'ellipse',
+		label: 'Ellipse',
+		hint: 'Ellipse: outline or filled. Shift makes a circle.',
+		icon: '<path d="M5 3h6v1h2v1h1v6h-1v1h-2v1H5v-1H3v-1H2V5h1V4h2zm0 1v1H4v1H3v4h1v1h1v1h6v-1h1v-1h1V6h-1V5h-1V4z"/><path d="M5 5h6v1h1v4h-1v1H5v-1H4V6h1z" fill="var(--ps-accent)"/>',
+	},
+	{
+		id: 'text',
+		label: 'Text',
+		hint: 'Text: click where the words go, type, press Enter.',
+		icon: '<path d="M3 2h10v3h-1V4H9v8h2v2H5v-2h2V4H4v1H3z"/>',
+	},
+];
+
+// 28 colors in the old-school paint style, then the site's neon colors.
+const COLORS = [
+	['#000000', 'Black'],
+	['#4A4A4A', 'Dark gray'],
+	['#800000', 'Maroon'],
+	['#808000', 'Olive'],
+	['#006400', 'Forest green'],
+	['#007C7C', 'Teal'],
+	['#000080', 'Navy'],
+	['#7A1F7A', 'Plum'],
+	['#8C7A2E', 'Mustard'],
+	['#1F4D3A', 'Pine'],
+	['#2E5C99', 'Denim'],
+	['#3F3FA0', 'Slate blue'],
+	['#8A3B12', 'Rust'],
+	['#5C3A1E', 'Cocoa'],
+	['#FFFFFF', 'White'],
+	['#C0C0C0', 'Silver'],
+	['#FF0000', 'Red'],
+	['#FFFF00', 'Yellow'],
+	['#00FF00', 'Lime'],
+	['#00FFFF', 'Cyan'],
+	['#0000FF', 'Blue'],
+	['#FF00FF', 'Magenta'],
+	['#FFFF80', 'Butter'],
+	['#80FF80', 'Mint'],
+	['#80C0FF', 'Sky blue'],
+	['#B0A0FF', 'Lavender'],
+	['#FF8070', 'Salmon'],
+	['#FF9A30', 'Tangerine'],
+	['#08F7FE', 'Neon blue'],
+	['#09FBD3', 'Neon green'],
+	['#FE53BB', 'Neon pink'],
+	['#F5D300', 'Neon yellow'],
+	['#DE38C8', 'Neon magenta'],
+	['#652EC7', 'Indigo'],
+	['#FFAA01', 'Pastel orange'],
+	['#12B296', 'Pastel green'],
+];
+---
+
+<Roll
+	slug="crayon-static-easel"
+	description="Pixel Smudge: a retro paint program. Draw something, then share your masterpiece."
+	about="Pixel Smudge, a 1990s-style paint program. Pick a tool on the left (pencil, brush, spray can, paint bucket, color picker, eraser, line, rectangle, ellipse, text) and draw on the canvas with a mouse, pen or finger. Left click paints with the primary color, right click with the secondary one; in the palette, click a color for primary and right-click (or Shift+click) for secondary. Ctrl+Z undoes, Ctrl+Y redoes. Your drawing stays in this browser (localStorage) until you press New; nothing is sent anywhere. Share my masterpiece saves a PNG (or opens the share sheet on phones). Some colors are better left unpicked. Cheat codes do something special."
+	background="#33135C"
+>
+	<style set:html={fontFace}></style>
+	<main class="ps-desk">
+		<h1 class="roll-sr-only">Pixel Smudge, a retro paint program</h1>
+		<section class="ps-win" aria-labelledby="ps-title">
+			<div class="ps-titlebar">
+				<span class="ps-titleicon" aria-hidden="true"></span>
+				<span id="ps-title" class="ps-titletext">untitled - Pixel Smudge</span>
+				<span class="ps-winbtns" aria-hidden="true"><span>_</span><span>□</span><span>×</span></span>
+			</div>
+
+			<div class="ps-menubar" role="group" aria-label="File and edit">
+				<button type="button" class="ps-btn" id="ps-new" title="Start over with a blank canvas">New</button>
+				<button type="button" class="ps-btn" id="ps-clear" title="Fill the canvas with the secondary color (you can undo this)">Clear</button>
+				<button type="button" class="ps-btn" id="ps-undo" title="Undo (Ctrl+Z)" aria-keyshortcuts="Control+Z">Undo</button>
+				<button type="button" class="ps-btn" id="ps-redo" title="Redo (Ctrl+Y)" aria-keyshortcuts="Control+Y">Redo</button>
+				<button type="button" class="ps-btn ps-share" id="ps-share">Share my masterpiece</button>
+			</div>
+
+			<div class="ps-body">
+				<div class="ps-side">
+					<div class="ps-tools" role="toolbar" aria-label="Tools" id="ps-tools">
+						{
+							TOOLS.map((t, i) => (
+								<button
+									type="button"
+									class="ps-tool"
+									data-tool={t.id}
+									data-hint={t.hint}
+									title={t.label}
+									aria-label={t.label}
+									aria-pressed={t.id === 'pencil' ? 'true' : 'false'}
+									tabindex={i === 0 ? 0 : -1}
+								>
+									<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges" set:html={t.icon} />
+								</button>
+							))
+						}
+					</div>
+					<div class="ps-options" role="group" aria-label="Tool options" id="ps-options"></div>
+				</div>
+
+				<div class="ps-stagewrap" id="ps-stagewrap">
+					<div class="ps-stage" id="ps-stage">
+						<canvas
+							id="ps-canvas"
+							width="480"
+							height="320"
+							role="img"
+							aria-label="Drawing canvas, 480 by 320 pixels. Draw on it with a mouse, pen or finger: left button for the primary color, right button for the secondary color."
+						></canvas>
+						<input
+							type="text"
+							id="ps-textinput"
+							class="ps-textinput"
+							aria-label="Text to stamp on the canvas. Enter places it, Escape cancels."
+							autocomplete="off"
+							spellcheck="false"
+							maxlength="60"
+							hidden
+						/>
+					</div>
+				</div>
+			</div>
+
+			<div class="ps-colors">
+				<div class="ps-current">
+					<div class="ps-current__wells" id="ps-current" role="img" aria-label="Primary color: Black. Secondary color: White.">
+						<span class="ps-well ps-well--secondary" id="ps-well-secondary"></span>
+						<span class="ps-well ps-well--primary" id="ps-well-primary"></span>
+					</div>
+					<button type="button" class="ps-btn ps-swap" id="ps-swap" title="Swap primary and secondary colors">Swap</button>
+				</div>
+				<div class="ps-palette" role="toolbar" aria-label="Colors. Enter picks the primary color, Shift+Enter the secondary." id="ps-palette">
+					{
+						COLORS.map(([hex, name], i) => (
+							<button
+								type="button"
+								class="ps-swatch"
+								data-color={hex}
+								data-name={name}
+								style={`--c:${hex}`}
+								title={`${name}. Click: primary. Right-click or Shift+click: secondary.`}
+								aria-label={name}
+								aria-pressed={i === 0 ? 'true' : 'false'}
+								tabindex={i === 0 ? 0 : -1}
+							/>
+						))
+					}
+					<button
+						type="button"
+						class="ps-swatch ps-swatch--goat"
+						data-color="#9A8F86"
+						data-name="Goat gray"
+						data-goat
+						style="--c:#9A8F86"
+						title="Goat gray. Nobody picks Goat gray. Nobody."
+						aria-label="Goat gray. Nobody picks Goat gray."
+						aria-pressed="false"
+						tabindex="-1"></button>
+				</div>
+			</div>
+
+			<div class="ps-statusbar">
+				<span class="ps-status ps-status--hint" id="ps-hint">Pencil: one pixel at a time.</span>
+				<span class="ps-status ps-status--xy" id="ps-xy" aria-hidden="true">—</span>
+				<span class="ps-status ps-status--size" aria-hidden="true">480 × 320</span>
+			</div>
+		</section>
+		<p class="roll-sr-only" aria-live="polite" id="ps-live"></p>
+	</main>
+</Roll>
+
+<script>
+	import '../scripts/roll/crayon-static-easel.js';
+</script>
+
+<style>
+	.ps-desk {
+		--ps-face: #cdc8d6;
+		--ps-light: #fbf9ff;
+		--ps-mid: #8f879c;
+		--ps-dark: #2c2236;
+		--ps-accent: #fe53bb;
+		box-sizing: border-box;
+		min-height: 100vh;
+		min-height: 100dvh;
+		padding: 16px 16px 76px;
+		display: flex;
+		align-items: flex-start;
+		justify-content: center;
+		background:
+			radial-gradient(circle at 20% 15%, rgb(254 83 187 / 0.18), transparent 40%),
+			radial-gradient(circle at 85% 80%, rgb(8 247 254 / 0.14), transparent 45%), #33135c;
+		font: 13px/1.25 Tahoma, Verdana, 'Segoe UI', system-ui, sans-serif;
+		color: #120c18;
+	}
+
+	.ps-desk *,
+	.ps-desk *::before,
+	.ps-desk *::after {
+		box-sizing: border-box;
+	}
+
+	/* Raised 3D bevel, the 1990s way. */
+	.ps-win,
+	.ps-btn,
+	.ps-tool,
+	.ps-options :global(button) {
+		background: var(--ps-face);
+		border: 2px solid;
+		border-color: var(--ps-light) var(--ps-dark) var(--ps-dark) var(--ps-light);
+		box-shadow: inset -1px -1px 0 var(--ps-mid);
+	}
+
+	.ps-win {
+		width: min(100%, 1040px);
+		padding: 3px;
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+	}
+
+	.ps-titlebar {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 3px 4px 3px 6px;
+		background: linear-gradient(90deg, #652ec7, #de38c8 70%, #fe53bb);
+		color: #fff;
+		font-weight: bold;
+		min-width: 0;
+	}
+
+	.ps-titleicon {
+		flex: none;
+		width: 14px;
+		height: 14px;
+		background:
+			linear-gradient(#08f7fe 0 0) 2px 2px / 5px 5px no-repeat,
+			linear-gradient(#f5d300 0 0) 7px 7px / 5px 5px no-repeat,
+			#fefefe;
+		border: 1px solid #222;
+	}
+
+	.ps-titletext {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.ps-winbtns {
+		display: flex;
+		gap: 2px;
+		flex: none;
+	}
+
+	.ps-winbtns span {
+		width: 18px;
+		height: 16px;
+		display: grid;
+		place-items: center;
+		font: bold 11px/1 Tahoma, Verdana, sans-serif;
+		color: #120c18;
+		background: var(--ps-face);
+		border: 1px solid;
+		border-color: var(--ps-light) var(--ps-dark) var(--ps-dark) var(--ps-light);
+	}
+
+	.ps-menubar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 3px;
+	}
+
+	.ps-btn {
+		font: inherit;
+		color: inherit;
+		padding: 3px 10px;
+		cursor: pointer;
+		min-height: 28px;
+	}
+
+	.ps-share {
+		margin-left: auto;
+		font-weight: bold;
+	}
+
+	.ps-btn:active,
+	.ps-options :global(button):active,
+	.ps-tool:active,
+	.ps-tool[aria-pressed='true'],
+	.ps-options :global(button)[aria-pressed='true'] {
+		border-color: var(--ps-dark) var(--ps-light) var(--ps-light) var(--ps-dark);
+		box-shadow: inset 1px 1px 0 var(--ps-mid);
+	}
+
+	.ps-tool[aria-pressed='true'],
+	.ps-options :global(button)[aria-pressed='true'] {
+		background:
+			repeating-conic-gradient(var(--ps-face) 0 25%, var(--ps-light) 0 50%) 0 0 / 2px 2px;
+	}
+
+	.ps-btn:focus-visible,
+	.ps-tool:focus-visible,
+	.ps-options :global(button):focus-visible,
+	.ps-swatch:focus-visible {
+		outline: 2px solid #652ec7;
+		outline-offset: 1px;
+		position: relative;
+		z-index: 1;
+	}
+
+	.ps-body {
+		display: flex;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.ps-side {
+		flex: none;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		width: 66px;
+	}
+
+	.ps-tools {
+		display: grid;
+		grid-template-columns: repeat(2, 30px);
+		gap: 2px;
+	}
+
+	.ps-tool {
+		width: 30px;
+		height: 30px;
+		padding: 0;
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+		color: #120c18;
+	}
+
+	.ps-tool svg {
+		width: 20px;
+		height: 20px;
+		fill: currentColor;
+	}
+
+	.ps-options {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 3px;
+		border: 2px solid;
+		border-color: var(--ps-mid) var(--ps-light) var(--ps-light) var(--ps-mid);
+		min-height: 40px;
+	}
+
+	.ps-options:empty {
+		visibility: hidden;
+	}
+
+	.ps-options :global(button) {
+		font: 11px/1 Tahoma, Verdana, sans-serif;
+		color: inherit;
+		min-height: 26px;
+		padding: 2px;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+	}
+
+	.ps-options :global(.ps-dot) {
+		display: inline-block;
+		background: #120c18;
+		border-radius: 50%;
+	}
+
+	.ps-options :global(.ps-dot--square) {
+		border-radius: 0;
+	}
+
+	/* The sunken work area around the canvas. */
+	.ps-stagewrap {
+		flex: 1;
+		min-width: 0;
+		background: #6d6478;
+		border: 2px solid;
+		border-color: var(--ps-mid) var(--ps-light) var(--ps-light) var(--ps-mid);
+		padding: 6px;
+		overflow: hidden;
+	}
+
+	.ps-stage {
+		position: relative;
+		width: max-content;
+		max-width: 100%;
+	}
+
+	.ps-stage canvas {
+		display: block;
+		width: 480px;
+		max-width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 2;
+		image-rendering: pixelated;
+		touch-action: none;
+		cursor: crosshair;
+		background: #fff;
+		box-shadow: 2px 2px 0 rgb(0 0 0 / 0.45);
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+
+	.ps-textinput {
+		position: absolute;
+		margin: 0;
+		padding: 0 2px;
+		border: 1px dashed #120c18;
+		background: rgb(255 255 255 / 0.15);
+		font-family: 'VT323', monospace;
+		line-height: 1;
+		min-width: 80px;
+		outline: none;
+	}
+
+	.ps-colors {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		padding: 3px;
+		min-width: 0;
+	}
+
+	.ps-current {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		flex: none;
+	}
+
+	.ps-current__wells {
+		position: relative;
+		width: 40px;
+		height: 40px;
+		border: 2px solid;
+		border-color: var(--ps-mid) var(--ps-light) var(--ps-light) var(--ps-mid);
+		background:
+			repeating-conic-gradient(var(--ps-face) 0 25%, var(--ps-light) 0 50%) 0 0 / 2px 2px;
+	}
+
+	.ps-well {
+		position: absolute;
+		width: 18px;
+		height: 18px;
+		border: 1px solid;
+		border-color: var(--ps-dark) var(--ps-light) var(--ps-light) var(--ps-dark);
+		outline: 1px solid var(--ps-face);
+	}
+
+	.ps-well--primary {
+		top: 4px;
+		left: 4px;
+		background: #000;
+	}
+
+	.ps-well--secondary {
+		bottom: 4px;
+		right: 4px;
+		background: #fff;
+	}
+
+	.ps-swap {
+		padding: 3px 6px;
+	}
+
+	.ps-palette {
+		display: grid;
+		grid-template-columns: repeat(19, 22px);
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.ps-swatch {
+		width: 22px;
+		height: 22px;
+		padding: 0;
+		cursor: pointer;
+		background: var(--c);
+		border: 2px solid;
+		border-color: var(--ps-dark) var(--ps-light) var(--ps-light) var(--ps-dark);
+	}
+
+	.ps-swatch[aria-pressed='true'] {
+		box-shadow:
+			inset 0 0 0 1px #fff,
+			inset 0 0 0 2px #000;
+	}
+
+	/* The odd one out gets a tiny pair of horns. */
+	.ps-swatch--goat {
+		position: relative;
+	}
+
+	.ps-swatch--goat::before,
+	.ps-swatch--goat::after {
+		content: '';
+		position: absolute;
+		top: 2px;
+		width: 3px;
+		height: 5px;
+		background: #3a2f28;
+	}
+
+	.ps-swatch--goat::before {
+		left: 4px;
+		transform: skewX(18deg);
+	}
+
+	.ps-swatch--goat::after {
+		right: 4px;
+		transform: skewX(-18deg);
+	}
+
+	.ps-statusbar {
+		display: flex;
+		gap: 3px;
+		min-width: 0;
+	}
+
+	.ps-status {
+		padding: 2px 6px;
+		border: 1px solid;
+		border-color: var(--ps-mid) var(--ps-light) var(--ps-light) var(--ps-mid);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.ps-status--hint {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.ps-status--xy {
+		flex: none;
+		width: 84px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.ps-status--size {
+		flex: none;
+	}
+
+	/* Narrow screens: tools in a row above the canvas, palette wraps. */
+	@media (max-width: 700px) {
+		.ps-body {
+			flex-direction: column;
+		}
+
+		.ps-side {
+			width: auto;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: flex-start;
+		}
+
+		.ps-tools {
+			grid-template-columns: repeat(5, 30px);
+		}
+
+		.ps-options {
+			flex-direction: row;
+			flex-wrap: wrap;
+			min-height: 0;
+		}
+
+		.ps-options :global(button) {
+			min-width: 44px;
+		}
+
+		.ps-colors {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.ps-palette {
+			grid-template-columns: repeat(auto-fill, minmax(22px, 1fr));
+		}
+
+		.ps-swatch {
+			width: 100%;
+			height: 24px;
+		}
+
+		.ps-status--size {
+			display: none;
+		}
+
+		.ps-share {
+			margin-left: 0;
+		}
+	}
+
+	@media (max-width: 420px) {
+		.ps-desk {
+			padding: 8px 6px 76px;
+		}
+
+		.ps-stagewrap {
+			padding: 3px;
+		}
+	}
+</style>
