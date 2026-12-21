@@ -120,7 +120,11 @@ function deal(s = randomSeed()) {
 	resetRun();
 }
 
+// True once a Divine hint was shown this game (⚡ in the best list).
+let hinted = false;
+
 function resetRun() {
+	hinted = false;
 	history = [];
 	started = won = paused = autoRunning = false;
 	elapsed = runningSince = 0;
@@ -967,6 +971,7 @@ hintBtn.addEventListener('click', () => {
 	syncDeus();
 	if (!deusActive() || won || autoRunning || paused) return;
 	clearHint();
+	hinted = true;
 	const h = findHint();
 	if (!h) {
 		announce('Divine hint: even the gods see no move. Try Undo, or a new game.');
@@ -1146,7 +1151,9 @@ function save(list) {
 
 function recordScore(score) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), draw: g.draw });
+	const e = { score, at: Date.now(), draw: g.draw };
+	if (hinted) e.deus = true;
+	scores.push(e);
 	scores.sort((a, b) => a.score - b.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -1165,6 +1172,16 @@ function renderScores() {
 		...scores.slice(0, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)}${e.draw === 3 ? ' (draw 3)' : ''}, ${when(e.at)}`;
+			if (e.deus) {
+				const mark = document.createElement('span');
+				mark.title = 'Won with a Divine hint';
+				mark.setAttribute('aria-hidden', 'true');
+				mark.textContent = ' ⚡';
+				const sr = document.createElement('span');
+				sr.className = 'roll-sr-only';
+				sr.textContent = ' (Deus Mode)';
+				li.append(mark, sr);
+			}
 			return li;
 		}),
 	);

@@ -35,8 +35,13 @@ export function deusForever() {
 	return deusRemainingMs() === Infinity;
 }
 
+// Games ask this several times per frame, so the answer is cached and
+// refreshed on every change (start, end, expiry, other tabs), plus a cheap
+// clock check so expiry is exact even before the timer fires.
+let cachedUntil = null;
 export function deusActive() {
-	return deusRemainingMs() > 0;
+	if (cachedUntil === null) cachedUntil = until();
+	return cachedUntil > Date.now();
 }
 
 let expiryTimer = 0;
@@ -48,6 +53,7 @@ function scheduleExpiry() {
 }
 
 function notify() {
+	cachedUntil = null;
 	scheduleExpiry();
 	dispatchEvent(new CustomEvent(EVENT, { detail: { on: deusActive() } }));
 }

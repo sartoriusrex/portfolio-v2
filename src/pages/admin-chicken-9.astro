@@ -477,6 +477,7 @@ const ROLL_ONLY = [
 			btn.addEventListener('click', () => (deusForever() ? endDeus() : startDeusForever()));
 			onDeusChange(render);
 			render();
+			setInterval(render, 30000);
 		</script>
 	</body>
 </html>

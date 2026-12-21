@@ -179,7 +179,7 @@ import Roll from '../layouts/Roll.astro';
 <script>
 	import { summonGoat } from '../scripts/roll/goat.js';
 	import { summonZeus } from '../scripts/secrets/zeus.js';
-	import { startDeus } from '../lib/deus.js';
+	import { startDeus, deusActive } from '../lib/deus.js';
 
 	const PROMPT = 'C:\\>';
 
@@ -754,6 +754,13 @@ import Roll from '../layouts/Roll.astro';
 		setTimeout(
 			() => {
 				startDeus();
+				if (!deusActive()) {
+					// Storage blocked (private mode): nothing can remember the godhood.
+					print('Olympus cannot write to this browser (storage is blocked). No godhood today.', 'reply error');
+					setBusy(false);
+					showMenu();
+					return;
+				}
 				summonZeus({
 					onClose: () => {
 						setBusy(false);
@@ -870,7 +877,10 @@ import Roll from '../layouts/Roll.astro';
 		} else if (mode === 'idle') {
 			// Typing anything wakes it up. (Commands still work.)
 			if (!runCommand(text)) showMenu();
-		} else if (text && !runCommand(text)) {
+		} else if (!text) {
+			// "Press Enter for the menu" works at the menu too.
+			showMenu();
+		} else if (!runCommand(text)) {
 			const n = choice(text);
 			if (n) start(n);
 			else {

@@ -10,6 +10,7 @@
 // there: no flashes, no movement, just a low rumble and the text.
 
 import { audio, noise, tone, motionOff } from './fx.js';
+import { deusRemainingMs } from '../../lib/deus.js';
 
 const Z_LAYER = 2147483600; // same layer as the Goat
 
@@ -311,13 +312,26 @@ function boltPath(w, h) {
 // ---------------------------------------------------------------- summon
 
 let active = null;
+let laterOnClose = [];
+
+// How long the godhood lasts, read from the running Deus Mode.
+function grant() {
+	const left = deusRemainingMs();
+	if (!Number.isFinite(left)) return 'Zeus grants you godhood, with no end in sight.';
+	const min = Math.max(1, Math.round(left / 60000));
+	return `Zeus grants you ${min} minute${min === 1 ? '' : 's'} of godhood.`;
+}
 
 /**
  * @param {{ onClose?: () => void }} [opts]
  * @returns {() => void} closes the announcement
  */
 export function summonZeus(opts = {}) {
-	if (active) return active;
+	if (active) {
+		// Already on screen: this caller's onClose runs when he leaves.
+		if (opts.onClose) laterOnClose.push(opts.onClose);
+		return active;
+	}
 	injectStyles();
 	const still = motionOff();
 	const previousFocus = document.activeElement;
@@ -344,13 +358,15 @@ export function summonZeus(opts = {}) {
 			</div>
 			<h2 class="zeus-title" id="zeus-title"><span class="bolt" aria-hidden="true">⚡</span>DEUS MODE<span class="bolt" aria-hidden="true">⚡</span></h2>
 			<div class="zeus-copy">
-				<p class="zeus-caption" id="zeus-caption">Zeus grants you 15 minutes of godhood. Infinite lives in every game.</p>
+				<p class="zeus-caption" id="zeus-caption">${grant()} Infinite lives in the arcade games.</p>
 				<ul class="zeus-powers" aria-label="Your powers">
 					<li><b>Nebula Swarm</b> rapid fire</li>
 					<li><b>Raptor</b> triple jump</li>
 					<li><b>Paddle Fury</b> god paddle</li>
 					<li><b>Slalom</b> fly over trees</li>
 					<li><b>Noodle Maze</b> pass through walls</li>
+					<li><b>Hearts</b> the Queen of spades costs you 0</li>
+					<li><b>Solitaire</b> divine hints</li>
 				</ul>
 				<button type="button" class="zeus-ok">Behold!</button>
 			</div>
@@ -396,7 +412,10 @@ export function summonZeus(opts = {}) {
 		active = null;
 		if (!wasQuiet) delete root.dataset.quiet;
 		if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+		const queued = laterOnClose;
+		laterOnClose = [];
 		opts.onClose?.();
+		queued.forEach((f) => f());
 	};
 	const onKey = (e) => {
 		if (e.key === 'Escape') {

@@ -963,7 +963,14 @@ onDeusChange((on) => {
 	if (state === 'running' || state === 'paused') {
 		if (on) s.deus = true;
 		// Back to normal: a snack that only a ghost noodle could reach moves somewhere reachable.
-		if (!on && s.food && !reachable(s).some((c) => c.x === s.food.x && c.y === s.food.y)) spawnFood(s);
+		if (!on && s.food && !reachable(s).some((c) => c.x === s.food.x && c.y === s.food.y) && !spawnFood(s)) {
+			// Nowhere reachable left for a snack: same ending as a full maze.
+			if (state === 'running' || state === 'paused') {
+				s.capped = true;
+				gameOver();
+				return;
+			}
+		}
 		announce(on ? 'Deus Mode active: you pass through walls, yourself, and the edges.' : 'Deus Mode is over. Walls are walls again.');
 	}
 	if (state === 'paused' || state === 'idle') render();

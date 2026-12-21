@@ -587,7 +587,10 @@ async function runGame(token) {
   try {
     for (;;) {
       await playHand(token);
-      if (Math.max(...g.totals) >= GAME_TO) {
+      // Over at 100, but only once someone is lowest alone: a tie for the
+      // lowest total plays another hand, as in standard Hearts.
+      const low = Math.min(...g.totals);
+      if (Math.max(...g.totals) >= GAME_TO && g.totals.filter((t) => t === low).length === 1) {
         gameOver();
         return;
       }
@@ -696,6 +699,8 @@ async function playHand(token) {
   }
 
   const r = scoreHand(h.taken, deusActive());
+  // Any hand played under Zeus marks the whole game (⚡ in the best list).
+  if (deusActive()) g.deus = true;
   g.history.push({
     dir: h.dir,
     pts: r.pts,
@@ -767,7 +772,7 @@ function gameOver() {
   let prevBest = null;
   if (youWon) {
     prevBest = loadScores()[0]?.score ?? null;
-    recordScore(you);
+    recordScore(you, Boolean(g.deus));
   }
   const title = $("qh-over-title");
   const result = $("qh-result");
@@ -1198,9 +1203,9 @@ function save(list) {
   }
 }
 
-function recordScore(score) {
+function recordScore(score, deus = false) {
   scores = loadScores();
-  scores.push({ score, at: Date.now() });
+  scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
   scores.sort((a, b) => a.score - b.score);
   scores = scores.slice(0, SCORES_KEPT);
   save(scores);
@@ -1219,6 +1224,16 @@ function renderScores() {
     ...scores.slice(0, SCORES_SHOWN).map((e) => {
       const li = document.createElement("li");
       li.textContent = `Won with ${e.score} point${e.score === 1 ? "" : "s"}, ${when(e.at)}`;
+      if (e.deus) {
+        const mark = document.createElement("span");
+        mark.textContent = " ⚡";
+        mark.title = "Played in Deus Mode";
+        const sr = document.createElement("span");
+        sr.className = "roll-sr-only";
+        sr.textContent = " (Deus Mode)";
+        mark.setAttribute("aria-hidden", "true");
+        li.append(mark, sr);
+      }
       return li;
     }),
   );

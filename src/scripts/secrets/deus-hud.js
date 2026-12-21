@@ -5,12 +5,14 @@
 import { deusActive, deusRemainingMs, onDeusChange } from '../../lib/deus.js';
 
 const POWERS = [
-	['Every game', 'infinite lives'],
+	['Arcade games', 'infinite lives'],
 	['Nebula Swarm', 'rapid fire'],
 	['Raptor', 'triple jump'],
 	['Paddle Fury', 'god paddle'],
 	['Slalom', 'fly over trees'],
 	['Noodle Maze', 'pass through walls'],
+	['Hearts', 'Q♠ costs you 0'],
+	['Solitaire', 'divine hints'],
 ];
 
 let styled = false;
@@ -162,6 +164,8 @@ function show() {
 	place();
 	tick = setInterval(update, 1000);
 	addEventListener('resize', placeSoon);
+	// Content scrolls under a fixed badge: re-check the spot after scrolling.
+	addEventListener('scroll', placeSoon, { passive: true });
 	quietWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-quiet'] });
 }
 
@@ -170,6 +174,7 @@ function remove() {
 	clearTimeout(hidePop);
 	clearTimeout(placeTimer);
 	removeEventListener('resize', placeSoon);
+	removeEventListener('scroll', placeSoon);
 	quietWatch.disconnect();
 	document.removeEventListener('keydown', onDocKey);
 	document.removeEventListener('pointerdown', onDocDown, true);
