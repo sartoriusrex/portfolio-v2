@@ -10,7 +10,7 @@
 // there: no flashes, no movement, just a low rumble and the text.
 
 import { audio, noise, tone, motionOff } from './fx.js';
-import { deusRemainingMs } from '../../lib/deus.js';
+import { deusPowers, deusRemainingMs, hiddenDeusPowers } from '../../lib/deus.js';
 
 const Z_LAYER = 2147483600; // same layer as the Goat
 
@@ -314,6 +314,16 @@ function boltPath(w, h) {
 let active = null;
 let laterOnClose = [];
 
+// Powers only for the games this visitor has found (no spoilers).
+function zeusPowers() {
+	const found = deusPowers();
+	const hidden = hiddenDeusPowers();
+	const items = found.map(({ game, power }) => `<li><b>${game}</b> ${power}</li>`);
+	if (!found.length) items.push('<li>Roll the die to find the games.</li>');
+	else if (hidden) items.push(`<li>${hidden} more game${hidden === 1 ? '' : 's'} to find</li>`);
+	return items.join('');
+}
+
 // How long the godhood lasts, read from the running Deus Mode.
 function grant() {
 	const left = deusRemainingMs();
@@ -358,16 +368,8 @@ export function summonZeus(opts = {}) {
 			</div>
 			<h2 class="zeus-title" id="zeus-title"><span class="bolt" aria-hidden="true">⚡</span>DEUS MODE<span class="bolt" aria-hidden="true">⚡</span></h2>
 			<div class="zeus-copy">
-				<p class="zeus-caption" id="zeus-caption">${grant()} Infinite lives in the arcade games.</p>
-				<ul class="zeus-powers" aria-label="Your powers">
-					<li><b>Nebula Swarm</b> rapid fire</li>
-					<li><b>Raptor</b> triple jump</li>
-					<li><b>Paddle Fury</b> god paddle</li>
-					<li><b>Slalom</b> fly over trees</li>
-					<li><b>Noodle Maze</b> pass through walls</li>
-					<li><b>Hearts</b> the Queen of spades costs you 0</li>
-					<li><b>Solitaire</b> divine hints</li>
-				</ul>
+				<p class="zeus-caption" id="zeus-caption">${grant()} Infinite lives in every arcade game you find.</p>
+				<ul class="zeus-powers" aria-label="Your powers">${zeusPowers()}</ul>
 				<button type="button" class="zeus-ok">Behold!</button>
 			</div>
 		</div>`;

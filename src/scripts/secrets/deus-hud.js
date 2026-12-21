@@ -2,18 +2,8 @@
 // shows a small gold badge counting down the minutes of godhood. Clicking it
 // lists the powers for a few seconds. It vanishes when time runs out.
 
-import { deusActive, deusRemainingMs, onDeusChange } from '../../lib/deus.js';
+import { deusActive, deusPowers, deusRemainingMs, hiddenDeusPowers, onDeusChange } from '../../lib/deus.js';
 
-const POWERS = [
-	['Arcade games', 'infinite lives'],
-	['Nebula Swarm', 'rapid fire'],
-	['Raptor', 'triple jump'],
-	['Paddle Fury', 'god paddle'],
-	['Slalom', 'fly over trees'],
-	['Noodle Maze', 'pass through walls'],
-	['Hearts', 'Q♠ costs you 0'],
-	['Solitaire', 'divine hints'],
-];
 
 let styled = false;
 function injectStyles() {
@@ -109,6 +99,16 @@ const placeSoon = () => {
 };
 const quietWatch = new MutationObserver(placeSoon);
 
+// Only games the visitor has found; a teaser line for the rest.
+function powerItems() {
+	const found = deusPowers();
+	const hidden = hiddenDeusPowers();
+	const items = found.map(({ game, power }) => `<li><b>${game}</b>: ${power}</li>`);
+	if (!found.length) items.push('<li>Find the games, then come back.</li>');
+	else if (hidden) items.push(`<li>…and ${hidden} more game${hidden === 1 ? '' : 's'} to find.</li>`);
+	return items.join('');
+}
+
 function fmt(ms) {
 	if (!Number.isFinite(ms)) return '∞';
 	const s = Math.ceil(ms / 1000);
@@ -149,7 +149,7 @@ function show() {
 	el.innerHTML = `
 		<ul class="deus-hud__pop" id="deus-hud-pop" hidden>
 			<li class="head">Deus Mode powers</li>
-			${POWERS.map(([game, power]) => `<li><b>${game}</b>: ${power}</li>`).join('')}
+			${powerItems()}
 		</ul>
 		<button type="button" class="deus-hud__btn" aria-expanded="false" aria-controls="deus-hud-pop">
 			<span class="deus-hud__bolt" aria-hidden="true">⚡</span><span>DEUS<span class="deus-hud__sr"> Mode, time left:</span></span>

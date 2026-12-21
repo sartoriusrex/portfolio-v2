@@ -340,7 +340,10 @@ let M;
 function measure() {
 	const w = board.clientWidth || 300;
 	const gap = Math.max(4, Math.round(w * 0.016));
-	const cw = Math.floor((w - 6 * gap) / 7);
+	// Fill the width on phones, but cap the size on big screens (and short
+	// ones), so a long pile still fits on screen. The board centers itself.
+	const cap = Math.max(40, Math.min(76, Math.floor((innerHeight * 0.17) / 1.4)));
+	const cw = Math.min(cap, Math.floor((w - 6 * gap) / 7));
 	const ch = Math.round(cw * 1.4);
 	M = {
 		w,

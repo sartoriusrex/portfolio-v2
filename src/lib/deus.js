@@ -12,6 +12,8 @@
 // Games should check deusActive() when they need it (it is cheap) rather than
 // caching it, so expiry mid-game takes effect right away.
 
+import { readProgress } from './roll-progress.js';
+
 const KEY = 'secrets.deus';
 export const DEUS_MS = 15 * 60 * 1000;
 const EVENT = 'deuschange';
@@ -129,3 +131,29 @@ addEventListener('storage', (e) => {
 	if (e.key === KEY || e.key === null) notify();
 });
 scheduleExpiry();
+
+// What Deus Mode does in each game, for Zeus and the timer badge.
+const POWERS = [
+	['nebula-swarm-gauntlet', 'Nebula Swarm', 'rapid fire, no lost ships'],
+	['banana-raptor-sprint', 'Raptor', 'triple jump, no damage'],
+	['paddle-fury-twentyone', 'Paddle Fury', 'god paddle, no lost points'],
+	['goat-chased-slalom', 'Slalom', 'fly over trees, no crashes'],
+	['labyrinth-noodle-crawl', 'Noodle Maze', 'pass through walls'],
+	['queen-spade-heartbreak', 'Hearts', 'Q♠ costs you 0'],
+	['velvet-deck-patience', 'Solitaire', 'divine hints'],
+];
+
+/**
+ * The powers for the games this visitor has found (no spoilers for the rest).
+ * @returns {{ game: string, power: string }[]}
+ */
+export function deusPowers() {
+	const seen = new Set(readProgress().seen);
+	return POWERS.filter(([slug]) => seen.has(slug)).map(([, game, power]) => ({ game, power }));
+}
+
+/** How many games have powers that this visitor hasn't found yet. */
+export function hiddenDeusPowers() {
+	const seen = new Set(readProgress().seen);
+	return POWERS.filter(([slug]) => !seen.has(slug)).length;
+}
