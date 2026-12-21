@@ -34,11 +34,11 @@ const MAX_CUSTOM = 4;
 
 // Deus knobs; these defaults are also what everyone gets without Deus Mode.
 const TWEAKS = {
-	flow: 1, // how fast the gas carries strokes along
-	swirl: 1, // eddy (vorticity) strength
-	trail: 1, // how long strokes linger
-	brush: 1, // stroke width
-	glow: 1, // brightness of the smear
+	flow: 0.5, // how fast the gas carries strokes along
+	swirl: 0.5, // eddy (vorticity) strength
+	trail: 0.5, // how long strokes linger
+	brush: 0.3, // stroke width
+	glow: 0.5, // brightness of the smear
 	density: 1, // how thick the gas looks
 };
 
@@ -370,7 +370,7 @@ export function init() {
 	const resetBtn = document.getElementById('lava-deus-reset');
 
 	const saved = load();
-	const settings = { speed: 1, zoom: 2.5, warp: 1, palette: saved.palette };
+	const settings = { speed: 3, zoom: 6, warp: 1, palette: saved.palette };
 	let useCustom = saved.useCustom;
 	let custom = saved.custom;
 	const deusTweaks = saved.deus; // what the Deus knobs are set to (saved)
