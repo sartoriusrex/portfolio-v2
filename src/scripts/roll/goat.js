@@ -8,6 +8,10 @@
 //
 // With animations paused he simply appears, already in place, and doesn't
 // shake the screen. The scream plays either way (it's a goat).
+//
+// He remembers: every appearance is counted in this browser
+// (localStorage "secrets.goat"), and each sighting makes him angrier, up to
+// rage 6: bigger flames, a longer scream, more shaking.
 
 import dice from '../../images/dice.svg?raw';
 
@@ -51,6 +55,37 @@ const GOAT = String.raw`
 `;
 
 let active = null;
+
+const SIGHTINGS_KEY = 'secrets.goat';
+const MAX_RAGE = 6;
+const TALLY = [
+	'',
+	'Second sighting. He remembers you.',
+	'Third sighting. He is not amused.',
+	'Fourth sighting. The flames are growing.',
+	'Fifth sighting. Why do you keep doing this?',
+	'Sixth sighting. The Goat is furious.',
+	'The Goat has reached maximum rage. Sighting #{n}.',
+];
+
+/** Count one more sighting; returns { count, rage }. */
+function sighting() {
+	let count = 1;
+	try {
+		count = (Number(localStorage.getItem(SIGHTINGS_KEY)) || 0) + 1;
+		localStorage.setItem(SIGHTINGS_KEY, String(count));
+	} catch {}
+	return { count, rage: Math.min(count - 1, MAX_RAGE) };
+}
+
+/** How often the Goat has appeared in this browser. */
+export function goatSightings() {
+	try {
+		return Number(localStorage.getItem(SIGHTINGS_KEY)) || 0;
+	} catch {
+		return 0;
+	}
+}
 // onClose callbacks from summons that arrived while the Goat was already out:
 // they still run when he leaves, so no page is left waiting forever.
 let laterOnClose = [];
@@ -78,13 +113,18 @@ function injectStyles() {
   animation: goat-flame 140ms steps(2) infinite; }
 .goat-head .mouth { color: #fefefe; text-shadow: 0 0 4px #ff3cf0; }
 .goat-head .throat { color: #3a0008; text-shadow: 0 0 10px #ff0030; }
-.goat-head .flame { display: inline-block; font-weight: bold; animation: goat-lick 380ms ease-in-out infinite alternate; }
+.goat-head .flame { display: inline-block; font-weight: bold; animation: goat-lick 380ms ease-in-out infinite alternate;
+  scale: calc(1 + var(--rage, 0) * 0.22); transform-origin: 50% 100%; }
+.goat-layer.on { background: rgba(calc(var(--rage, 0) * 9), 0, 0, 0.9); }
+.goat-tally { margin: 0.25rem 0 0; color: #ff3b00; font-size: 0.8rem; opacity: 0; transition: opacity 400ms 500ms; text-align: center; }
+.goat-layer.spit .goat-tally { opacity: 1; }
 .goat-head .f1 { color: #ff3b00; text-shadow: 0 0 8px #ff3b00; }
 .goat-head .f2 { color: #ff9500; text-shadow: 0 0 8px #ff9500; animation-delay: -120ms; }
 .goat-head .f3 { color: #fff700; text-shadow: 0 0 10px #fff700; animation-delay: -250ms; animation-duration: 300ms; }
 @keyframes goat-flame { 0% { color: #ff3b00; } 50% { color: #fff700; } }
+.goat-head .eye { text-shadow: 0 0 calc(6px + var(--rage, 0) * 3px) #ff9500, 0 0 calc(14px + var(--rage, 0) * 5px) #ff3b00, 0 -6px calc(18px + var(--rage, 0) * 6px) #fff700; }
 @keyframes goat-lick { 0% { transform: translate(0, 0) scaleY(1); opacity: 1; } 100% { transform: translate(2px, -5px) scaleY(1.5); opacity: 0.55; } }
-.goat-layer.scream .goat-head { animation: goat-shake 90ms linear 10; }
+.goat-layer.scream .goat-head { animation: goat-shake 90ms linear calc(10 + var(--rage, 0) * 4); }
 @keyframes goat-shake { 0%, 100% { translate: 0 0; } 25% { translate: -6px 3px; } 50% { translate: 5px -4px; } 75% { translate: -3px -2px; } }
 .goat-die { display: block; width: 7rem; height: 7rem; margin-top: -1.5rem; color: #00ffff;
   opacity: 0; transform: translateY(-4rem) scale(0.1) rotate(0deg); pointer-events: none;
@@ -121,7 +161,7 @@ function goatHtml() {
 let audioCtx = null;
 let goatBuffer = null;
 
-async function scream() {
+async function scream(rage = 0) {
 	try {
 		audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
 		if (audioCtx.state === 'suspended') await audioCtx.resume();
@@ -146,10 +186,13 @@ async function scream() {
 			const res = await fetch('/sounds/goat.mp3');
 			goatBuffer = await ctx.decodeAudioData(await res.arrayBuffer());
 		}
-		for (const [rate, delay, gain] of [
+		const extra = rage * 0.35; // seconds of extra scream per level of rage
+		const bleats = [
 			[0.82, 0, 0.9],
 			[1.15, 0.05, 0.5],
-		]) {
+		];
+		for (let i = 1; i <= Math.ceil(rage / 2); i++) bleats.push([0.7 + 0.08 * i, i * 0.55, 0.7]);
+		for (const [rate, delay, gain] of bleats) {
 			const src = ctx.createBufferSource();
 			src.buffer = goatBuffer;
 			src.playbackRate.value = rate;
@@ -164,7 +207,7 @@ async function scream() {
 		o.type = 'sawtooth';
 		o.frequency.setValueAtTime(420, now);
 		o.frequency.linearRampToValueAtTime(560, now + 0.25);
-		o.frequency.linearRampToValueAtTime(380, now + 1.3);
+		o.frequency.linearRampToValueAtTime(380, now + 1.3 + extra);
 		const vib = ctx.createOscillator();
 		vib.frequency.value = 9;
 		const vibGain = ctx.createGain();
@@ -177,13 +220,13 @@ async function scream() {
 		const og = ctx.createGain();
 		og.gain.setValueAtTime(0.0001, now);
 		og.gain.exponentialRampToValueAtTime(0.5, now + 0.05);
-		og.gain.setValueAtTime(0.5, now + 1);
-		og.gain.exponentialRampToValueAtTime(0.0001, now + 1.4);
+		og.gain.setValueAtTime(0.5, now + 1 + extra);
+		og.gain.exponentialRampToValueAtTime(0.0001, now + 1.4 + extra);
 		o.connect(band).connect(og).connect(shaper);
 		o.start(now);
 		vib.start(now);
-		o.stop(now + 1.5);
-		vib.stop(now + 1.5);
+		o.stop(now + 1.5 + extra);
+		vib.stop(now + 1.5 + extra);
 	} catch {}
 }
 
@@ -204,7 +247,9 @@ export function summonGoat(opts = {}) {
 	const previousFocus = document.activeElement;
 
 	const layer = document.createElement('div');
+	const { count, rage } = sighting();
 	layer.className = `goat-layer${still ? ' still' : ''}`;
+	layer.style.setProperty('--rage', String(rage));
 	layer.setAttribute('role', 'dialog');
 	layer.setAttribute('aria-modal', 'true');
 	layer.setAttribute('aria-label', 'A screaming goat with flaming eyes spits out a twenty-sided die');
@@ -214,6 +259,7 @@ export function summonGoat(opts = {}) {
 			<pre class="goat-head" aria-hidden="true">${goatHtml()}</pre>
 			<a class="goat-die" href="/roll.html?from=${encodeURIComponent(from)}" aria-label="Roll the die: go to another random page">${d20}</a>
 			<p class="goat-caption">${opts.caption ?? 'The Goat has spoken. Roll the die.'}</p>
+			${rage ? `<p class="goat-tally">${TALLY[rage].replace('{n}', String(count))}</p>` : ''}
 			<button type="button" class="goat-stay">no thanks, I'll stay</button>
 		</div>`;
 	document.body.append(layer);
@@ -249,7 +295,7 @@ export function summonGoat(opts = {}) {
 
 	const arrive = () => {
 		layer.classList.add('scream');
-		scream();
+		scream(rage);
 		timers.push(
 			setTimeout(() => {
 				layer.classList.add('spit');

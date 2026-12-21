@@ -42,6 +42,10 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 					<div><dt>First roll</dt><dd id="s-first">–</dd></div>
 					<div><dt>Completed</dt><dd id="s-done">–</dd></div>
 				</dl>
+				<p class="badge" id="combo" hidden>
+					<span class="badge__icon" aria-hidden="true">✪</span>
+					<span><b>Combo badge: Master of Cheats.</b> Used every cheat code on the site.</span>
+				</p>
 				<p class="seal" aria-hidden="true">✦ 20 ✦</p>
 				<p class="sign">Signed, the wizard (and Dennis)</p>
 			</section>
@@ -53,6 +57,16 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 					Keep <a href="/roll.html">rolling</a>.
 				</p>
 			</section>
+
+			<h2>Hall of Fame</h2>
+			<p class="fine">Your best run in each game this week.</p>
+			<table class="fame">
+				<thead>
+					<tr><th scope="col">Game</th><th scope="col">Best</th><th scope="col">When</th></tr>
+				</thead>
+				<tbody id="fame"></tbody>
+			</table>
+			<p class="fame-extra" id="fame-extra"></p>
 
 			<h2>Your collection</h2>
 			<ol id="list" class="list"></ol>
@@ -69,6 +83,8 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 		</script>
 		<script>
 			import { readProgress, resetProgress } from '../lib/roll-progress.js';
+			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
+			import { goatSightings } from '../scripts/roll/goat.js';
 
 			type Page = { n: number; slug: string; title: string };
 			const pages: Page[] = (window as unknown as { __ROLL_PAGES__: Page[] }).__ROLL_PAGES__;
@@ -89,6 +105,56 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 				$('peeking').hidden = false;
 				$('p-count').textContent = String(found.length);
 			}
+
+			// Combo badge: every cheat code used (only on the earned certificate).
+			const cheats = usedCheats();
+			if (earned && cheats.length === ALL_CHEATS.length) $('combo').hidden = false;
+
+			// Hall of Fame: the best score of the week from each game's own list.
+			const GAMES: { slug: string; name: string; show: (n: number) => string }[] = [
+				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n} s` },
+				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n) => (n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
+				{ slug: 'labyrinth-noodle-crawl', name: 'Noodle Maze', show: (n) => `${n} snacks` },
+				{ slug: 'nebula-swarm-gauntlet', name: 'Nebula Swarm', show: (n) => `${n.toLocaleString('en-US')} pts` },
+				{ slug: 'goat-chased-slalom', name: 'Goat Slalom', show: (n) => `${n.toLocaleString('en-US')} pts` },
+			];
+			const WEEK = 7 * 24 * 60 * 60 * 1000;
+			const best = (slug: string) => {
+				try {
+					const list = JSON.parse(localStorage.getItem(`${slug}.scores`) || '[]');
+					if (!Array.isArray(list)) return null;
+					const now = Date.now();
+					return (
+						list
+							.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK && e.at <= now + 60000)
+							.sort((a, b) => b.score - a.score)[0] ?? null
+					);
+				} catch {
+					return null;
+				}
+			};
+			const fame = $('fame');
+			for (const g of GAMES) {
+				const top = best(g.slug);
+				const tr = document.createElement('tr');
+				const name = document.createElement('th');
+				name.scope = 'row';
+				const a = document.createElement('a');
+				a.href = `/${g.slug}.html`;
+				a.textContent = g.name;
+				name.append(a);
+				const score = document.createElement('td');
+				score.textContent = top ? g.show(top.score) : '–';
+				const when = document.createElement('td');
+				when.textContent = top ? new Date(top.at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'not played';
+				tr.append(name, score, when);
+				fame.append(tr);
+			}
+			const goats = goatSightings();
+			const bits: string[] = [];
+			if (goats) bits.push(`Goat sightings: ${goats}`);
+			if (cheats.length) bits.push(`Cheat codes used: ${cheats.length} of ${ALL_CHEATS.length}`);
+			$('fame-extra').textContent = bits.join(' · ');
 
 			const list = $('list');
 			for (const x of pages) {
@@ -223,6 +289,56 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 			.stats dd {
 				margin: 0;
 				color: #f5d300;
+			}
+			.badge {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.6rem;
+				margin: 1.25rem 0 0;
+				padding: 0.5rem 0.9rem;
+				border: 2px solid #fe53bb;
+				border-radius: 999px;
+				background: #1a0820;
+				color: #fefefe;
+				text-align: left;
+				box-shadow: 0 0 14px rgba(254, 83, 187, 0.5);
+			}
+			.badge[hidden] {
+				display: none;
+			}
+			.badge__icon {
+				font-size: 1.6rem;
+				color: #f5d300;
+			}
+			.fame {
+				width: 100%;
+				border-collapse: collapse;
+				text-align: left;
+			}
+			.fame th,
+			.fame td {
+				padding: 0.35rem 0.5rem;
+				border-bottom: 1px solid #222;
+			}
+			.fame thead th {
+				font-size: 0.8rem;
+				font-weight: normal;
+				color: #acacac;
+			}
+			.fame tbody th {
+				font-weight: normal;
+			}
+			.fame td:nth-child(2) {
+				color: #f5d300;
+			}
+			.fame td:nth-child(3) {
+				color: #888;
+				font-size: 0.85rem;
+			}
+			.fame-extra {
+				margin: 0.75rem 0 0;
+				color: #fe53bb;
+				font-size: 0.85rem;
 			}
 			.seal {
 				margin: 1.5rem 0 0.25rem;

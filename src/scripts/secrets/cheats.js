@@ -3,6 +3,7 @@
 // Letters typed in form fields or with Ctrl/Alt/Cmd held don't count.
 // (The arrow-key code lives in ../konami.js.)
 
+import { noteCheat } from '../../lib/cheat-log.js';
 import { summonGoat } from '../roll/goat.js';
 import { scare } from './ambient.js';
 import { togglePaperclip } from './paperclip.js';
@@ -46,6 +47,7 @@ addEventListener(
 		for (const code in CODES) {
 			if (typed.endsWith(code)) {
 				typed = '';
+				noteCheat(code === 'motherlode' || code === 'showmethemoney' ? 'money' : code);
 				CODES[code]();
 				return;
 			}

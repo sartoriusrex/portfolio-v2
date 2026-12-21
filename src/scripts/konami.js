@@ -6,6 +6,8 @@
 // Everything is original: the fighter is drawn here, the sound is synthesized
 // with Web Audio, and the shout is the browser's own text-to-speech voice.
 
+import { noteCheat } from '../lib/cheat-log.js';
+
 const CODE = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'];
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', b: 'b', B: 'b', a: 'a', A: 'a' };
 
@@ -152,6 +154,7 @@ const COLORS = { h: '#33135c', s: '#ffc89a', e: '#05050c', b: '#fe53bb', g: '#fe
 function fire() {
 	if (busy) return;
 	busy = true;
+	noteCheat('konami');
 	sound();
 
 	const still = document.documentElement.classList.contains('motion-off');
