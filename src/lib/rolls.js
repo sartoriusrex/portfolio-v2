@@ -4,7 +4,7 @@ export const rolls = [
 	{ n: 1, slug: 'steaming-brown-almanac', title: 'Oh sh*t!' },
 	{ n: 2, slug: 'crayon-static-easel', title: 'Pixel Smudge' },
 	{ n: 3, slug: 'thunder-staff-wyrm-duel', title: 'The duel' },
-	{ n: 4, slug: 'stoic-morning-pebble', title: 'Meditations' },
+	{ n: 4, slug: 'queen-spade-heartbreak', title: 'Hearts' },
 	{ n: 5, slug: 'banana-raptor-sprint', title: 'Banana Raptor Sprint' },
 	{ n: 6, slug: 'bouncing-whisker-saver', title: 'Cat saver' },
 	{ n: 7, slug: 'green-glass-terminal', title: 'C:\\>' },
@@ -18,7 +18,7 @@ export const rolls = [
 	{ n: 15, slug: 'nebula-swarm-gauntlet', title: 'Nebula Swarm' },
 	{ n: 16, slug: 'goat-chased-slalom', title: 'Goat Slalom' },
 	{ n: 17, slug: 'split-ortho-clackers', title: 'Nyquist' },
-	{ n: 18, slug: 'armbar-coffee-portal', title: 'r/bjj' },
+	{ n: 18, slug: 'velvet-deck-patience', title: 'Solitaire' },
 	{ n: 19, slug: 'labyrinth-noodle-crawl', title: 'Noodle Maze' },
 	{ n: 20, slug: 'enormous-butter-seal', title: 'System alert' },
 ];
