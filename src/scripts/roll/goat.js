@@ -1,5 +1,7 @@
-// The Goat. Summon him from anywhere: the screen dims, an ASCII goat head with
-// flaming eyes descends to the middle, SCREAMS, and spits out a d20. Clicking
+// The Goat. Summon him from anywhere: the screen dims, an ASCII goat head (big
+// curved horns, a glowing inverted pentagram on his forehead, flaming eyes, a
+// goat's Y-shaped muzzle and a curled beard) descends to the middle, SCREAMS,
+// and spits out a d20. Clicking
 // the d20 rolls to another random page. Esc (or the small "stay" button)
 // sends him away.
 //
@@ -15,44 +17,59 @@
 
 import dice from '../../images/dice.svg?raw';
 
-// Markers, swapped for colored spans by goatHtml():
+// Markers, swapped for colored spans by goatHtml() (the pentagram is an SVG
+// laid over the forehead, see PENTAGRAM):
 //   E  burning eye          1 2 3  flames rising from the eyes (three heights)
 //   V  upper teeth          A  lower teeth          M  the dark of the open mouth
 const GOAT = String.raw`
- __                                                          __
-(  '.                                                      .'  )
- \   '.                                                  .'   /
-  '.\  '-.                                            .-'  /.'
-    '-.\  '-._                                    _.-'  /.-'
-       '-.\.  '-.                              .-'  ./.-'
-           '-.\. '.                          .' ./.-'
-              '.\ \                          / /.'
-                \  '.~~~~~~~~~~~~~~~~~~~~~~.'  /
- .~~~~~~~-.      '.    3  3          3  3    .'      .-~~~~~~~.
-(  ~~~~~~~ '-.     |   2 3 2        2 3 2   |     .-' ~~~~~~~  )
- '-.~~~~~~~~~ '-._ |  12 1 1        1 1 21  | _.-' ~~~~~~~~~.-'
-    '~~~~~~~~~~~--'| .(EEEE)        (EEEE). |'--~~~~~~~~~~~'
-                   |  '----'        '----'  |
-                   |                        |
+       .                                                .
+      /|                                                |\
+     / |                                                | \
+    / |                                                  | \
+   |  |                                                  |  |
+  | ''-|                                                |-'' |
+  |    \                                                /    |
+  |'''''\                                              /'''''|
+   |    _\\                                          //_    |
+    \'''   \\                                      //   '''/
+     \ __....\\                                  //....__ /
+      \\       \\                              //       //
+        \-..--'''\\\                        ///'''--..-/
+            ''--\  '.~~~~~~~~~~~~~~~~~~~~~~.'  /--''
+              .-.'.    3  3          3  3    .'.-.
+             ( ~ \ |   2 3 2        2 3 2   | / ~ )
+              \ ~ \|  12 1 1        1 1 21  |/ ~ /
+               \ ~ | .(EEEE)        (EEEE). | ~ /
+                '.'|  '----'        '----'  |'.'
                    |                        |
                     \        |    |        /
                      |       |    |       |
-                     |       |    |       |
-                     |   .--'      '--.   |
-                     |  (  ()      ()  )  |
-                      \  '-.        .-'  /
-                       \.-'VVVVVVVVVV'-./
+                     |     .-'    '-.     |
+                     |    (\\.    .//)    |
+                     |     '.\\  //.'     |
+                     |        \\//        |
+                      \        ||        /
+                       \.-'VVVV/\VVVV'-./
                        ( MMMMMMMMMMMMMM )
                         ( MMMMMMMMMMMM )
                          '-AAAAAAAAAA-'
                           \ '''''''' /
-                           |\\\\////|
-                           | \\\/// |
-                            \ \\// /
-                             \ \/ /
-                              \  /
-                               \/
+                           |\\\)(///|
+                           | \\)(// |
+                            \ \)(/ /
+                             \ )( /
+                              |  /
+                             /  /
+                            (  (  .
+                             \  '' )
+                              '-..'
 `;
+
+// Inverted pentagram (one point down) in a circle, drawn over the blank
+// forehead between the eye flames. Sized and placed in em/ch so it scales with
+// the ASCII: centered on column 32, rows 14 to 17 of the art.
+const PENTAGRAM = `<svg class="goat-mark" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+<circle r="45"/><path d="M0 45L-26.45 -36.41L42.8 13.91L-42.8 13.91L26.45 -36.41Z"/></svg>`;
 
 let active = null;
 
@@ -105,12 +122,17 @@ function injectStyles() {
   font-family: 'Fira Mono', 'Courier New', monospace; }
 .goat-layer.on { background: rgba(calc(var(--rage, 0) * 9), 0, 0, 0.9); }
 .goat-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
-.goat-head { margin: 0; font-size: clamp(6px, min(2.2vw, 2.1vh), 17px); line-height: 1.05; color: #d9d2c5;
+.goat-head { position: relative; margin: 0; font-size: clamp(6px, min(2.2vw, 1.62vh), 17px); line-height: 1.05; color: #d9d2c5;
   text-shadow: 0 0 6px rgba(255, 149, 0, 0.45); white-space: pre;
   transform: translateY(-120vh); transition: transform 2200ms cubic-bezier(0.25, 0.9, 0.3, 1); }
 .goat-layer.on .goat-head { transform: translateY(0); }
 .goat-head .eye { color: #ff3b00; text-shadow: 0 0 calc(6px + var(--rage, 0) * 3px) #ff9500, 0 0 calc(14px + var(--rage, 0) * 5px) #ff3b00, 0 -6px calc(18px + var(--rage, 0) * 6px) #fff700;
   animation: goat-flame 140ms steps(2) infinite; }
+.goat-mark { position: absolute; left: calc(32ch - 1.85em); top: 14.85em; width: 3.7em; height: 3.7em; overflow: visible;
+  fill: none; stroke: #ff3b00; stroke-width: 5; stroke-linejoin: miter;
+  filter: drop-shadow(0 0 calc(1px + var(--rage, 0) * 1px) #ff3b00) drop-shadow(0 0 calc(5px + var(--rage, 0) * 2px) rgba(255, 149, 0, 0.55));
+  animation: goat-mark 2400ms ease-in-out infinite alternate; }
+@keyframes goat-mark { 0% { opacity: 0.7; } 100% { opacity: 1; } }
 .goat-head .mouth { color: #fefefe; text-shadow: 0 0 4px #ff3cf0; }
 .goat-head .throat { color: #3a0008; text-shadow: 0 0 10px #ff0030; }
 .goat-head .flame { display: inline-block; font-weight: bold; animation: goat-lick 380ms ease-in-out infinite alternate;
@@ -124,7 +146,7 @@ function injectStyles() {
 @keyframes goat-lick { 0% { transform: translate(0, 0) scaleY(1); opacity: 1; } 100% { transform: translate(2px, -5px) scaleY(1.5); opacity: 0.55; } }
 .goat-layer.scream .goat-head { animation: goat-shake 90ms linear calc(10 + var(--rage, 0) * 4); }
 @keyframes goat-shake { 0%, 100% { translate: 0 0; } 25% { translate: -6px 3px; } 50% { translate: 5px -4px; } 75% { translate: -3px -2px; } }
-.goat-die { display: block; width: 7rem; height: 7rem; margin-top: -1.5rem; color: #00ffff;
+.goat-die { display: block; width: 7rem; height: 7rem; margin-top: -0.25rem; color: #00ffff;
   opacity: 0; transform: translateY(-4rem) scale(0.1) rotate(0deg); pointer-events: none;
   transition: opacity 120ms, transform 700ms cubic-bezier(0.2, 1.5, 0.4, 1); }
 .goat-layer.spit .goat-die { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1) rotate(720deg); }
@@ -138,7 +160,7 @@ function injectStyles() {
 .goat-layer.spit .goat-stay { opacity: 1; }
 .goat-stay:focus-visible { outline: 2px solid #fff700; outline-offset: 2px; }
 .goat-layer.still .goat-head, .goat-layer.still .goat-die { transition: none; }
-.goat-layer.still .goat-head .eye, .goat-layer.still .goat-head .flame { animation: none; }
+.goat-layer.still .goat-head .eye, .goat-layer.still .goat-head .flame, .goat-layer.still .goat-mark { animation: none; }
 `;
 	document.head.append(css);
 }
@@ -250,11 +272,11 @@ export function summonGoat(opts = {}) {
 	layer.style.setProperty('--rage', String(rage));
 	layer.setAttribute('role', 'dialog');
 	layer.setAttribute('aria-modal', 'true');
-	layer.setAttribute('aria-label', 'A screaming goat with flaming eyes spits out a twenty-sided die');
+	layer.setAttribute('aria-label', 'A screaming horned goat with a pentagram on its forehead and flaming eyes spits out a twenty-sided die');
 	const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 	layer.innerHTML = `
 		<div class="goat-stage">
-			<pre class="goat-head" aria-hidden="true">${goatHtml()}</pre>
+			<pre class="goat-head" aria-hidden="true">${goatHtml()}${PENTAGRAM}</pre>
 			<a class="goat-die" href="/roll.html?from=${encodeURIComponent(from)}" aria-label="Roll the die: go to another random page">${d20}</a>
 			<p class="goat-caption">${opts.caption ?? 'The Goat has spoken. Roll the die.'}</p>
 			${rage ? `<p class="goat-tally">${TALLY[rage].replace('{n}', String(count))}</p>` : ''}
