@@ -139,7 +139,7 @@ addEventListener('storage', (e) => {
 });
 scheduleExpiry();
 
-// What Deus Mode does in each game, for Zeus and the timer badge.
+// What Deus Mode does in each game (and Liquid Neon), for Zeus and the timer badge.
 const POWERS = [
 	['nebula-swarm-gauntlet', 'Nebula Swarm', 'rapid fire, no lost ships'],
 	['banana-raptor-sprint', 'Raptor', 'triple jump, no damage'],
@@ -148,6 +148,7 @@ const POWERS = [
 	['labyrinth-noodle-crawl', 'Noodle Maze', 'pass through walls'],
 	['queen-spade-heartbreak', 'Hearts', 'Q♠ costs you 0'],
 	['velvet-deck-patience', 'Solitaire', 'divine hints'],
+	['liquid-neon-lava', 'Liquid Neon', 'extra knobs and your own colors'],
 ];
 
 /**

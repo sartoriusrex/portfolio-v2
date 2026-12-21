@@ -1,11 +1,21 @@
 ---
 import Roll from '../layouts/Roll.astro';
+
+// Deus Mode knobs: name, label, min, max, step (1 = everyone's default).
+const DEUS_KNOBS: [string, string, number, number, number][] = [
+	['flow', 'Flow', 0.2, 3, 0.1],
+	['swirl', 'Swirl', 0, 4, 0.1],
+	['trail', 'Trail', 0.2, 4, 0.1],
+	['brush', 'Brush', 0.3, 3, 0.1],
+	['glow', 'Glow', 0, 3, 0.1],
+	['density', 'Density', 0.4, 1.8, 0.1],
+];
 ---
 
 <Roll
 	slug="liquid-neon-lava"
 	description="A full-screen pool of liquid neon you can poke."
-	about="Liquid neon: a full-screen WebGL shader. Move your pointer (or finger) to stir it, click or tap to make ripples, and use the panel in the top-right corner to change speed, zoom, warp and colors."
+	about="Liquid neon: a full-screen WebGL gas. Drag your pointer (or fingers) through it to stir it, click or tap to make ripples, and use the panel in the top-right corner to change speed, zoom, warp and colors."
 	background="#05050C"
 >
 	<main class="lava-page">
@@ -14,7 +24,7 @@ import Roll from '../layouts/Roll.astro';
 			id="lava"
 			class="lava"
 			role="img"
-			aria-label="A full-screen animation of swirling liquid neon colors that bends toward your pointer and ripples where you click."
+			aria-label="A full-screen animation of swirling liquid neon gas that parts and swirls where you drag your pointer or finger through it, and ripples where you click."
 		></canvas>
 
 		<p id="lava-fallback" class="fallback" hidden>
@@ -48,9 +58,35 @@ import Roll from '../layouts/Roll.astro';
 						<option value="arcade">Arcade</option>
 						<option value="synthwave">Synthwave</option>
 						<option value="mint">Mint</option>
+						<option value="forest">Forest</option>
+						<option value="amethyst">Amethyst</option>
+						<option value="ocean">Ocean</option>
+						<option value="sunset">Sunset</option>
+						<option value="ember">Ember</option>
+						<option value="ice">Ice</option>
+						<option value="mist">Mist</option>
+						<option value="aurora">Aurora</option>
 					</select>
 				</div>
 				<button id="lava-play" type="button" class="play">Pause</button>
+				<fieldset id="lava-deus" class="deus" hidden>
+					<legend>⚡ Deus knobs</legend>
+					{
+						DEUS_KNOBS.map(([name, label, min, max, step]) => (
+							<div class="field">
+								<label for={`lava-deus-${name}`}>{label}</label>
+								<input id={`lava-deus-${name}`} name={`deus-${name}`} type="range" min={min} max={max} step={step} value="1" />
+								<output for={`lava-deus-${name}`}>1.0</output>
+							</div>
+						))
+					}
+					<p class="swatch-head" id="lava-swatch-label">Your colors (up to 4)</p>
+					<ul id="lava-swatches" class="swatches" aria-labelledby="lava-swatch-label"></ul>
+					<div class="deus-buttons">
+						<button id="lava-add-color" type="button" class="play">+ Color</button>
+						<button id="lava-deus-reset" type="button" class="play">Reset knobs</button>
+					</div>
+				</fieldset>
 			</form>
 		</details>
 		<p id="lava-status" class="roll-sr-only" aria-live="polite"></p>
@@ -111,6 +147,9 @@ import Roll from '../layouts/Roll.astro';
 		right: 16px;
 		width: 240px;
 		max-width: calc(100% - 32px);
+		max-height: calc(100% - 32px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		border: 2px solid #fe53bb;
 		border-radius: 8px;
 		background: #05050cd9;
@@ -173,6 +212,101 @@ import Roll from '../layouts/Roll.astro';
 		background: #08f7fe22;
 	}
 
+	.play:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	.deus {
+		display: grid;
+		gap: 10px;
+		min-width: 0;
+		margin: 2px 0 0;
+		padding: 8px 10px 10px;
+		border: 1px solid #f5d300;
+		border-radius: 6px;
+	}
+
+	.deus[hidden] {
+		display: none;
+	}
+
+	.deus legend {
+		padding: 0 4px;
+		color: #f5d300;
+		font-weight: bold;
+	}
+
+	.deus .field input[type='range'] {
+		accent-color: #f5d300;
+	}
+
+	.swatch-head {
+		margin: 0;
+		color: #acacac;
+	}
+
+	.swatches {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.swatches :global(li) {
+		display: flex;
+		align-items: center;
+		border: 1px solid #acacac;
+		border-radius: 6px;
+		overflow: hidden;
+	}
+
+	.swatches :global(input[type='color']) {
+		width: 34px;
+		height: 30px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.swatches :global(.swatch-rm) {
+		width: 24px;
+		height: 30px;
+		padding: 0;
+		border: 0;
+		background: #222;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.swatches :global(.swatch-rm:disabled) {
+		opacity: 0.3;
+		cursor: default;
+	}
+
+	.deus-buttons {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
+	}
+
+	.panel :global(:focus-visible) {
+		outline: 2px solid #f5d300;
+		outline-offset: 2px;
+	}
+
+	/* Narrow screens: leave the bottom strip free (the Deus timer badge sits
+	   there when the top is taken by the panel's title). */
+	@media (max-width: 600px) {
+		.panel {
+			max-height: calc(100% - 32px - 56px - env(safe-area-inset-bottom, 0px));
+		}
+	}
+
 	/* Fingers: roomier knobs, a 16 px menu (iPhones zoom into smaller ones),
 	   and the panel clear of the notch when sideways. */
 	@media (pointer: coarse) {
@@ -187,6 +321,16 @@ import Roll from '../layouts/Roll.astro';
 
 		.play {
 			min-height: 44px;
+		}
+
+		.swatches :global(input[type='color']) {
+			width: 44px;
+			height: 40px;
+		}
+
+		.swatches :global(.swatch-rm) {
+			width: 40px;
+			height: 40px;
 		}
 
 		.field {
