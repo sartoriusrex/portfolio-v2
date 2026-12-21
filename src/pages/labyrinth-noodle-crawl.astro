@@ -1,5 +1,6 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import DesktopNote from '../components/DesktopNote.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -20,6 +21,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			buttons. Pause: <kbd>Esc</kbd> or <kbd>P</kbd>.
 			<button type="button" class="nm-sound" id="nm-sound" aria-pressed="true">Sound: on</button>
 		</p>
+		<DesktopNote accent="#09fbd3" />
 
 		<div class="nm-cabinet" id="nm-game" tabindex="0" aria-describedby="nm-rules nm-status">
 			<canvas

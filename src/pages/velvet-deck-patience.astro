@@ -1,5 +1,6 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import DesktopNote from '../components/DesktopNote.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -19,6 +20,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			Drag cards, or tap one to send it to the best spot. Double-click: foundation. Keys: <kbd>Tab</kbd>/arrows move, <kbd>Enter</kbd> picks
 			up and drops, <kbd>F</kbd> foundation, <kbd>U</kbd> undo, <kbd>P</kbd> pause.
 		</p>
+		<DesktopNote accent="#de38c8" />
 
 		<div class="sol-bar">
 			<div class="sol-buttons">

@@ -1,0 +1,56 @@
+---
+// A short note on the game pages: they're made for a keyboard. Shown only on
+// touch screens and narrow windows (display: none elsewhere, so it never moves
+// a desktop layout), in the page flow above the game, so it never covers a
+// control. Each page tints it with the `accent` prop or by setting these
+// custom properties on any ancestor:
+//   --desktop-note-accent  border and icon color (default: neon yellow)
+//   --desktop-note-color   text color (default: inherited)
+//   --desktop-note-bg      background (default: translucent screen black)
+//   --desktop-note-font    font (default: inherited)
+interface Props {
+	/** Border and icon color, e.g. the page's neon. */
+	accent?: string;
+}
+
+const { accent } = Astro.props;
+---
+
+<p class="desktop-note" role="note" style={accent ? `--desktop-note-accent: ${accent}` : undefined}>
+	<span class="desktop-note__icon" aria-hidden="true">⌨</span>
+	<span>Best played on a computer with a keyboard. It works on phones too, just not as well.</span>
+</p>
+
+<style>
+	.desktop-note {
+		display: none;
+	}
+
+	@media (hover: none), (pointer: coarse), (max-width: 700px) {
+		.desktop-note {
+			display: flex;
+			align-items: center;
+			gap: 0.5em;
+			box-sizing: border-box;
+			width: fit-content;
+			max-width: 100%;
+			margin: 0.5rem auto;
+			padding: 0.35em 0.75em;
+			font: var(--desktop-note-font, inherit);
+			font-size: 0.85em;
+			line-height: 1.25;
+			text-align: left;
+			color: var(--desktop-note-color, inherit);
+			background: var(--desktop-note-bg, rgba(5, 5, 12, 0.7));
+			border: 1px dashed var(--desktop-note-accent, #f5d300);
+			border-radius: 6px;
+		}
+	}
+
+	.desktop-note__icon {
+		flex: none;
+		font-size: 1.3em;
+		line-height: 1;
+		color: var(--desktop-note-accent, #f5d300);
+	}
+</style>

@@ -1,5 +1,6 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import DesktopNote from '../components/DesktopNote.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -25,6 +26,7 @@ const opponents = [
 			Play: click or tap a card, or <kbd>←</kbd>/<kbd>→</kbd> and <kbd>Enter</kbd>.
 			<button type="button" class="qh-small" id="qh-sound" aria-pressed="true">Sound: on</button>
 		</p>
+		<DesktopNote accent="#fe53bb" />
 		<details class="qh-how">
 			<summary>How Hearts works</summary>
 			<ul>

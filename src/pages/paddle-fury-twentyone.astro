@@ -1,5 +1,6 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import DesktopNote from '../components/DesktopNote.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -19,6 +20,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			Move: mouse, finger, <kbd>W</kbd>/<kbd>S</kbd> or <kbd>↑</kbd>/<kbd>↓</kbd>. Pause: <kbd>Esc</kbd> or <kbd>P</kbd>.
 			<button type="button" class="pf-sound" id="pf-sound" aria-pressed="true">Sound: on</button>
 		</p>
+		<DesktopNote accent="#08f7fe" />
 
 		<div class="pf-cabinet" id="pf-game" tabindex="0" aria-describedby="pf-rules pf-status">
 			<canvas
