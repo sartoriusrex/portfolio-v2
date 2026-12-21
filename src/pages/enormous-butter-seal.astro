@@ -217,26 +217,22 @@ import Roll from '../layouts/Roll.astro';
 		void voidEl.offsetWidth;
 		voidEl.classList.add('void--dark');
 
-		// A dying monitor: bursts of 2-4 visible flickers (a dim gray glow
-		// blinking on the black), every 0.5-1.3 s, until the link appears.
+		// The monitor dies: two quick blinks of dim gray in the first half
+		// second, then black for good.
 		const glow = document.createElement('div');
 		glow.className = 'void__glow';
 		voidEl.append(glow);
 		const timers: number[] = [];
 		const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
-		const burst = () => {
-			let t = 0;
-			const blinks = 2 + Math.floor(Math.random() * 3);
-			for (let i = 0; i < blinks; i++) {
-				const strength = (0.35 + Math.random() * 0.45).toFixed(2);
-				later(() => (glow.style.opacity = strength), t);
-				t += 60 + Math.random() * 70;
-				later(() => (glow.style.opacity = '0'), t);
-				t += 50 + Math.random() * 90;
+		if (!motionOff()) {
+			for (const [on, off, strength] of [
+				[60, 130, '0.7'],
+				[250, 320, '0.45'],
+			] as const) {
+				later(() => (glow.style.opacity = strength), on);
+				later(() => (glow.style.opacity = '0'), off);
 			}
-			later(burst, t + 500 + Math.random() * 800);
-		};
-		if (!motionOff()) later(burst, 300);
+		}
 		const stop = () => {
 			timers.forEach(clearTimeout);
 			timers.length = 0;
