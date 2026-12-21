@@ -441,14 +441,33 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 			.toc li {
 				margin: 0.2rem 0;
 			}
+			/* One column on phones, two on tablets, three on wide screens
+			   (filled top to bottom, so the Roll pages stay in order). */
 			.toc-pages {
-				display: flex;
-				flex-wrap: wrap;
-				gap: 0.15rem 1rem;
+				columns: 1;
+				column-gap: 1.5rem;
 				margin: 0.3rem 0 0.4rem;
 				padding: 0;
 				list-style: none;
 				font-size: 0.85em;
+			}
+			.toc .toc-pages {
+				border-left: 0;
+				padding-left: 0;
+			}
+			.toc .toc-pages li {
+				break-inside: avoid;
+				margin: 0 0 0.3rem;
+			}
+			@media (min-width: 600px) {
+				.toc-pages {
+					columns: 2;
+				}
+			}
+			@media (min-width: 900px) {
+				.toc-pages {
+					columns: 3;
+				}
 			}
 			.to-top {
 				position: fixed;
