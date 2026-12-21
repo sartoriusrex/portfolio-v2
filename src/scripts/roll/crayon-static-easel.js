@@ -563,10 +563,17 @@ function startText(e) {
 		textInput.hidden = false;
 		textInput.style.left = `${x * scale}px`;
 		textInput.style.top = `${y * scale}px`;
-		textInput.style.fontSize = `${size * scale}px`;
-		textInput.style.height = `${Math.ceil(size * scale) + 4}px`;
+		// iPhones zoom the whole page into a text box under 16 px. So a small
+		// box is laid out at 16 px and shrunk back down with a transform: it
+		// looks the same, and the page stays put.
+		const fs = size * scale;
+		const k = fs < 16 ? fs / 16 : 1;
+		textInput.style.fontSize = `${fs / k}px`;
+		textInput.style.height = `${(Math.ceil(fs) + 4) / k}px`;
+		textInput.style.transform = k < 1 ? `scale(${k})` : '';
+		textInput.style.transformOrigin = '0 0';
 		textInput.style.color = color;
-		textInput.style.maxWidth = `${(W - x) * scale}px`;
+		textInput.style.maxWidth = `${((W - x) * scale) / k}px`;
 		textInput.focus();
 	};
 	// Phones only raise the keyboard for focus() inside the tap itself.
@@ -628,7 +635,13 @@ textInput.addEventListener('blur', () => commitText());
 function fit() {
 	const availW = stageWrap.clientWidth - 12;
 	const top = stageWrap.getBoundingClientRect().top + window.scrollY;
-	const availH = Math.max(200, window.innerHeight - top - 190);
+	let availH = Math.max(200, window.innerHeight - top - 190);
+	// A phone held sideways: as tall as the tool column beside it (it scrolls
+	// into view whole), instead of a postage stamp in a big gray box.
+	if (matchMedia('(pointer: coarse) and (orientation: landscape)').matches) {
+		const side = document.querySelector('.ps-side');
+		if (side) availH = Math.max(availH, Math.min(window.innerHeight - 40, side.getBoundingClientRect().height));
+	}
 	let scale = Math.min(availW / W, availH / H, 3);
 	if (scale >= 1 && Math.floor(scale) / scale > 0.85) scale = Math.floor(scale);
 	canvas.style.width = `${Math.floor(W * scale)}px`;
