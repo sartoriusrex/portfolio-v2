@@ -194,6 +194,34 @@ export function encodeWav(buffer) {
 }
 
 // ---------------------------------------------------------------------------
+// The tape: one recording, shared by this page and terminal mode's piano
+// ---------------------------------------------------------------------------
+
+const SAVED = 'orchestra:saved';
+
+/** @param {{ k: string, s: number, i: string, t: number }[]} recording */
+export function saveRecording(recording) {
+	try {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(recording));
+	} catch {}
+	document.dispatchEvent(new CustomEvent(SAVED, { detail: recording }));
+}
+
+/** @returns {{ k: string, s: number, i: string, t: number }[]} */
+export function loadRecording() {
+	try {
+		const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+		if (Array.isArray(data)) {
+			return data
+				.filter((r) => r && KEY_MIDI[r.k] && Number.isFinite(r.t) && r.t >= 0)
+				.map((r) => ({ k: r.k, t: r.t, s: r.s ? 1 : 0, i: INSTRUMENTS[r.i] ? r.i : 'piano' }))
+				.slice(0, MAX_SOUNDS);
+		}
+	} catch {}
+	return [];
+}
+
+// ---------------------------------------------------------------------------
 // UI
 // ---------------------------------------------------------------------------
 
@@ -214,7 +242,7 @@ export function init() {
 	/** @type {AudioContext | null} */
 	let ctx = null;
 	let master = null;
-	let recording = load();
+	let recording = loadRecording();
 	let recordingOn = false;
 	let recordStart = 0;
 	let playTimers = [];
@@ -352,24 +380,18 @@ export function init() {
 		clearBtn.disabled = !recording.length && !recordingOn;
 	}
 
-	function save() {
-		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(recording));
-		} catch {}
-	}
-
-	function load() {
-		try {
-			const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-			if (Array.isArray(data)) {
-				return data
-					.filter((r) => r && KEY_MIDI[r.k] && Number.isFinite(r.t) && r.t >= 0)
-					.map((r) => ({ k: r.k, t: r.t, s: r.s ? 1 : 0, i: INSTRUMENTS[r.i] ? r.i : 'piano' }))
-					.slice(0, MAX_SOUNDS);
-			}
-		} catch {}
-		return [];
-	}
+	const save = () => saveRecording(recording);
+	// Terminal mode records onto the same tape: show what it left there.
+	document.addEventListener(SAVED, (e) => {
+		const tape = /** @type {CustomEvent} */ (e).detail;
+		if (tape === recording) return;
+		stopPlayback();
+		recordingOn = false;
+		// A copy: the terminal keeps adding to its own.
+		recording = [...tape];
+		say(tape.length ? `Your last recording has ${tape.length} sounds.` : '');
+		render();
+	});
 
 	recordBtn.addEventListener('click', () => setRecording(!recordingOn));
 	playBtn.addEventListener('click', play);

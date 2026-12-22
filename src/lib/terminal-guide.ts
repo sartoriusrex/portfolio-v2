@@ -131,7 +131,7 @@ const PROGRAMS: Group = {
 		['~/roll/11…/leaked-footage', 'An ASCII rickroll, with a link to the video.'],
 		['~/roll/11…/rec', 'DUN DUN DUNNNNN. Page secret.'],
 		['~/roll/12…/counter', 'A visitor number; every third one is 666666 with a bleat. Two page secrets.'],
-		['~/roll/13…/piano', 'The keyboard plays notes; Tab changes the instrument.'],
+		['~/roll/13…/piano', 'The keyboard plays notes; Tab changes the instrument. Ctrl+R records (up to 100 sounds) and stops, Ctrl+P plays it back, Ctrl+S downloads kazoo-orchestra.wav, Ctrl+X erases; phones get buttons. Same recording as on the normal page.'],
 		['~/roll/14…/lava', 'One still picture of liquid neon; each key press stirs it once.'],
 		['~/roll/17…/type', 'The Nyquist; pressed keys light up. Typing "dennis" makes a noise (page secret).'],
 		['~/roll/20…/DO-NOT-RUN', 'The fake virus alerts, one Enter at a time, then "Phew. Everything\'s fine."'],
