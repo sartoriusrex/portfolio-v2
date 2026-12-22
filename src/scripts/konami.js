@@ -27,6 +27,7 @@ function feed(step) {
 addEventListener(
 	'keydown',
 	(e) => {
+		if (document.documentElement.classList.contains('term-on')) return;
 		const t = e.target;
 		if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
 		const step = KEYS[e.key];
@@ -41,7 +42,7 @@ let touch = null;
 addEventListener(
 	'touchstart',
 	(e) => {
-		if (e.touches.length === 1) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+		if (e.touches.length === 1 && !document.documentElement.classList.contains('term-on')) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
 	},
 	{ passive: true },
 );

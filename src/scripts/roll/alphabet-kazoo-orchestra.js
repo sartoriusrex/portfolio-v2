@@ -127,13 +127,13 @@ function kazoo(ctx, out, t, freq) {
 export const INSTRUMENTS = { piano, marimba, chiptune: chip, bell, kazoo };
 
 /** Play one recorded/live note: { k, s (sharp), i (instrument) }. */
-function playNote(ctx, out, when, { k, s, i }) {
+export function playNote(ctx, out, when, { k, s, i }) {
 	const m = KEY_MIDI[k] + (s ? 1 : 0);
 	(INSTRUMENTS[i] || piano)(ctx, out, when, midiToHz(m));
 }
 
 /** Master volume plus a compressor so stacked sounds don't clip. */
-function masterChain(ctx) {
+export function masterChain(ctx) {
 	const gain = ctx.createGain();
 	gain.gain.value = 0.55;
 	const comp = ctx.createDynamicsCompressor();

@@ -14,6 +14,7 @@ import { kombat } from './kombat.js';
 import { kaioken, playAGame } from './showtime.js';
 import { bulletTimeCheat } from './bullet.js';
 import { glurp } from './glurp.js';
+import { enterTerminal, resumeTerminal } from './terminal-mode.js';
 import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
 
 // Each returns true if it ran (the badge counts only those), false if it was
@@ -42,10 +43,13 @@ const CODES = {
 	iwanttoplayagame: playAGame,
 	bullettime: bulletTimeCheat,
 	glurpglurp: glurp,
+	followthewhiterabbit: terminal,
+	iamtheone: terminal,
+	dejavu: terminal,
 };
 
 // Codes that share one badge slot.
-const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus' };
+const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus', followthewhiterabbit: 'terminal', iamtheone: 'terminal', dejavu: 'terminal' };
 
 // One cheat effect at a time, shared with classics.js and kombat.js (see
 // fx.js claimCheat). Ambient events don't block cheats; cheats do hold off
@@ -58,6 +62,8 @@ addEventListener(
 	'keydown',
 	(e) => {
 		if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+		// Terminal mode (terminal/) has the keyboard to itself.
+		if (document.documentElement.classList.contains('term-on')) return;
 		const t = e.target;
 		if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
 		// Skip (without resetting the buffer) anything that isn't a letter.
@@ -72,6 +78,14 @@ addEventListener(
 	},
 	true,
 );
+
+/** @param {string} word */
+const isCode = (word) => Object.hasOwn(CODES, word.toLowerCase().replace(/[^a-z]/g, ''));
+function terminal() {
+	return enterTerminal({ isCode });
+}
+// Still open from before a reload (or from another page in this tab).
+resumeTerminal({ isCode });
 
 function run(code) {
 	typed = '';

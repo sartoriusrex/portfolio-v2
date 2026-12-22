@@ -1,4 +1,5 @@
 import './secrets/index.js';
+import './secrets/black-cat.js';
 
 // Runs on every page: the motion toggle and the nav's contrast switch.
 
