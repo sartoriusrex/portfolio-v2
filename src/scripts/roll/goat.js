@@ -1,13 +1,19 @@
-// The Goat. Summon him from anywhere: the screen dims, an ASCII goat head with
-// flaming eyes descends to the middle, SCREAMS, and spits out a d20. Clicking
+// The Goat. Summon him from anywhere: the screen dims, an ASCII goat head (two
+// thick ridged horns rising side by side from the crown and curling down into
+// spirals beside his head, a glowing inverted pentagram on his forehead,
+// flaming eyes, a goat's Y-shaped muzzle and a curled beard) descends to the
+// middle, SCREAMS,
+// and spits out a d20. Clicking
 // the d20 rolls to another random page. Esc (or the small "stay" button)
 // sends him away.
 //
 //   import { summonGoat } from '../scripts/roll/goat.js';
 //   summonGoat({ from: 'my-slug', onClose: () => {} });
 //
-// With animations paused he simply appears, already in place, and doesn't
-// shake the screen. The scream plays either way (it's a goat).
+// The entrance is always the same: the backdrop fades to almost-black first,
+// then he descends from above the screen into place. With animations paused
+// he doesn't move or shake: he fades in, in place, with the backdrop. The
+// scream plays either way (it's a goat).
 //
 // He remembers: every appearance is counted in this browser
 // (localStorage "secrets.goat"), and each sighting makes him angrier, up to
@@ -15,44 +21,59 @@
 
 import dice from '../../images/dice.svg?raw';
 
-// Markers, swapped for colored spans by goatHtml():
+// Markers, swapped for colored spans by goatHtml() (the pentagram is an SVG
+// laid over the forehead, see PENTAGRAM):
 //   E  burning eye          1 2 3  flames rising from the eyes (three heights)
 //   V  upper teeth          A  lower teeth          M  the dark of the open mouth
 const GOAT = String.raw`
- __                                                          __
-(  '.                                                      .'  )
- \   '.                                                  .'   /
-  '.\  '-.                                            .-'  /.'
-    '-.\  '-._                                    _.-'  /.-'
-       '-.\.  '-.                              .-'  ./.-'
-           '-.\. '.                          .' ./.-'
-              '.\ \                          / /.'
-                \  '.~~~~~~~~~~~~~~~~~~~~~~.'  /
- .~~~~~~~-.      '.    3  3          3  3    .'      .-~~~~~~~.
-(  ~~~~~~~ '-.     |   2 3 2        2 3 2   |     .-' ~~~~~~~  )
- '-.~~~~~~~~~ '-._ |  12 1 1        1 1 21  | _.-' ~~~~~~~~~.-'
-    '~~~~~~~~~~~--'| .(EEEE)        (EEEE). |'--~~~~~~~~~~~'
-                   |  '----'        '----'  |
-                   |                        |
-                   |                        |
-                    \        |    |        /
-                     |       |    |       |
-                     |       |    |       |
-                     |   .--'      '--.   |
-                     |  (  ()      ()  )  |
-                      \  '-.        .-'  /
-                       \.-'VVVVVVVVVV'-./
+         _..-----.._                        _..-----.._
+      .-' |    /    '-.                  .-'    \    | '-.
+    .'    |   /      / '.              .' \      \   |    '.
+   /\     |   |    /     \            /     \    |   |     /\
+  /  \    |  /    /       \          /       \    \  |    /  \
+ /\   \   |  |  /          \        /          \  |  |   /   /\
+|  \   .---.   /       _.-' |      | '-._       \   .---.   /  |
+|   \.'  |  '.     _.-'      \    /      '-._     .'  |  './   |
+|'-./  .--. / \_.-'          |    |          '-._/ \ .--.  \.-'|
+|   | /    \   \       __..--'\  /'--..__       /   /    \ |   |
+|---| |     |-- \__..--'      |  |      '--..__/ --|     | |---|
+|   | \     |    \             \/             /    |     / |   |
+ \   '.'    |\    \                          /    /|    '.'   /
+  \  / '-.__. \    '.~~~~~~~~~~~~~~~~~~~~~~.'    / .__.-' \  /
+   '.   |  \  .-.'.  3 3                3 3  .'.-.  /  |   .'
+     '-.____.( ~ \ |2 3 2              2 3 2| / ~ ).____.-'
+              \ ~ \|12 21              12 21|/ ~ /
+               \ ~|(EEEEE)            (EEEEE)|~ /
+               '.'|'-----'            '-----'|'.'
+                  |                          |
+                    \       |      |       /
+                     |      |      |      |
+                     |    .-'      '-.    |
+                     |   (\\.      .//)   |
+                     |    '.\\    //.'    |
+                     |        \\//        |
+                      \        ||        /
+                       \.-'VVVV/\VVVV'-./
                        ( MMMMMMMMMMMMMM )
                         ( MMMMMMMMMMMM )
                          '-AAAAAAAAAA-'
                           \ '''''''' /
-                           |\\\\////|
-                           | \\\/// |
-                            \ \\// /
-                             \ \/ /
-                              \  /
-                               \/
+                           |\\\)(///|
+                           | \\)(// |
+                            \ \)(/ /
+                             \ )( /
+                              |  /
+                             /  /
+                            (  (  .
+                             \  '' )
+                              '-..'
 `;
+
+// Inverted pentagram (one point down) in a circle, drawn over the blank
+// forehead between the eye flames. Sized and placed in em/ch so it scales with
+// the ASCII: centered on column 32, rows 14 to 17 of the art.
+const PENTAGRAM = `<svg class="goat-mark" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+<circle r="45"/><path d="M0 45L-26.45 -36.41L42.8 13.91L-42.8 13.91L26.45 -36.41Z"/></svg>`;
 
 let active = null;
 
@@ -94,6 +115,12 @@ function motionOff() {
 	return document.documentElement.classList.contains('motion-off');
 }
 
+// Entrance timing (ms). The descent waits for the backdrop to be nearly dark.
+const FADE_MS = 500;
+const DESCENT_DELAY_MS = 450;
+const DESCENT_MS = 2200;
+const ARRIVE_MS = DESCENT_DELAY_MS + DESCENT_MS - 100; // scream as he lands
+
 let styled = false;
 function injectStyles() {
 	if (styled) return;
@@ -101,16 +128,21 @@ function injectStyles() {
 	const css = document.createElement('style');
 	css.textContent = `
 .goat-layer { position: fixed; inset: 0; z-index: 2147483600; display: grid; place-items: center;
-  background: rgba(0, 0, 0, 0); transition: background 600ms ease-out; overflow: hidden;
+  background: rgba(0, 0, 0, 0); transition: background ${FADE_MS}ms ease-out; overflow: hidden;
   font-family: 'Fira Mono', 'Courier New', monospace; }
 .goat-layer.on { background: rgba(calc(var(--rage, 0) * 9), 0, 0, 0.9); }
 .goat-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
-.goat-head { margin: 0; font-size: clamp(6px, min(2.2vw, 2.1vh), 17px); line-height: 1.05; color: #d9d2c5;
+.goat-head { position: relative; margin: 0; font-size: clamp(6px, min(2.2vw, 1.62vh), 17px); line-height: 1.05; color: #d9d2c5;
   text-shadow: 0 0 6px rgba(255, 149, 0, 0.45); white-space: pre;
-  transform: translateY(-120vh); transition: transform 2200ms cubic-bezier(0.25, 0.9, 0.3, 1); }
+  transform: translateY(-120vh); transition: transform ${DESCENT_MS}ms cubic-bezier(0.25, 0.9, 0.3, 1) ${DESCENT_DELAY_MS}ms; }
 .goat-layer.on .goat-head { transform: translateY(0); }
 .goat-head .eye { color: #ff3b00; text-shadow: 0 0 calc(6px + var(--rage, 0) * 3px) #ff9500, 0 0 calc(14px + var(--rage, 0) * 5px) #ff3b00, 0 -6px calc(18px + var(--rage, 0) * 6px) #fff700;
   animation: goat-flame 140ms steps(2) infinite; }
+.goat-mark { position: absolute; left: calc(32ch - 1.85em); top: 14.85em; width: 3.7em; height: 3.7em; overflow: visible;
+  fill: none; stroke: #ff3b00; stroke-width: 5; stroke-linejoin: miter;
+  filter: drop-shadow(0 0 calc(1px + var(--rage, 0) * 1px) #ff3b00) drop-shadow(0 0 calc(5px + var(--rage, 0) * 2px) rgba(255, 149, 0, 0.55));
+  animation: goat-mark 2400ms ease-in-out infinite alternate; }
+@keyframes goat-mark { 0% { opacity: 0.7; } 100% { opacity: 1; } }
 .goat-head .mouth { color: #fefefe; text-shadow: 0 0 4px #ff3cf0; }
 .goat-head .throat { color: #3a0008; text-shadow: 0 0 10px #ff0030; }
 .goat-head .flame { display: inline-block; font-weight: bold; animation: goat-lick 380ms ease-in-out infinite alternate;
@@ -124,7 +156,7 @@ function injectStyles() {
 @keyframes goat-lick { 0% { transform: translate(0, 0) scaleY(1); opacity: 1; } 100% { transform: translate(2px, -5px) scaleY(1.5); opacity: 0.55; } }
 .goat-layer.scream .goat-head { animation: goat-shake 90ms linear calc(10 + var(--rage, 0) * 4); }
 @keyframes goat-shake { 0%, 100% { translate: 0 0; } 25% { translate: -6px 3px; } 50% { translate: 5px -4px; } 75% { translate: -3px -2px; } }
-.goat-die { display: block; width: 7rem; height: 7rem; margin-top: -1.5rem; color: #00ffff;
+.goat-die { display: block; width: 7rem; height: 7rem; margin-top: -0.25rem; color: #00ffff;
   opacity: 0; transform: translateY(-4rem) scale(0.1) rotate(0deg); pointer-events: none;
   transition: opacity 120ms, transform 700ms cubic-bezier(0.2, 1.5, 0.4, 1); }
 .goat-layer.spit .goat-die { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1) rotate(720deg); }
@@ -137,8 +169,11 @@ function injectStyles() {
   color: #888; font: inherit; font-size: 0.8rem; cursor: pointer; opacity: 0; transition: opacity 400ms 600ms; }
 .goat-layer.spit .goat-stay { opacity: 1; }
 .goat-stay:focus-visible { outline: 2px solid #fff700; outline-offset: 2px; }
-.goat-layer.still .goat-head, .goat-layer.still .goat-die { transition: none; }
-.goat-layer.still .goat-head .eye, .goat-layer.still .goat-head .flame { animation: none; }
+.goat-layer.still .goat-head { transform: none; opacity: 0; transition: opacity ${FADE_MS}ms ease-out; }
+.goat-layer.still.on .goat-head { opacity: 1; }
+.goat-layer.still .goat-die { transition: opacity 300ms; }
+.goat-layer.reset, .goat-layer.reset * { transition: none !important; }
+.goat-layer.still .goat-head .eye, .goat-layer.still .goat-head .flame, .goat-layer.still .goat-mark { animation: none; }
 `;
 	document.head.append(css);
 }
@@ -250,11 +285,11 @@ export function summonGoat(opts = {}) {
 	layer.style.setProperty('--rage', String(rage));
 	layer.setAttribute('role', 'dialog');
 	layer.setAttribute('aria-modal', 'true');
-	layer.setAttribute('aria-label', 'A screaming goat with flaming eyes spits out a twenty-sided die');
+	layer.setAttribute('aria-label', 'A screaming horned goat with a pentagram on its forehead and flaming eyes spits out a twenty-sided die');
 	const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 	layer.innerHTML = `
 		<div class="goat-stage">
-			<pre class="goat-head" aria-hidden="true">${goatHtml()}</pre>
+			<pre class="goat-head" aria-hidden="true">${goatHtml()}${PENTAGRAM}</pre>
 			<a class="goat-die" href="/roll.html?from=${encodeURIComponent(from)}" aria-label="Roll the die: go to another random page">${d20}</a>
 			<p class="goat-caption">${opts.caption ?? 'The Goat has spoken. Roll the die.'}</p>
 			${rage ? `<p class="goat-tally">${TALLY[rage].replace('{n}', String(count))}</p>` : ''}
@@ -269,6 +304,8 @@ export function summonGoat(opts = {}) {
 	const close = () => {
 		timers.forEach(clearTimeout);
 		document.removeEventListener('keydown', onKey, true);
+		document.removeEventListener('visibilitychange', onVisibility);
+		removeEventListener('pagehide', close);
 		layer.remove();
 		active = null;
 		if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
@@ -291,7 +328,10 @@ export function summonGoat(opts = {}) {
 	document.addEventListener('keydown', onKey, true);
 	stay.addEventListener('click', close);
 
+	let entering = false;
+	let arrived = false;
 	const arrive = () => {
+		arrived = true;
 		layer.classList.add('scream');
 		scream(rage);
 		timers.push(
@@ -302,11 +342,43 @@ export function summonGoat(opts = {}) {
 		);
 	};
 
-	requestAnimationFrame(() => {
+	// The entrance. Two things used to break it:
+	//  - The layer was appended and .on added in the next animation frame.
+	//    rAF callbacks run BEFORE that frame's style pass, so unless something
+	//    else happened to flush styles in between (a game loop, a toast, a
+	//    focus change), the browser never saw the starting state (clear
+	//    backdrop, head above the screen) and resolved the layer straight into
+	//    the .on end state: no fade, no descent, the Goat simply "there".
+	//    Fix: force a style/layout flush of the starting state, then add .on.
+	//  - Summoned while the tab was hidden (a game-over timer firing after the
+	//    visitor switched tabs) or hidden mid-descent, the transitions ran
+	//    unseen, so the visitor came back to a Goat already in place. Fix:
+	//    only start while visible; if hidden before he lands, snap back to the
+	//    start and replay the whole entrance on return.
+	const enter = () => {
+		if (entering || !layer.isConnected || document.hidden) return;
+		entering = true;
+		void layer.offsetWidth; // commit the starting state
 		layer.classList.add('on');
-		if (still) arrive();
-		else timers.push(setTimeout(arrive, 2100));
-	});
+		timers.push(setTimeout(arrive, still ? FADE_MS : ARRIVE_MS));
+	};
+	const onVisibility = () => {
+		if (!document.hidden) return enter();
+		if (!entering || arrived) return;
+		timers.forEach(clearTimeout);
+		timers.length = 0;
+		entering = false;
+		layer.classList.add('reset');
+		layer.classList.remove('on');
+		void layer.offsetWidth;
+		layer.classList.remove('reset');
+	};
+	document.addEventListener('visibilitychange', onVisibility);
+	// Leaving the page (the die, a link, Back): take him with you, so a page
+	// restored from the back/forward cache doesn't come back with a Goat
+	// frozen mid-screen.
+	addEventListener('pagehide', close);
+	enter();
 
 	active = close;
 	return close;

@@ -1,5 +1,6 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import DesktopNote from '../components/DesktopNote.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -8,7 +9,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="labyrinth-noodle-crawl"
 	description="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Eat snacks, grow longer, don't bonk."
-	about="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Press Start (or Enter), then steer with the arrow keys, W A S D, swipes on the game, or the arrow buttons under it. Each snack (cheese, banana, berry, dumpling) is worth 1 point and makes the noodle one longer. Hitting a wall or your own tail ends the run. Every 6 snacks you move to the next maze (Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, then around again) and the noodle gets faster; it keeps its length. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	about="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Press Start (or Enter), then steer with the arrow keys, W A S D, swipes on the game, or the arrow buttons under it. Each snack (cheese, banana, berry, dumpling) is worth 1 point and makes the noodle one longer. Hitting a wall or your own tail ends the run. Every 6 snacks you move to the next maze (Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, then around again) and the noodle gets faster; it keeps its length. Esc or P pauses. Wish you could see the whole map at once? StarCraft players could. Baahhh! Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -20,6 +21,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			buttons. Pause: <kbd>Esc</kbd> or <kbd>P</kbd>.
 			<button type="button" class="nm-sound" id="nm-sound" aria-pressed="true">Sound: on</button>
 		</p>
+		<DesktopNote accent="#09fbd3" />
 
 		<div class="nm-cabinet" id="nm-game" tabindex="0" aria-describedby="nm-rules nm-status">
 			<canvas
@@ -61,12 +63,15 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<span>Maze: <strong id="nm-maze">Warm-up</strong></span>
 		</p>
 		<p class="roll-sr-only" id="nm-live" aria-live="polite"></p>
+		<p class="nm-touch-pause">
+			<button type="button" class="nm-small" id="nm-pause">Pause</button>
+		</p>
 
 		<section class="nm-scores" aria-labelledby="nm-scores-heading">
-			<h2 id="nm-scores-heading">Best this week</h2>
+			<h2 id="nm-scores-heading">Best scores</h2>
 			<ol id="nm-score-list"></ol>
 			<p class="nm-empty" id="nm-score-empty">No noodles yet. Feed one!</p>
-			<p class="nm-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+			<p class="nm-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
 </Roll>
@@ -328,8 +333,59 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 	.nm-note {
 		font-size: 1.1rem;
 	}
+
+	/* Phones held sideways: keep text clear of the notch (0 elsewhere). */
+	.nm {
+		padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+	}
+
+	/* Phones have no Esc key: a Pause button, shown only on touch screens mid-run. */
+	.nm-touch-pause {
+		display: none;
+		margin: 0.6em 0 0;
+		text-align: right;
+	}
+
+	@media (pointer: coarse) {
+		:global(html[data-quiet]) .nm-touch-pause {
+			display: block;
+		}
+	}
+
+	.nm-small {
+		min-height: 44px;
+		padding: 0.05em 0.9em;
+		border: 2px solid #7a8cff;
+		background: transparent;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+		/* Sideways phone: the maze fits the height and leaves room at the side
+		   for the pad, which moves next to it mid-run (swipes work too). */
+		.nm-cabinet {
+			width: min(100%, calc((100svh - 24px) * 16 / 9), calc(100% - 2 * 168px));
+			margin-inline: auto;
+		}
+
+		:global(html[data-quiet]) .nm-pad {
+			position: fixed;
+			z-index: 5;
+			top: 50%;
+			right: max(12px, env(safe-area-inset-right, 0px));
+			margin: 0;
+			grid-template-columns: repeat(3, 44px);
+			grid-template-rows: repeat(2, 44px);
+			transform: translateY(-50%);
+		}
+	}
 </style>
 
 <script>
 	import '../scripts/roll/labyrinth-noodle-crawl.js';
+	// The console note (the layout's) hints at a cheat code: blacksheepwall
+	// says "Also in the console" here.
+	document.documentElement.dataset.consoleHint = '';
 </script>

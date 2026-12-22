@@ -75,8 +75,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 						</Fragment>
 					))
 				}</pre>
-			<button type="button" class="fly fly-a" aria-label="Swat the fly"><span aria-hidden="true">{'}o{'}</span></button>
-			<button type="button" class="fly fly-b" aria-label="Swat the other fly"><span aria-hidden="true">{'}o{'}</span></button>
+			<button type="button" class="fly fly-a" data-secret="swat me" aria-label="Swat the fly"><span aria-hidden="true">{'}o{'}</span></button>
+			<button type="button" class="fly fly-b" data-secret="swat me" aria-label="Swat the other fly"><span aria-hidden="true">{'}o{'}</span></button>
 		</div>
 
 		<h1>Oh sh*t!</h1>
@@ -100,6 +100,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 <style>
 	.almanac {
 		min-height: 100vh;
+		min-height: 100dvh;
 		padding: 24px 16px 72px;
 		display: flex;
 		flex-direction: column;
@@ -506,6 +507,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 </style>
 
 <script>
+	import { noteSecret } from '../lib/achievements.js';
+
 	// 30 true poop facts, one per calendar page.
 	const FACTS: string[] = [
 		'<b>Wombats poop cubes.</b> A wombat leaves dozens of little dice-shaped droppings a night and stacks them on rocks and logs to mark its turf. The shape comes from stiff and stretchy bands in the wall of its gut.',
@@ -613,6 +616,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		fart.preload = 'auto';
 		document.querySelectorAll<HTMLButtonElement>('.fly').forEach((fly) => {
 			fly.addEventListener('click', () => {
+				noteSecret('almanac-fly');
 				fart.currentTime = 0;
 				fart.volume = 1;
 				fart.play().catch(() => {});

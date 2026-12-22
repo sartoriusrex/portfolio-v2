@@ -1,0 +1,347 @@
+@use "variables" as *;
+
+// The About page's ASCII night scene (src/lib/wizard-scene.js builds the
+// grid; src/scripts/about-scene.js blinks the eyes). Everything sits on one
+// monospace grid: 1ch per column, 1.15em per row. Overlays (cloud, fireball,
+// eyes) are placed by grid position from the --*-row / --*-col variables.
+//
+// Everything is nested under .about-me so it outweighs `.about-me *`.
+
+$sky: #0b0420;
+$scene-cols: 80; // COLS in wizard-scene.js
+
+.about-me {
+    .container--wizard {
+        // Wider than the text column on big screens; on phones the scene is
+        // cropped at the sides (the wizard and the eyes stay in the middle).
+        font-size: clamp(.5rem, 1.6vw, .95rem);
+        width: min(calc(#{$scene-cols} * 1ch + 3.25rem), calc(100vw - 2rem));
+        max-width: none;
+        flex: none;
+        align-self: center;
+        margin: 1rem 0 2rem;
+        padding: .5rem;
+        overflow: hidden;
+        background-color: $sky;
+        border: .25rem solid $about-magenta;
+        border-radius: $radius;
+        box-shadow: -.2rem -.1rem 0 $pastel-dark-blue,
+            -.4rem -.2rem 0 $pastel-green,
+            -.6rem -.3rem 0 $pastel-orange,
+            -.8rem -.4rem 0 $pastel-yellow,
+            0 0 2rem .1rem $neon-pink;
+
+        @media (min-width: 40rem) {
+            padding: 1rem 1.25rem;
+        }
+    }
+
+    .wizard-stage {
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .wizard-scene {
+        position: relative;
+        width: calc(var(--cols) * 1ch);
+        height: calc(var(--rows) * 1.15em);
+        margin-left: calc(50% - var(--cols) * .5ch);
+        line-height: 1.15;
+    }
+
+    .wizard-scene * {
+        color: inherit;
+        width: auto;
+    }
+
+    .wizard-art {
+        width: 100%;
+        height: 100%;
+    }
+
+    .ascii-scene,
+    .ascii-cloud,
+    .ascii-fireball {
+        margin: 0;
+        font: inherit;
+        line-height: inherit;
+        white-space: pre;
+    }
+
+    .ascii-scene {
+        color: $gray;
+    }
+
+    // ---- sky
+    .s1 { color: $white; }
+    .s2 { color: #9FFFFF; }
+    .s3 { color: #FFB3F7; }
+
+    .tw0 { animation: twinkle 3.3s step-end infinite; }
+    .tw1 { animation: twinkle 4.7s step-end -1.2s infinite; }
+    .tw2 { animation: twinkle 5.9s step-end -3s infinite; }
+    .tw3 { animation: twinkle 7.1s step-end -.6s infinite; }
+    .tw4 { animation: twinkle 2.6s step-end -1.9s infinite; }
+
+    .mo {
+        color: #FFF3B0;
+        text-shadow: 0 0 .5em rgba(245, 211, 0, .7);
+    }
+
+    .mc { color: #D9B84A; }
+
+    // ---- land
+    .mf { color: #7A8CFF; }
+    .sn { color: $white; }
+    .mn { color: #8752E0; }
+    .mt { color: #3E2A78; }
+    .fo { color: #0E7F6C; }
+    .gr { color: #0F8A74; }
+    .tr { color: $pastel-green; }
+    .tk { color: #B07A1C; }
+    .bk { color: #4F5FD6; }
+
+    // ---- water: each strip slides left one column per step
+    .w1 { color: $neon-blue; }
+    .w2 { color: #7A8CFF; }
+    .w3 { color: #FFF3B0; }
+
+    .flow {
+        display: inline-block;
+        vertical-align: top;
+        height: 1.15em;
+        overflow: hidden;
+    }
+
+    .flow-in {
+        display: inline-block;
+        white-space: pre;
+        will-change: transform;
+        animation: flow 6s steps(24) infinite;
+    }
+
+    .f-slow { animation-duration: 9.6s; }
+    .f-fast { animation-duration: 4.3s; }
+
+    // ---- the wizard: the brightest thing on the screen
+    .wz {
+        color: $neon-green;
+        text-shadow: 0 0 .3rem $neon-green;
+    }
+
+    .wz-st {
+        color: $neon-yellow;
+        text-shadow: 0 0 .3rem $neon-yellow;
+    }
+
+    .rb {
+        color: $white;
+        text-shadow: 0 0 .25em rgba(254, 254, 254, .6);
+    }
+
+    .orb {
+        color: $neon-yellow;
+        animation: orb-charge 2.4s steps(1) infinite;
+    }
+
+    // ---- a cloud that drifts across the moon (it hides what it covers)
+    .ascii-cloud {
+        position: absolute;
+        top: calc(var(--cloud-row) * 1.15em);
+        left: 0;
+        color: $gray;
+        will-change: transform;
+        animation: cloud-drift 90s linear -52s infinite;
+
+        .cl { background-color: $sky; }
+    }
+
+    .ascii-fireball {
+        position: absolute;
+        top: calc((var(--orb-row) - 1) * 1.15em);
+        left: calc((var(--orb-col) + 3) * 1ch);
+        color: #FF9500;
+        text-shadow: 0 0 .4rem #FF3CF0, 0 0 .8rem #FFF700;
+        transform-origin: left center;
+        animation: fireball 2.4s linear infinite;
+    }
+
+    // ---- the red eyes (a real button; see about-scene.js)
+    .wizard-eyes {
+        position: absolute;
+        top: calc(var(--eyes-row) * 1.15em);
+        left: calc(var(--eyes-col) * 1ch);
+        width: 3ch;
+        height: 1.15em;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 2px;
+        background: none;
+        font: inherit;
+        line-height: 1.15;
+        white-space: pre;
+        color: #FF1A1A;
+        cursor: pointer;
+
+        // a 44px tap target around the tiny eyes
+        &::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: max(100%, 44px);
+            height: max(100%, 44px);
+            transform: translate(-50%, -50%);
+        }
+
+        &:hover .eye {
+            color: #FF6B6B;
+        }
+
+        // keyboard focus gets the site's ring; a mouse click or tap shouldn't
+        // draw a box around the eyes
+        &:focus:not(:focus-visible) {
+            outline: none;
+        }
+    }
+
+    // ---- the white rabbit: a see-through button over its ASCII (a cheat-code
+    // hint, see src/scripts/secrets/hints.js)
+    .wizard-rabbit {
+        position: absolute;
+        top: calc(var(--rabbit-row) * 1.15em);
+        left: calc(var(--rabbit-col) * 1ch);
+        width: calc(var(--rabbit-w) * 1ch);
+        height: calc(var(--rabbit-h) * 1.15em);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font: inherit;
+        line-height: 1.15;
+        border-radius: 2px;
+        background: none;
+        cursor: pointer;
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: max(100%, 44px);
+            height: max(100%, 44px);
+            transform: translate(-50%, -50%);
+        }
+
+        &:hover {
+            background: rgba(57, 255, 20, .12);
+        }
+
+        &:focus:not(:focus-visible) {
+            outline: none;
+        }
+    }
+
+    .eye {
+        display: inline-block;
+        color: #FF1A1A;
+        font-weight: bold;
+        text-shadow: 0 0 .3em #FF1A1A, 0 0 .8em #B3001B;
+        transform-origin: 50% 65%;
+        transition: transform .35s ease-in-out;
+    }
+
+    .wizard-eyes.shut .eye {
+        transform: scaleY(.1);
+    }
+}
+
+@keyframes twinkle {
+    0% { opacity: 1; }
+    50% { opacity: .45; }
+    65% { opacity: .12; }
+    75% { opacity: .7; }
+    85% { opacity: 1; }
+}
+
+@keyframes flow {
+    to { transform: translateX(-24ch); }
+}
+
+@keyframes cloud-drift {
+    from { transform: translateX(-14ch); }
+    to { transform: translateX(82ch); }
+}
+
+@keyframes fireball {
+    0% {
+        opacity: 0;
+        transform: translateX(-1ch) scale(.3);
+        color: #FFF700;
+    }
+
+    8% {
+        opacity: 1;
+        transform: translateX(0) scale(.8);
+        color: #FFF700;
+    }
+
+    30% {
+        color: #FF9500;
+    }
+
+    45% {
+        color: #FF3CF0;
+    }
+
+    60% {
+        opacity: 1;
+        transform: translateX(12ch) scale(1.1);
+        color: #FF9500;
+    }
+
+    66%,
+    100% {
+        opacity: 0;
+        transform: translateX(14ch) scale(1.5);
+    }
+}
+
+@keyframes orb-charge {
+    0%,
+    70% {
+        color: $neon-yellow;
+        text-shadow: 0 0 .3rem $neon-yellow;
+    }
+
+    85% {
+        color: #FFFFFF;
+        text-shadow: 0 0 .8rem #FF9500, 0 0 1.2rem #FFF700;
+    }
+}
+
+// Paused animations: a still night, eyes open, the fireball hanging in the
+// air. (The layout sets html.motion-off from the visitor's choice, or from the
+// system's reduced-motion setting unless they opted back in.)
+@mixin still-scene {
+    .about-me .wizard-scene * {
+        animation: none;
+        transition: none;
+    }
+
+    .about-me .ascii-fireball {
+        transform: translateX(4ch);
+    }
+
+    .about-me .ascii-cloud {
+        transform: translateX(34ch);
+    }
+
+    .about-me .wizard-eyes.shut .eye {
+        transform: none;
+    }
+}
+
+html.motion-off {
+    @include still-scene;
+}

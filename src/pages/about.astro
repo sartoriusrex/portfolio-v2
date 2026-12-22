@@ -4,34 +4,30 @@ import Base from '../layouts/Base.astro';
 import bunny from '../images/bunny.svg?raw';
 import questionArrow from '../images/question-arrow.svg?raw';
 import '../styles/about.scss';
+import { wizardScene, CLOUD_ART, CLOUD_ROW, COLS, EYES, RABBIT, ROWS } from '../lib/wizard-scene.js';
 
-// The staff's orb is split out so it can glow as the fireball launches.
-const wizard = String.raw`                         .
-           *            /\         *
-                       /  \
-        .             / *  \            .
-                     /  .   \
-            *       /    *   \      *
-                   /  .    .  \
-                  /   *        \
-         .       /______________\       \|/
-                   |  O    O  |        --@--
-                   |    /\    |         /|\
-                   |   /  \   |          |
-                   |  (_/\_)  |          |
-                   | ./~~~~\. |          |
-                   |//  __  \\|          |
-                    \|      |/           |
-               .-----\VVVVVV/-----.      |
-              /      |VVVVVV|      \_____|
-             /  /|   |VVVVVV|   |\  ____ |
-            (__/ |   |VVVVVV|   | \/    \|
-                 |    \VVVV/    |        |
-                /   *  \VV/   .  \       |
-               /   .         *    \      |
-              /  *     .       .   \     |
-             /~~~~~~~~~~~~~~~~~~~~~~\    |`;
-const [wizardBefore, wizardAfter] = wizard.split('@');
+// The wizard stands in an ASCII night scene, composed at build time.
+const { html: sceneHtml, orb } = wizardScene();
+// The cloud covers whatever it drifts past, so each row's run gets a background.
+const cloudHtml = CLOUD_ART.split('\n')
+	.map((line) => {
+		const a = line.search(/\S/);
+		return ' '.repeat(a) + `<span class="cl">${line.slice(a)}</span>`;
+	})
+	.join('\n');
+const sceneVars = [
+	`--cols:${COLS}`,
+	`--rows:${ROWS}`,
+	`--orb-row:${orb.row}`,
+	`--orb-col:${orb.col}`,
+	`--eyes-row:${EYES.row}`,
+	`--eyes-col:${EYES.col}`,
+	`--cloud-row:${CLOUD_ROW}`,
+	`--rabbit-row:${RABBIT.row}`,
+	`--rabbit-col:${RABBIT.col}`,
+	`--rabbit-w:${RABBIT.w}`,
+	`--rabbit-h:${RABBIT.h}`,
+].join(';');
 const fireball = String.raw` .~*.
 ~=(@)>
  '~*'`;
@@ -45,11 +41,18 @@ const fireball = String.raw` .~*.
 
         <h1>About Me!</h1>
 
-        <div class="container--wizard">
-            <div class="wizard-stage" role="img"
-                aria-label="ASCII art of a wizard in a tall, pointy, starry hat, shooting a fireball from his staff">
-                <pre class="ascii-wizard" aria-hidden="true">{wizardBefore}<span class="orb">@</span>{wizardAfter}</pre>
-                <pre class="ascii-fireball" aria-hidden="true">{fireball}</pre>
+        <div class="container--wizard" data-cheat-hint-after>
+            <div class="wizard-stage">
+                <div class="wizard-scene" style={sceneVars}>
+                    <div class="wizard-art" role="img"
+                        aria-label="ASCII art night scene: a wizard in a tall, pointy, starry hat shoots a fireball from his staff. Behind him: a full moon, twinkling stars, a drifting cloud, mountains, pine trees and a river. Something with red eyes watches from the dark forest. A white rabbit sits in the grass by his staff.">
+                        <pre class="ascii-scene" aria-hidden="true" set:html={sceneHtml}></pre>
+                        <pre class="ascii-cloud" aria-hidden="true" set:html={cloudHtml}></pre>
+                        <pre class="ascii-fireball" aria-hidden="true">{fireball}</pre>
+                    </div>
+                    <button type="button" class="wizard-rabbit" data-reveal-label="white rabbit" data-cheat-hint="“…I can dodge bullets…”" aria-label="A white rabbit in the grass"></button>
+                    <button type="button" class="wizard-eyes" data-secret="the eyes" aria-label="Red eyes in the distance"><span class="eye" aria-hidden="true">o</span><span aria-hidden="true"> </span><span class="eye" aria-hidden="true">o</span></button>
+                </div>
             </div>
         </div>
 
@@ -102,8 +105,7 @@ const fireball = String.raw` .~*.
 
         <p>I, and others, still want to keep that spirit alive.</p>
 
-        <p>And so that is why I am here, hand-coding this website and blog, putting my own personal touch on
-            everything.</p>
+        <p>And so that is why I am here, making the web a bit weirder, wilder, and spicier.</p>
 
         <p>I hope this place inspires you. I hope it weirds you out a bit. I hope it delights you.</p>
 
@@ -143,6 +145,10 @@ const fireball = String.raw` .~*.
 <script>
 	import { animateBunny } from '../scripts/animations';
 	import '../scripts/burger-menu';
+	import '../scripts/about-scene';
+	import { whiteRabbit } from '../scripts/secrets/white-rabbit';
 
 	animateBunny();
+	// A hint to a cheat code (the white rabbit sits in the night scene above).
+	whiteRabbit();
 </script>

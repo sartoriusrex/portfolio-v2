@@ -1,5 +1,6 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import DesktopNote from '../components/DesktopNote.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -8,7 +9,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="goat-chased-slalom"
 	description="Goat Slalom: a retro pixel ski game. Carve down the mountain past trees, rocks and other skiers, hit the ramps, ride the gates, and outrun the Goat."
-	about="Goat Slalom: a downhill ski game in the old DOS style. Press Start (or Enter). ← and → (or A / D) turn your skis one notch at a time, like a real turn: straight down is fastest, sideways nearly stops you. Hold ↓ (or S) to tuck for extra speed when you're pointing downhill; ↑ (or W) brakes. Space jumps: hop rocks, stumps, moguls and even other skiers and snowboarders, but never trees. Hit a ramp for big air (+40); press ← or → while in the air for tricks (+25 each, +50 more for a spin). Ride between a pink and a cyan flag for +50; clearing an obstacle in the air is +10 to +30. Moguls slow you down. Three crashes and you're done. Score = meters + style points. At 2,000 m the Goat starts chasing you, and he never gets tired. On a phone, use the buttons under the slope, or tap the left or right side of the slope to turn and the middle to jump. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	about="Goat Slalom: a downhill ski game in the old DOS style. Press Start (or Enter). ← and → (or A / D) turn your skis one notch at a time, like a real turn: straight down is fastest, sideways nearly stops you. Hold ↓ (or S) to tuck for extra speed when you're pointing downhill; ↑ (or W) brakes. Space jumps: hop rocks, stumps, moguls and even other skiers and snowboarders, but never trees. Hit a ramp for big air (+40); press ← or → while in the air for tricks (+25 each, +50 more for a spin). Ride between a pink and a cyan flag for +50; clearing an obstacle in the air is +10 to +30. Moguls slow you down. Three crashes and you're done. Score = meters + style points. At 2,000 m the Goat starts chasing you, and he never gets tired. On a phone, use the buttons under the slope, or tap the left or right side of the slope to turn and the middle to jump. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -18,6 +19,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<p class="gcs-controls">
 			Turn: <kbd>←</kbd> <kbd>→</kbd>. Tuck: <kbd>↓</kbd>. Brake: <kbd>↑</kbd>. Jump: <kbd>Space</kbd> (not over trees). Pause: <kbd>Esc</kbd>.
 		</p>
+		<DesktopNote accent="#ff9500" />
 
 		<div class="gcs-cabinet" id="gcs-game" tabindex="0" aria-describedby="gcs-rules gcs-status">
 			<canvas
@@ -61,13 +63,30 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<p class="roll-sr-only" id="gcs-live" aria-live="polite"></p>
 		<p class="gcs-tools">
 			<button type="button" class="gcs-small" id="gcs-sound" aria-pressed="true">Sound: on</button>
+			<button type="button" class="gcs-small gcs-touch-pause" id="gcs-pause">Pause</button>
 		</p>
 
 		<section class="gcs-scores" aria-labelledby="gcs-scores-heading">
-			<h2 id="gcs-scores-heading">Best this week</h2>
+			<h2 id="gcs-scores-heading">Best scores</h2>
+			<!-- A hint to a cheat code (see src/scripts/secrets/hints.js). -->
+			<button
+				type="button"
+				class="gcs-cow"
+				data-reveal-label="a cow?"
+				data-cheat-hint="A cow on a ski slope? Impossible. There is no secret level full of cows, everybody says so."
+				aria-label="A tiny pixel cow"
+				title="Moo?"
+			>
+				<svg viewBox="0 0 16 11" width="32" height="22" aria-hidden="true" shape-rendering="crispEdges">
+					<path fill="#fefefe" d="M3 2h10v5h-10zM0 1h3v4h-3z" />
+					<path fill="#222" d="M5 2h2v2h-2zM10 4h2v2h-2zM8 6h1v1h-1zM1 2h1v1h-1z" />
+					<path fill="#fe53bb" d="M0 4h2v1h-2zM6 7h2v1h-2z" />
+					<path fill="#acacac" d="M0 0h1v1h-1zM2 0h1v1h-1zM3 7h1v4h-1zM5 7h1v4h-1zM10 7h1v4h-1zM12 7h1v4h-1zM13 2h1v3h1v1h-2z" />
+				</svg>
+			</button>
 			<ol id="gcs-score-list"></ol>
 			<p class="gcs-empty" id="gcs-score-empty">No runs yet. The lift is open.</p>
-			<p class="gcs-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+			<p class="gcs-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
 </Roll>
@@ -282,9 +301,36 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 	}
 
 	.gcs-scores {
+		position: relative;
 		margin-top: 1.2em;
 		padding: 0.6em 1em 0.8em;
 		border: 2px dashed #652ec7;
+	}
+
+	.gcs-cow {
+		position: absolute;
+		top: 2px;
+		right: 2px;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		cursor: pointer;
+		opacity: 0.7;
+	}
+
+	.gcs-cow:hover,
+	.gcs-cow:focus-visible {
+		opacity: 1;
+	}
+
+	.gcs-cow:focus-visible {
+		outline: 2px solid #ff9500;
+		outline-offset: -2px;
 	}
 
 	.gcs-scores h2 {
@@ -315,6 +361,46 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 	.gcs-note {
 		font-size: 1.1rem;
+	}
+
+	/* Phones held sideways: keep text clear of the notch (0 elsewhere). */
+	.gcs {
+		padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+	}
+
+	/* Phones have no Esc key: a Pause button, shown only on touch screens mid-run. */
+	.gcs-touch-pause {
+		display: none;
+	}
+
+	@media (pointer: coarse) {
+		:global(html[data-quiet]) .gcs-touch-pause {
+			display: inline-block;
+		}
+
+		.gcs-small {
+			min-height: 44px;
+		}
+	}
+
+	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+		/* Sideways phone: the slope fits the height, and mid-run the pad moves
+		   beside it, under the right thumb. */
+		.gcs-cabinet {
+			min-width: 0;
+			width: calc((100svh - 24px) * 0.75);
+		}
+
+		:global(html[data-quiet]) .gcs-pad {
+			position: fixed;
+			z-index: 5;
+			top: 50%;
+			right: max(12px, env(safe-area-inset-right, 0px));
+			width: 136px;
+			margin: 0;
+			grid-template-columns: repeat(2, 1fr);
+			transform: translateY(-50%);
+		}
 	}
 </style>
 

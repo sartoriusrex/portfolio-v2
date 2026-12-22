@@ -29,6 +29,8 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <script>
 	import { playFile, hiss, still } from '../scripts/roll/eggs/sfx.js';
 	import { summonGoat } from '../scripts/roll/goat.js';
+	import { noteSecret } from '../lib/achievements.js';
+	import { holdQuiet, releaseQuiet } from '../scripts/secrets/fx.js';
 
 	const figure = document.querySelector('.photo-page figure');
 	const status = document.getElementById('cat-status');
@@ -38,6 +40,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		const face = document.createElement('button');
 		face.type = 'button';
 		face.className = 'cat-face';
+		face.dataset.secret = 'do not touch';
 		face.title = 'Do not touch the cat';
 		face.setAttribute('aria-label', "Touch the cat's face (he will not like it)");
 		figure.append(face);
@@ -48,6 +51,11 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 		face.addEventListener('click', (e) => {
 			e.stopPropagation();
+			// Zeus (if this was the 10th secret) waits: the lawyer Goat comes on
+			// the third poke, and the cat stays furious (data-quiet held) until
+			// 1.6 s after the last poke.
+			noteSecret('cat-face', { zeusAfter: 6000 });
+			holdQuiet('cat-fury');
 			pokes++;
 			const line = LINES[Math.min(pokes, 3) - 1];
 			playFile('/sounds/meow.mp3', { gain: 2.2, rate: 0.8 });
@@ -71,8 +79,10 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 				figure.classList.remove('cat-furious', 'cat-still');
 				shout?.remove();
 				shout = null;
+				releaseQuiet('cat-fury');
 				if (pokes >= 3) {
 					pokes = 0;
+					noteSecret('cat-lawyer');
 					summonGoat({
 						from: 'outraged-velvet-pasha',
 						caption: 'The cat has called his lawyer.',

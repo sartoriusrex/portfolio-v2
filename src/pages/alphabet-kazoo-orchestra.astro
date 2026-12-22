@@ -57,6 +57,7 @@ import Roll from '../layouts/Roll.astro';
 
 	.orchestra {
 		min-height: 100vh;
+		min-height: 100dvh;
 		max-width: 1100px;
 		margin: 0 auto;
 		padding: 24px 16px 48px;
@@ -290,6 +291,26 @@ import Roll from '../layouts/Roll.astro';
 		margin: 8px 0 0;
 		font-size: 1.25rem;
 		color: #39ff14;
+	}
+
+	/* Fingers: fast repeated taps play notes instead of zooming the page, and on
+	   a narrow phone the keys grow taller (like the phone's own keyboard). */
+	.palette {
+		touch-action: manipulation;
+	}
+
+	@media (pointer: coarse) and (max-width: 600px) {
+		.palette :global(.pad) {
+			aspect-ratio: 3 / 4;
+		}
+	}
+
+	/* Phones held sideways: keep everything clear of the notch. */
+	@media (pointer: coarse) and (orientation: landscape) {
+		.orchestra {
+			padding-left: max(16px, env(safe-area-inset-left, 0px));
+			padding-right: max(16px, env(safe-area-inset-right, 0px));
+		}
 	}
 </style>
 

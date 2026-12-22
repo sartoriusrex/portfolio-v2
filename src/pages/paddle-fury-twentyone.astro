@@ -1,5 +1,6 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import DesktopNote from '../components/DesktopNote.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -8,7 +9,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="paddle-fury-twentyone"
 	description="Paddle Fury: a neon paddle duel against a computer that gets angrier every time you score. First to 21 wins. Good luck."
-	about="Paddle Fury: a neon paddle duel. You are the cyan paddle on the left, the computer is the pink one on the right. Press Start (or Enter), then move with the mouse, a finger on the game, W and S, or the arrow keys. First to 21 wins. Every point you score makes the computer nastier: the ball gets faster, its paddle gets quicker, bigger and smarter, yours shrinks, and from your 8th point its returns curve. Points it scores only nudge things a little. Hit the ball near the end of your paddle for a steep angle; swing while you hit for a bit of extra speed. Esc or P pauses. Your best scores from the last 7 days stay in this browser only; nothing is sent anywhere. Cheat codes do something special."
+	about="Paddle Fury: a neon paddle duel. You are the cyan paddle on the left, the computer is the pink one on the right. Press Start (or Enter), then move with the mouse, a finger on the game, W and S, or the arrow keys. First to 21 wins. Every point you score makes the computer nastier: the ball gets faster, its paddle gets quicker, bigger and smarter, yours shrinks, and from your 8th point its returns curve. Points it scores only nudge things a little. Hit the ball near the end of your paddle for a steep angle; swing while you hit for a bit of extra speed. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -19,6 +20,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			Move: mouse, finger, <kbd>W</kbd>/<kbd>S</kbd> or <kbd>↑</kbd>/<kbd>↓</kbd>. Pause: <kbd>Esc</kbd> or <kbd>P</kbd>.
 			<button type="button" class="pf-sound" id="pf-sound" aria-pressed="true">Sound: on</button>
 		</p>
+		<DesktopNote accent="#08f7fe" />
 
 		<div class="pf-cabinet" id="pf-game" tabindex="0" aria-describedby="pf-rules pf-status">
 			<canvas
@@ -53,12 +55,15 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<span id="pf-mood">Computer: napping</span>
 		</p>
 		<p class="roll-sr-only" id="pf-live" aria-live="polite"></p>
+		<p class="pf-touch-pause">
+			<button type="button" class="pf-small" id="pf-pause">Pause</button>
+		</p>
 
 		<section class="pf-scores" aria-labelledby="pf-scores-heading">
-			<h2 id="pf-scores-heading">Best this week</h2>
+			<h2 id="pf-scores-heading">Best scores</h2>
 			<ol id="pf-score-list"></ol>
 			<p class="pf-empty" id="pf-score-empty">No matches yet. The computer is waiting.</p>
-			<p class="pf-note">Scores stay in this browser for 7 days. Nothing is sent anywhere.</p>
+			<p class="pf-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
 </Roll>
@@ -278,6 +283,42 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 	.pf-note {
 		font-size: 1.1rem;
+	}
+
+	/* Phones held sideways: keep text clear of the notch (0 elsewhere). */
+	.pf {
+		padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+	}
+
+	/* Phones have no Esc key: a Pause button, shown only on touch screens mid-run. */
+	.pf-touch-pause {
+		display: none;
+		margin: 0.6em 0 0;
+		text-align: right;
+	}
+
+	@media (pointer: coarse) {
+		:global(html[data-quiet]) .pf-touch-pause {
+			display: block;
+		}
+	}
+
+	.pf-small {
+		min-height: 44px;
+		padding: 0.05em 0.9em;
+		border: 2px solid #7a8cff;
+		background: transparent;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+		/* Sideways phone: the whole court fits the height. */
+		.pf-cabinet {
+			width: min(100%, calc((100svh - 24px) * 16 / 9));
+			margin-inline: auto;
+		}
 	}
 </style>
 

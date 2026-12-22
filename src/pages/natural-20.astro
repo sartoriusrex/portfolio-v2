@@ -6,11 +6,15 @@ import { rolls } from '../lib/rolls.js';
 import '../styles/fonts.scss';
 
 const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
+import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
+		<Keep />
+		<AudioUnlock />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<meta name="robots" content="noindex" />
@@ -59,7 +63,7 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 			</section>
 
 			<h2>Hall of Fame</h2>
-			<p class="fine">Your best run in each game this week.</p>
+			<p class="fine">Your best run in each game.</p>
 			<table class="fame">
 				<thead>
 					<tr><th scope="col">Game</th><th scope="col">Best</th><th scope="col">When</th></tr>
@@ -67,6 +71,12 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 				<tbody id="fame"></tbody>
 			</table>
 			<p class="fame-extra" id="fame-extra"></p>
+
+			<section class="feedback" aria-labelledby="feedback-h">
+				<h2 id="feedback-h">Tell me</h2>
+				<p class="fine">Found a bug, a favorite page, or a better joke for the terminal? Let me know! Your email app opens with your stats filled in. Edit anything before sending.</p>
+				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Feedback%20on%20the%20Roll%20pages">Send me feedback</a></p>
+			</section>
 
 			<h2>Your collection</h2>
 			<ol id="list" class="list"></ol>
@@ -108,28 +118,56 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 				$('p-count').textContent = String(found.length);
 			}
 
+			// Feedback email, pre-filled with this visitor's stats (nothing is sent
+			// until they press Send in their own email app).
+			{
+				const lines = [
+					'Hi Dennis,',
+					'',
+					'',
+					'',
+					'---',
+					`Pages found: ${found.length} of ${pages.length}`,
+					`Rolls: ${p.rolls}`,
+					p.first ? `First roll: ${day(p.first)}` : '',
+					p.nat20 ? `Critical Hit: ${day(p.nat20)}` : '',
+					`Cheat codes used: ${usedCheats().length} of ${ALL_CHEATS.length}`,
+				].filter((l, i) => i < 5 || l);
+				// RFC 6068: line breaks in a mailto body are CRLF (%0D%0A).
+				const subject = earned ? 'Critical Hit! Feedback on the Roll pages' : 'Feedback on the Roll pages';
+				($('feedback') as HTMLAnchorElement).href =
+					`mailto:dmai.developer@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
+			}
+
 			// Combo badge: every cheat code used (only on the earned certificate).
 			const cheats = usedCheats();
 			if (earned && cheats.length === ALL_CHEATS.length) $('combo').hidden = false;
 
-			// Hall of Fame: the best score of the week from each game's own list.
-			const GAMES: { slug: string; name: string; show: (n: number) => string }[] = [
+			// Hall of Fame: the best score from each game's own list.
+			// low: true where a lower score is better (time to win, points taken).
+			const GAMES: { slug: string; name: string; show: (n: number) => string; low?: boolean }[] = [
 				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n.toFixed(1)} s` },
 				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n) => (n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
 				{ slug: 'labyrinth-noodle-crawl', name: 'Noodle Maze', show: (n) => `${n} snacks` },
 				{ slug: 'nebula-swarm-gauntlet', name: 'Nebula Swarm', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'goat-chased-slalom', name: 'Goat Slalom', show: (n) => `${n.toLocaleString('en-US')} pts` },
+				{
+					slug: 'velvet-deck-patience',
+					name: 'Solitaire',
+					show: (n) => `won in ${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`,
+					low: true,
+				},
+				{ slug: 'queen-spade-heartbreak', name: 'Hearts', show: (n) => `won with ${n} pts`, low: true },
 			];
-			const WEEK = 7 * 24 * 60 * 60 * 1000;
-			const best = (slug: string) => {
+			const best = (slug: string, low = false) => {
 				try {
 					const list = JSON.parse(localStorage.getItem(`${slug}.scores`) || '[]');
 					if (!Array.isArray(list)) return null;
 					const now = Date.now();
 					return (
 						list
-							.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK && e.at <= now + 60000)
-							.sort((a, b) => b.score - a.score)[0] ?? null
+							.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
+							.sort((a, b) => (low ? a.score - b.score : b.score - a.score))[0] ?? null
 					);
 				} catch {
 					return null;
@@ -137,7 +175,7 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 			};
 			const fame = $('fame');
 			for (const g of GAMES) {
-				const top = best(g.slug);
+				const top = best(g.slug, g.low);
 				const tr = document.createElement('tr');
 				const name = document.createElement('th');
 				name.scope = 'row';
@@ -153,7 +191,10 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 					name.setAttribute('aria-label', 'A game you have not found yet');
 				}
 				const score = document.createElement('td');
-				score.textContent = top ? g.show(top.score) : '–';
+				// ⚡ = made in Deus Mode, with a little divine help; ⏱ = in Bullet Time.
+				score.textContent = top ? g.show(top.score) + (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') : '–';
+				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time'].filter(Boolean);
+				if (helps.length) score.title = `Made in ${helps.join(' and ')}`;
 				const when = document.createElement('td');
 				when.textContent = top ? new Date(top.at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'not played';
 				tr.append(name, score, when);
@@ -318,6 +359,22 @@ const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 			.badge__icon {
 				font-size: 1.6rem;
 				color: #f5d300;
+			}
+			.feedback-btn {
+				display: inline-block;
+				padding: 0.4rem 1rem;
+				border: 2px solid #09fbd3;
+				border-radius: 4px;
+				color: #09fbd3;
+				text-decoration: none;
+			}
+			.feedback-btn:hover {
+				background: #09fbd3;
+				color: #05050c;
+			}
+			.feedback-btn:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 3px;
 			}
 			.fame {
 				width: 100%;

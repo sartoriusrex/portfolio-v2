@@ -6,6 +6,8 @@
 // localStorage as a PNG data URL a moment after each change.
 
 import { summonGoat } from './goat.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
+import { noteSecret } from '../../lib/achievements.js';
 import { copyText } from './share.js';
 
 const SLUG = 'crayon-static-easel';
@@ -418,10 +420,10 @@ let quietTimer = 0;
 
 function quiet(on) {
 	clearTimeout(quietTimer);
-	if (on) document.documentElement.dataset.quiet = '';
+	if (on) holdQuiet('crayon-static-easel');
 	// Wait past the click that follows pointerup, so that click can't start a
 	// random surprise either.
-	else quietTimer = setTimeout(() => delete document.documentElement.dataset.quiet, 500);
+	else quietTimer = setTimeout(() => releaseQuiet('crayon-static-easel'), 500);
 }
 
 function paint(x0, y0, x1, y1, c) {
@@ -561,10 +563,17 @@ function startText(e) {
 		textInput.hidden = false;
 		textInput.style.left = `${x * scale}px`;
 		textInput.style.top = `${y * scale}px`;
-		textInput.style.fontSize = `${size * scale}px`;
-		textInput.style.height = `${Math.ceil(size * scale) + 4}px`;
+		// iPhones zoom the whole page into a text box under 16 px. So a small
+		// box is laid out at 16 px and shrunk back down with a transform: it
+		// looks the same, and the page stays put.
+		const fs = size * scale;
+		const k = fs < 16 ? fs / 16 : 1;
+		textInput.style.fontSize = `${fs / k}px`;
+		textInput.style.height = `${(Math.ceil(fs) + 4) / k}px`;
+		textInput.style.transform = k < 1 ? `scale(${k})` : '';
+		textInput.style.transformOrigin = '0 0';
 		textInput.style.color = color;
-		textInput.style.maxWidth = `${(W - x) * scale}px`;
+		textInput.style.maxWidth = `${((W - x) * scale) / k}px`;
 		textInput.focus();
 	};
 	// Phones only raise the keyboard for focus() inside the tap itself.
@@ -626,7 +635,13 @@ textInput.addEventListener('blur', () => commitText());
 function fit() {
 	const availW = stageWrap.clientWidth - 12;
 	const top = stageWrap.getBoundingClientRect().top + window.scrollY;
-	const availH = Math.max(200, window.innerHeight - top - 190);
+	let availH = Math.max(200, window.innerHeight - top - 190);
+	// A phone held sideways: as tall as the tool column beside it (it scrolls
+	// into view whole), instead of a postage stamp in a big gray box.
+	if (matchMedia('(pointer: coarse) and (orientation: landscape)').matches) {
+		const side = document.querySelector('.ps-side');
+		if (side) availH = Math.max(availH, Math.min(window.innerHeight - 40, side.getBoundingClientRect().height));
+	}
 	let scale = Math.min(availW / W, availH / H, 3);
 	if (scale >= 1 && Math.floor(scale) / scale > 0.85) scale = Math.floor(scale);
 	canvas.style.width = `${Math.floor(W * scale)}px`;
@@ -666,6 +681,7 @@ function pickSwatch(s, which) {
 	say(`${which === 'primary' ? 'Primary' : 'Secondary'} color: ${s.dataset.name}.`);
 	if ('goat' in s.dataset && !goatOpen) {
 		goatOpen = true;
+		noteSecret('paint-goat-gray');
 		summonGoat({
 			from: SLUG,
 			caption: 'Somebody picked Goat gray. The Goat approves.',

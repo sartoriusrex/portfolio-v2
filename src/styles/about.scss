@@ -2,6 +2,7 @@
 @use "style" as *;
 @use "navigation" as *;
 @use "footer" as *;
+@use "about-scene";
 
 .about-me {
     width: 100%;
@@ -10,7 +11,7 @@
 	flex-direction: column;
     align-items: center;
     max-width: $max-width;
-    overflow-x: hidden;
+    // (no overflow clipping: the wizard's night scene is wider than the text column)
     
     * {
 		color: $neon-yellow;
@@ -78,119 +79,6 @@
     }
 }
 
-.container--wizard {
-    width: fit-content;
-    max-width: 100%;
-    align-self: center;
-    margin: 1rem auto 2rem;
-    padding: 1rem 1.25rem;
-    overflow: hidden;
-    background-color: #0b0420;
-    border: .25rem solid $about-magenta;
-    border-radius: $radius;
-    box-shadow: -.2rem -.1rem 0 $pastel-dark-blue,
-        -.4rem -.2rem 0 $pastel-green,
-        -.6rem -.3rem 0 $pastel-orange,
-        -.8rem -.4rem 0 $pastel-yellow,
-        0 0 2rem .1rem $neon-pink;
-}
-
-// Monospace grid: 1ch per column, 1.15em per row, so the fireball can be placed
-// by the orb's position in the art (row 9, just right of column 43).
-.wizard-stage {
-    position: relative;
-    font-family: 'Fira Mono', monospace;
-    font-size: clamp(.45rem, 2.1vw, .8rem);
-    line-height: 1.15;
-    padding-right: 18ch; // room for the fireball to fly
-}
-
-.ascii-wizard,
-.ascii-fireball {
-    margin: 0;
-    font: inherit;
-    line-height: inherit;
-    white-space: pre;
-}
-
-.ascii-wizard {
-    color: $neon-green;
-    text-shadow: 0 0 .3rem $neon-green;
-
-    .orb {
-        color: $neon-yellow;
-        animation: orb-charge 2.4s steps(1) infinite;
-    }
-}
-
-.ascii-fireball {
-    position: absolute;
-    top: calc(8 * 1.15em);
-    left: 44ch;
-    color: #FF9500;
-    text-shadow: 0 0 .4rem #FF3CF0, 0 0 .8rem #FFF700;
-    transform-origin: left center;
-    animation: fireball 2.4s linear infinite;
-}
-
-@keyframes fireball {
-    0% {
-        opacity: 0;
-        transform: translateX(-1ch) scale(.3);
-        color: #FFF700;
-    }
-
-    8% {
-        opacity: 1;
-        transform: translateX(0) scale(.8);
-        color: #FFF700;
-    }
-
-    30% {
-        color: #FF9500;
-    }
-
-    45% {
-        color: #FF3CF0;
-    }
-
-    60% {
-        opacity: 1;
-        transform: translateX(12ch) scale(1.1);
-        color: #FF9500;
-    }
-
-    66%,
-    100% {
-        opacity: 0;
-        transform: translateX(14ch) scale(1.5);
-    }
-}
-
-@keyframes orb-charge {
-    0%,
-    70% {
-        color: $neon-yellow;
-        text-shadow: 0 0 .3rem $neon-yellow;
-    }
-
-    85% {
-        color: #FFFFFF;
-        text-shadow: 0 0 .8rem #FF9500, 0 0 1.2rem #FFF700;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ascii-fireball {
-        animation: none;
-        transform: translateX(4ch);
-    }
-
-    .ascii-wizard .orb {
-        animation: none;
-    }
-}
-
 .scroller {
     width: 100%;
     overflow: hidden;
@@ -213,15 +101,6 @@ html.motion-off .scroller span {
     padding-left: 0;
     animation: none;
     white-space: normal;
-}
-
-html.motion-off .ascii-fireball {
-    animation: none;
-    transform: translateX(4ch);
-}
-
-html.motion-off .ascii-wizard .orb {
-    animation: none;
 }
 
 .scroller,

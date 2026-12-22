@@ -19,8 +19,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	<main class="duel" style={`--cols: ${W}; --rows: ${H};`}>
 		<header class="title-bar">
 			<h1 class="roll-sr-only">The duel: an ASCII art wizard versus a dragon</h1>
-			<div class="ticker" aria-hidden="true">
-				<span>*~*~* WELCOME 2 THE DUEL *~*~* WIZARD vs. DRAGON *~*~* FIREBALL INCOMING *~*~* sign my guestbook (just kidding, there is no guestbook) *~*~*</span>
+			<div class="ticker" aria-hidden="true" data-reveal="hint" data-reveal-label="the ticker">
+				<span>*~*~* WELCOME 2 THE DUEL *~*~* WIZARD vs. DRAGON *~*~* FIREBALL INCOMING *~*~* sign my guestbook (just kidding, there is no guestbook) *~*~* FINISH HIM! *~*~* on 16-bit consoles the blood hid behind a code: seven presses of A, B and C *~*~*</span>
 			</div>
 		</header>
 
@@ -36,7 +36,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 						</Fragment>
 					))
 				}</pre>
-			<button type="button" class="flag-hit" aria-label="The flag on the castle's tallest tower. Something is up there…"></button>
+			<button type="button" class="flag-hit" data-secret="the flag" aria-label="The flag on the castle's tallest tower. Something is up there…"></button>
 			<p class="duel-status roll-sr-only" aria-live="polite"></p>
 		</div>
 
@@ -79,6 +79,24 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		font-family: 'Fira Mono', 'Courier New', monospace;
 	}
 
+	/* Phones: still wider than the screen, but the duel scrolls sideways inside
+	   its own box, so the browser keeps the page at screen width instead of
+	   zooming out (which shrank everything and pushed the corner links away). */
+	@media (pointer: coarse) {
+		.duel {
+			width: 100%;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			align-items: flex-start;
+			padding-inline: max(24px, env(safe-area-inset-left, 0px)) max(24px, env(safe-area-inset-right, 0px));
+		}
+
+		.duel > * {
+			flex: none;
+			margin-inline: auto;
+		}
+	}
+
 	.title-bar {
 		width: calc(var(--cols) * 0.6em + 28px);
 		font-size: 11px;
@@ -98,7 +116,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	.ticker span {
 		display: inline-block;
 		padding-left: 100%;
-		animation: ticker 28s linear infinite -7s;
+		animation: ticker 40s linear infinite -10s; /* longer text since the FINISH HIM hint: same speed */
 	}
 
 	@keyframes ticker {
@@ -547,6 +565,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { summonGoat } from '../scripts/roll/goat.js';
+	import { noteSecret } from '../lib/achievements.js';
 
 	// The secret: click the flag on the tallest tower and the Goat descends
 	// from the sky, lands between the wizard and the dragon, and screams.
@@ -633,6 +652,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		flag.addEventListener('click', () => {
 			if (busy) return;
 			busy = true;
+			// The Goat follows ~5.7 s later: Zeus (if this unlocks him) waits for it.
+			noteSecret('wizard-flag', { zeusAfter: 6500 });
 			const still = motionOff();
 			const beam = document.createElement('div');
 			beam.className = 'beam';

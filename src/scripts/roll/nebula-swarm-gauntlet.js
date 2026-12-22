@@ -1,5 +1,11 @@
 import { summonGoat } from './goat.js';
+import { bringIntoView, wireTouchPause } from './touch.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
+import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
+import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
 	Nebula Swarm: a fixed shooter on a 240x320 canvas that CSS scales up with chunky
@@ -8,7 +14,7 @@ import { shareScore } from './share.js';
 
 	- Fixed 60 Hz simulation step, so speed doesn't depend on the monitor's refresh rate.
 	- Every wave is harder: more divers at once, faster dives, more bullets.
-	- Best scores live in localStorage for 7 days, nowhere else.
+	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro), nowhere else.
 */
 
 const SLUG = 'nebula-swarm-gauntlet';
@@ -26,11 +32,13 @@ const DRAG_SPEED = 215; // px per second chasing a finger/mouse
 const SHOT_COOLDOWN = 0.26; // seconds between shots, also when holding fire
 const MAX_SHOTS = 2; // player bullets on screen at once
 const SHOT_SPEED = 340;
+// Deus Mode: rapid fire, and lost ships come back for free.
+const DEUS_SHOT_COOLDOWN = 0.08;
+const DEUS_MAX_SHOTS = 7;
 const RESPAWN_DELAY = 1.6;
 const INVULNERABLE = 2.2;
 
 const SCORE_KEY = 'nebula-swarm-gauntlet.scores';
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const SCORES_KEPT = 10;
 const SCORES_SHOWN = 5;
 
@@ -102,6 +110,61 @@ const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const fmt = (n) => n.toLocaleString('en-US');
+
+// ---------- Bullet Time (the bullettime cheat, see src/lib/bullet-time.js) ----------
+// The swarm lives on its own clock, s.et, which runs at SLOW speed during Bullet
+// Time: entry swoops, the formation's sway, dives, how often they dive and
+// shoot, and their bullets all slow down (the stars too). Your ship, your shots
+// and your fire rate stay at full speed. Checked live every step. A run that
+// had it on at any moment is saved with slow: true and a ⏱ in "Best scores".
+const SLOW = 0.45;
+
+// ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
+// deusActive() is checked live wherever it matters, so a start or an expiry mid-game
+// takes effect right away. A run that had Deus Mode on at any moment gets its score
+// saved with deus: true and a ⚡ in "Best scores".
+
+const DEUS_GOLD = '#FFD700';
+// "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
+const DEUS_BADGE = (() => {
+	const g = [
+		['00110', '01100', '11111', '00110', '01100', '01000'],
+		['110', '101', '101', '101', '110', '000'],
+		['111', '100', '110', '100', '111', '000'],
+		['101', '101', '101', '101', '111', '000'],
+		['011', '100', '010', '001', '110', '000'],
+	];
+	return [0, 1, 2, 3, 4, 5].map((r) => g.map((c, i) => c[r] + (i === 0 ? '00' : '0')).join(''));
+})();
+const DEUS_INF = ['0100010', '1010101', '1001001', '1010101', '0100010']; // ∞
+
+function deusPixels(rows, x, y, color, scale = 1) {
+	ctx.fillStyle = color;
+	rows.forEach((row, ry) => {
+		for (let rx = 0; rx < row.length; rx++) if (row[rx] === '1') ctx.fillRect(Math.round(x) + rx * scale, Math.round(y) + ry * scale, scale, scale);
+	});
+}
+
+function drawDeusBadge(x, y, scale = 1) {
+	ctx.fillStyle = 'rgba(5, 5, 12, 0.75)';
+	ctx.fillRect(Math.round(x) - scale, Math.round(y) - scale, (DEUS_BADGE[0].length + 1) * scale, 8 * scale);
+	deusPixels(DEUS_BADGE, x, y, DEUS_GOLD, scale);
+}
+
+// "⚡" after a Deus Mode score in the list, spelled out for screen readers.
+function deusMark() {
+	const span = document.createElement('span');
+	span.title = 'Scored in Deus Mode';
+	span.style.color = DEUS_GOLD;
+	const bolt = document.createElement('span');
+	bolt.setAttribute('aria-hidden', 'true');
+	bolt.textContent = ' ⚡';
+	const sr = document.createElement('span');
+	sr.className = 'roll-sr-only';
+	sr.textContent = ' (Deus Mode)';
+	span.append(bolt, sr);
+	return span;
+}
 
 function rect(x, y, w, h, color) {
 	ctx.fillStyle = color;
@@ -305,6 +368,7 @@ let stars = makeStars();
 function newRun() {
 	return {
 		t: 0,
+		et: 0, // the swarm's clock (slow during Bullet Time)
 		score: 0,
 		lives: LIVES,
 		wave: 0,
@@ -324,6 +388,8 @@ function newRun() {
 		nextWaveAt: 0,
 		p: waveParams(1),
 		capped: false,
+		deus: false, // Deus Mode was on at some point in this run
+		slow: false, // Bullet Time was on at some point in this run
 	};
 }
 
@@ -338,7 +404,7 @@ const ROWS = [
 const ENTRY_TIME = 1.9;
 
 function slotPos(a) {
-	const sway = Math.sin(s.t * 0.9) * s.p.sway;
+	const sway = Math.sin(s.et * 0.9) * s.p.sway;
 	return { x: W / 2 + (a.col - 4.5) * 17 + sway, y: 40 + a.row * 15 };
 }
 
@@ -365,7 +431,7 @@ function startWave() {
 			...a,
 			hp: TYPES[a.type].hp,
 			state: 'entry',
-			enterAt: s.t + 1.2 + g * s.p.groupGap + (i % per) * 0.13,
+			enterAt: s.et + 1.2 + g * s.p.groupGap + (i % per) * 0.13,
 			start,
 			c1,
 			c2,
@@ -375,7 +441,7 @@ function startWave() {
 			nextShot: rand(0.6, 1.6),
 		});
 	});
-	s.entryEnd = s.t + 1.2 + (groups - 1) * s.p.groupGap + per * 0.13 + ENTRY_TIME;
+	s.entryEnd = s.et + 1.2 + (groups - 1) * s.p.groupGap + per * 0.13 + ENTRY_TIME;
 	s.diveTimer = s.p.diveEvery;
 	s.banner = { text: `WAVE ${s.wave}`, until: s.t + 1.8 };
 	lastWave = s.wave;
@@ -471,6 +537,7 @@ canvas.addEventListener('pointercancel', release);
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+wireTouchPause(document.getElementById('nsg-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const how = s && s.capped ? 'broke the scoreboard' : `scored ${fmt(lastScore)} points`;
 	shareScore(shareButton, `I ${how} and reached wave ${lastWave} in Nebula Swarm 👾 Your turn.`).then((r) => {
@@ -494,8 +561,8 @@ let last = 0;
 let acc = 0;
 
 function setQuiet(on) {
-	if (on) document.documentElement.dataset.quiet = '';
-	else delete document.documentElement.dataset.quiet;
+	if (on) holdQuiet('nebula-swarm-gauntlet');
+	else releaseQuiet('nebula-swarm-gauntlet');
 }
 
 function show(overlay) {
@@ -504,6 +571,7 @@ function show(overlay) {
 
 function start() {
 	clearTimeout(goatTimer);
+	noteGamePlayed('nebula-swarm-gauntlet');
 	ensureAudio();
 	audio?.resume?.();
 	s = newRun();
@@ -512,9 +580,16 @@ function start() {
 	state = 'running';
 	setQuiet(true);
 	show(null);
+	bringIntoView(game);
 	game.focus({ preventScroll: true });
 	startWave();
-	announce('Wave 1. Move with the arrow keys, hold Space to fire.');
+	s.deus = deusActive();
+	s.slow = bulletTimeActive();
+	announce(
+		'Wave 1. Move with the arrow keys, hold Space to fire.' +
+			(s.deus ? ' Deus Mode active: rapid fire, and you never run out of ships.' : '') +
+			(s.slow ? ' Bullet time: the aliens and their bullets move in slow motion.' : ''),
+	);
 	loop();
 }
 
@@ -550,18 +625,18 @@ function gameOver() {
 	lastScore = score;
 	scores = loadScores();
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(score);
+	recordScore(score, s.deus, s.slow);
 	const best = scores[0].score;
 	const isBest = score >= best && score > prevBest;
 	overTitle.textContent = s.capped ? 'Too good' : 'Game over';
 	resultEl.textContent =
-		`${fmt(score)} points, wave ${s.wave}. ` + (isBest ? 'New best!' : `Best this week: ${fmt(best)}`);
+		`${fmt(score)} points, wave ${s.wave}. ` + (isBest ? 'New best!' : `Best: ${fmt(best)}`);
 	show(overOverlay);
 	againButton.focus({ preventScroll: true });
 	updateText(true);
 	announce(
 		`Game over. ${fmt(score)} points, wave ${s.wave}.` +
-			(isBest ? ' That is your best this week!' : ` Your best this week: ${fmt(best)}.`),
+			(isBest ? ' That is your best yet!' : ` Your best: ${fmt(best)}.`),
 	);
 	render();
 	const summon = () => {
@@ -617,9 +692,10 @@ function addScore(n, x, y) {
 
 function tryFire() {
 	const pl = s && s.player;
-	if (!pl || !pl.alive || pl.cooldown > 0 || s.shots.length >= MAX_SHOTS) return;
+	const deus = deusActive();
+	if (!pl || !pl.alive || pl.cooldown > 0 || s.shots.length >= (deus ? DEUS_MAX_SHOTS : MAX_SHOTS)) return;
 	s.shots.push({ x: pl.x, y: PLAYER_Y - 2 });
-	pl.cooldown = SHOT_COOLDOWN;
+	pl.cooldown = deus ? DEUS_SHOT_COOLDOWN : SHOT_COOLDOWN;
 	sfx.pew();
 }
 
@@ -650,7 +726,7 @@ function startDive(a) {
 	a.nextShot = rand(0.3, 0.7);
 	a.weave = rand(2.5, 4.2);
 	a.weavePhase = rand(0, Math.PI * 2);
-	a.t0 = s.t;
+	a.t0 = s.et;
 }
 
 function launchDives() {
@@ -673,10 +749,15 @@ function killPlayer() {
 	const pl = s.player;
 	if (!pl.alive || pl.invuln > 0) return;
 	pl.alive = false;
-	s.lives -= 1;
+	const free = deusActive();
+	if (!free) s.lives -= 1;
 	burst(pl.x, PLAYER_Y + 4, [C.cyan, C.pink, C.white, C.yellow], 40, 90, 1.1);
 	sfx.bigBoom();
-	if (s.lives <= 0) {
+	if (free) {
+		// Deus Mode: the ship comes back and no life is lost.
+		s.respawnAt = s.t + RESPAWN_DELAY;
+		announce('Ship destroyed. Deus Mode: no ship lost.');
+	} else if (s.lives <= 0) {
 		s.overAt = s.t + 1.4;
 		announce('Ship destroyed. No ships left.');
 	} else {
@@ -704,10 +785,15 @@ function hitAlien(a) {
 
 function update(dt) {
 	s.t += dt;
+	if (deusActive()) s.deus = true;
+	const k = bulletTimeActive() ? SLOW : 1;
+	if (k !== 1) s.slow = true;
+	const edt = dt * k; // the swarm's step
+	s.et += edt;
 	const pl = s.player;
 
 	for (const st of stars) {
-		st.y += st.speed * dt;
+		st.y += st.speed * edt;
 		if (st.y >= H) {
 			st.y -= H;
 			st.x = rand(0, W);
@@ -742,13 +828,13 @@ function update(dt) {
 	for (const a of s.aliens) {
 		if (a.dead) continue;
 		if (a.state === 'entry') {
-			if (s.t < a.enterAt) continue;
-			const u = Math.min(1, (s.t - a.enterAt) / ENTRY_TIME);
+			if (s.et < a.enterAt) continue;
+			const u = Math.min(1, (s.et - a.enterAt) / ENTRY_TIME);
 			const end = slotPos(a);
 			const v = 1 - u;
 			a.x = v * v * v * a.start.x + 3 * v * v * u * a.c1.x + 3 * v * u * u * a.c2.x + u * u * u * end.x;
 			a.y = v * v * v * a.start.y + 3 * v * v * u * a.c1.y + 3 * v * u * u * a.c2.y + u * u * u * end.y;
-			if (a.shotsLeft > 0 && u > 0.2 && u < 0.6 && (a.nextShot -= dt) <= 0) {
+			if (a.shotsLeft > 0 && u > 0.2 && u < 0.6 && (a.nextShot -= edt) <= 0) {
 				a.shotsLeft--;
 				enemyShot(a);
 			}
@@ -761,17 +847,17 @@ function update(dt) {
 			if (a.phase === 'turn') {
 				const rot = 4.4;
 				const sp = s.p.diveSpeed * 0.75;
-				a.ang += a.turnDir * rot * dt;
-				a.turned += rot * dt;
-				a.x += Math.cos(a.ang) * sp * dt;
-				a.y += Math.sin(a.ang) * sp * dt;
+				a.ang += a.turnDir * rot * edt;
+				a.turned += rot * edt;
+				a.x += Math.cos(a.ang) * sp * edt;
+				a.y += Math.sin(a.ang) * sp * edt;
 				if (a.turned >= Math.PI) a.phase = 'attack';
 			} else if (a.phase === 'attack') {
 				const target = pl.alive ? pl.x : W / 2;
-				const vx = clamp((target - a.x) * 1.6, -95, 95) + Math.sin((s.t - a.t0) * a.weave + a.weavePhase) * 45;
-				a.x = clamp(a.x + vx * dt, 6, W - 6);
-				a.y += s.p.diveSpeed * dt;
-				if (a.shotsLeft > 0 && a.y > 40 && a.y < PLAYER_Y - 60 && (a.nextShot -= dt) <= 0) {
+				const vx = clamp((target - a.x) * 1.6, -95, 95) + Math.sin((s.et - a.t0) * a.weave + a.weavePhase) * 45;
+				a.x = clamp(a.x + vx * edt, 6, W - 6);
+				a.y += s.p.diveSpeed * edt;
+				if (a.shotsLeft > 0 && a.y > 40 && a.y < PLAYER_Y - 60 && (a.nextShot -= edt) <= 0) {
 					a.shotsLeft--;
 					a.nextShot = 0.3;
 					enemyShot(a);
@@ -785,7 +871,7 @@ function update(dt) {
 				const dx = p.x - a.x;
 				const dy = p.y - a.y;
 				const d = Math.hypot(dx, dy);
-				const step = 120 * dt;
+				const step = 120 * edt;
 				if (d <= step) {
 					a.state = 'formation';
 					a.x = p.x;
@@ -799,15 +885,15 @@ function update(dt) {
 	}
 
 	// formation fire
-	if (s.p.formationFire && Math.random() < s.p.formationFire * dt) {
+	if (s.p.formationFire && Math.random() < s.p.formationFire * edt) {
 		const shooters = s.aliens.filter((a) => !a.dead && a.state === 'formation');
 		if (shooters.length) enemyShot(pick(shooters), Math.random() < 0.5);
 	}
 
 	// dives
 	const alive = s.aliens.filter((a) => !a.dead);
-	if (s.t >= s.entryEnd && alive.length) {
-		s.diveTimer -= dt;
+	if (s.et >= s.entryEnd && alive.length) {
+		s.diveTimer -= edt;
 		if (s.diveTimer <= 0) {
 			launchDives();
 			const frenzy = alive.length <= 6 ? 0.45 : 1;
@@ -817,15 +903,15 @@ function update(dt) {
 
 	// enemy bullets
 	for (const b of s.bullets) {
-		b.x += b.vx * dt;
-		b.y += b.vy * dt;
+		b.x += b.vx * edt;
+		b.y += b.vy * edt;
 	}
 	s.bullets = s.bullets.filter((b) => b.y < H + 6 && b.x > -4 && b.x < W + 4 && !b.used);
 
 	// collisions: shots vs aliens
 	for (const sh of s.shots) {
 		for (const a of s.aliens) {
-			if (a.dead || sh.used || (a.state === 'entry' && s.t < a.enterAt)) continue;
+			if (a.dead || sh.used || (a.state === 'entry' && s.et < a.enterAt)) continue;
 			const T = TYPES[a.type];
 			if (Math.abs(sh.x - a.x) <= T.w / 2 && sh.y <= a.y + T.h / 2 && sh.y + 5 >= a.y - T.h / 2) {
 				sh.used = true;
@@ -890,9 +976,9 @@ function render() {
 		return;
 	}
 
-	const flap = Math.floor(s.t / 0.4) % 2;
+	const flap = Math.floor(s.et / 0.4) % 2;
 	for (const a of s.aliens) {
-		if (a.dead || (a.state === 'entry' && s.t < a.enterAt)) continue;
+		if (a.dead || (a.state === 'entry' && s.et < a.enterAt)) continue;
 		const art = ALIEN_ART[a.type][flap];
 		const colors = a.type === 'warden' && a.hp < TYPES.warden.hp ? ALIEN_COLORS.wardenHurt : ALIEN_COLORS[a.type];
 		sprite(art, colors, a.x - art[0].length / 2, a.y - art.length / 2);
@@ -924,8 +1010,16 @@ function render() {
 	const best = scores.length ? Math.max(scores[0].score, s.score) : s.score;
 	const hi = `HI ${best}`;
 	text(hi, W - 4 - textWidth(hi), 4, C.pink);
-	for (let i = 0; i < Math.min(s.lives - (pl.alive ? 1 : 0), 6); i++) {
-		sprite(SHIP, SHIP_COLORS, 4 + i * 15, H - 12);
+	if (bulletTimeActive()) drawSlowBadge(ctx, W - 3 - slowBadgeWidth(), 14);
+	if (deusActive()) {
+		// Deus Mode: ships without end
+		sprite(SHIP, SHIP_COLORS, 4, H - 12);
+		deusPixels(DEUS_INF, 20, H - 9, DEUS_GOLD);
+		drawDeusBadge(4, 13);
+	} else {
+		for (let i = 0; i < Math.min(s.lives - (pl.alive ? 1 : 0), 6); i++) {
+			sprite(SHIP, SHIP_COLORS, 4 + i * 15, H - 12);
+		}
 	}
 	const wv = `W${s.wave}`;
 	text(wv, W - 4 - textWidth(wv), H - 9, C.cyan);
@@ -957,7 +1051,7 @@ function updateText(force = false) {
 	if (!force && now - lastText < 200) return;
 	lastText = now;
 	scoreEl.textContent = fmt(s ? s.score : 0);
-	livesEl.textContent = String(s ? Math.max(0, s.lives) : LIVES);
+	livesEl.textContent = s && deusActive() ? '∞ (Deus Mode)' : String(s ? Math.max(0, s.lives) : LIVES);
 	waveEl.textContent = String(s ? Math.max(1, s.wave) : 1);
 }
 
@@ -984,7 +1078,7 @@ function loadScores() {
 	}
 	const now = Date.now();
 	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK_MS && e.at <= now + 60000)
+		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
 		.sort((a, b) => b.score - a.score)
 		.slice(0, SCORES_KEPT);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
@@ -1000,9 +1094,9 @@ function save(list) {
 	}
 }
 
-function recordScore(score) {
+function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now() });
+	scores.push({ score, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -1021,11 +1115,32 @@ function renderScores() {
 		...scores.slice(0, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} points (${when(e.at)})`;
+			if (e.deus) li.append(deusMark());
+			if (e.slow) li.append(slowMark());
 			return li;
 		}),
 	);
 	scoreEmpty.hidden = scores.length > 0;
 }
+
+// Deus Mode switched on or off (here, by its timer, or in another tab).
+onDeusChange((on) => {
+	updateText(true);
+	if (state === 'running' || state === 'paused') {
+		if (on) s.deus = true;
+		announce(on ? 'Deus Mode active: rapid fire, and you never run out of ships.' : `Deus Mode is over. ${s.lives} ${s.lives === 1 ? 'ship' : 'ships'} left.`);
+	}
+	if (state === 'paused') render();
+});
+
+// Bullet Time switched on or off (the cheat, its timer, or another tab).
+onBulletTimeChange((on) => {
+	if (state === 'running' || state === 'paused') {
+		if (on) s.slow = true;
+		announce(on ? 'Bullet time: the aliens and their bullets move in slow motion.' : bulletTimePaused() ? 'Bullet time is on hold.' : 'Bullet time is over. Full speed again.');
+	}
+	if (state === 'paused') render();
+});
 
 // ---------- boot: one still frame, no idle animation ----------
 

@@ -1,7 +1,9 @@
 ---
 // Hidden site map for Dennis: every page, indented by where it lives, with a
 // one-line description. Not linked from anywhere and kept out of search engines.
-import { rolls } from '../lib/rolls.js';
+import { bySlug, rolls } from '../lib/rolls.js';
+import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
+import { ALL_CHEATS } from '../lib/cheat-log.js';
 
 // Roll pages describe themselves (the `description` prop they pass to the
 // Roll layout), so new pages show up here with no extra work.
@@ -44,9 +46,14 @@ const EXTRA: Record<string, string[]> = {
 		'SECRET: click the flag on the castle\'s tallest tower → the sky turns red, a beam shines down, an ASCII goat with a flaming eye floats down between wizard and dragon, lands with a thud and "BAAAAAAH!!", then the Goat. Closing the Goat sends the little goat back up.',
 		'The corner die sits higher here so it clears the sideways scrollbar.',
 	],
-	'stoic-morning-pebble': [
-		'Book II.1 in the George Long translation (1862, public domain), from Project Gutenberg #15877. The Hays translation is still under copyright.',
-		'SECRET: the word "arrogant" (tooltip "This word feels heavier than the rest") → stone crack, the letters crumble to dust, then the Goat ("Even the Stoics feared the Goat.").',
+	'queen-spade-heartbreak': [
+		'Hearts: you against Wizzle 🧙 (left), Tiny Arms 🦖 (across) and Gruff 🐐 (right). Pass 3 cards left, right, across, then hold. Game to 100; lowest total wins.',
+		'Rules: 2♣ leads, follow suit, hearts can\'t lead until broken, no points on the first trick. Hearts 1 each, Q♠ 13; shooting the moon gives 26 to everyone else.',
+		'Controls: click or tap a card; keyboard ← → (↑ ↓ Home End) + Enter/Space; Tab to the Pass button. Unplayable cards are dimmed and say why. Sound toggle.',
+		'Computer players: pass away Q♠/A♠/K♠ and high hearts, duck under tricks, dump the Queen when void, sometimes try to shoot the moon.',
+		'Scores: "queen-spade-heartbreak.scores", wins only, your final points, lower is better.',
+		'Deus Mode: your Q♠ counts 0 (a ⚡ in the scoreboard) and a "⚡ Zeus is watching" badge shows.',
+		'Win → confetti, then the Goat ("The Goat respects a clean sheet."); loss → the Goat after 2.2 s. ?debug → window.heartsDebug (simulate(n) plays n computer-only hands).',
 	],
 	'banana-raptor-sprint': [
 		'Rules: "Avoid obstacles. Stay alive. Eat fruit to regain health." Health starts at 100; score = seconds alive.',
@@ -57,7 +64,9 @@ const EXTRA: Record<string, string[]> = {
 		'Birds have their own spawner and come faster over time (down to one every ~0.6 s).',
 		'Speed: starts at 100 px/s, +3.4 px/s every second, max 310. Fruit: bananas +5, pineapples +10 (double jump).',
 		'Game over: Share my score, then the Goat after 2.2 s.',
-		'Scores: localStorage "banana-raptor-sprint.scores", 7 days. ?debug → window.brsDebug.',
+		'Scores: localStorage "banana-raptor-sprint.scores". ?debug → window.brsDebug.',
+		'Deus Mode: obstacles do no damage (gold "-0"), health bar gold with ∞; triple jump (a third press within 0.5 s of the double jump). Fruit still heals; real health returns when Deus ends.',
+		'Bullet time: obstacles, velociraptors, birds and fruit trees come at 55% speed (the world scroll slows; the bird clock and the velociraptor schedule too, so the quiet gap around each velociraptor holds in distance and a raptor never arrives with an obstacle). The runner\'s jump, double jump and legs stay full speed, and the score still counts real seconds. Green "⏱SLOW" under the HP bar.',
 	],
 	'bouncing-whisker-saver': [
 		'Six Cat Facts cats bounce DVD-logo style and change color on each wall hit. Clicking the stage (or Start) goes full screen.',
@@ -66,10 +75,17 @@ const EXTRA: Record<string, string[]> = {
 		'Cats by Vecteezy, credited on the page.',
 	],
 	'green-glass-terminal': [
+		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, plus 5 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-4." MENU goes back.',
+		'Riddles (5): 3 tries, then the answer; counts only when solved. Questions (10, about the visitor): any answer counts, with a witty reply. Jokes (10): setup, Enter, punchline. Unseen ones come first. Progress line on the menu: "Riddles 2/5 · Questions 4/10 · Jokes 7/10".',
+		'Storage: "green-glass-terminal.progress" = {seen, done, deus}.',
+		'Finishing 5/5 riddles + 10/10 questions + 10/10 jokes is only one of the Deus Mode requirements (see "Deus Mode: what Olympus wants" below). If the rest is missing: "Olympus is watching, but not yet impressed. Still to do: win at Hearts · win at Solitaire · play every game (3/5) · find secrets (4/10)." and the menu shows "Olympus still wants: …" under the progress line.',
+		'When everything is met (checked here on load, at the menu and after each finished item, and on every other page the moment the last thing happens): "*** ACHIEVEMENT UNLOCKED: DEUS MODE ***" and Zeus. After that, DEUS / ZEUS or option 5 restarts the 15 minutes; before, DEUS / ZEUS is just an unknown command and option 5 does not exist.',
+		'Option 4 is the old green glass door game, unchanged (below).',
 		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins · anything else → "No, try again."',
 		'Winning brings the Goat ("You got through the green glass door. The Goat approves.").',
-		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM."',
-		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl.").',
+		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM." The line "Finish them all and the gods take notice. Type DEUS." (and HELP\'s DEUS line) only show once Deus Mode is earned.',
+		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl."), ADVENT, PLUGH, XYZZY (runs the xyzzy cheat; see Cheat-code hints).',
+		'No debug hook any more (?debug / window.termDebug was removed so nobody can skip to Deus Mode). To test, seed localStorage "green-glass-terminal.progress" and "secrets.olympus".',
 	],
 	'strider-pixel-ranger': [
 		'Original 64 × 80 pixel art (no film stills). The campfire flickers.',
@@ -85,7 +101,9 @@ const EXTRA: Record<string, string[]> = {
 		'Each point YOU score makes the computer nastier: faster ball, faster and bigger computer paddle, less error, aims away from you, your paddle shrinks 36 → 19 px, curveballs from your 8th point, the computer reads curves from your 15th. Its own points only nudge things up a little. Mood line: napping → furious.',
 		'Tuning: a perfect bot wins every time, a near-perfect one ~15%, a good one never (avg ~14), a casual one 2–3 points.',
 		'Win → confetti, fanfare, the Goat after 4.5 s ("Even the Goat is impressed. Roll the die."). Loss → the Goat after 2.2 s.',
-		'Scores: localStorage "paddle-fury-twentyone.scores", 7 days. ?debug → window.pfDebug.',
+		'Scores: localStorage "paddle-fury-twentyone.scores". ?debug → window.pfDebug.',
+		"Deus Mode: your paddle is 64 px tall and 8 px thick (normally 36 → 19 and 4), in gold. Your misses don't count: the computer's score freezes and the ball is served to you again. You can still win 21.",
+		'Bullet time: the ball and the computer paddle run at 45% (the computer\'s reaction delay stretches too); your paddle is full speed, so you reach almost anything. A slow ball is slow for both sides, so it won\'t win the match for you. Green "⏱SLOW" bottom right.',
 	],
 	'velvet-thunder-trumpet': [
 		'Nothing loads from YouTube until "Click to play"; then the youtube-nocookie embed plays full screen.',
@@ -101,37 +119,53 @@ const EXTRA: Record<string, string[]> = {
 		'Instruments: piano, marimba, chiptune, bell, kazoo.',
 		'Record up to 100 notes, play back, export a WAV. localStorage "alphabet-kazoo-orchestra:recording".',
 	],
-	'liquid-neon-lava': ['First click or tap goes full screen and sends a ripple. "Knobs" panel: speed, zoom, warp, colors, pause.'],
+	'liquid-neon-lava': [
+		'First click or tap goes full screen and sends a ripple. "Knobs" panel: speed, zoom, warp, colors (12 palettes: Neon (default), Arcade, Synthwave, Mint, Forest, Amethyst, Ocean, Sunset, Ember, Ice, Mist, Aurora), pause.',
+		'Dragging (mouse, finger, several fingers) pushes through a small gas simulation under the shader (128 rows, pressure solve + vorticity): the colors part around the stroke, curl into eddies behind it, a bright smear trails it, and it all closes back in over a few seconds. Mouse hover stirs at half strength. Idle (8 s after the last stroke) it costs nothing extra. GPUs without float render targets keep only the old pointer pull.',
+		'Deus Mode: "⚡ Deus knobs" in the panel: flow, swirl, trail, brush, glow, density, and a custom palette of 1–4 colors (add/remove; "⚡ Custom" in Colors). When Deus ends the knobs go back to normal and the palette to the last regular one; both are kept for next time.',
+		'Storage: localStorage "liquid-neon-lava.settings" = {palette, useCustom, custom: [hex], deus: {flow, swirl, trail, brush, glow, density}}. ?debug → window.lavaDebug.',
+	],
 	'nebula-swarm-gauntlet': [
 		'Fixed shooter: waves of 40 aliens fly in, form up and sway, then dive in looping paths while shooting.',
 		'Controls: ← → or A/D, Space to fire (hold for auto-fire, 2 shots on screen max). Touch: drag, fires while held. Esc or P pauses.',
 		'Points: drone 50 (100 diving), stinger 80 (160), warden 150 (400, 2 hits, dives with escorts). Wave clear = 500 × wave.',
 		'3 ships, extras at 20,000 and 70,000. Harder every wave (more divers, faster bullets, more shots). A test bot died in wave 3 every time.',
 		'Game over → the Goat after 2.2 s. 999,990+ → "Too good" and the Goat right away ("That score is impossible. The Goat is suspicious.").',
-		'Scores: localStorage "nebula-swarm-gauntlet.scores", 7 days. ?debug → window.nsgDebug.',
+		'Scores: localStorage "nebula-swarm-gauntlet.scores". ?debug → window.nsgDebug.',
+		'Deus Mode: rapid fire (0.08 s between shots instead of 0.26, up to 7 shots on screen instead of 2); losing a ship costs no life, HUD shows ∞.',
+		'Bullet time: aliens (entry swoops, sway, dives, how often they dive and shoot) and their bullets at 45%, stars too. Your ship, shots and fire rate full speed. Green "⏱SLOW" under HI.',
 	],
 	'goat-chased-slalom': [
 		'Top-down DOS-style ski game: trees, rocks, stumps, skiers, snowboarders; moguls slow you; ramps launch you; flag gates pay.',
 		'Controls: ← → turn one notch (7 headings), ↓ tuck, ↑ brake, Space jump (never over trees), ← → in the air = tricks. Touch: on-screen pad, or tap left/middle/right. Esc or P pauses.',
 		'Score = meters + style: ramp +40, trick +25, spin +50, gate +50, jump a rock/stump +10, a person +30. 3 crashes = "Wipeout".',
 		'At 2,000 m the Goat (flaming eyes) chases you, speeding up; a sharp sideways dodge makes him overshoot. Caught → "The Goat caught you. The Goat always catches you." Chase length still needs a real play-test.',
-		'Scores: localStorage "goat-chased-slalom.scores", 7 days. ?debug → window.gcsDebug.',
+		'Scores: localStorage "goat-chased-slalom.scores". ?debug → window.gcsDebug.',
+		'Deus Mode: crashes don\'t count (back up in 0.5 s); jumps 2× as high with 1.8× the air time, clearing trees mid-air (+20 "OVER"); the Goat can\'t catch you ("BOING", he restarts 30 m back). HUD shows ∞.',
+		'Bullet time: the Goat runs at half speed (speed, speed-up and sideways tracking), so a skier who keeps moving outruns him; other skiers and snowboarders weave sideways at 45% (their downhill drift stays, since slowing it would bring them up at you faster). Your skier is the slope\'s scroll, so trees, rocks, ramps and gates are unchanged. Green "⏱SLOW" top right.',
 	],
 	'split-ortho-clackers': [
 		'Typing lights the matching keys; tapping keys works too.',
 		'SECRET: type "dennis" for a random loud goose, goat, meow or fart (the keyboard shakes). Sounds in /sounds/, credited on the page.',
 		'Link to the Nyquist at Keebio.',
 	],
-	'armbar-coffee-portal': [
-		'Just the r/bjj link at rest.',
-		'SECRET: tap empty space three times within 1.2 s (tooltip "Tap three times"; keyboard: a hidden "Tap the mat three times" button) → mat slaps, a pixel belt crosses the page white → blue → purple → brown → black, "Oss!".',
+	'velvet-deck-patience': [
+		'Solitaire (Klondike): draw 1 or 3 (toggle; mid-game it applies next game), unlimited recycles, any suit starts an empty foundation, only Kings on empty piles.',
+		'Controls: drag (mouse or touch); tap = best spot (foundation, then a pile); double-click = foundation. Keys: Tab / arrows between piles, Enter or Space pick up and drop, Esc puts back or pauses, F foundation, U or Ctrl+Z undo (unlimited), P pause. Pausing hides the cards.',
+		'Auto-finish once everything is face up and the stock is empty; the clock stops when it starts.',
+		'Score = seconds to win, lower is better: "velvet-deck-patience.scores" = [{score, at, draw}].',
+		'Win → our own bouncing-cards cascade (motion off: just the panel), then the Goat after 6.5 s ("Even the Goat plays Solitaire.").',
+		'Deus Mode: a "Divine hint" button lights up a legal move.',
+		'?debug → window.solDebug (nearWin(), deal(seed), setState, …).',
 	],
 	'labyrinth-noodle-crawl': [
 		'Neon snake in a maze. Arrows/WASD, swipe, or the on-screen pad. Esc or P pauses.',
 		'Snacks (cheese, banana, berry, dumpling) +1 point and +1 length. Wall = "Bonk!", yourself = "Tangled!".',
 		'Every 6 snacks a new maze: Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, then around again. Speed 6 cells/s, +1.1 per level, max 16. No dead ends; snacks only where you can reach them.',
 		'100 snacks → "Too much noodle!" and the Goat early. Normal game over → the Goat after 2.2 s.',
-		'Scores: localStorage "labyrinth-noodle-crawl.scores", 7 days. ?debug → window.nmDebug.',
+		'Scores: localStorage "labyrinth-noodle-crawl.scores". ?debug → window.nmDebug.',
+		'Deus Mode: the noodle goes through walls and itself, and wraps from one edge to the opposite one. When Deus ends, walls and your body are deadly again at once.',
+		'Bullet time: no effect (nothing moves here but the noodle).',
 	],
 	'enormous-butter-seal': [
 		'Starts on load: 10 fake virus alerts, each followed by one of 7 jokes, then "Just kidding, of course…".',
@@ -146,15 +180,24 @@ const tree: Item[] = [
 		label: 'Home',
 		note: 'The arcade (spinning pixel d20 with critters), "About this place" and the latest bits.',
 		console:
-			'Welcome, Crawler, to the first floor. · If you know how to open this, you know how to find more. Roll the die in the menu (/roll.html). There are 20 rooms down there. Find them all and something special happens. · Old gamers know: cheat codes do something special here.',
+			'Welcome, Crawler, to the first floor. · If you know how to open this, you know how to find more. Roll the die in the menu (/roll.html). There are 20 rooms down there. Find them all and something special happens. · Old gamers know: cheat codes do something special here. · Wake up, Crawler. Follow the white rabbit. It sits in the grass, under the stars, behind my wizard.',
 		details: [
 			'"Insert coin" opens a random Cat Fact; Escape closes it.',
-			'Clicking the arcade makes a burst of bits.',
+			'Clicking the arcade makes a burst of bits. After the 3rd click (and every 10 after that, per visit) a hint card at the bottom points to the Roll page: "This die only spins. The real one rolls you somewhere weird."',
 			'The nav turns dark while it is over the cyan "About this place" band.',
 			'Night mode: between midnight and 4 a.m. (visitor\'s local time) the arcade turns spooky: red stars, blood-red cabinet glow, the d20 drips blood that splats on the floor, critters with red eyes. Switches live at midnight and 4 a.m. Force it with /?night=1 (or day with /?night=0).',
 		],
 	},
-	{ href: '/about.html', label: 'About', note: 'The ASCII wizard (with fireball), the facts list and the videos.' },
+	{
+		href: '/about.html',
+		label: 'About',
+		note: 'The ASCII wizard (with fireball) in a night scene, the facts list and the videos.',
+		details: [
+			'The wizard stands in an ASCII night landscape (built at build time by src/lib/wizard-scene.js): twinkling stars, a full moon with a cloud drifting across it, two mountain ranges, pines, a distant forest and a river that flows. On phones the scene is cropped at the sides; the wizard and the eyes stay in view.',
+			'Red eyes in the forest blink slowly every 4 to 9 seconds (sometimes twice). SECRET: click them (a real button, "Red eyes in the distance") → hint card at the bottom: "The eyes blink. Something out there wants you to roll the die." with a link to the Roll page. Counts as a page secret (about-eyes).',
+			'Paused animations (or reduced motion): a still scene, eyes open, fireball hanging in the air.',
+		],
+	},
 	{
 		href: '/contact.html',
 		label: 'Contact',
@@ -168,7 +211,7 @@ const tree: Item[] = [
 		details: [
 			'Progress lives in localStorage "roll.progress" (rolls, pages seen, first roll date, when the Critical Hit happened).',
 			'The roll right after finding all 20 is a natural 20 → "Critical Hit!" page (once).',
-			'Every Roll page: a d20 in the bottom-left corner rolls again; a hidden "Home" link in the bottom-right corner lights up and wiggles after 30 s without input. Clicks may set off a random surprise (see Everywhere).',
+			'Every Roll page: a d20 in the bottom-left corner rolls again; a hidden "Home" link in the bottom-right corner lights up and wiggles after 30 s without input. Clicks may set off a random surprise (see "Roll pages only" below).',
 			'Every Roll page console note: "🎲 You rolled a N: Title", then the page\'s own text (shown below), then where the home and roll links are.',
 		],
 		children: rolls.map((r) => ({
@@ -186,8 +229,9 @@ const tree: Item[] = [
 		details: [
 			'Visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!" and their progress.',
 			'This link adds ?peek so you can see it anyway.',
-			'Combo badge "Master of Cheats" on the certificate once all 9 cheats were used (the two money codes count once). Below the Hall of Fame: "Cheat codes used: n of 9" and "Goat sightings: n".',
-			'Hall of Fame (shown to everyone): the best run of the week in each of the 5 games, read from their score lists.',
+			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n".`,
+			'Tell me: a "Send me feedback" button opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
+			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time.',
 		],
 	},
 	{ href: '/404.html', label: '404', note: 'The "you are lost" page.' },
@@ -201,24 +245,127 @@ const tree: Item[] = [
 	{ href: '/admin-chicken-9.html', label: 'Admin', note: 'This page. Unlisted: only reachable by knowing the address.' },
 ];
 
-// Things that work everywhere.
+// Cheat codes: typed anywhere on the main pages and the 20 Roll pages.
+const CHEATS: [string, string][] = [
+	['↑ ↑ ↓ ↓ ← → ← → B A', 'Hadouken: a pixel fighter throws a fireball (phones: swipe the arrows, then tap twice).'],
+	['iddqd', 'It rains fire for 8 s.'],
+	['idclip', 'Clipford the paperclip on / off.'],
+	['thereisnocowlevel', '"There is no cow level." … "...but there is a goat." (a goat trots by and bleats)'],
+	['motherlode / showmethemoney', 'A shower of franc coins (both count as one cheat for the badge).'],
+	['xyzzy', '"Nothing happens." then the page flips upside down.'],
+	['hesoyam', '+HEALTH +ARMOR +$250,000 and hearts.'],
+	['goat', 'Summons the Goat.'],
+	['boo', 'Jump scare.'],
+	['blacksheepwall', 'StarCraft\'s fog of war lifted, on THIS page ("what is hidden right here"; iddt is "where to go"). Every secret gets a pulsing green dashed outline and a "secret · …" tag (data-secret), every cheat-code hint spot a cyan dotted one, "hint · …" (data-cheat-hint, or data-reveal="hint": the four-star ball, the Contact tape and tape player, the duel ticker), and every hidden hint line a pink one, "hidden text · …" (data-reveal="hidden-text": the Raptor select-to-see line, which turns pink and readable, the Nebula pause tip, the System alert P.S.); the hidden Home link lights up yellow ("way out"). Toast: "The fog lifts: 2 secrets and 1 hint on this page." plus "Also one in the console." where the page logs a hint (html data-console-hint: Home, About, Noodle Maze). A key in the top-right lists the kinds, the console note, and anything that is on the page but not on screen right now ("Not on screen now: hidden text · on the Paused screen"). Only outlines and labels: nothing is opened. 8 s, Esc or a click ends it (the click still reaches the page).'],
+	['iddt', 'Doom\'s automap: "where to go". 1st typing: dungeon map of the 20 Roll pages, found rooms lit and linked, "you are here", unfound rooms "???", "7 of 20 found.". 2nd typing (while the map is open, or within 20 s of closing it, so phones can say it again in the "Say it" field): each room also shows its secrets, gold ◆ found and dim ◇ not yet; a room not found yet shows only a ? per secret (no name); "Secrets: 5 of 16 found." and an "Upstairs" row for Home, About and 404 (links). 3rd typing: the secrets go again (Doom\'s 3rd IDDT). Screen readers: each room reads its counts ("secrets: 1 of 2 found") while shown, and the switch is announced. Always counts as the same cheat. Which page each secret is on: SECRET_PAGES in src/lib/achievements.js (see the list under Deus Mode).'],
+	['howdoyouturnthison', 'A pixel hot-rod hatchback drives across the bottom: honk, wheelie, backfire, exhaust (motion off: parked for 3 s, "Vroom.").'],
+	['abacabb', 'The next of three 16-bit finishing moves on a stone temple arena, with cartoon pixel blood on the "glass" (localStorage "secrets.kombat" remembers which): 1. Hornet (yellow spear ninja, "COME HERE!") harpoons Glacier (blue ice ninja), yanks him in, blows him to chunks → FATALITY. 2. Lotus (red-headband monk, "HIIYAAA!") flying-kicks Slither (green lizard ninja) into the screen edge, splat → FATALITY. 3. Kragg (four-armed giant) rips the head and spine off Stormhat (straw-hat lightning monk), stomps the body → FLAWLESS VICTORY! ~7–8 s each; Esc or a click ends it; motion off: a still final frame.'],
+	['kaioken', 'A pixel martial artist (orange gi, blue undershirt, spiky black hair) crouches, screams "KAI-OH-KEN!" (big pixel text; a 7 KB voice clip, /sounds/kaioken.mp3, made with Piper TTS from the public-domain "john" voice and fetched only when the cheat runs; falls back to a synthesized shout if it fails to load), bulks up in three stages inside a giant blue flame aura with rising sparks and floating rocks, the screen shakes, a deep roar rises, then the aura bursts, and he stands there panting in a softly pulsing leftover glow ("Power level: Over 9000!") before it all fades. ~7.7 s; Esc or a click ends it; motion off: a still of the powered-up pose in the aura for 3 s.'],
+	['iwanttoplayagame', 'The screen dims; a creepy clown (white face, red spiral cheeks, red nose, ruffled collar, black suit, big red shoes) pedals in from the right on a tiny squeaky bike, stops, turns his head, then the whole bike, to stare at you with glowing red eyes ("I want to play a game…"), a beat of silence… then he pops into confetti with a party horn ("Just kidding. You win!") and the dark lifts. ~6 s; Esc or a click ends it; motion off: him staring, still, then the dark lifts without confetti.'],
+	['bullettime', 'Bullet time for 15 minutes ("BULLET TIME: 15 minutes of slow motion.", a deep whoosh, the page drains to green-gray, slow ripples and crawling pixel bullets; motion off: just the toast). A green "⏱ BULLET m:ss" badge shows on every page (stacked under the Deus one when both are on; click it for the effects). In the games, enemies, obstacles and their bullets slow down, the player does not (see each game; Hearts, Solitaire and Noodle Maze: no effect); a "⏱ SLOW" tag shows in the game while it is on, and scores made in it get a ⏱ (Best scores, Hall of Fame). Then a 30-minute cooldown counted from when it ENDS ("Bullet time is recharging. Try again in 23 min."); typed while on: "Bullet time is already on: 12 min left.". Typed while the Goat, Zeus or another cheat has the screen, it still starts (toast over the top, whoosh, badge), just without the slow-motion moment. Esc or a click ends the moment early. Can be put on hold with the clock frozen (pauseBulletTime / resumeBulletTime in src/lib/bullet-time.js, meant for the D&D adventure; nothing calls it yet). localStorage "secrets.bulletTime" = {until} | {paused: ms left} | {ended}.'],
+
+	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 1 minute, with Zeus ("Zeus grants you 1 minute of godhood."). Then a 15-minute cooldown from when it was used ("The gods need a break. Try again in 12 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
+];
+const CHEAT_NOTES = [
+	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
+	'The codes are never printed on the site; the terminal\'s RTFM and the hidden hints below only point at them.',
+	'Typed codes ignore case, spaces, digits and punctuation (only letters count), so "I want to play a game!" works as well as iwanttoplayagame.',
+	`Used codes are remembered in localStorage "secrets.cheats"; all ${ALL_CHEATS.length} → "Master of Cheats" badge on the certificate.`,
+];
+
+// Hidden hints to the cheat codes: [page, where, mechanism, code]. Pop-culture
+// codes on the main pages, game codes on the Roll pages. Not every code has one.
+const HINTS: [string, string, string, string][] = [
+	['Home', 'Bottom-right corner of the arcade cabinet: a tiny orange ball with four red stars', 'Button ("A four-star ball"), no text: click or tap → the ball grows and is engulfed in blue pixel flames for 1.8 s (motion off: a still blue glow). Screen readers hear "The ball is engulfed in blue flames." Code in src/components/Hero.astro.', 'kaioken'],
+	['Home', 'Developer console, third message (green)', 'Console: "Wake up, Crawler. Follow the white rabbit." with blank lines above and below (src/scripts/secrets/white-rabbit.js). Points to the About rabbit.', 'bullettime'],
+	['About', 'Developer console', 'The same line as Home: "Wake up, Crawler. Follow the white rabbit.", blank lines above and below.', 'bullettime'],
+	['About', 'Night scene: a white ASCII rabbit in the grass right of the wizard\'s staff', 'Button (data-cheat-hint) over the ASCII: click or tap → “…I can dodge bullets…”', 'bullettime'],
+	['Contact', 'A tiny cassette tape at the end of "And for more fun, just answer a quick question.", and a pixel cassette player under the arrow below it', 'Drag the tape (mouse or touch) onto the player → the player grows, the tape shows in it, its light turns red, and above it: “Wanna play a game?” After 5 s it all resets (the tape goes back, the player shrinks). A plain click or tap on the tape: a "Play me" bubble (and the tape is picked up: then click or tap the player to put it in). Keyboard: Enter/Space on the tape picks it up ("Play me", aria-pressed), Enter on the player puts it in, Esc puts it down. On touch screens a "Say it:" field then shows under the player (sayCheat). Resets on reload. Code in src/scripts/tape-deck.js.', 'iwanttoplayagame'],
+	['C:\\> (terminal)', 'DIR lists ADVENT.TXT; TYPE ADVENT.TXT, ADVENT, PLUGH', 'Terminal text: Colossal Cave lines ("A HOLLOW VOICE SAYS PLUGH" … "(Wrong word. The cave had another one.)"). Typing XYZZY in the terminal runs the real cheat (page flips) and counts for the badge.', 'xyzzy'],
+	['System alert (virus prank)', 'The black "Phew. Everything\'s fine." screen after the monitor dies', 'Gray P.S. under the links: "When the screen died, my first thought was a question. The same one Age of Empires players typed to get a car."', 'howdoyouturnthison'],
+	['Goat Slalom', 'Top-right corner of the Best scores box: a tiny pixel cow', 'Button (data-cheat-hint), tooltip "Moo?" → "A cow on a ski slope? Impossible. There is no secret level full of cows, everybody says so."', 'thereisnocowlevel'],
+	['Banana Raptor Sprint', 'Under the Best runs note', 'Invisible text (page color), shows when selected: "Low on health? Over in San Andreas, one word got you full health, full armor and $250,000."', 'hesoyam'],
+	['The duel (wizard vs dragon)', 'The scrolling ticker at the top', 'Ticker text: "FINISH HIM! … on 16-bit consoles the blood hid behind a code: seven presses of A, B and C".', 'abacabb'],
+	['Nebula Swarm', 'The Paused screen (Esc or P mid-game)', 'Gray line under Resume: "No god mode in here. Doom players brought their own."', 'iddqd'],
+	['Noodle Maze', 'Developer console (the page\'s own note)', '"Wish you could see the whole map at once? StarCraft players could. Baahhh!"', 'blacksheepwall'],
+];
+const HINT_NOTES = [
+	'Hint buttons (data-cheat-hint, src/scripts/secrets/hints.js; not plain data-hint, which the Pixel Smudge paint page uses for its tool tips; not the four-star ball or the Contact tape, which have their own scripts) open the same card as the Roll hints, without a link. On touch screens (no hover, coarse pointer) the card also has a "Say it:" field: the phrase goes to the cheat matcher (sayCheat in cheats.js; case, spaces and punctuation ignored), so phone visitors can use codes too. Unknown → "Nothing happens."',
+	'blacksheepwall outlines hint spots in their own color: data-cheat-hint buttons automatically, other spots and hidden lines via data-reveal="hint" / "hidden-text" (label: data-reveal-label). They are not page secrets (they don\'t count toward Deus Mode), so they no longer carry data-secret.',
+	'No hints (on purpose): konami, idclip, iddt, money, goat, boo, the Deus codes.',
+];
+
+// Deus Mode unlock: src/lib/achievements.js (localStorage "secrets.olympus").
+const OLYMPUS = [
+	'All of these, in any order: (1) everything on the terminal (5 riddles solved, 10 questions, 10 jokes); (2) win one game of Hearts; (3) win one game of Solitaire; (4) play each of Raptor, Paddle Fury, Nebula Swarm, Slalom and Noodle Maze at least once (pressing Start counts); (5) find at least ' +
+		SECRETS_NEEDED +
+		' of the ' +
+		SECRETS.length +
+		' page secrets below. Cheat codes do not count as secrets, and the old ?debug hooks of the games still count (they are real wins).',
+	'Unlocks the moment the last one is done, on whatever page that is. Zeus waits for a calm screen: no Goat, no running game or cheat effect, tab visible, and a few seconds (longer after a Hearts / Solitaire win, the castle flag or the dial-up counter) so a Goat that is about to come shows up first. If the visitor leaves (e.g. the Goat\'s d20), Zeus comes on the next page that loads the site scripts (not the roll screen or the Critical Hit page). The 15 minutes start when Zeus appears.',
+	'On the terminal: when the terminal part is done but something else is missing, it prints "Olympus is watching, but not yet impressed. Still to do: …" and the menu repeats "Olympus still wants: …". If Zeus is still owed when the terminal loads, he comes there with the ACHIEVEMENT UNLOCKED banner.',
+	'Storage: "secrets.olympus" = {secrets: [ids], played: [slugs], won: [slugs], terminal, unlocked: <ms>, zeusPending}. The terminal also stores "deus" in "green-glass-terminal.progress"; visitors who earned it under the old rule (terminal only) keep it.',
+	'Nothing on the site mentions Deus, Zeus or the gods before it is earned, except the terminal\'s "Olympus is watching" once the terminal part is done (and the two cheat codes, which work for anyone).',
+];
+// Which page each secret is on (SECRET_PAGES: a Roll slug or an UPSTAIRS page).
+function pageOf(id: string): { title: string; href: string } {
+	const page = (SECRET_PAGES as Record<string, string>)[id] ?? '';
+	const up = UPSTAIRS.find((u) => u.page === page);
+	if (up) return up;
+	const r = (bySlug as Record<string, { title: string }>)[page];
+	return r ? { title: r.title, href: `/${page}.html` } : { title: '(no page in SECRET_PAGES!)', href: '#olympus' };
+}
+const SECRET_INFO: Record<string, string> = {
+	'home-arcade': 'Home: click the arcade (burst of bits).',
+	'404-digits': '404: click one of the 4-0-4 digits.',
+	'almanac-fly': 'Poop almanac: swat a fly (fart, wobble).',
+	'paint-goat-gray': 'Paint: pick the "Goat gray" swatch (the Goat).',
+	'wizard-flag': 'Wizard vs dragon: the flag on the tallest tower (goat descends).',
+	'strider-moon': 'Ranger: click the moon (burning sky, dragon).',
+	'cat-face': 'Outraged cat: touch the cat\'s face.',
+	'cat-lawyer': 'Outraged cat: the third poke, "The cat has called his lawyer." (the Goat).',
+	'cat-saver-kaboom': 'Cat saver: poke all six cats → KABOOM.',
+	'terminal-rtfm': 'Terminal: type RTFM or MAN.',
+	'terminal-door': 'Terminal: win the green glass door game.',
+	'trumpet-rec': 'Rickroll: click the REC light (DUN DUN DUNNN).',
+	'dialup-counter': 'Dial-up: click the visitor counter.',
+	'dialup-666': 'Dial-up: the counter lands on 666666 (every 3rd spin, the Goat).',
+	'clackers-name': 'Keyboard: type "dennis".',
+	'about-eyes': 'About: click the red eyes in the forest behind the wizard (hint to the Roll page).',
+};
+
+// Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
-	'Cheat codes, typed anywhere on the main pages and the 20 Roll pages (not on the roll screen, the Critical Hit page or this page; not in text boxes; also while playing the Nyquist and alphabet orchestra pages, on purpose): ↑ ↑ ↓ ↓ ← → ← → B A = hadouken (phones: swipe the arrows, then tap twice) · iddqd = it rains fire for 8 s · idclip = Clipford the paperclip on/off · thereisnocowlevel = "There is no cow level." … "...but there is a goat." · motherlode / showmethemoney = shower of franc coins · xyzzy = "Nothing happens." then the page flips upside down · hesoyam = +HEALTH +ARMOR +$250,000 and hearts · goat = the Goat · boo = jump scare. The codes are never printed on the site.',
+	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
-	'Random surprises, Roll pages only: each click or tap has a 1 in 10 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (1 in 8 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
+	'The Goat (summonGoat): screen dims, an ASCII goat head descends (two thick ridged horns rising side by side from the crown and curling down into spirals beside the head, a glowing inverted pentagram on the forehead, flaming eyes, small flat ears, a goat muzzle with Y-shaped nostrils, a curled beard), screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
-	'Cheats used are remembered in localStorage "secrets.cheats" (for the combo badge).',
-	'The Goat (summonGoat): screen dims, an ASCII goat head with flaming eyes descends, screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
-	'Games set <html data-quiet> while running, so surprises wait.',
+	'Deus Mode (earned by doing everything Olympus wants, see below): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game), and extra knobs plus a custom palette in Liquid neon. The badge and Zeus only list powers for pages the visitor has found. Scores made in it get a ⚡.',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
-	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (stage or Start). Esc leaves.',
+	'Memory: everything stored (scores, Roll progress, the drawing, secrets, Deus Mode, Goat count…) is kept until 30 days after the visitor\'s LAST visit; any page load counts. After 30 days away it is all wiped, except the "Pause animations" choice. localStorage "site.lastVisit"; see src/components/Keep.astro.',
 	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
 ];
+
+// Only on the 20 Roll pages.
+const ROLL_ONLY = [
+	'Random surprises: each click or tap has a 1 in 10 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (1 in 8 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
+	'Games set <html data-quiet> while running (the paint page while drawing), so surprises wait.',
+	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (stage or Start). Esc leaves.',
+	'The d20 (bottom left) rolls again; the hidden Home link (bottom right) lights up after 30 s without input. On phones and touch screens both sit 16 px in from the edges, plus the safe-area insets (viewport-fit=cover), so rounded screen corners and the iPhone home bar don\'t hide them.',
+	'Desktop note (src/components/DesktopNote.astro) on the 7 games (Hearts, Banana Raptor Sprint, Paddle Fury, Nebula Swarm, Goat Slalom, Solitaire, Noodle Maze): "⌨ Best played on a computer with a keyboard. It works on phones too, just not as well." Shown above the game on touch screens and windows up to 700 px wide only; each page tints its border.',
+];
+import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
+
+// In-page anchor for a page entry: "/roll/x.html" → "p-roll-x".
+const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home');
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
+		<Keep />
+		<AudioUnlock />
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex, nofollow" />
@@ -304,6 +451,114 @@ const SITEWIDE = [
 			ul.details li {
 				margin: 0.15rem 0;
 			}
+			.controls button {
+				font: inherit;
+				padding: 0.35rem 0.8rem;
+				border: 2px solid #ffd319;
+				background: transparent;
+				color: #ffd319;
+				cursor: pointer;
+			}
+			.controls button[aria-pressed='true'] {
+				background: #ffd319;
+				color: #1a1a1a;
+			}
+			.controls button:focus-visible {
+				outline: 2px solid #09fbd3;
+				outline-offset: 2px;
+			}
+			#deus-state {
+				margin-left: 0.6rem;
+			}
+			html {
+				scroll-behavior: smooth;
+			}
+			:target {
+				scroll-margin-top: 1rem;
+			}
+			.toc {
+				margin: 1rem 0 1.5rem;
+				padding: 0.6rem 1rem;
+				border: 1px dashed #444;
+			}
+			.toc h2 {
+				margin-top: 0;
+			}
+			.toc ol {
+				margin: 0;
+				padding-left: 1.4rem;
+			}
+			.toc li {
+				margin: 0.2rem 0;
+			}
+			/* One column on phones, two on tablets, three on wide screens
+			   (filled top to bottom, so the Roll pages stay in order). */
+			.toc-pages {
+				columns: 1;
+				column-gap: 1.5rem;
+				margin: 0.3rem 0 0.4rem;
+				padding: 0;
+				list-style: none;
+				font-size: 0.85em;
+			}
+			.toc .toc-pages {
+				border-left: 0;
+				padding-left: 0;
+			}
+			.toc .toc-pages li {
+				break-inside: avoid;
+				margin: 0 0 0.3rem;
+			}
+			@media (min-width: 600px) {
+				.toc-pages {
+					columns: 2;
+				}
+			}
+			@media (min-width: 900px) {
+				.toc-pages {
+					columns: 3;
+				}
+			}
+			.to-top {
+				position: fixed;
+				right: 12px;
+				bottom: 12px;
+				z-index: 5;
+				padding: 0.3rem 0.6rem;
+				background: #1a1a1a;
+				border: 1px solid #444;
+				border-radius: 4px;
+				font-size: 0.85em;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				html {
+					scroll-behavior: auto;
+				}
+			}
+			/* Fingers: contents links far enough apart to hit the right one, and
+			   the back-to-top button above the home bar. */
+			@media (pointer: coarse) {
+				.toc-pages {
+					font-size: 1em;
+				}
+				.toc li,
+				.toc .toc-pages li {
+					margin: 0;
+				}
+				.toc a {
+					display: inline-block;
+					padding: 0.4rem 0;
+				}
+				.to-top {
+					right: max(12px, env(safe-area-inset-right, 0px));
+					bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+					padding: 0.6rem 0.9rem;
+				}
+			}
+			.cheats code {
+				color: #09fbd3;
+				font-size: 1.1em;
+			}
 			h2 {
 				margin: 2rem 0 0.5rem;
 				font-size: 1.1rem;
@@ -315,10 +570,43 @@ const SITEWIDE = [
 		<main>
 			<h1>Site map</h1>
 			<p class="lede">Every page on the site, with its console message, rules and secrets. Hidden: nothing links here and search engines are told to skip it.</p>
+			<nav class="toc" aria-labelledby="toc-h">
+				<h2 id="toc-h">Contents</h2>
+				<ol>
+					<li><a href="#controls-h">Admin controls</a></li>
+					<li>
+						<a href="#pages">Pages</a>
+						<ul class="toc-pages">
+							{
+								tree.flatMap((item) => [item, ...(item.children ?? [])]).filter((i) => !i.folder).map((i) => (
+									<li>
+										<a href={`#${anchor(i.href)}`}>{i.label}</a>
+									</li>
+								))
+							}
+						</ul>
+					</li>
+					<li><a href="#cheats">Cheat codes</a></li>
+					<li><a href="#hints">Cheat-code hints</a></li>
+					<li><a href="#olympus">Deus Mode: what Olympus wants</a></li>
+					<li><a href="#everywhere">Everywhere</a></li>
+					<li><a href="#roll-only">Roll pages only</a></li>
+				</ol>
+			</nav>
+			<a class="to-top" href="#toc-h">↑ Contents</a>
+			<section class="controls" aria-labelledby="controls-h">
+				<h2 id="controls-h">Admin controls</h2>
+				<p>
+					<button type="button" id="deus-toggle" aria-pressed="false">Deus Mode (no timer)</button>
+					<span id="deus-state" aria-live="polite"></span>
+				</p>
+				<p class="note">On until you switch it off. Only in this browser; visitors are not affected.</p>
+			</section>
+			<h2 id="pages">Pages</h2>
 			<ul>
 				{
 					tree.map((item) => (
-						<li>
+						<li id={anchor(item.href)}>
 							{item.folder ? <span class="folder">{item.label}</span> : <a href={item.href}>{item.label}</a>}{' '}
 							<span class="path">{item.href}</span>
 							<span class="note">{item.note}</span>
@@ -337,7 +625,7 @@ const SITEWIDE = [
 							{item.children && (
 								<ul>
 									{item.children.map((c) => (
-										<li>
+										<li id={anchor(c.href)}>
 											<a href={c.href}>{c.label}</a> <span class="path">{c.href}</span>
 											{c.note && <span class="note">{c.note}</span>}
 											{c.console && (
@@ -361,10 +649,77 @@ const SITEWIDE = [
 				}
 			</ul>
 
-			<h2>Everywhere</h2>
+			<h2 id="cheats">Cheat codes</h2>
+			<ul class="details cheats">
+				{
+					CHEATS.map(([code, what]) => (
+						<li>
+							<code>{code}</code> {what}
+						</li>
+					))
+				}
+			</ul>
+			<ul class="details">
+				{CHEAT_NOTES.map((d) => <li>{d}</li>)}
+			</ul>
+
+			<h2 id="hints">Cheat-code hints</h2>
+			<ul class="details cheats">
+				{
+					HINTS.map(([page, where, how, code]) => (
+						<li>
+							<code>{code}</code> <b>{page}</b>: {where}. {how}
+						</li>
+					))
+				}
+			</ul>
+			<ul class="details">
+				{HINT_NOTES.map((d) => <li>{d}</li>)}
+			</ul>
+
+			<h2 id="olympus">Deus Mode: what Olympus wants</h2>
+			<ul class="details">
+				{OLYMPUS.map((d) => <li>{d}</li>)}
+			</ul>
+			<ul class="details cheats">
+				{
+					SECRETS.map((id) => (
+						<li>
+							<code>{id}</code> <a href={pageOf(id).href}>{pageOf(id).title}</a>: {SECRET_INFO[id] ?? ''}
+						</li>
+					))
+				}
+			</ul>
+
+			<h2 id="everywhere">Everywhere</h2>
 			<ul class="details">
 				{SITEWIDE.map((d) => <li>{d}</li>)}
 			</ul>
+
+			<h2 id="roll-only">Roll pages only</h2>
+			<ul class="details">
+				{ROLL_ONLY.map((d) => <li>{d}</li>)}
+			</ul>
 		</main>
+		<script>
+			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
+
+			const btn = document.getElementById('deus-toggle') as HTMLButtonElement;
+			const state = document.getElementById('deus-state') as HTMLElement;
+			const render = () => {
+				const on = deusActive();
+				btn.setAttribute('aria-pressed', String(deusForever()));
+				const left = deusRemainingMs();
+				state.textContent = !on
+					? 'Off.'
+					: deusForever()
+						? 'On, no time limit.'
+						: `On, ${Math.ceil(left / 60000)} min left (earned). Pressing switches to no time limit.`;
+			};
+			btn.addEventListener('click', () => (deusForever() ? endDeus() : startDeusForever()));
+			onDeusChange(render);
+			render();
+			setInterval(render, 30000);
+		</script>
 	</body>
 </html>

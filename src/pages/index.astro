@@ -58,6 +58,7 @@ import '../styles/index.scss';
 	import { animateLogo, fallingParagraphs } from '../scripts/animations';
 	import '../scripts/hero';
 	import '../scripts/burger-menu';
+	import { whiteRabbit } from '../scripts/secrets/white-rabbit';
 
 	// For the curious ones who open the developer console.
 	console.log(
@@ -71,6 +72,8 @@ import '../styles/index.scss';
 			'Old gamers know: cheat codes do something special here.',
 		'font: 13px/1.5 monospace; color: #00FFFF;',
 	);
+	// A hint to a cheat code (the white rabbit sits in the About page's night scene).
+	whiteRabbit();
 
 	// The logo fades in from dark; skip that when motion is off so it's never stuck dark.
 	if (!document.documentElement.classList.contains('motion-off')) animateLogo();

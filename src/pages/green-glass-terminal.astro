@@ -4,21 +4,23 @@ import Roll from '../layouts/Roll.astro';
 
 <Roll
 	slug="green-glass-terminal"
-	description="An old-school DOS terminal that only wants one thing from you."
-	about="An old-school DOS terminal. Type something and press Enter. It has opinions about statements and questions, and it might invite you to a game."
+	description="An old-school DOS terminal with riddles, questions, jokes and a green glass door."
+	about="An old-school DOS terminal. Type anything and press Enter for the menu: answer riddles, answer questions about yourself, hear jokes, or pass through the green glass door. Your progress stays in this browser. Finish every riddle, question and joke and see who is watching. HELP lists the DOS commands."
 	background="#000"
 >
 	<main class="dos" id="dos">
 		<h1 class="roll-sr-only">C:\&gt; an old-school terminal</h1>
 		<p class="hint" aria-hidden="true">Type something and press Enter.</p>
 		<p class="roll-sr-only">
-			Type something into the command line below and press Enter. Replies appear in the terminal log.
+			Type something into the command line below and press Enter to see the menu. Type a number to pick an option.
+			Replies appear in the terminal log.
 		</p>
 		<div id="log" class="log" role="log" aria-live="polite" aria-relevant="additions"></div>
 		<form id="line" class="line" autocomplete="off">
 			<label for="cmd" class="prompt"><span aria-hidden="true">C:\&gt;</span><span class="roll-sr-only">Command</span></label>
 			<input
 				id="cmd"
+				data-secret="try RTFM"
 				name="cmd"
 				type="text"
 				spellcheck="false"
@@ -65,6 +67,20 @@ import Roll from '../layouts/Roll.astro';
 		}
 	}
 
+	/* Phones: menu lines can be tapped; keep the last line clear of the corner
+	   die and the home bar, and the text clear of the notch when sideways. */
+	@media (pointer: coarse) {
+		.dos {
+			padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(72px + env(safe-area-inset-bottom, 0px))
+				max(16px, env(safe-area-inset-left, 0px));
+		}
+
+		.log :global(.option) {
+			cursor: pointer;
+			padding: 0.15em 0;
+		}
+	}
+
 	.hint {
 		margin: 0 0 0.6em;
 		color: var(--cyan);
@@ -80,6 +96,32 @@ import Roll from '../layouts/Roll.astro';
 	}
 
 	.log :global(.reply) {
+		color: var(--yellow);
+	}
+
+	.log :global(.ask),
+	.log :global(.option) {
+		color: var(--bright);
+	}
+
+	.log :global(.menu-head),
+	.log :global(.score) {
+		color: var(--cyan);
+	}
+
+	.log :global(.dim) {
+		color: #8a8a8a;
+	}
+
+	.log :global(.good) {
+		color: #55ff55;
+	}
+
+	.log :global(.error) {
+		color: #ff5555;
+	}
+
+	.log :global(.option.deus) {
 		color: var(--yellow);
 	}
 
@@ -151,8 +193,220 @@ import Roll from '../layouts/Roll.astro';
 
 <script>
 	import { summonGoat } from '../scripts/roll/goat.js';
+	import { summonZeus } from '../scripts/secrets/zeus.js';
+	import { sayCheat } from '../scripts/secrets/cheats.js';
+	import { startDeus, deusActive } from '../lib/deus.js';
+	import {
+		checkOlympus,
+		noteSecret,
+		noteTerminalDone,
+		olympusStatus,
+		olympusTodo,
+		olympusUnlockedAt,
+		takeZeus,
+		UNLOCK_EVENT,
+		zeusPending,
+	} from '../lib/achievements.js';
 
 	const PROMPT = 'C:\\>';
+
+	// ------------------------------------------------------------ content
+
+	interface Riddle {
+		id: string;
+		q: string;
+		answer: string;
+		accept: RegExp;
+	}
+	interface Question {
+		id: string;
+		q: string;
+		react: (a: string, raw: string) => string;
+	}
+	interface Joke {
+		id: string;
+		setup: string;
+		punch: string;
+	}
+
+	const RIDDLES: Riddle[] = [
+		{ id: 'keys', q: "What has keys but can't open a single lock?", answer: 'A piano.', accept: /\b(piano|keyboard)s?\b/ },
+		{ id: 'egg', q: 'What has to be broken before you can use it?', answer: 'An egg.', accept: /\beggs?\b/ },
+		{ id: 'towel', q: 'What gets wetter the more it dries?', answer: 'A towel.', accept: /\btowels?\b/ },
+		{ id: 'clock', q: "What has hands and a face but can't clap?", answer: 'A clock.', accept: /\b(clock|watch|wristwatch|watche)s?\b/ },
+		{ id: 'candle', q: "I'm tall when I'm young and short when I'm old. What am I?", answer: 'A candle.', accept: /\b(candle|pencil)s?\b/ },
+	];
+
+	/** "the answer" → "The answer", shortened if it's an essay. */
+	function quote(raw: string): string {
+		const r = raw.replace(/[.!?…\s]+$/u, '') || raw;
+		const t = r.length > 40 ? `${r.slice(0, 38).trimEnd()}…` : r;
+		return t.charAt(0).toUpperCase() + t.slice(1);
+	}
+	const pickOne = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
+
+	const QUESTIONS: Question[] = [
+		{
+			id: 'breakfast',
+			q: 'What did you have for breakfast today?',
+			react: (a, raw) =>
+				/\b(nothing|none|no breakfast|skipped|nada)\b/.test(a)
+					? 'Running on pure willpower. Respect.'
+					: `${quote(raw)}. Breakfast of champions.`,
+		},
+		{
+			id: 'pets',
+			q: 'Cats or dogs?',
+			react: (a) =>
+				/\bcats?\b/.test(a) && /\bdogs?\b/.test(a)
+					? 'Both! A true diplomat.'
+					: /\b(cats?|kitt(y|ies|en)s?)\b/.test(a)
+						? "Cat person. The cats here would salute you, but cats don't salute."
+						: /\b(dogs?|pupp(y|ies)|doggos?)\b/.test(a)
+							? 'Dog person. Somewhere, a very good dog just wagged.'
+							: 'Neither? A free thinker. I like it.',
+		},
+		{
+			id: 'cheese',
+			q: "What's the best cheese?",
+			react: (a, raw) =>
+				/gruy[eè]re/.test(a)
+					? 'Gruyère. A person of taste. The terminal agrees.'
+					: `${quote(raw)}. Noted in the Official Cheese Registry.`,
+		},
+		{
+			id: 'power',
+			q: 'If you could have one superpower, what would it be?',
+			react: (a, raw) =>
+				/\bfl(y|ying|ight)\b/.test(a)
+					? 'Flying! Watch out for geese.'
+					: /invisib/.test(a)
+						? "Invisibility. I can't see you, but I believe in you."
+						: `${quote(raw)}. Great pick. Please use it for good.`,
+		},
+		{
+			id: 'game',
+			q: 'What was your favorite video game as a kid?',
+			react: (_a, raw) => `${quote(raw)}! Hours well spent. No regrets.`,
+		},
+		{
+			id: 'teleport',
+			q: 'If you could teleport anywhere right now, where would you go?',
+			react: (a, raw) =>
+				/\b(switzerland|swiss|bern|zurich|geneva)\b/.test(a)
+					? 'Switzerland! Bring back cheese, please.'
+					: `${quote(raw)}. Pack a sweater, just in case.`,
+		},
+		{
+			id: 'song',
+			q: 'What song is stuck in your head right now?',
+			react: (a, raw) =>
+				/\b(nothing|none|no song|silence)\b/.test(a)
+					? 'Peace and quiet. Lucky you. ♪'
+					: `"${quote(raw)}"? Now it's stuck in mine too. ♪`,
+		},
+		{
+			id: 'pizza',
+			q: 'Pineapple on pizza: yes or no?',
+			react: (a) =>
+				/^(y|yes|yeah|yep|yup|sure|of course|absolutely|definitely)\b/.test(a)
+					? 'Sweet and salty. Fearless.'
+					: /^(n|no|nope|nah|never|absolutely not)\b/.test(a)
+						? 'A classic. The pineapples will recover.'
+						: 'A careful answer. Very Swiss.',
+		},
+		{
+			id: 'dino',
+			q: "What's your favorite dinosaur?",
+			react: (a, raw) =>
+				/raptor/.test(a)
+					? 'Clever choice. Now check behind you.'
+					: /\b(t rex|trex|tyrannosaurus)\b/.test(a)
+						? 'Big, loud, tiny arms. Relatable.'
+						: `${quote(raw)}. Excellent taste in extinct animals.`,
+		},
+		{
+			id: 'smell',
+			q: 'What smell makes you happy?',
+			react: (_a, raw) => `${quote(raw)}. Lovely. All I can smell is warm dust from my fan.`,
+		},
+	];
+
+	const JOKES: Joke[] = [
+		{ id: 'scarecrow', setup: 'Why did the scarecrow win an award?', punch: 'Because he was outstanding in his field.' },
+		{ id: 'impasta', setup: 'What do you call a fake noodle?', punch: 'An impasta.' },
+		{ id: 'skeleton', setup: "Why don't skeletons fight each other?", punch: "They don't have the guts." },
+		{ id: 'nacho', setup: "What do you call cheese that isn't yours?", punch: 'Nacho cheese.' },
+		{ id: 'virus', setup: 'Why did the computer go to the doctor?', punch: 'It had a virus.' },
+		{ id: 'dinosnore', setup: 'What do you call a sleeping dinosaur?', punch: 'A dino-snore.' },
+		{ id: 'mathbook', setup: 'Why did the math book look so sad?', punch: 'It had too many problems.' },
+		{ id: 'gummy', setup: 'What do you call a bear with no teeth?', punch: 'A gummy bear.' },
+		{ id: 'ocean', setup: 'What did the ocean say to the beach?', punch: 'Nothing. It just waved.' },
+		{ id: 'ghost', setup: 'Why are ghosts bad at lying?', punch: 'You can see right through them.' },
+	];
+
+	// ------------------------------------------------------------ progress
+
+	type Kind = 'r' | 'q' | 'j';
+	interface Progress {
+		seen: Record<Kind, string[]>;
+		done: Record<Kind, string[]>;
+		/** When Deus Mode was earned (ms), if it was. */
+		deus?: number;
+	}
+	const PROGRESS_KEY = 'green-glass-terminal.progress';
+	const LISTS: Record<Kind, { id: string }[]> = { r: RIDDLES, q: QUESTIONS, j: JOKES };
+
+	function emptyProgress(): Progress {
+		return { seen: { r: [], q: [], j: [] }, done: { r: [], q: [], j: [] } };
+	}
+	function loadProgress(): Progress {
+		const p = emptyProgress();
+		try {
+			const v = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
+			if (v && typeof v === 'object') {
+				for (const k of ['r', 'q', 'j'] as Kind[]) {
+					const ids = new Set(LISTS[k].map((x) => x.id));
+					p.seen[k] = Array.isArray(v.seen?.[k]) ? v.seen[k].filter((id: unknown) => ids.has(id as string)) : [];
+					p.done[k] = Array.isArray(v.done?.[k]) ? v.done[k].filter((id: unknown) => ids.has(id as string)) : [];
+				}
+				if (typeof v.deus === 'number') p.deus = v.deus;
+			}
+		} catch {}
+		return p;
+	}
+	let progress = loadProgress();
+	function saveProgress() {
+		try {
+			localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+		} catch {}
+	}
+	function mark(kind: Kind, id: string, done: boolean) {
+		if (!progress.seen[kind].includes(id)) progress.seen[kind].push(id);
+		if (done && !progress.done[kind].includes(id)) progress.done[kind].push(id);
+		saveProgress();
+	}
+	const count = (k: Kind) => progress.done[k].length;
+	const allDone = () => (['r', 'q', 'j'] as Kind[]).every((k) => count(k) === LISTS[k].length);
+
+	// Unseen first, then the ones not finished yet, then anything but the last one.
+	const lastShown: Partial<Record<Kind, string>> = {};
+	function pick<T extends { id: string }>(kind: Kind, list: T[]): T {
+		const { seen, done } = progress;
+		const tiers = [
+			list.filter((x) => !seen[kind].includes(x.id) && !done[kind].includes(x.id)),
+			list.filter((x) => !done[kind].includes(x.id)),
+			list.filter((x) => x.id !== lastShown[kind]),
+			list,
+		];
+		const item = pickOne(tiers.find((t) => t.length) as T[]);
+		lastShown[kind] = item.id;
+		return item;
+	}
+
+	// ------------------------------------------------------------ the old game
+
+	// "Pass through the green glass door": exactly as it always was.
 	const REPLY_STATEMENT = 'Please ask a question.';
 	const REPLY_QUESTION = "What you really want to ask is 'Are you an AI?'";
 	const REPLY_OFFER = "No, but do you want to play 'Through the green glass door'?";
@@ -170,12 +424,6 @@ import Roll from '../layouts/Roll.astro';
 
 	type Stage = 'start' | 'offered' | 'riddle';
 	let stage: Stage = 'start';
-	let busy = false;
-
-	const root = document.getElementById('dos') as HTMLElement;
-	const log = document.getElementById('log') as HTMLElement;
-	const form = document.getElementById('line') as HTMLFormElement;
-	const input = document.getElementById('cmd') as HTMLInputElement;
 
 	function isQuestion(text: string): boolean {
 		if (text.endsWith('?')) return true;
@@ -223,22 +471,53 @@ import Roll from '../layouts/Roll.astro';
 			.some((word) => /([a-z])\1/i.test(word.replace(/[^a-z]/gi, '')));
 	}
 
-	// Easter-egg DOS commands. They work anywhere except mid-riddle (where a
-	// typed word is an answer), and like any other detour they start the
-	// conversation over. Return null when the input isn't a command.
+	function doorReply(text: string): string {
+		if (stage === 'riddle') {
+			if (hasDoubleLetters(text)) {
+				stage = 'start';
+				return REPLY_WIN;
+			}
+			return REPLY_FAIL;
+		}
+		if (stage === 'offered' && isYes(text)) {
+			stage = 'riddle';
+			return REPLY_RIDDLE;
+		}
+		// Anything off the path starts over.
+		stage = 'start';
+		if (isAiQuestion(text)) {
+			stage = 'offered';
+			return REPLY_OFFER;
+		}
+		return isQuestion(text) ? REPLY_QUESTION : REPLY_STATEMENT;
+	}
+
+	// ------------------------------------------------------------ DOS commands
+
+	// Easter-egg DOS commands. They work at the menu and at the green glass
+	// door (except mid-riddle, where a typed word is an answer). Return null
+	// when the input isn't a command.
 	const FILES = [
 		['AUTOEXEC', 'BAT', '   420'],
 		['CONFIG', 'SYS', '   128'],
 		['CHEESE', 'EXE', ' 1,291'],
 		['WIZARD', 'COM', ' 6,666'],
 		['RAPTOR', 'EXE', '20,000'],
+		['ADVENT', 'TXT', '   350'],
 		['README', 'TXT', '    42'],
 		['SECRETS', 'TXT', '     0'],
 	];
 	const TYPED: Record<string, string[]> = {
-		'readme.txt': ['Ask me a question. A real one.'],
+		'readme.txt': ['Press Enter for the menu. Pick a number. Have fun.'],
+		// Hints at a cheat code (the magic word of the 1970s cave game) without printing it.
+		'advent.txt': [
+			'YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.',
+			'A HOLLOW VOICE SAYS "PLUGH".',
+			'',
+			'(Wrong word. The cave had another one.)',
+		],
 		'secrets.txt': ['Access denied. Nice try, though.'],
-		'autoexec.bat': ['@ECHO OFF', 'PROMPT $P$G', 'REM Ask a question to begin.'],
+		'autoexec.bat': ['@ECHO OFF', 'PROMPT $P$G', 'REM Press Enter to begin.'],
 		'config.sys': ['FILES=20', 'BUFFERS=20', 'DICE=D20'],
 		'cheese.exe': ['This file is not readable. It is edible.'],
 		'wizard.com': ['     /\\', '    /* \\', '   /____\\   Fireball loaded.', '   ( o o)   Try the About page.'],
@@ -260,6 +539,10 @@ import Roll from '../layouts/Roll.astro';
 		'',
 		'     The menu holds a twenty-sided die. Rolling it opens one of 20',
 		'     rooms at random. Find all 20 and the next roll is a critical hit.',
+		'',
+		'     This terminal has a menu of its own: riddles, questions, jokes',
+		'     and a green glass door.',
+		'@deus     Finish them all and the gods take notice. Type DEUS.',
 		'',
 		'OPTIONS',
 		'     --roll       Roll the die. Then roll again. Then again.',
@@ -290,12 +573,15 @@ import Roll from '../layouts/Roll.astro';
 		'DennisDOS 20.0                  12 December 1993          DENNISMAI.DEV(1)',
 	];
 
-	function command(raw: string): string[] | 'CLS' | null {
+	type Out = string[] | 'CLS' | 'MENU' | 'DEUS' | null;
+
+	function command(raw: string): Out {
 		const [cmd = '', ...rest] = raw.trim().split(/\s+/);
 		const arg = rest.join(' ');
 		switch (cmd.toLowerCase()) {
 			case 'help':
 				return [
+					'MENU     Show the menu (or just press Enter)',
 					'DIR      List files',
 					'TYPE     Show a file, e.g. TYPE README.TXT',
 					'CLS      Clear the screen',
@@ -305,9 +591,16 @@ import Roll from '../layouts/Roll.astro';
 					'VER      Show the version',
 					'CD       Change directory',
 					'EXIT     Leave',
-					'Or just ask me something.',
+					...(progress.deus ? ['DEUS     Call Zeus again'] : []),
+					'At the menu, type 1-4 to pick something.',
 					'Still lost? RTFM.',
 				];
+			case 'menu':
+				return 'MENU';
+			case 'deus':
+			case 'zeus':
+				// Before it is earned: just another unknown command.
+				return progress.deus ? 'DEUS' : null;
 			case 'dir':
 				return [
 					' Volume in drive C is DENNIS',
@@ -357,39 +650,36 @@ import Roll from '../layouts/Roll.astro';
 			case 'raptor':
 			case 'raptor.exe':
 				return ['You hear clicking in the kitchen. Clever girl.'];
+			case 'plugh':
+				return ['A hollow voice says "Wrong word. Try the other one."'];
+			case 'xyzzy':
+				// The cheat code itself (letters typed in here never reach the
+				// page-wide cheat listener).
+				return sayCheat('xyzzy') === 'busy' ? ['Nothing happens. (Not yet. Something else has the screen.)'] : ['A hollow voice says "Fool."'];
+			case 'advent':
+			case 'adventure':
+				return ['YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING.', 'Try TYPE ADVENT.TXT'];
 			case 'rtfm':
 			case 'man':
-				return MANUAL;
+				noteSecret('terminal-rtfm');
+				// The line about the gods only shows once Deus Mode is earned.
+				return MANUAL.flatMap((l) => (l.startsWith('@deus') ? (progress.deus ? [l.slice(5)] : []) : [l]));
 			default:
 				return null;
 		}
 	}
 
-	function reply(text: string): string {
-		if (stage === 'riddle') {
-			if (hasDoubleLetters(text)) {
-				stage = 'start';
-				return REPLY_WIN;
-			}
-			return REPLY_FAIL;
-		}
-		if (stage === 'offered' && isYes(text)) {
-			stage = 'riddle';
-			return REPLY_RIDDLE;
-		}
-		// Anything off the path starts over.
-		stage = 'start';
-		if (isAiQuestion(text)) {
-			stage = 'offered';
-			return REPLY_OFFER;
-		}
-		return isQuestion(text) ? REPLY_QUESTION : REPLY_STATEMENT;
-	}
+	// ------------------------------------------------------------ screen
 
-	function print(text: string, cls: string) {
+	const root = document.getElementById('dos') as HTMLElement;
+	const log = document.getElementById('log') as HTMLElement;
+	const form = document.getElementById('line') as HTMLFormElement;
+	const input = document.getElementById('cmd') as HTMLInputElement;
+
+	function print(text: string, cls = 'reply') {
 		const p = document.createElement('p');
 		p.className = cls;
-		p.textContent = text;
+		p.textContent = text || '\u00a0';
 		log.append(p);
 		return p;
 	}
@@ -402,6 +692,265 @@ import Roll from '../layouts/Roll.astro';
 		root.scrollTop = root.scrollHeight;
 	}
 
+	let busy = false;
+	function setBusy(on: boolean) {
+		busy = on;
+		form.classList.toggle('busy', on);
+	}
+
+	// ------------------------------------------------------------ the menu
+
+	type Mode = 'idle' | 'menu' | 'riddle' | 'question' | 'joke' | 'door';
+	let mode: Mode = 'idle';
+	let riddle: Riddle | null = null;
+	let tries = 0;
+	let question: Question | null = null;
+	let joke: Joke | null = null;
+
+	const OPTIONS = ['Answer a riddle', 'Answer a question', 'Hear a joke', 'Pass through the green glass door'];
+
+	function showMenu() {
+		if (maybeUnlock()) return;
+		mode = 'menu';
+		stage = 'start';
+		print('');
+		print('What do you want to do?', 'reply menu-head');
+		OPTIONS.forEach((o, i) => print(`  ${i + 1}  ${o}`, 'reply option'));
+		if (progress.deus) print('  5  Call Zeus (15 more minutes of Deus Mode)', 'reply option deus');
+		print(
+			`Riddles ${count('r')}/${RIDDLES.length} · Questions ${count('q')}/${QUESTIONS.length} · Jokes ${count('j')}/${JOKES.length}`,
+			'reply score',
+		);
+		const todo = allDone() && !progress.deus ? olympusTodo() : [];
+		if (todo.length) print(`Olympus still wants: ${todo.join(' · ')}`, 'reply score');
+		print(`Type a number (1-${maxOption()}) and press Enter.`, 'reply hint-line');
+	}
+	const maxOption = () => (progress.deus ? 5 : 4);
+
+	/** "1", "1.", "one", "riddle", "a riddle please", "JOKE"... → 1-5, or 0. */
+	function choice(text: string): number {
+		const t = text.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+		const n = t.match(/^(\d+)$/)?.[1] ?? t.match(/^(?:option |number |#)?(\d)\b/)?.[1];
+		if (n) {
+			const v = Number(n);
+			return v >= 1 && v <= maxOption() ? v : 0;
+		}
+		const words: [RegExp, number][] = [
+			[/^(one|first)\b/, 1],
+			[/^(two|second)\b/, 2],
+			[/^(three|third)\b/, 3],
+			[/^(four|fourth)\b/, 4],
+			[/\briddles?\b/, 1],
+			[/\bquestions?\b/, 2],
+			[/\bjokes?\b/, 3],
+			[/\b(door|glass|green)\b/, 4],
+		];
+		if (progress.deus) words.push([/^(five|fifth)\b/, 5], [/\b(zeus|deus|god)\b/, 5]);
+		return words.find(([re]) => re.test(t))?.[1] ?? 0;
+	}
+
+	function start(n: number) {
+		print('');
+		if (n === 1) {
+			riddle = pick('r', RIDDLES);
+			tries = 0;
+			mark('r', riddle.id, false);
+			mode = 'riddle';
+			print(`RIDDLE: ${riddle.q}`, 'reply ask');
+			print('(3 tries. Type MENU to give up.)', 'reply dim');
+		} else if (n === 2) {
+			question = pick('q', QUESTIONS);
+			mark('q', question.id, false);
+			mode = 'question';
+			print(`QUESTION: ${question.q}`, 'reply ask');
+		} else if (n === 3) {
+			joke = pick('j', JOKES);
+			mark('j', joke.id, false);
+			mode = 'joke';
+			print(joke.setup, 'reply ask');
+			print('(Press Enter.)', 'reply dim');
+		} else if (n === 4) {
+			mode = 'door';
+			stage = 'start';
+			print('A green glass door. It hums. Talk to it.', 'reply ask');
+			print('(Type MENU to step back.)', 'reply dim');
+		} else if (n === 5) {
+			callZeus(false);
+		}
+	}
+
+	/** Finished one: back to the menu, up to Olympus, or told what Olympus still wants. */
+	function finish() {
+		if (allDone() && !progress.deus) {
+			const fresh = !olympusStatus().terminal;
+			if (noteTerminalDone({ zeusAfter: 2000 })) return unlock(takeZeus());
+			const todo = olympusTodo();
+			if (fresh && todo.length) {
+				print('');
+				print('Olympus is watching, but not yet impressed.', 'reply win');
+				print(`Still to do: ${todo.join(' · ')}.`, 'reply ask');
+			}
+		}
+		showMenu();
+	}
+
+	/**
+	 * Everything Olympus wants is done (here, on another page, or in another
+	 * tab while this one was open): the terminal remembers it (DEUS, option 5,
+	 * RTFM) and prints the achievement. Zeus comes here if he is still owed;
+	 * if he already came (olympus.js, another tab), not a second time.
+	 */
+	function maybeUnlock(): boolean {
+		if (progress.deus) return false;
+		if (allDone()) noteTerminalDone();
+		checkOlympus();
+		if (!olympusUnlockedAt()) return false;
+		unlock(takeZeus());
+		return true;
+	}
+
+	function unlock(withZeus: boolean) {
+		progress.deus = olympusUnlockedAt() || Date.now();
+		saveProgress();
+		mode = 'menu';
+		print('');
+		for (const line of [
+			'*** ACHIEVEMENT UNLOCKED: DEUS MODE ***',
+			'The terminal, two wins, every game, ten secrets. Olympus noticed.',
+			'15 minutes of godhood: infinite lives in every game you find.',
+			'Type DEUS any time to call Zeus again.',
+		])
+			print(line, 'reply win');
+		if (withZeus) callZeus(true);
+		else showMenu();
+	}
+
+	// Unlocked while this page is open, by something other than finish() (the
+	// 10th secret was RTFM or the door, or another tab): catch up once the
+	// terminal is calm (not mid-Goat, mid-Zeus or busy, and visible, so a
+	// hidden tab doesn't take Zeus from the one being used).
+	let syncTimer = 0;
+	function syncUnlock() {
+		clearTimeout(syncTimer);
+		syncTimer = 0;
+		if (progress.deus || !olympusUnlockedAt()) return;
+		if (busy || document.hidden || document.querySelector('.goat-layer, .zeus-layer')) {
+			syncTimer = window.setTimeout(syncUnlock, 400);
+			return;
+		}
+		maybeUnlock();
+		scrollToBottom();
+	}
+	const syncSoon = () => {
+		clearTimeout(syncTimer);
+		// After the current command has printed its reply.
+		syncTimer = window.setTimeout(syncUnlock, 0);
+	};
+	addEventListener(UNLOCK_EVENT, syncSoon);
+	addEventListener('deuschange', syncSoon);
+	addEventListener('storage', syncSoon);
+
+	function callZeus(first: boolean) {
+		if (!first) print('You call out. The clouds answer.', 'reply ask');
+		setBusy(true);
+		setTimeout(
+			() => {
+				startDeus();
+				if (!deusActive()) {
+					// Storage blocked (private mode): nothing can remember the godhood.
+					print('Olympus cannot write to this browser (storage is blocked). No godhood today.', 'reply error');
+					setBusy(false);
+					showMenu();
+					return;
+				}
+				summonZeus({
+					onClose: () => {
+						setBusy(false);
+						showMenu();
+						scrollToBottom();
+						input.focus();
+					},
+				});
+			},
+			first ? 1400 : 600,
+		);
+	}
+
+	const CHEERS = ['Correct!', 'Yes! Big brain.', 'Correct. The wizard is impressed.', 'Nailed it.', 'Correct! Have a cookie.'];
+	const RIMSHOTS = ['Ba-dum tss.', "Thank you, I'll be here all week.", '(Polite laughter.)', '', ''];
+
+	function answerRiddle(text: string) {
+		if (!riddle) return showMenu();
+		const t = text
+			.toLowerCase()
+			.replace(/[’']/g, '')
+			.replace(/[^a-z0-9 ]+/g, ' ');
+		if (riddle.accept.test(t)) {
+			mark('r', riddle.id, true);
+			print(`${pickOne(CHEERS)} ${riddle.answer}`, 'reply good');
+			return finish();
+		}
+		tries += 1;
+		if (tries < 3) {
+			print(tries === 1 ? 'Nope. 2 tries left.' : 'Not quite. Last try.');
+			return;
+		}
+		print(`The answer: ${riddle.answer} You'll get the next one.`);
+		finish();
+	}
+
+	function answerQuestion(text: string) {
+		if (!question) return showMenu();
+		if (!text) {
+			print('Take your time. Type anything and press Enter.', 'reply dim');
+			return;
+		}
+		const a = text.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+		mark('q', question.id, true);
+		print(question.react(a, text).replace(/…[.!]/u, '…'));
+		finish();
+	}
+
+	function tellPunchline() {
+		if (!joke) return showMenu();
+		mark('j', joke.id, true);
+		print(joke.punch, 'reply good');
+		const rim = pickOne(RIMSHOTS);
+		if (rim) print(rim, 'reply dim');
+		finish();
+	}
+
+	function doorWin() {
+		print(REPLY_WIN, 'reply win');
+		noteSecret('terminal-door');
+		setBusy(true);
+		setTimeout(() => {
+			log.replaceChildren();
+			setBusy(false);
+			// Winners get the Goat; Esc or "stay" returns to the menu.
+			summonGoat({
+				from: 'green-glass-terminal',
+				caption: 'You got through the green glass door. The Goat approves. Roll the die.',
+				onClose: () => {
+					showMenu();
+					scrollToBottom();
+					input.focus();
+				},
+			});
+		}, 1500);
+	}
+
+	/** Runs a DOS command; true if it was one. */
+	function runCommand(text: string): boolean {
+		const out = text ? command(text) : null;
+		if (!out) return false;
+		if (out === 'CLS') log.replaceChildren();
+		else if (out === 'MENU') showMenu();
+		else if (out === 'DEUS') callZeus(false);
+		else for (const line of out) print(line);
+		return true;
+	}
+
 	form.addEventListener('submit', (event) => {
 		event.preventDefault();
 		if (busy) return;
@@ -409,30 +958,37 @@ import Roll from '../layouts/Roll.astro';
 		print(`${PROMPT}${input.value}`, 'echo');
 		input.value = '';
 		sizeInput();
-		const out = text && stage !== 'riddle' ? command(text) : null;
-		if (out === 'CLS') {
-			stage = 'start';
-			log.replaceChildren();
-		} else if (out) {
-			stage = 'start';
-			for (const line of out) print(line || '\u00a0', 'reply');
-		} else if (text) {
-			const answer = reply(text);
-			print(answer, answer === REPLY_WIN ? 'reply win' : 'reply');
-			if (answer === REPLY_WIN) {
-				busy = true;
-				form.classList.add('busy');
-				setTimeout(() => {
-					log.replaceChildren();
-					busy = false;
-					form.classList.remove('busy');
-					// Winners get the Goat; Esc or "stay" returns to the prompt.
-					summonGoat({
-						from: 'green-glass-terminal',
-						caption: 'You got through the green glass door. The Goat approves. Roll the die.',
-						onClose: () => input.focus(),
-					});
-				}, 1500);
+		const isMenu = text.toLowerCase() === 'menu';
+
+		if (mode === 'riddle') {
+			if (isMenu) showMenu();
+			else if (text) answerRiddle(text);
+		} else if (mode === 'question') {
+			if (isMenu) showMenu();
+			else answerQuestion(text);
+		} else if (mode === 'joke') {
+			tellPunchline();
+		} else if (mode === 'door') {
+			if (isMenu) showMenu();
+			else if (stage === 'riddle' || !runCommand(text)) {
+				if (text) {
+					const answer = doorReply(text);
+					if (answer === REPLY_WIN) doorWin();
+					else print(answer);
+				}
+			} else stage = 'start';
+		} else if (mode === 'idle') {
+			// Typing anything wakes it up. (Commands still work.)
+			if (!runCommand(text)) showMenu();
+		} else if (!text) {
+			// "Press Enter for the menu" works at the menu too.
+			showMenu();
+		} else if (!runCommand(text)) {
+			const n = choice(text);
+			if (n) start(n);
+			else {
+				print(`Bad command or option. Choose 1-${maxOption()}.`, 'reply error');
+				showMenu();
 			}
 		}
 		scrollToBottom();
@@ -442,9 +998,41 @@ import Roll from '../layouts/Roll.astro';
 
 	// Clicking anywhere on the screen puts you back at the prompt,
 	// unless you're selecting text.
-	root.addEventListener('click', () => {
+	root.addEventListener('click', (event) => {
+		// Phones: tap a menu line to pick it (same as typing its number).
+		const option = (event.target as HTMLElement).closest?.('.option');
+		if (option && mode === 'menu' && !busy && matchMedia('(pointer: coarse)').matches) {
+			const n = option.textContent?.trim().match(/^\d/)?.[0];
+			if (n) {
+				input.value = n;
+				form.requestSubmit();
+			}
+		}
 		if (!window.getSelection()?.toString()) input.focus();
 	});
+
+	// Phones: the on-screen keyboard covers the bottom of the screen without
+	// shrinking this fixed full-screen box, hiding the command line. Keep the
+	// box the size of the part you can see.
+	const vv = window.visualViewport;
+	if (vv && matchMedia('(pointer: coarse)').matches) {
+		const fitView = () => {
+			root.style.top = `${vv.offsetTop}px`;
+			root.style.height = `${vv.height}px`;
+			scrollToBottom();
+		};
+		vv.addEventListener('resize', fitView);
+		vv.addEventListener('scroll', fitView);
+	}
+
+	// Earned on another page and Zeus came there: the terminal just remembers
+	// it (DEUS, option 5, RTFM), without the achievement fanfare.
+	if (!progress.deus && olympusUnlockedAt() && !zeusPending()) {
+		progress.deus = olympusUnlockedAt();
+		saveProgress();
+	}
+	// Everything done and Zeus still owed: he comes here, with the terminal's fanfare.
+	maybeUnlock();
 
 	sizeInput();
 	input.focus();

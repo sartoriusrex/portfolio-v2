@@ -4,8 +4,26 @@
 
 const KEY = 'secrets.cheats';
 
-/** Every cheat, as counted for the badge (the two money codes count once). */
-export const ALL_CHEATS = ['konami', 'iddqd', 'idclip', 'thereisnocowlevel', 'money', 'xyzzy', 'goat', 'boo', 'hesoyam'];
+/** Every cheat, as counted for the badge (the two money codes count once, and so do the two Deus codes). */
+export const ALL_CHEATS = [
+	'konami',
+	'iddqd',
+	'idclip',
+	'thereisnocowlevel',
+	'money',
+	'xyzzy',
+	'goat',
+	'boo',
+	'hesoyam',
+	'blacksheepwall',
+	'iddt',
+	'howdoyouturnthison',
+	'deus',
+	'abacabb',
+	'kaioken',
+	'iwanttoplayagame',
+	'bullettime',
+];
 
 export function usedCheats() {
 	try {

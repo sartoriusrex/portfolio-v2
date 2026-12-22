@@ -40,14 +40,18 @@ const consoleNote = {
 	links:
 		'Home: / . Roll again: /roll.html . (The die sits in the bottom-left corner; the home link hides in the bottom-right one. Press Tab to find them.)',
 };
+import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
+		<Keep />
+		<AudioUnlock />
 		<meta charset="UTF-8" />
 		<meta http-equiv="Content-Security-Policy" content={policy} />
-		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 		<meta name="description" content={description} />
 		<meta name="robots" content="noindex" />
 		<meta name="theme-color" content="#FE53BB" />
@@ -107,12 +111,28 @@ const consoleNote = {
 				animation-play-state: paused !important;
 			}
 
+			/* How far the corner links sit from the screen edge. On phones the
+			   screen corners are rounded (and iPhones put the home bar at the
+			   bottom), so there they move further in, plus the safe-area insets
+			   (non-zero thanks to viewport-fit=cover). Pages that scroll sideways
+			   raise --roll-escape-bottom to clear the scrollbar. --roll-escape-y is
+			   also read by the Deus Mode badges, to stay clear of the die. */
+			:root {
+				--roll-corner: 4px;
+				--roll-escape-y: calc(max(var(--roll-escape-bottom, 4px), var(--roll-corner)) + env(safe-area-inset-bottom, 0px));
+			}
+
+			@media (pointer: coarse), (max-width: 600px) {
+				:root {
+					--roll-corner: 16px;
+				}
+			}
+
 			/* The way out: invisible, but selectable, focusable and announced. */
 			.roll-escape {
 				position: fixed;
-				left: 4px;
-				/* Pages that scroll sideways raise this to clear the scrollbar. */
-				bottom: var(--roll-escape-bottom, 4px);
+				left: calc(var(--roll-corner) + env(safe-area-inset-left, 0px));
+				bottom: var(--roll-escape-y);
 				z-index: 2147483647;
 				display: flex;
 				gap: 12px;
@@ -129,8 +149,8 @@ const consoleNote = {
 			.roll-escape .roll-home {
 				/* Its own corner, bottom right, well away from the die. */
 				position: fixed;
-				right: 4px;
-				bottom: var(--roll-escape-bottom, 4px);
+				right: calc(var(--roll-corner) + env(safe-area-inset-right, 0px));
+				bottom: var(--roll-escape-y);
 				color: transparent;
 				text-decoration: none;
 			}
@@ -140,7 +160,10 @@ const consoleNote = {
 				background: #fe53bb;
 			}
 
-			.roll-escape.roll-hint .roll-home {
+			/* roll-hint: the 30 s idle hint; roll-reveal: blacksheepwall (own class,
+			   so one ending doesn't switch the other off). */
+			.roll-escape.roll-hint .roll-home,
+			.roll-escape.roll-reveal .roll-home {
 				color: #222;
 				background: #f5d300;
 				padding: 1px 4px;

@@ -1,5 +1,11 @@
 import { summonGoat } from './goat.js';
+import { bringIntoView, wireTouchPause } from './touch.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
+import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
+import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
 	Paddle Fury: a neon paddle duel on a 320x180 canvas that CSS scales up with
@@ -10,7 +16,7 @@ import { shareScore } from './share.js';
 	- Fixed 240 Hz simulation step, so speed doesn't depend on the monitor and the
 	  fast ball can't tunnel through a paddle.
 	- All difficulty lives in levelFor(p, c), p = your points, c = computer points.
-	- Best scores (points you scored, 21 = a win) live in localStorage for 7 days.
+	- Best scores (points you scored, 21 = a win) live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro).
 */
 
 const W = 320;
@@ -26,9 +32,11 @@ const MAX_ANGLE = (62 * Math.PI) / 180; // edge hits leave this steeply
 const PLAYER_MAX_SPEED = 430; // px/s, mouse/touch follow speed cap
 const KEY_SPEED = 300; // px/s with W/S or the arrows
 const SERVE_PAUSE = 0.9;
+// Deus Mode: your paddle is taller and twice as thick, and your misses don't count.
+const DEUS_PAD_H = 64;
+const DEUS_PAD_W = 8;
 
 const SCORE_KEY = 'paddle-fury-twentyone.scores';
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const SCORES_KEPT = 10;
 const SCORES_SHOWN = 5;
 
@@ -97,6 +105,66 @@ const motionIsOff = () => root.classList.contains('motion-off');
 const rand = (min, max) => min + Math.random() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+// ---------- Deus Mode (the terminal page's reward, see src/lib/deus.js) ----------
+// deusActive() is checked live wherever it matters, so a start or an expiry mid-game
+// takes effect right away. A run that had Deus Mode on at any moment gets its score
+// saved with deus: true and a ⚡ in "Best scores".
+
+const DEUS_GOLD = '#FFD700';
+// "⚡DEUS" in 3x5 pixels (a 5x6 bolt, then the letters).
+const DEUS_BADGE = (() => {
+	const g = [
+		['00110', '01100', '11111', '00110', '01100', '01000'],
+		['110', '101', '101', '101', '110', '000'],
+		['111', '100', '110', '100', '111', '000'],
+		['101', '101', '101', '101', '111', '000'],
+		['011', '100', '010', '001', '110', '000'],
+	];
+	return [0, 1, 2, 3, 4, 5].map((r) => g.map((c, i) => c[r] + (i === 0 ? '00' : '0')).join(''));
+})();
+const DEUS_INF = ['0100010', '1010101', '1001001', '1010101', '0100010']; // ∞
+
+function deusPixels(rows, x, y, color, scale = 1) {
+	ctx.fillStyle = color;
+	rows.forEach((row, ry) => {
+		for (let rx = 0; rx < row.length; rx++) if (row[rx] === '1') ctx.fillRect(Math.round(x) + rx * scale, Math.round(y) + ry * scale, scale, scale);
+	});
+}
+
+function drawDeusBadge(x, y, scale = 1) {
+	ctx.fillStyle = 'rgba(5, 5, 12, 0.75)';
+	ctx.fillRect(Math.round(x) - scale, Math.round(y) - scale, (DEUS_BADGE[0].length + 1) * scale, 8 * scale);
+	deusPixels(DEUS_BADGE, x, y, DEUS_GOLD, scale);
+}
+
+// "⚡" after a Deus Mode score in the list, spelled out for screen readers.
+function deusMark() {
+	const span = document.createElement('span');
+	span.title = 'Scored in Deus Mode';
+	span.style.color = DEUS_GOLD;
+	const bolt = document.createElement('span');
+	bolt.setAttribute('aria-hidden', 'true');
+	bolt.textContent = ' ⚡';
+	const sr = document.createElement('span');
+	sr.className = 'roll-sr-only';
+	sr.textContent = ' (Deus Mode)';
+	span.append(bolt, sr);
+	return span;
+}
+
+const deusOn = () => !sim && deusActive();
+const playerW = () => (deusOn() ? DEUS_PAD_W : PAD_W);
+const playerTargetH = () => (deusOn() ? DEUS_PAD_H : s.L.playerH);
+
+// ---------- Bullet Time (the bullettime cheat, see src/lib/bullet-time.js) ----------
+// The ball and the computer's paddle run at SLOW speed (their own clock, so the
+// computer's reaction delay stretches too); your paddle doesn't. You can reach
+// almost anything, but a slow ball is slow for both sides: it won't win for you.
+// Checked live every step. A match that had it on at any moment is saved with
+// slow: true and a ⏱ in "Best scores".
+const SLOW = 0.45;
+const slowOn = () => !sim && bulletTimeActive();
+
 // ---------- sound (synthesized, no files) ----------
 
 let audio = null;
@@ -157,7 +225,7 @@ function newMatch() {
 		p: 0,
 		c: 0,
 		player: { y: H / 2 - 18, h: 36, v: 0 },
-		ai: { y: H / 2 - 15, h: 30, v: 0, target: H / 2, locked: false, moveAt: 0, lazy: 0 },
+		ai: { y: H / 2 - 15, h: 30, v: 0, target: H / 2, locked: false, wait: 0, lazy: 0 },
 		ball: { x: W / 2 - BALL / 2, y: H / 2 - BALL / 2, vx: 0, vy: 0, curve: 0, speed: 0 },
 		serveIn: SERVE_PAUSE,
 		serveDir: -1,
@@ -167,6 +235,8 @@ function newMatch() {
 		trail: [],
 		confetti: [],
 		won: false,
+		deus: false, // Deus Mode was on at some point in this match
+		slow: false, // Bullet Time was on at some point in this match
 	};
 	m.L = levelFor(0, 0);
 	m.player.h = m.L.playerH;
@@ -227,7 +297,7 @@ function movePlayer(dt) {
 	pl.v = (pl.y - before) / dt;
 }
 
-function moveAi(dt) {
+function moveAi(dt, k = 1) {
 	const L = s.L;
 	const ai = s.ai;
 	const b = s.ball;
@@ -235,7 +305,9 @@ function moveAi(dt) {
 	if (b.vx > 0 && s.serveIn <= 0) {
 		if (!ai.locked && b.x >= L.reactX) {
 			ai.locked = true;
-			ai.moveAt = s.t + L.reactDelay;
+			// Seconds of AI time before it moves, counted down at k below: bullet
+			// time stretches it only while it lasts (an expiry mid-wait speeds it up).
+			ai.wait = L.reactDelay;
 			const hitY = predictY(b, AI_X - BALL, L.readsCurve) + BALL / 2;
 			// Aim: hit with the part of the paddle that sends the ball away from you.
 			const playerCenter = s.player.y + s.player.h / 2;
@@ -250,9 +322,11 @@ function moveAi(dt) {
 		ai.locked = false;
 		ai.target = H / 2 + (b.y - H / 2) * (1 - L.aim) * 0.5;
 	}
-	const speed = ai.locked && s.t < ai.moveAt ? 0 : ai.locked ? L.aiSpeed : L.aiSpeed * 0.45;
+	const waiting = ai.locked && ai.wait > 0;
+	if (waiting) ai.wait -= dt * k;
+	const speed = waiting ? 0 : ai.locked ? L.aiSpeed : L.aiSpeed * 0.45;
 	const want = ai.target - ai.h / 2;
-	const max = speed * dt;
+	const max = speed * dt * k;
 	ai.y = clamp(ai.y + clamp(want - ai.y, -max, max), 0, H - ai.h);
 	ai.v = (ai.y - before) / dt;
 }
@@ -277,6 +351,19 @@ function bounceOff(paddleY, paddleH, dir) {
 }
 
 function point(who) {
+	if (who === 'cpu' && deusOn()) {
+		// Deus Mode: your misses don't count. No point for the computer, the ball comes back to you.
+		s.lastPoint = '';
+		s.serveIn = SERVE_PAUSE;
+		s.serveDir = -1;
+		s.ai.locked = false;
+		s.ball.vx = 0;
+		s.ball.vy = 0;
+		s.trail = [];
+		sfx.wall();
+		announce(`Missed, but in Deus Mode it does not count. You ${s.p}, computer ${s.c}.`);
+		return false;
+	}
 	if (who === 'you') s.p++;
 	else s.c++;
 	s.lastPoint = who;
@@ -308,10 +395,13 @@ function update(dt) {
 	s.t += dt;
 	s.flash = Math.max(0, s.flash - dt);
 	// Paddle sizes ease toward their level size so a shrink isn't a jump.
-	s.player.h += (s.L.playerH - s.player.h) * Math.min(1, dt * 3);
+	if (deusOn()) s.deus = true;
+	const k = slowOn() ? SLOW : 1;
+	if (k !== 1) s.slow = true;
+	s.player.h += (playerTargetH() - s.player.h) * Math.min(1, dt * 3);
 	s.ai.h += (s.L.aiH - s.ai.h) * Math.min(1, dt * 3);
 	movePlayer(dt);
-	moveAi(dt);
+	moveAi(dt, k);
 
 	if (s.serveIn > 0) {
 		s.serveIn -= dt;
@@ -320,9 +410,10 @@ function update(dt) {
 	}
 
 	const b = s.ball;
-	b.vy += b.curve * dt;
-	b.x += b.vx * dt;
-	b.y += b.vy * dt;
+	const bdt = dt * k; // the ball's own (slow-motion) clock
+	b.vy += b.curve * bdt;
+	b.x += b.vx * bdt;
+	b.y += b.vy * bdt;
 	if (b.y < 0) {
 		b.y = -b.y;
 		b.vy = Math.abs(b.vy);
@@ -336,8 +427,9 @@ function update(dt) {
 	}
 
 	const pl = s.player;
-	if (b.vx < 0 && b.x <= PLAYER_X + PAD_W && b.x + BALL >= PLAYER_X && b.y + BALL >= pl.y && b.y <= pl.y + pl.h) {
-		b.x = PLAYER_X + PAD_W;
+	const pw = playerW();
+	if (b.vx < 0 && b.x <= PLAYER_X + pw && b.x + BALL >= PLAYER_X && b.y + BALL >= pl.y && b.y <= pl.y + pl.h) {
+		b.x = PLAYER_X + pw;
 		bounceOff(pl.y, pl.h, 1);
 		if (!sim) sfx.paddle();
 	}
@@ -441,6 +533,7 @@ window.addEventListener('blur', () => {
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+wireTouchPause(document.getElementById('pf-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const text = s.won
 		? `I beat the computer 21–${s.c} at Paddle Fury 🏓🔥 (they said it was impossible)`
@@ -463,12 +556,13 @@ function show(overlay) {
 }
 
 function busy(on) {
-	if (on) root.dataset.quiet = '';
-	else delete root.dataset.quiet;
+	if (on) holdQuiet('paddle-fury-twentyone');
+	else releaseQuiet('paddle-fury-twentyone');
 }
 
 function start() {
 	clearTimeout(goatTimer);
+	noteGamePlayed('paddle-fury-twentyone');
 	cancelAnimationFrame(celebrateRaf);
 	ensureAudio();
 	audio?.resume?.();
@@ -478,8 +572,16 @@ function start() {
 	state = 'running';
 	busy(true);
 	show(null);
+	bringIntoView(game);
 	game.focus({ preventScroll: true });
-	announce('Go! First to 21. Move with the mouse, a finger, W and S, or the arrow keys.');
+	s.deus = deusActive();
+	s.slow = bulletTimeActive();
+	s.player.h = playerTargetH();
+	announce(
+		'Go! First to 21. Move with the mouse, a finger, W and S, or the arrow keys.' +
+			(s.deus ? ' Deus Mode active: a giant paddle, and your misses do not count.' : '') +
+			(s.slow ? ' Bullet time: the ball and the computer move in slow motion.' : ''),
+	);
 	updateText();
 	loop();
 }
@@ -513,7 +615,7 @@ function gameOver() {
 	lastScore = s.p;
 	scores = loadScores();
 	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(s.p);
+	recordScore(s.p, s.deus, s.slow);
 	const best = scores[0].score;
 	const isBest = s.p >= best && s.p > prevBest;
 	if (s.won) {
@@ -527,7 +629,7 @@ function gameOver() {
 		sfx.lose();
 		announce(
 			`Game over. You scored ${s.p}, the computer reached 21.` +
-				(isBest ? ' That is your best this week!' : ` Your best this week: ${best}.`),
+				(isBest ? ' That is your best yet!' : ` Your best: ${best}.`),
 		);
 	}
 	show(overOverlay);
@@ -651,10 +753,12 @@ function render() {
 	// paddles with a pixel glow
 	const pl = s.player;
 	const ai = s.ai;
-	ctx.fillStyle = 'rgba(0, 255, 255, 0.25)';
-	ctx.fillRect(PLAYER_X - 2, Math.round(pl.y) - 2, PAD_W + 4, Math.round(pl.h) + 4);
-	ctx.fillStyle = C.cyan;
-	ctx.fillRect(PLAYER_X, Math.round(pl.y), PAD_W, Math.round(pl.h));
+	const deusNow = deusOn();
+	const pw = deusNow ? DEUS_PAD_W : PAD_W;
+	ctx.fillStyle = deusNow ? 'rgba(255, 215, 0, 0.3)' : 'rgba(0, 255, 255, 0.25)';
+	ctx.fillRect(PLAYER_X - 2, Math.round(pl.y) - 2, pw + 4, Math.round(pl.h) + 4);
+	ctx.fillStyle = deusNow ? DEUS_GOLD : C.cyan;
+	ctx.fillRect(PLAYER_X, Math.round(pl.y), pw, Math.round(pl.h));
 	ctx.fillStyle = 'rgba(255, 60, 240, 0.25)';
 	ctx.fillRect(AI_X - 2, Math.round(ai.y) - 2, PAD_W + 4, Math.round(ai.h) + 4);
 	ctx.fillStyle = C.pink;
@@ -682,6 +786,9 @@ function render() {
 		ctx.fillStyle = c.c;
 		ctx.fillRect(Math.round(c.x), Math.round(c.y), c.w, c.w);
 	}
+
+	if (deusOn()) drawDeusBadge(24, H - 9);
+	if (slowOn()) drawSlowBadge(ctx, W - 24 - slowBadgeWidth() + 1, H - 9);
 }
 
 // ---------- text mirror, scores ----------
@@ -722,7 +829,7 @@ function loadScores() {
 	}
 	const now = Date.now();
 	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && now - e.at < WEEK_MS && e.at <= now + 60000)
+		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
 		.sort((a, b) => b.score - a.score)
 		.slice(0, SCORES_KEPT);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
@@ -738,9 +845,9 @@ function save(list) {
 	}
 }
 
-function recordScore(score) {
+function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now() });
+	scores.push({ score, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
@@ -759,11 +866,33 @@ function renderScores() {
 		...scores.slice(0, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${e.score === WIN_AT ? '21 (a WIN!)' : `${e.score} point${e.score === 1 ? '' : 's'}`}, ${when(e.at)}`;
+			if (e.deus) li.append(deusMark());
+			if (e.slow) li.append(slowMark());
 			return li;
 		}),
 	);
 	scoreEmpty.hidden = scores.length > 0;
 }
+
+// Deus Mode switched on or off (here, by its timer, or in another tab).
+onDeusChange((on) => {
+	s.player.h = playerTargetH();
+	s.player.y = clamp(s.player.y, 0, H - s.player.h);
+	if (state === 'running' || state === 'paused') {
+		if (on) s.deus = true;
+		announce(on ? 'Deus Mode active: a giant paddle, and your misses do not count.' : 'Deus Mode is over. Back to normal.');
+	}
+	if (state === 'paused' || state === 'idle') render();
+});
+
+// Bullet Time switched on or off (the cheat, its timer, or another tab).
+onBulletTimeChange((on) => {
+	if (state === 'running' || state === 'paused') {
+		if (on) s.slow = true;
+		announce(on ? 'Bullet time: the ball and the computer move in slow motion.' : bulletTimePaused() ? 'Bullet time is on hold.' : 'Bullet time is over. Full speed again.');
+	}
+	if (state === 'paused' || state === 'idle') render();
+});
 
 // ---------- boot: one still frame ----------
 

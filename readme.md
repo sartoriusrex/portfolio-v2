@@ -1,28 +1,666 @@
 # dennismai.dev
 
-My personal website: home, about me, and contact. My client work lives at my business,
-[Mai Digital Services](https://maidigital.dev).
+My personal website: home, about me, and contact, plus a hidden game layer (20 random
+"Roll" pages, cheat codes, secrets, a Goat, and Deus Mode). My client work lives at my
+business, [Mai Digital Services](https://maidigital.dev).
 
-Built with [Astro](https://astro.build), Sass and a lot of [GSAP](https://gsap.com) animations.
-Netlify builds and deploys it from `master` (see `netlify.toml`).
+> **Spoilers ahead.** This file explains every secret, cheat code and hint on the site.
+> The repo is public and that's fine: the site is meant to be one big game, and
+> anyone who wants to take it apart is welcome to. Nothing private lives here.
 
-## Develop
+This is the maintainer guide, written for whoever picks the project up cold: me, or
+an AI coding agent. Verify against the code before trusting any number in here. The
+code wins. When you notice a mismatch, fix this file in the same commit.
+
+## Contents
+
+1. [Stack and commands](#stack-and-commands)
+2. [Deploying (Netlify minutes)](#deploying-netlify-minutes)
+3. [Project layout](#project-layout)
+4. [The Roll pages](#the-roll-pages)
+5. [Storage (localStorage keys)](#storage-localstorage-keys)
+6. [Cheat codes](#cheat-codes)
+7. [Deus Mode, Olympus, Zeus and Bullet Time](#deus-mode-olympus-zeus-and-bullet-time)
+8. [Secrets, the Goat and other site-wide surprises](#secrets-the-goat-and-other-site-wide-surprises)
+9. [Hidden hints to the cheat codes](#hidden-hints-to-the-cheat-codes)
+10. [References and homages](#references-and-homages)
+11. [The admin page](#the-admin-page)
+12. [Accessibility, motion, mobile and sound](#accessibility-motion-mobile-and-sound)
+13. [Testing](#testing)
+14. [Copy and content conventions](#copy-and-content-conventions)
+15. [When you change X, also update Y](#when-you-change-x-also-update-y)
+16. [Change log](#change-log)
+
+## Stack and commands
+
+- [Astro](https://astro.build) 7, fully static, no framework components. Plain JS
+  modules (JSDoc types) plus a little TypeScript in `.astro` frontmatter.
+- Sass and PostCSS (`postcss-preset-env`, `postcss-pxtorem`), [GSAP](https://gsap.com)
+  for the main-site animations. Everything else (games, pixel art, sound) is hand-rolled
+  on `<canvas>` and Web Audio.
+- `astro.config.mjs`:
+  - `build.format: 'file'`: pages build to `/about.html`, not `/about/`. Old links
+    keep working, and every internal link uses the `.html` form.
+  - `compressHTML: false`. Compression ate the space before inline tags
+    ("in my <span>…" became "mycyber").
+  - The Vite watcher ignores `.claude/` (agent worktrees live there).
+- Node: `.nvmrc` says **24**. Netlify reads it.
 
 ```sh
-npm install
-npm run dev       # dev server
-npm run build     # static site in dist/
+npm ci
+npm run dev       # dev server (http://localhost:4321)
+npm run build     # static site into dist/
 npm run preview   # serve dist/
-npm run check     # type-check .astro files
+npm run check     # astro check: type-checks .astro files and JSDoc'd JS
 ```
 
-## Layout
+Run `npm run build` and `npm run check` before every commit. `check` should report
+0 errors and 0 warnings (hints are fine).
 
-- `src/pages/`: one `.astro` file per page; pages keep their old `/about.html` style URLs.
-- `src/layouts/Base.astro`: the shared `<head>`, header and footer.
-- `src/components/`: header, footer, the hero cube and the cat-facts box.
-- `src/scripts/`: the animations and small interactions, loaded from each page's `<script>`.
-- `src/styles/`: one Sass entry file per page, plus shared partials.
-- `src/images/`: SVGs inlined into the HTML. `public/imgs/`: photos, favicons and the CV, served as is.
+## Deploying (Netlify minutes)
 
-The old blog, projects page and the webpack setup live in git history (before the Astro migration).
+- Netlify builds and deploys `master` (`netlify.toml`: `npm run build`, publish
+  `dist`, cache headers for `/_astro/*` and `/imgs/*`, 301s for the retired blog and
+  projects pages).
+- **Every push costs Netlify build minutes.** Work on a feature branch, batch the
+  commits, and push only when I ask for it. Agents: commit, never push.
+- Issues and plans live in GitHub issues on `sartoriusrex/portfolio-v2` (for example
+  #46 Deus Mode, #48 the planned D&D adventure).
+
+## Project layout
+
+```
+src/
+  pages/            one .astro file per page (main site, 20 Roll pages, roll, natural-20, admin)
+  layouts/
+    Base.astro      main site: <head>, header, footer, motion flag, loads scripts/site.js
+    Roll.astro      the 20 Roll pages: no site chrome, corner d20, hidden Home link, console note
+  components/
+    Keep.astro          30-day storage wipe, inline in every <head>
+    AudioUnlock.astro   makes Web Audio work on phones (iOS above all), inline in every <head>
+    DesktopNote.astro   "Best played on a computer with a keyboard" note on the 7 games
+    Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
+    roll/Photo.astro    one big photo with caption and credit (outrage cat page)
+  lib/              shared state, no DOM effects
+    rolls.js          the 20 Roll slots (n, slug, title) + bySlug
+    roll-progress.js  "roll.progress": rolls, pages seen, first roll, natural 20
+    achievements.js   Olympus: page secrets, games played/won, terminal, the Deus unlock
+    deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
+    bullet-time.js    Bullet Time timer, cooldown, pause/resume
+    cheat-log.js      ALL_CHEATS and "secrets.cheats" (Master of Cheats badge)
+    wizard-scene.js   builds the About page's ASCII night scene at build time
+    svg.js            helper for decorative inline SVGs
+  scripts/
+    site.js           every main page: motion toggle, nav contrast; imports secrets/index.js
+    hero.js, about-scene.js, contact-question.js, animations.js, burger-menu.js, …
+    konami.js         the arrow-key code (keyboard + swipes)
+    roll-hint.js      the hint card at the bottom of the screen (Roll hints and cheat hints)
+    roll/             Roll-page code
+      <slug>.js         the bigger pages keep their script here (smaller ones are inline in the .astro)
+      goat.js           summonGoat(): the Goat
+      touch.js          isTouch, bringIntoView, wireTouchPause
+      share.js          shareScore(): share sheet or clipboard
+      fullscreen.js     full screen from inside a gesture, fails quietly
+      slow-mark.js      the green "⏱SLOW" HUD badge and the ⏱ score mark
+      eggs/sfx.js       tiny synthesized sounds for the quieter pages' secrets
+    secrets/          site-wide secrets (main site AND Roll pages)
+      index.js          imports konami, paperclip, cheats, deus-hud, olympus, hints
+      cheats.js         the typed cheat codes (CODES), the key buffer, sayCheat()
+      fx.js             shared kit: claimCheat, holdQuiet/releaseQuiet, toast, pixelLayer, loop, tone/noise/playFile, sprite
+      classics.js       blacksheepwall, iddt, howdoyouturnthison, the Deus cheats
+      kombat.js         abacabb finishing moves
+      showtime.js       kaioken, iwanttoplayagame
+      bullet.js         bullettime
+      paperclip.js      Clipford (idclip)
+      deus-hud.js       the "⚡ DEUS m:ss" and "⏱ BULLET m:ss" badges
+      zeus.js           summonZeus()
+      olympus.js        brings Zeus once Deus Mode is earned and the screen is calm
+      hints.js          [data-cheat-hint] buttons → hint card (+ "Say it" field on phones)
+      ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
+      ambient-roll.js   triggers them on Roll-page clicks (Roll layout only)
+  styles/           one Sass entry per main page + partials
+  fonts/            VT323, Fira Mono, Playfair Display, Raleway
+  images/           SVGs inlined into the HTML (?raw imports)
+public/
+  imgs/             favicons, cv.pdf (linked from the footer), persian-cat.jpg
+  sounds/           fart, goat, goose, meow, kaioken (.mp3), silence.wav (iOS unlock)
+```
+
+The old blog, projects page and the webpack setup live in git history (before the
+Astro migration).
+
+## The Roll pages
+
+"Roll" in the nav (`/roll.html`) throws a d20 and sends the visitor to one of 20 pages,
+never the one they came from (`?from=<slug>`). The roll after the visitor has seen all
+20 is a natural 20: `/natural-20.html`, the Critical Hit certificate (once; `?peek`
+shows it to anyone).
+
+The slots are `src/lib/rolls.js`:
+
+| n | slug | title | kind |
+|---|------|-------|------|
+| 1 | steaming-brown-almanac | Oh sh*t! | poop-fact tear-off calendar |
+| 2 | crayon-static-easel | Pixel Smudge | paint program |
+| 3 | thunder-staff-wyrm-duel | The duel | ASCII wizard vs dragon |
+| 4 | queen-spade-heartbreak | Hearts | **game** (win counts for Olympus) |
+| 5 | banana-raptor-sprint | Banana Raptor Sprint | **game** |
+| 6 | bouncing-whisker-saver | Cat saver | DVD-style screensaver |
+| 7 | green-glass-terminal | C:\> | DOS terminal: riddles, questions, jokes |
+| 8 | strider-pixel-ranger | Strider | pixel art |
+| 9 | outraged-velvet-pasha | This is an outrage | grumpy Persian cat photo |
+| 10 | paddle-fury-twentyone | Paddle Fury | **game** |
+| 11 | velvet-thunder-trumpet | Exclusive footage | rickroll |
+| 12 | dial-up-time-capsule | The web, circa 2003 | old-web link list |
+| 13 | alphabet-kazoo-orchestra | Alphabet orchestra | keyboard synth |
+| 14 | liquid-neon-lava | Liquid neon | WebGL fluid toy |
+| 15 | nebula-swarm-gauntlet | Nebula Swarm | **game** |
+| 16 | goat-chased-slalom | Goat Slalom | **game** |
+| 17 | split-ortho-clackers | Nyquist | split keyboard |
+| 18 | velvet-deck-patience | Solitaire | **game** (win counts for Olympus) |
+| 19 | labyrinth-noodle-crawl | Noodle Maze | **game** |
+| 20 | enormous-butter-seal | System alert | fake virus prank |
+
+**Slugs** are three or four random-ish words that don't give the page away
+(`velvet-deck-patience`, not `solitaire`). They are permanent: storage keys
+(`<slug>.scores`, `roll.progress`'s `seen`) are keyed on them, and a visitor's progress
+for a renamed slug is dropped.
+
+**What `Roll.astro` gives every Roll page** (props: `slug`, `description`, `about`,
+optional `background`, `csp`):
+
+- A d20 in the bottom-left corner that rolls again (`/roll.html?from=<slug>`).
+- A hidden "Home" link in the bottom-right corner: transparent text, but focusable,
+  selectable and announced. After 30 s without a click, tap or key it lights up and
+  wiggles once.
+- On phones both sit 16 px in from the edges plus the safe-area insets
+  (`viewport-fit=cover`). Pages that scroll sideways raise `--roll-escape-bottom`.
+- A console note: "🎲 You rolled a N: Title", then the `about` prop, then where the
+  links are. Keep `about` a complete how-to for the page.
+- `markSeen(slug)`, the site-wide secrets (cheats, Clipford, badges, Zeus, hints), and
+  the random Roll-page surprises (`ambient-roll.js`).
+- A strict CSP (`default-src 'self' 'unsafe-inline'`); pass `csp` for extras (the
+  YouTube embed on the rickroll page).
+- `noindex`. Roll pages are not meant to be found by search.
+
+Game pages also render `<DesktopNote accent="…" />` above the game.
+
+### Adding or replacing a Roll page
+
+There are always exactly 20 (it's a d20; "of 20" is written in several places). To
+replace one:
+
+1. `src/lib/rolls.js`: keep the `n`, give it a new slug and title.
+2. `src/pages/<slug>.astro` using `<Roll slug description about>`. Write `description`
+   and `about` as plain double-quoted strings with no `"` inside: the admin page
+   scrapes them with a regex.
+3. Script in `src/scripts/roll/<slug>.js` if it's big. Delete the old page's files.
+4. Admin page: replace the old `EXTRA['<old-slug>']` entry with the new page's rules,
+   controls, secrets, storage keys and debug hook.
+5. If the page has a **secret**: add an id to `SECRETS` in `src/lib/achievements.js`,
+   call `noteSecret(id)` when it fires, mark the element with `data-secret="short label"`,
+   add the id and its page to `SECRET_PAGES` (same file; the `iddt` map reads it), and
+   add the id to `SECRET_INFO` on the admin page. Remove the old page's secret ids.
+6. If it's a **game**, see the checklist at the end (Olympus, Hall of Fame, Deus powers,
+   Bullet Time, DesktopNote, quiet, the Goat, `?debug`).
+7. Check for the old slug anywhere: `grep -rn <old-slug> src`.
+
+## Storage (localStorage keys)
+
+Nothing is sent anywhere; everything lives in the visitor's browser. Every access is
+wrapped in try/catch, and the site must work with storage blocked.
+
+| Key | Holds | Written by |
+|-----|-------|-----------|
+| `site.lastVisit` | ms of the last page load | `Keep.astro` |
+| `motion` | `'off'` / `'on'` ("Pause animations") | `scripts/site.js` |
+| `roll.progress` | `{rolls, seen: [slugs], first, nat20}` | `lib/roll-progress.js`, `pages/roll.astro` |
+| `<slug>.scores` | `[{score, at, deus?, slow?}]` (Solitaire adds `draw`) for the 7 games | each game script |
+| `crayon-static-easel.drawing` | the drawing as a PNG data URL | paint page |
+| `alphabet-kazoo-orchestra:recording` | recorded notes | orchestra page |
+| `liquid-neon-lava.settings` | `{palette, useCustom, custom, deus: {…}}` | liquid neon |
+| `green-glass-terminal.progress` | `{seen, done, deus}` | terminal page |
+| `secrets.olympus` | `{secrets, played, won, terminal, unlocked, zeusPending}` | `lib/achievements.js` |
+| `secrets.deus` | `{until}` or `{forever: true}` (admin) | `lib/deus.js` |
+| `secrets.deusCheat` | `{at}`: last Deus cheat (cooldown) | `lib/deus.js` |
+| `secrets.bulletTime` | `{until}` / `{paused: msLeft}` / `{ended}` | `lib/bullet-time.js` |
+| `secrets.cheats` | `[names]` of cheats used (badge) | `lib/cheat-log.js`, `konami.js` |
+| `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
+| `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
+| `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
+
+**The 30-day rule** (`src/components/Keep.astro`, inline at the top of every `<head>`,
+before any other script reads storage): every page load stores `site.lastVisit`. If
+the previous visit was more than 30 days ago, **every** key is wiped except those in
+`KEEP` (`motion`, an accessibility choice, and `site.lastVisit`). New keys are covered
+automatically. Exceptions go in `KEEP`. Planned: the D&D adventure (#48) keeps its save
+in `KEEP` and expires it itself after 3 months.
+
+Pages without `Base`/`Roll` (`roll.astro`, `natural-20.astro`, the admin page) include
+`<Keep />` and `<AudioUnlock />` themselves.
+
+## Cheat codes
+
+Typed anywhere on the main pages and the 20 Roll pages. Not on the roll screen, the
+Critical Hit page or the admin page (they don't load `secrets/index.js`). Not in text
+fields, and not with Ctrl/Alt/Cmd held.
+
+| Code | Effect | Defined in |
+|------|--------|-----------|
+| ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: swipe the arrows, tap twice) | `konami.js` |
+| `iddqd` | rain of fire | `cheats.js` |
+| `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
+| `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
+| `motherlode` / `showmethemoney` | shower of franc coins (one badge slot: `money`) | `cheats.js` |
+| `xyzzy` | "Nothing happens." then the page flips | `cheats.js` |
+| `hesoyam` | +HEALTH +ARMOR +$250,000 and hearts | `cheats.js` |
+| `goat` | the Goat | `cheats.js` → `goat.js` |
+| `boo` | jump scare | `cheats.js` → `ambient.js` |
+| `blacksheepwall` | StarCraft's fog lifted, on **this page** ("what's hidden right here"): outlines every secret (green), cheat-code hint spot (cyan) and hidden hint line (pink, shown while on), lights up the hidden Home link, toast + key with counts, "Also in the console", and what isn't on screen right now | `classics.js` |
+| `iddt` | Doom's automap, **where to go**: 1st = dungeon map of the 20 Roll pages; 2nd (map open, or within 20 s of closing it) = plus each room's secrets (◆ found, ◇ not yet, `?` in unfound rooms) and an "Upstairs" row; 3rd = secrets off again | `classics.js` |
+| `howdoyouturnthison` | pixel hot-rod drives by | `classics.js` |
+| `whosyourdaddy` / `poweroverwhelming` | 1 minute of Deus Mode, 15-min cooldown (badge slot: `deus`) | `classics.js` |
+| `abacabb` | the next of three 16-bit finishing moves | `kombat.js` |
+| `kaioken` | pixel martial artist powers up in a blue flame aura | `showtime.js` |
+| `iwanttoplayagame` | a creepy clown on a tiny bike stares at you, then confetti | `showtime.js` |
+| `bullettime` | 15 minutes of Bullet Time, 30-min cooldown | `bullet.js` |
+
+The admin page has the long description of each.
+
+**Matching** (`cheats.js`): a capture-phase `keydown` listener keeps the last
+`LONGEST` letters typed (lowercased) and runs the first code the buffer ends with.
+Non-letter keys (spaces, digits, punctuation) are skipped without clearing the
+buffer, so "I want to play a game" typed with spaces still matches. Phones have no
+keyboard, so `sayCheat(phrase)` takes a whole phrase (lowercased, everything but
+a–z stripped) and returns `'ran'`, `'busy'` or `'unknown'`. The hint card's "Say it"
+field and the terminal's `XYZZY` command use it.
+
+**One effect at a time.** Each code's function returns `true` if it ran and `false`
+if it was refused. Only `true` counts for the badge. Effects take the screen with
+`claimCheat()` from `fx.js`, which returns a release function, or `null` while another
+cheat, the Goat (`.goat-layer`) or Zeus (`.zeus-layer`) is on screen. Always call the
+release when the effect ends (finished, Esc, click). Exceptions: `idclip` always runs;
+`bullettime` starts its timer even when busy (only the slow-motion moment is skipped);
+the Konami fighter has its own `busy` flag.
+
+**Quiet.** `<html data-quiet>` means "something owns the screen, hold off surprises".
+Games hold it while running, effects and Zeus while on screen. Use
+`holdQuiet(owner)` / `releaseQuiet(owner)` (or `setQuiet(owner, on)`), never set the
+attribute by hand: it stays while anyone holds it. `screenBusy()` = quiet or the Goat.
+Random Roll-page surprises and Zeus wait for a calm screen. Cheats don't wait for
+quiet; they only respect `claimCheat`.
+
+**Effect kit** (`fx.js`): `toast(text, ms, color, above)`, `pixelLayer(scale)` (a
+click-through full-screen chunky canvas), `loop(step)` (rAF with capped dt),
+`dismissOn(finish, {swallowClicks})` (Esc or a click ends it, the dismissing input is
+used up), `sprite(rows, colors)` / `flipped()`, `tone()`, `noise()`, `playFile()`,
+`motionOff()`.
+
+### Adding a cheat code
+
+1. Write the effect: `const done = claimCheat(); if (!done) return false;` … call
+   `done()` at the end … `return true`. Give it a motion-off version (a still frame or
+   just the toast) and an Esc/click exit for anything longer than a few seconds.
+2. Add it to `CODES` in `src/scripts/secrets/cheats.js` (letters only; the key is the
+   code).
+3. Add the badge name to `ALL_CHEATS` in `src/lib/cheat-log.js`. Codes that share a
+   slot map to one name in `BADGE_NAME`. The "Master of Cheats" badge needs all of
+   `ALL_CHEATS`, so adding one takes the badge from visitors who had it. That's
+   intended.
+4. Admin page: a row in `CHEATS`. Update `HINT_NOTES` if it deliberately has no hint.
+5. Optional: a hidden hint (below).
+6. Make sure no code is a suffix-collision with a common word typed on the site (the
+   buffer matches anywhere in typed text, e.g. `goat` fires inside "scapegoat").
+
+**Page-specific cheats.** There are none in `CODES` today. Page-only phrases are page
+secrets that listen for typed text themselves (Nyquist: type "dennis"). A planned one,
+`glurpglurp` on the Cat saver page, is tracked in its own issue. For a page-only code,
+listen on that page and still use `claimCheat()`/`holdQuiet()`, then decide whether
+it counts for `ALL_CHEATS` (it then needs the page to be found to earn the badge).
+
+## Deus Mode, Olympus, Zeus and Bullet Time
+
+**Olympus** (`src/lib/achievements.js`, key `secrets.olympus`) grants Deus Mode once
+all of these are done, in any order:
+
+1. everything on the terminal (5 riddles solved, 10 questions, 10 jokes),
+2. one win at Hearts and one at Solitaire (`noteGameWon`),
+3. at least one run of each of the other 5 games (`PLAY_GAMES`; pressing Start counts,
+   `noteGamePlayed`),
+4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (16 today) page secrets
+   (`noteSecret`). Cheat codes don't count.
+
+`checkOlympus()` runs after every note. When the last one lands, it stores `unlocked`
+and `zeusPending` and fires `olympusunlock`. **`olympus.js`** (every page) brings Zeus
+once the screen is calm: no Goat or Zeus, no quiet, no running effect, tab visible,
+plus a wait (`zeusAfter` from the caller, so a Goat about to appear goes first). If
+the visitor leaves first, Zeus comes on the next page. Before it's earned, nothing on
+the site mentions Deus, Zeus or the gods, except the terminal's "Olympus is watching"
+once the terminal part is done.
+
+**Zeus** (`zeus.js`): storm, three lightning strikes (at least 800 ms apart), pixel
+Zeus on a cloud, "⚡DEUS MODE⚡". Deus Mode's 15 minutes start when he appears.
+
+**Deus Mode** (`src/lib/deus.js`, key `secrets.deus`): 15 minutes (`DEUS_MS`), a gold
+"⚡ DEUS m:ss" badge on every page (`deus-hud.js`). Games ask `deusActive()` live (it's
+cached and cheap) and listen with `onDeusChange`. `startDeus(ms)` never shortens a
+longer run. Powers per game are in `POWERS` (Zeus and the badge list only the games
+the visitor has found):
+
+| Game | Deus power |
+|------|-----------|
+| Nebula Swarm | rapid fire, no lost ships |
+| Banana Raptor Sprint | triple jump, no damage |
+| Paddle Fury | god paddle, no lost points |
+| Goat Slalom | fly over trees, no crashes |
+| Noodle Maze | pass through walls |
+| Hearts | Q♠ costs you 0 |
+| Solitaire | divine hints |
+| Liquid neon | extra knobs and a custom palette |
+
+Scores made in Deus Mode store `deus: true` and show ⚡.
+
+**The Deus cheats** (`whosyourdaddy`, `poweroverwhelming`) give 1 minute
+(`DEUS_CHEAT_MS`), then a 15-minute cooldown (`secrets.deusCheat`).
+
+**Admin "no timer" switch**: the "Deus Mode (no timer)" button on the admin page calls
+`startDeusForever()` (`{forever: true}`) until switched off. It only affects that browser.
+Use it for testing Deus powers.
+
+**Bullet Time** (`src/lib/bullet-time.js`, key `secrets.bulletTime`, cheat `bullettime`
+in `bullet.js`): 15 minutes, then a 30-minute cooldown counted from when it ends. Games
+slow enemies, obstacles and their bullets (usually to 45%; the raptor's world to 55%,
+the Goat to 50%). The player never slows. Hearts, Solitaire and Noodle Maze aren't
+affected. Games read `bulletTimeActive()` live, draw `drawSlowBadge()` in the HUD,
+store `slow: true` on scores and show `slowMark()` (⏱). Green "⏱ BULLET m:ss" badge on
+every page, stacked under the Deus one. `pauseBulletTime` / `resumeBulletTime`
+exist for the D&D adventure; nothing calls them yet.
+
+## Secrets, the Goat and other site-wide surprises
+
+**Page secrets** are hidden interactions (swat the fly, click the moon, …). Each has
+a stable id in `SECRETS` (`src/lib/achievements.js`; `SECRET_COUNT` = its length,
+`SECRETS_NEEDED` = 10 for Olympus) and calls `noteSecret(id, {zeusAfter})` when it
+fires. The element gets `data-secret="short label"`, which `blacksheepwall` shows as
+a "secret · label" tag. `SECRET_PAGES` (same file) says which page each id is on (a
+Roll slug, or an `UPSTAIRS` page: Home, About, Contact, 404); the second `iddt` and
+the admin page read it. The admin page lists every id (`SECRET_INFO`).
+
+**What `blacksheepwall` outlines** (`revealSecrets` in `classics.js`), so mark new
+things or it won't see them:
+
+- `data-secret="label"`: a page secret (green dashed, "secret · label").
+- `data-cheat-hint="…"`: a hint button (cyan dotted, "hint"), automatically.
+- `data-reveal="hint"`: a hint spot with its own script (the four-star ball, the
+  Contact tape and tape player, the duel ticker).
+- `data-reveal="hidden-text"`: a hint line that is hidden or invisible (pink, "hidden
+  text"; while revealed it gets a readable color, if it is rendered at all): the Raptor
+  select-to-see line, the Nebula pause tip, the System alert P.S.
+- `data-reveal-label="…"`: the tag's label for the two above (and hint buttons).
+- `<html data-console-hint>`: set by a page script when the page logs a hint
+  (`whiteRabbit()` on Home and About, Noodle Maze's page script) → "Also in the console".
+
+Elements that exist but aren't rendered right now (a closed pause screen, a message
+that comes later) are listed in the key as "Not on screen now: …" instead of
+outlined. Hint spots are not page secrets: they don't carry `data-secret`.
+
+**The Goat** (`summonGoat({from, onClose})` in `src/scripts/roll/goat.js`): the screen
+dims, an ASCII goat head descends, screams and spits out a d20 that rolls to another
+page. Esc or "no thanks, I'll stay" closes him. He comes after every game over (2.2 s
+later) and at the end of most secrets. He counts sightings (`secrets.goat`) and gets
+angrier up to rage 6.
+
+**Clipford** (`idclip`): an original googly-eyed paperclip in the top-right corner,
+22 parody tips.
+
+**Random Roll-page surprises** (`ambient.js`, triggered by `ambient-roll.js`, Roll pages
+only): each click or tap has a 1 in 10 chance (at least 30 s apart, never on links
+away, never while quiet): a pixel starship, Gruyèrebert the cheese chomper, or (1 in 8)
+a loud jump scare. Test with `?ambient=starship|chomper|scare`.
+
+**Main-site extras:** the home arcade's night mode (midnight to 4 a.m. local;
+`/?night=1` or `?night=0` forces it), the arcade's burst of bits and Roll hint card,
+the About page's red eyes (Roll hint), the Cat Facts box.
+
+## Hidden hints to the cheat codes
+
+Some codes are phrases nobody would guess, so a few pages hide a nudge. Pop-culture
+codes are hinted on the main pages (home, about, contact); game codes on the Roll pages.
+Not every code has a hint (no hint on purpose: Konami, `idclip`, `iddt`, the money
+codes, `goat`, `boo`, the Deus codes).
+
+Mechanisms:
+
+- **Hint buttons**: any element with `data-cheat-hint="…"` (a real `<button>`) opens the
+  hint card (`showRollHint` in `roll-hint.js`, wired in `secrets/hints.js`) with that text
+  and no link. On touch-only screens the card adds a "Say it:" field that goes to
+  `sayCheat`. Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
+  paint page's tool tooltips (Pixel Smudge) and must not open a hint card.
+- **Interactive props** with their own scripts: the four-star ball (`Hero.astro`, blue
+  flames, no text) and the Contact tape deck (`src/scripts/tape-deck.js`).
+- **Console lines** (`console.log` in a page script, `src/scripts/secrets/white-rabbit.js`,
+  or a Roll page's `about` prop).
+- **Page text**: terminal output, the Paused screen, a ticker, invisible text that
+  shows when selected.
+
+| Code | Where |
+|------|-------|
+| `kaioken` | Home: the tiny four-star ball on the arcade cabinet (`Hero.astro`); clicking it engulfs it in blue flames, no text |
+| `bullettime` | console "Wake up, Crawler. Follow the white rabbit." on Home and About (`white-rabbit.js`) + the white ASCII rabbit in the About night scene ("…I can dodge bullets…") |
+| `iwanttoplayagame` | Contact: drag the cassette tape (end of the "answer a quick question" line) into the tape player under the arrow → "Wanna play a game?"; a plain click on the tape says "Play me" (`tape-deck.js`) |
+| `xyzzy` | terminal: `DIR` lists `ADVENT.TXT`; `TYPE ADVENT.TXT`, `ADVENT`, `PLUGH` |
+| `howdoyouturnthison` | System alert: P.S. on the black "Phew" screen |
+| `thereisnocowlevel` | Goat Slalom: a tiny pixel cow on the Best scores box |
+| `hesoyam` | Banana Raptor Sprint: invisible text under the Best runs note |
+| `abacabb` | The duel: the scrolling ticker |
+| `iddqd` | Nebula Swarm: the Paused screen |
+| `blacksheepwall` | Noodle Maze: the console note (`about`) |
+
+The exact wording changes often. The source of truth is the page itself plus the
+admin page's `HINTS` table: update both together. Keep hints short and allusive (a
+quote, a picture, a nudge), never the code itself.
+
+## References and homages
+
+Fan homages are fine. Everything is drawn and synthesized here, in our own style.
+No copied sprites, logos, screenshots or audio, and no "IP redesigns" (recreating
+someone's character as a near-copy). Names of fighters, the clown, Clipford etc. are
+our own.
+
+| Reference | Where |
+|-----------|-------|
+| Konami code / Street Fighter (hadouken) | arrow-key cheat |
+| Doom (`iddqd`, `idclip`, `iddt`) | rain of fire, Clipford toggle, the Roll dungeon map |
+| StarCraft (`thereisnocowlevel`, `showmethemoney`, `blacksheepwall`, `poweroverwhelming`) | cheats |
+| Warcraft III (`whosyourdaddy`) | Deus cheat |
+| The Sims (`motherlode`, "Simoleons") | coins |
+| Colossal Cave Adventure (`xyzzy`, PLUGH) | cheat, terminal |
+| GTA San Andreas (`hesoyam`) | cheat, Raptor hint |
+| Age of Empires (`howdoyouturnthison`) | hot-rod cheat |
+| Mortal Kombat (`abacabb`, FATALITY) | finishing moves |
+| Dragon Ball Z (Kaio-ken, King Kai, four-star ball, "over 9000") | `kaioken` + home hint |
+| Saw ("I want to play a game") | `iwanttoplayagame` + the Contact tape deck |
+| The Matrix (white rabbit, bullet time, "I can dodge bullets") | `bullettime` + its hints |
+| Dungeon Crawler Carl ("Crawler", the outraged Persian cat) | home console, the outrage page |
+| Microsoft Clippy | Clipford |
+| DOS, Windows 9x | the terminal, the virus prank, Pixel Smudge |
+| Jurassic Park ("Clever girl.") | velociraptors, terminal `RAPTOR` |
+| The Lord of the Rings (Strider) | pixel ranger page |
+| SkiFree | Goat Slalom (the chaser) |
+| Pong, Galaga-style shooters, Snake, Klondike, Hearts | the games |
+| DVD screensaver | Cat saver |
+| Rickroll | Exclusive footage |
+| D&D (d20, natural 20, Critical Hit) | the Roll system |
+
+## The admin page
+
+`src/pages/admin-chicken-9.astro` → **`/admin-chicken-9.html`**. Not linked anywhere,
+`noindex, nofollow`, no site scripts (no cheats there). It's the full spoiler map:
+every page with its console note, rules, controls, secrets, storage keys and debug
+hooks, then the cheat codes, the cheat-code hints, what Olympus wants, sitewide
+features and Roll-page-only features. It also has the "Deus Mode (no timer)" switch.
+
+**Update it with every feature.** It's the record of how things behave in detail.
+
+| Part | Source |
+|------|--------|
+| Roll page list, titles, URLs | generated from `rolls.js` |
+| Roll page note and console line | generated: each page's `description` / `about` prop (regex over the source) |
+| `ALL_CHEATS.length`, `SECRETS`, `SECRETS_NEEDED` | generated from `cheat-log.js` / `achievements.js` |
+| Main pages in `tree` (home, about, contact, …) | hand-written |
+| `EXTRA` (per Roll page details) | hand-written |
+| `CHEATS`, `CHEAT_NOTES` | hand-written |
+| `HINTS`, `HINT_NOTES` | hand-written |
+| `OLYMPUS`, `SECRET_INFO` | hand-written |
+| `SITEWIDE`, `ROLL_ONLY` | hand-written |
+
+## Accessibility, motion, mobile and sound
+
+- **Motion.** `<html class="motion-off">` is decided inline in the `<head>` before
+  paint: `localStorage.motion === 'off'`, or the system's reduced-motion setting unless
+  the visitor chose `'on'`. The footer's "Pause animations" button toggles it.
+  Everything that moves checks `motionOff()` (or the class) and has a still version:
+  CSS animations are paused, effects show a still frame or just a toast, Zeus stands
+  still, the Goat fades in place.
+- **Flashing:** never more than 3 flashes per second (Zeus: strikes at least 800 ms
+  apart). No flashes at all with motion off.
+- **Keyboard and touch.** Every secret is a real `<button>` (or focusable element) with
+  an `aria-label`. Every game plays by keyboard and by touch (on-screen pads, swipes,
+  a touch Pause button via `wireTouchPause`). Esc ends any effect. Visible
+  `:focus-visible` outlines everywhere.
+- **Announcements**: toasts and the hint card are `role="status"` / `aria-live="polite"`.
+  Canvases have `role="img"` with a description, and scores/status are also in text.
+- **Mobile.** Roll pages use `viewport-fit=cover` and `env(safe-area-inset-*)` for
+  anything pinned to an edge. `bringIntoView` scrolls a game fully on screen when a run
+  starts. Full screen only works from inside a gesture (`fullscreen.js`, iPhone Safari
+  mostly can't).
+- **Sound.** Almost everything is synthesized with Web Audio (`fx.js` `tone`/`noise`,
+  `eggs/sfx.js`), so nothing downloads. Real files live in `public/sounds/` and are
+  fetched on first use (`playFile`). Credits for the Wikimedia Commons clips are on the
+  Nyquist page. `kaioken.mp3` is a ~7 KB clip made with Piper TTS, voice
+  `en_US-john-medium` (trained on public-domain LibriVox recordings), with a synthesized
+  fallback. The Konami fighter's shout is the browser's own speech synthesis.
+- **iOS audio** (`AudioUnlock.astro`, inline in every `<head>`): resumes and unlocks
+  every AudioContext on `touchend`/`click`/`keydown` (not `touchstart`/`pointerdown`),
+  switches the audio session to "playback" only on pages that make sound (plays through
+  the silent switch), and keeps a spare unlocked context for sounds started from timers
+  (the Goat). The silent-switch behavior can only be checked on a real iPhone.
+
+## Testing
+
+There is no test suite. Each change gets:
+
+1. `npm run build` and `npm run check` (0 errors, 0 warnings).
+2. A real run in a browser. Use **headless Chrome over the DevTools protocol** for real
+   (trusted) key presses and clicks. Synthetic `dispatchEvent` input is not the same:
+   some listeners and fullscreen/audio need trusted input.
+3. **Firefox** for performance work. It's the slowest at canvas/SVG repaint, so jank
+   shows there first.
+
+Headless Chrome, no dependencies (Node 22+ has a global `WebSocket`):
+
+```sh
+npm run build && npx astro preview --port 4399 &
+google-chrome --headless=new --remote-debugging-port=9333 \
+  --user-data-dir="$(mktemp -d)" about:blank &
+node cdp-test.mjs
+```
+
+```js
+// cdp-test.mjs: type a cheat code on the home page, check the Goat came.
+const target = await (await fetch('http://localhost:9333/json/new?about:blank', { method: 'PUT' })).json();
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+let id = 0;
+const waiting = new Map();
+ws.addEventListener('message', (m) => {
+	const msg = JSON.parse(m.data);
+	waiting.get(msg.id)?.(msg);
+	waiting.delete(msg.id);
+});
+const send = (method, params = {}) => new Promise((r) => (waiting.set(++id, r), ws.send(JSON.stringify({ id, method, params }))));
+const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const type = async (text) => {
+	for (const ch of text) {
+		await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch });
+		await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
+	}
+};
+const click = async (x, y) => {
+	for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+};
+
+await send('Page.navigate', { url: 'http://localhost:4399/' });
+await sleep(1500);
+await type('goat');
+await sleep(500);
+console.log('Goat is out:', await evaluate(`!!document.querySelector('.goat-layer')`));
+await fetch(`http://localhost:9333/json/close/${target.id}`);
+ws.close();
+```
+
+Seed state with `evaluate("localStorage.setItem(…)")` before navigating (Olympus,
+terminal progress, scores). Emulate phones with `Emulation.setDeviceMetricsOverride` +
+`Emulation.setTouchEmulationEnabled` and `Input.dispatchTouchEvent`. Stop the servers
+by port afterwards (`kill $(lsof -ti:4399 -sTCP:LISTEN)`), never with `pkill -f`.
+
+**Debug hooks.** Add `?debug` to a game URL to get a `window.*Debug` object (see
+each script's end for what it offers):
+
+| Page | Hook |
+|------|------|
+| Hearts | `heartsDebug` (`simulate(n)` plays n computer-only hands) |
+| Banana Raptor Sprint | `brsDebug` |
+| Paddle Fury | `pfDebug` |
+| Liquid neon | `lavaDebug` |
+| Nebula Swarm | `nsgDebug` |
+| Goat Slalom | `gcsDebug` |
+| Solitaire | `solDebug` (`nearWin()`, `deal(seed)`, `setState`, …) |
+| Noodle Maze | `nmDebug` |
+
+The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
+`green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
+`?ambient=starship|chomper|scare` (Roll pages), `/?night=1|0` (home),
+`/natural-20.html?peek`, and the admin page's Deus Mode switch.
+
+## Copy and content conventions
+
+- **American English** (color, center, favorite).
+- **First person** for me everywhere a visitor reads ("my wizard", "send me
+  feedback"). Never "Dennis" in the third person on visitor-facing copy. (Metadata such
+  as `<meta name="author">`, JSON-LD and `aria-label`s naming the site owner are fine.)
+- The voice: playful, dry, a bit weird, 90s-web nostalgic, never mean to the visitor.
+  Short sentences. Jokes land in the copy, not in explanations.
+- Never print a cheat code on a visitor-facing page. Hints point at it, the admin
+  page and this file spell it out.
+- Every Roll page's `about` (console) text explains the page and its controls. Pages
+  that store scores say they stay in this browser only "until 30 days after your last
+  visit" and that nothing is sent anywhere. Many end with "Cheat codes do something
+  special."
+- Credit third-party media on the page that uses it (photo by Don Ramey Logan, CC0;
+  cats by Vecteezy; sounds via Wikimedia Commons).
+- The visitor-facing change log is `src/pages/changelog.astro` (keep it vague about
+  secrets: "Hid a few secrets").
+
+## When you change X, also update Y
+
+| When you… | …also update |
+|-----------|-------------|
+| add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
+| add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; the Goat after game over; `<slug>.scores` as `[{score, at, deus?, slow?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
+| add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
+| add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |
+| add a localStorage key | wrap every access; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |
+| change Deus/Bullet Time rules | `deus.js` / `bullet-time.js` header comments; admin `SITEWIDE`/`CHEATS`/`OLYMPUS`; `deus-hud.js` texts; Zeus copy |
+| add something that moves | a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
+| add something that plays sound | Web Audio via `fx.js`/`sfx.js`; files in `public/sounds/` with credit; test on iOS if timing matters |
+| add something pinned to a screen edge | safe-area insets; don't cover the corner d20 / Home link (`--roll-escape-y`) |
+| change the main pages | the admin `tree` entry; the home console lines if they mention it |
+| ship anything | `npm run build`, `npm run check`, commit; push only when asked |
+
+## Change log
+
+The site's own change log is the [Change log page](https://www.dennismai.dev/changelog.html)
+(`src/pages/changelog.astro`).

@@ -1,0 +1,26 @@
+---
+// The site's memory rule: everything kept in this browser (scores, Roll
+// progress, drawings, secrets, Deus Mode...) lives until 30 days after the
+// visitor's LAST visit. Every page load counts as a visit. Runs inline in
+// <head>, before any other script reads storage. The "Pause animations"
+// choice is an accessibility setting, so it is never forgotten.
+---
+
+<script is:inline>
+	(function () {
+		var KEY = 'site.lastVisit';
+		var KEEP = ['motion', KEY];
+		var DAYS_30 = 30 * 24 * 60 * 60 * 1000;
+		try {
+			var now = Date.now();
+			var last = Number(localStorage.getItem(KEY));
+			if (last && now - last > DAYS_30) {
+				for (var i = localStorage.length - 1; i >= 0; i--) {
+					var k = localStorage.key(i);
+					if (k !== null && KEEP.indexOf(k) < 0) localStorage.removeItem(k);
+				}
+			}
+			localStorage.setItem(KEY, String(now));
+		} catch (e) {}
+	})();
+</script>
