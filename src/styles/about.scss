@@ -4,6 +4,15 @@
 @use "footer" as *;
 @use "about-scene";
 
+// The walking bunny strolls past the right edge (and the night scene is wider
+// than a phone). On phones, iOS Safari ignores overflow on body, so that made
+// the page wider than the screen and it zoomed in and out. Clip sideways at
+// <main>, which is full width, so nothing is cut on wide screens.
+// `clip`, not `hidden`, so <main> doesn't become a scroll container.
+main:has(> .about-me) {
+    overflow-x: clip;
+}
+
 .about-me {
     width: 100%;
 	padding: 2rem 1rem;
@@ -11,7 +20,7 @@
 	flex-direction: column;
     align-items: center;
     max-width: $max-width;
-    // (no overflow clipping: the wizard's night scene is wider than the text column)
+    // (no overflow clipping here: the wizard's night scene is wider than the text column)
     
     * {
 		color: $neon-yellow;
