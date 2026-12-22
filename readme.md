@@ -86,6 +86,7 @@ src/
     achievements.js   Olympus: page secrets, games played/won, terminal, the Deus unlock
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
+    cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
     cheat-log.js      ALL_CHEATS and "secrets.cheats" (Master of Cheats badge)
     wizard-scene.js   builds the About page's ASCII night scene at build time
     outrage-scene.js  builds the outrage page's picture (Donut, wall, crate, pixel TV) at build time
@@ -119,9 +120,18 @@ src/
       zeus.js           summonZeus()
       olympus.js        brings Zeus once Deus Mode is earned and the screen is calm
       hints.js          [data-cheat-hint] buttons → hint card (+ "Tap T to type it." on phones)
+      terminal-mode.js  the way into and out of terminal mode (followthewhiterabbit, iamtheone, dejavu)
+      black-cat.js      the cat that crosses main pages twice (main pages only)
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
       ambient-roll.js   triggers them on Roll-page clicks (Roll layout only)
+    terminal/         terminal mode, loaded only when somebody enters it
+      index.js          the screen, keyboard, touch bar and shell (quotes, pipes, globs, Tab, history)
+      commands.js       every command (help and man are built from this table) and the joke ones
+      fs.js             the pretend disk: which page is which directory
+      programs.js       the Roll rooms' programs
+      text.js           real page → terminal lines, pictures → ASCII
+      rain.js           the page dissolving into falling letters
   styles/           one Sass entry per main page + partials
   fonts/            VT323, Fira Mono, Playfair Display, Raleway
   images/           SVGs inlined into the HTML (?raw imports)
@@ -234,6 +244,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
+| `secrets.terminal` (**session**Storage) | `{cwd, history}` while terminal mode is open | `secrets/terminal-mode.js` |
+| `secrets.cat:<path>` (**session**Storage) | the black cat already crossed this page | `secrets/black-cat.js` |
 
 **The 30-day rule** (`src/components/Keep.astro`, inline at the top of every `<head>`,
 before any other script reads storage): every page load stores `site.lastVisit`. If
@@ -271,6 +283,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `iwanttoplayagame` | a creepy clown on a tiny bike stares at you, then confetti | `showtime.js` |
 | `bullettime` | 15 minutes of Bullet Time, 30-min cooldown | `bullet.js` |
 | `glurpglurp` | an orange hamster meets a giant bare foot | `glurp.js` |
+| `followthewhiterabbit` / `iamtheone` / `dejavu` | terminal mode, below (badge slot: `terminal`) | `terminal-mode.js` → `terminal/` |
 
 The admin page has the long description of each.
 
@@ -334,6 +347,24 @@ used up), `sprite(rows, colors)` / `flipped()`, `tone()`, `noise()`, `playFile()
 secrets that listen for typed text themselves (Nyquist: type "dennis"). For a page-only code,
 listen on that page and still use `claimCheat()`/`holdQuiet()`, then decide whether
 it counts for `ALL_CHEATS` (it then needs the page to be found to earn the badge).
+
+## Terminal mode
+
+The whole website as a Linux terminal, until `exit`. Rules:
+
+- **Content comes from the real pages.** `fs.js` fetches a page and turns part of it into
+  lines (`toLines`, `artOf`, `pixelsOf`). Change the page and the terminal follows. If a
+  selector there stops matching, the file is empty: check `fs.js` when renaming the classes
+  of a main page or a Roll picture.
+- **Nothing can be written**, and nothing moves except the cursor.
+- **The admin page is not in it** and must not be mentioned in its code (it is public).
+- The 7 games only offer to go to the normal website (`GAMES` in `fs.js`).
+- While it is open, `<html class="term-on">` is set, the page is `inert` and told it is
+  hidden (so games pause), and the cheat listeners stand down.
+
+New command: an entry in `COMMANDS` (`commands.js`); `help`, `man` and Tab pick it up. New
+program: a function in `programs.js` (the `ctx` it gets is described at the top), added to
+its room in `ROOMS` (`fs.js`). A new Roll page needs an entry in `ROOMS` or `GAMES`.
 
 ## Deus Mode, Olympus, Zeus and Bullet Time
 
@@ -477,6 +508,7 @@ Mechanisms:
 | `abacabb` | The duel: the scrolling ticker |
 | `iddqd` | Nebula Swarm: the Paused screen |
 | `blacksheepwall` | Noodle Maze: the console note (`about`) |
+| `dejavu` | Home, About, Contact, 404, Changelog: a black cat crosses the screen, then does it again; clicking it says "...huh...*deja vu* 🐇" (`black-cat.js`, `?cat` forces it). The "Follow the white rabbit" console line also spells a code |
 | `glurpglurp` | This is an outrage: the little pixel TV beside the cat (the code itself works everywhere) |
 
 The exact wording changes often. The source of truth is the page itself plus the
@@ -503,7 +535,7 @@ our own.
 | Mortal Kombat (`abacabb`, FATALITY) | finishing moves |
 | Dragon Ball Z (Kaio-ken, King Kai, four-star ball, "over 9000") | `kaioken` + home hint |
 | Saw ("I want to play a game") | `iwanttoplayagame` + the Contact tape deck |
-| The Matrix (white rabbit, bullet time, "I can dodge bullets") | `bullettime` + its hints |
+| The Matrix (white rabbit, bullet time, "I can dodge bullets") | `bullettime` + its hints, terminal mode (digital rain, the black cat) |
 | Dungeon Crawler Carl ("Crawler", Donut, Mongo, `glurpglurp`) | home console, the outrage page, cheat |
 | Microsoft Clippy | Clipford |
 | DOS, Windows 9x | the terminal, the virus prank, Pixel Smudge |
