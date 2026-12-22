@@ -4,7 +4,7 @@
 // sounds are our own. Esc or a click ends it (and is used up). With animations
 // paused: one still frame of the foot, planted in the splatter.
 
-import { FOOT, FOOT_COLORS, FOOT_LEG } from './foot-art.js';
+import { FOOT, FOOT_COLORS } from './foot-art.js';
 import { claimCheat, dismissOn, flipped, hideToast, loop, motionOff, noise, pixelLayer, rand, sprite, toast, tone } from './fx.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -51,15 +51,15 @@ const HAM_W = 24;
 
 // ---------------------------------------------------------------- the foot
 
-const FOOT_W = FOOT[0].length;
+const FOOT_CX = 37; // the middle of the foot itself (the thigh is wider)
 // How far the lowest toe reaches below the floor line (the hamster's feet): the
 // foot is seen a little from above, so its toes are nearer and lower than its heel.
 const FOOT_DROP = 11;
 
-/** The foot, with enough leg on top to be `tall` pixels high. */
+/** The foot and the leg above it, `tall` pixels high (a very tall window gets more thigh). */
 function makeFoot(tall) {
-	const extra = Math.max(0, Math.ceil((tall - FOOT.length) / FOOT_LEG.length));
-	return sprite([...Array(extra).fill(FOOT_LEG).flat(), ...FOOT], FOOT_COLORS);
+	const more = Array(Math.max(0, tall - FOOT.length)).fill(FOOT[0]);
+	return sprite([...more, ...FOOT].slice(-tall), FOOT_COLORS);
 }
 
 // ---------------------------------------------------------------- blood
@@ -124,7 +124,7 @@ export function glurp() {
 	const cx = Math.round(W / 2);
 	const gy = H - Math.max(13, Math.round(H * 0.11)); // the floor
 	const foot = makeFoot(gy + FOOT_DROP + 4); // spare rows on top: the landing jolts it down 3
-	const footX = cx - Math.round(FOOT_W / 2);
+	const footX = cx - FOOT_CX;
 	const footY = gy + FOOT_DROP - foot.height; // where it stands
 	const pool = makePool();
 	let ended = false;
@@ -142,7 +142,7 @@ export function glurp() {
 		release();
 	};
 	const undo = dismissOn(finish, { swallowClicks: true });
-	const verdict = () => toast('Splat. The crowd goes wild!', 2600, '#ff8a8a');
+	const verdict = () => toast('Hnnnnnnnggggggghhh!', 2600, '#ff8a8a');
 	const dim = (a) => {
 		g.fillStyle = `rgba(8,4,12,${0.74 * a})`;
 		g.fillRect(0, 0, W, H);
