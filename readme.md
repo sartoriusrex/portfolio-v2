@@ -285,7 +285,7 @@ and the terminal's `XYZZY` command use it.
 **The T box** (`secrets/type-box.js`, loaded with the cheats on every main and Roll
 page): phones only open a keyboard for a text field, so this is the one place to type a
 code. A "T" button sits in the bottom-left corner (on Roll pages right of the d20,
-same cyan glow; on main pages in the corner itself). It opens a small labelled field,
+same cyan glow; on main pages in the corner itself). It opens a small field labelled "Got somethin' to say?",
 focused inside the click handler so iOS opens the keyboard. Enter or Go → `sayCheat`:
 `'ran'` closes and clears it, `'busy'` says "Not now. Something else has the screen.",
 anything else "Nothing happens." Esc, a click outside or the T again closes it, and
