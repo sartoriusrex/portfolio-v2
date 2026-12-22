@@ -1,13 +1,16 @@
 // A black cat crosses the main pages from right to left. Then it does it again.
-// (A hint to a cheat code; see terminal-mode.js.) Click it, at any time, for the
-// hint card: the button carries data-cheat-hint, so hints.js does the rest.
+// (A hint to a cheat code; see terminal-mode.js.) Click it for the hint
+// card (data-cheat-hint, so hints.js does the rest): "meow" the first time it
+// passes, the hint the second time.
 // Once per page and visit (sessionStorage), about 12 s after the page loads, and
 // never while something else has the screen. Test with ?cat.
 
 import { effects, flipped, loop, motionOff, screenBusy, sprite } from './fx.js';
 
 const WAIT = 12000;
+const PAUSE = 1; // seconds
 const SCALE = 4;
+const SAYS = ['meow', '...huh...*deja vu* 🐇'];
 const COLORS = { k: '#05050c', y: '#f5d300' };
 // Facing right; flipped below.
 const FRAMES = [
@@ -56,7 +59,7 @@ function cross() {
 	const h = frames[0].height * SCALE;
 	const cat = document.createElement('button');
 	cat.type = 'button';
-	cat.dataset.cheatHint = '...huh...*deja vu* 🐇';
+	cat.dataset.cheatHint = SAYS[0];
 	cat.dataset.revealLabel = 'the black cat';
 	cat.setAttribute('aria-label', 'A black cat walks by');
 	// Start from nothing: the main pages style every button.
@@ -88,13 +91,24 @@ function cross() {
 		// It just sits there. Is gone. And sits there again.
 		at(innerWidth - wide - 16);
 		setTimeout(() => (cat.style.visibility = 'hidden'), 8000);
-		setTimeout(() => (cat.style.visibility = 'visible'), 8600);
+		setTimeout(() => {
+			cat.dataset.cheatHint = SAYS[1];
+			cat.style.visibility = 'visible';
+		}, 8600);
 		setTimeout(() => cat.remove(), 16600);
 		return;
 	}
 	let x = innerWidth;
 	let trips = 0;
+	let pause = PAUSE;
 	loop((dt, t) => {
+		// Three quarters of the way across, it stops for a moment.
+		const stop = (innerWidth + wide) / 4 - wide;
+		if (x <= stop && pause > 0) {
+			pause -= dt;
+			draw(0);
+			return;
+		}
 		x -= Math.max(90, innerWidth / 8) * dt;
 		if (x < -wide) {
 			trips += 1;
@@ -102,7 +116,9 @@ function cross() {
 				cat.remove();
 				return false;
 			}
+			cat.dataset.cheatHint = SAYS[1];
 			x = innerWidth;
+			pause = PAUSE;
 		}
 		draw(Math.floor(t * 6) % 2);
 		at(x);

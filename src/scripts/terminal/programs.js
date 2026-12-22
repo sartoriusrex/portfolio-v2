@@ -6,7 +6,9 @@
 //   out(...lines)             print (a string, a Line, or a Doc)
 //   ask(prompt, opts)         a line of input
 //   screen({ draw, key, buttons, label })   full screen: draw() returns lines,
+//                             ctrl: ['s'] also sends Ctrl+S, as "^s";
 //                             key(k) reacts to a key, and returns true to quit
+//   redraw(news)              draw the full screen again (news: read out loud)
 //   leave(path)               close the terminal and go to a page
 // Ctrl+C stops any of them.
 
@@ -15,13 +17,24 @@ import { randomCatFact } from '../../lib/cat-facts.js';
 import { CHEERS, Door, JOKES, pickOne, QUESTIONS, react, REPLY_WIN, RIDDLES, RIMSHOTS, solves } from '../../lib/dos-content.ts';
 import { FACTS, factFor } from '../../lib/poop-facts.js';
 import { FINAL, JOKES as PRANKS, VIRUS } from '../../lib/prank-lines.js';
-import { INSTRUMENTS, KEY_MIDI, masterChain, noteName, playNote, ROWS } from '../roll/alphabet-kazoo-orchestra.js';
+import {
+	encodeWav, INSTRUMENTS, KEY_MIDI, loadRecording, masterChain, MAX_SOUNDS, noteName, playNote, renderRecording, ROWS, saveRecording,
+} from '../roll/alphabet-kazoo-orchestra.js';
 import { chirp, dunDunDunn, hiss } from '../roll/eggs/sfx.js';
 import { audio, noise, playFile, tone } from '../secrets/fx.js';
 import { artOf, C, line, page, pixelsOf, runs, seg } from './text.js';
 
 const url = (slug) => `/${slug}.html`;
 const art = (rows, c) => ({ art: true, lines: rows.map((r) => line(r, c)) });
+
+/** @param {Blob} blob @param {string} name */
+function download(blob, name) {
+	const a = document.createElement('a');
+	a.href = URL.createObjectURL(blob);
+	a.download = name;
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 
 /** "word word word" broken at a width. */
 function wrap(text, width) {
@@ -167,7 +180,16 @@ blank();
 
 export const masterpiece = () => ({ art: true, lines: canvas.map((r) => runs(r.map((c) => (c ? seg(c[0], c[1]) : seg(' '))))) });
 
+/** Downloads the drawing as plain text. @returns {string} the file's name */
+function savePainting() {
+	const name = 'pixel-smudge.txt';
+	const text = canvas.map((r) => r.map((c) => c?.[0] ?? ' ').join('').trimEnd()).join('\n');
+	download(new Blob([`${text}\n`], { type: 'text/plain' }), name);
+	return name;
+}
+
 export async function paint(ctx) {
+	let note = '';
 	let x = PAPER.w >> 1;
 	let y = PAPER.h >> 1;
 	let color = 1;
@@ -187,6 +209,7 @@ export async function paint(ctx) {
 			['Brush', 'b'],
 			['Color', 'c'],
 			['New', 'n'],
+			['Save', 's'],
 			['Quit', 'q'],
 		],
 		draw: () => [
@@ -203,9 +226,11 @@ export async function paint(ctx) {
 			line(`+${'-'.repeat(PAPER.w)}+`, C.dim),
 			[seg('Color: '), ...PAINTS.map((c, i) => seg(i === color ? `[${i + 1}]` : ` ${i + 1} `, c, { key: String(i + 1) })), seg(`  Brush: ${SMUDGES[brush]}  Pen: ${down ? 'down' : 'up'}`)],
 			line('Arrows move, Space dabs, d pen down/up, x erases,', C.dim),
-			line('1-8 color, b brush, n new, q quits.', C.dim),
+			line('1-8 color, b brush, n new, s save, q quits.', C.dim),
+			line(note || ' ', C.head),
 		],
 		key: (k) => {
+			note = '';
 			const spot = /^at:(\d+),(\d+)$/.exec(k);
 			if (spot) {
 				[x, y] = [Number(spot[1]), Number(spot[2])];
@@ -219,6 +244,7 @@ export async function paint(ctx) {
 			else if (k === 'c') color = (color + 1) % PAINTS.length;
 			else if (k === 'b') brush = (brush + 1) % SMUDGES.length;
 			else if (k === 'n') blank();
+			else if (k === 's') note = `Saved ${savePainting()} to your downloads.`;
 			else if (/^[1-8]$/.test(k)) color = Number(k) - 1;
 			else if (k.startsWith('Arrow')) {
 				if (k === 'ArrowLeft') x = Math.max(0, x - 1);
@@ -429,48 +455,145 @@ export async function piano(ctx) {
 	const played = [];
 	/** @type {AudioNode | null} */
 	let out = null;
-	await ctx.screen({
-		label: 'Alphabet orchestra',
-		upper: true,
-		buttons: [
-			['Instrument', 'Tab'],
-			['Sharp', '#'],
-			['Quit', 'Escape'],
-		],
-		draw: () => [
-			[seg('Alphabet orchestra', C.pink), seg(`   instrument: ${names[which]}${sharp ? '   sharp' : ''}`)],
-			line(),
-			...ROWS.flatMap((r) => {
-				const pad = seg(' '.repeat(Math.round(r.offset * 5)));
-				return [
-					[pad, ...[...r.keys].map((k) => seg(`[ ${k} ]`, k === lit ? '#000' : C.link, { key: k, ...(k === lit ? { bg: C.head } : {}) }))],
-					[pad, ...[...r.keys].map((k) => seg(` ${noteName(KEY_MIDI[k]).padEnd(4)}`, C.dim, { key: k }))],
-				];
-			}),
-			line(),
-			line(played.length ? played.join(' ') : '(nothing yet)', C.head),
-			line('Letters and digits play, Shift plays sharps,', C.dim),
-			line('Tab changes the instrument, Esc quits.', C.dim),
-		],
-		key: (k, e) => {
-			if (k === 'Escape') return true;
-			if (k === 'Tab') which = (which + 1) % names.length;
-			else if (k === '#' && !e) sharp = !sharp;
-			else {
-				const note = /^(?:Key|Digit)(.)$/.exec(e?.code ?? '')?.[1] ?? k.toUpperCase();
-				if (!KEY_MIDI[note]) return;
-				const s = sharp || Boolean(e?.shiftKey);
-				const a = audio();
-				if (a) {
-					out ??= masterChain(a);
-					playNote(a, out, a.currentTime + 0.005, { k: note, s, i: names[which] });
+
+	// The recorder. Same tape as on the normal page.
+	let tape = loadRecording();
+	let recording = false;
+	let began = 0;
+	/** @type {null | { gain: AudioNode, timer: number }} */
+	let playing = null;
+	let news = tape.length ? `Your last recording (${tape.length} sounds) is still here.` : '';
+
+	const stopPlaying = () => {
+		if (!playing) return;
+		clearTimeout(playing.timer);
+		// Its notes are already scheduled: unplug them.
+		playing.gain.disconnect();
+		playing = null;
+	};
+	const stopRecording = () => {
+		recording = false;
+		news = tape.length ? `Recorded ${tape.length} sounds.` : 'Nothing recorded.';
+	};
+	const record = () => {
+		stopPlaying();
+		if (recording) return stopRecording();
+		recording = true;
+		tape = [];
+		saveRecording(tape);
+		news = `Recording. Play up to ${MAX_SOUNDS} sounds.`;
+	};
+	const play = () => {
+		if (playing) {
+			stopPlaying();
+			news = 'Stopped.';
+			return;
+		}
+		if (recording) stopRecording();
+		if (!tape.length) return void (news = 'Nothing to play yet. Ctrl+R records.');
+		const a = audio();
+		if (!a) return void (news = 'No sound in this browser, sorry.');
+		const gain = masterChain(a);
+		for (const r of tape) playNote(a, gain, a.currentTime + 0.05 + r.t / 1000, r);
+		const timer = window.setTimeout(() => {
+			stopPlaying();
+			news = 'That was it. (Applause.)';
+			ctx.redraw(news);
+		}, tape[tape.length - 1].t + 2300);
+		playing = { gain, timer };
+		news = 'Playing your masterpiece.';
+	};
+	const save = async () => {
+		if (recording) stopRecording();
+		if (!tape.length) return void (news = 'Nothing to save yet. Ctrl+R records.');
+		news = 'Rendering the WAV...';
+		try {
+			download(encodeWav(await renderRecording(tape)), 'kazoo-orchestra.wav');
+			news = 'Saved kazoo-orchestra.wav to your downloads.';
+		} catch (e) {
+			console.error(e);
+			news = 'Sorry, saving failed in this browser.';
+		}
+		ctx.redraw(news);
+	};
+	const erase = () => {
+		stopPlaying();
+		recording = false;
+		tape = [];
+		saveRecording(tape);
+		news = 'Recording erased.';
+	};
+	const commands = { '^r': record, '^p': play, '^s': save, '^x': erase };
+
+	try {
+		await ctx.screen({
+			label: 'Alphabet orchestra',
+			ctrl: ['r', 'p', 's', 'x'],
+			buttons: [
+				['Record', '^r'],
+				['Play', '^p'],
+				['Save', '^s'],
+				['Erase', '^x'],
+				['Instrument', 'Tab'],
+				['Sharp', '#'],
+				['Quit', 'Escape'],
+			],
+			draw: () => [
+				[seg('Alphabet orchestra', C.pink), seg(`   instrument: ${names[which]}${sharp ? '   sharp' : ''}`)],
+				line(),
+				...ROWS.flatMap((r) => {
+					const pad = seg(' '.repeat(Math.round(r.offset * 5)));
+					return [
+						[pad, ...[...r.keys].map((k) => seg(`[ ${k} ]`, k === lit ? '#000' : C.link, { key: k, ...(k === lit ? { bg: C.head } : {}) }))],
+						[pad, ...[...r.keys].map((k) => seg(` ${noteName(KEY_MIDI[k]).padEnd(4)}`, C.dim, { key: k }))],
+					];
+				}),
+				line(),
+				line(played.join(' ') || '(nothing yet)', C.head),
+				line(),
+				[recording ? seg('(*) REC  ', C.err, { b: true }) : playing ? seg(' >  PLAY ', C.exec, { b: true }) : seg('[ ] TAPE ', C.dim), seg(`${tape.length} / ${MAX_SOUNDS}`)],
+				line(news || ' ', C.white),
+				line(),
+				line('Letters and digits play, Shift plays sharps,', C.dim),
+				line('Tab changes the instrument, Esc quits.', C.dim),
+				line('Ctrl+R record / stop   Ctrl+P play / stop', C.dim),
+				line('Ctrl+S save as WAV     Ctrl+X erase', C.dim),
+			],
+			key: (k, e) => {
+				if (k === 'Escape') return true;
+				if (Object.hasOwn(commands, k)) {
+					commands[k]();
+					ctx.redraw(news);
+				} else if (k === 'Tab') which = (which + 1) % names.length;
+				else if (k === '#' && !e) sharp = !sharp;
+				else {
+					const key = /^(?:Key|Digit)(.)$/.exec(e?.code ?? '')?.[1] ?? k.toUpperCase();
+					if (!KEY_MIDI[key] || e?.repeat) return;
+					const note = { k: key, s: sharp || e?.shiftKey ? 1 : 0, i: names[which] };
+					const a = audio();
+					if (a) {
+						out ??= masterChain(a);
+						playNote(a, out, a.currentTime + 0.005, note);
+					}
+					lit = key;
+					played.push(noteName(KEY_MIDI[key] + note.s));
+					if (played.length > 16) played.shift();
+					if (!recording) return;
+					const now = performance.now();
+					if (!tape.length) began = now;
+					tape.push({ ...note, t: Math.round(now - began) });
+					saveRecording(tape);
+					if (tape.length >= MAX_SOUNDS) {
+						recording = false;
+						news = `The tape is full: ${MAX_SOUNDS} sounds.`;
+					}
 				}
-				lit = note;
-				played.push(noteName(KEY_MIDI[note] + (s ? 1 : 0)));
-				if (played.length > 16) played.shift();
-			}
-		},
-	});
+			},
+		});
+	} finally {
+		stopPlaying();
+	}
+	if (tape.length) ctx.out('Your recording is on the tape, here and on the normal page.');
 }
 
 // ---------------------------------------------------------------- 14 liquid neon

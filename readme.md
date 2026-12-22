@@ -87,6 +87,7 @@ src/
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
+    terminal-guide.ts   every terminal command and its result, for the admin page
     cheat-log.js      ALL_CHEATS and "secrets.cheats" (Master of Cheats badge)
     wizard-scene.js   builds the About page's ASCII night scene at build time
     outrage-scene.js  builds the outrage page's picture (Donut, wall, crate, pixel TV) at build time
@@ -119,8 +120,8 @@ src/
       deus-hud.js       the "⚡ DEUS m:ss" and "⏱ BULLET m:ss" badges
       zeus.js           summonZeus()
       olympus.js        brings Zeus once Deus Mode is earned and the screen is calm
-      hints.js          [data-cheat-hint] buttons → hint card (+ "Tap T to type it." on phones)
-      terminal-mode.js  the way into and out of terminal mode (followthewhiterabbit, iamtheone, dejavu)
+      hints.js          [data-cheat-hint] buttons → hint card
+      terminal-mode.js  the way into and out of terminal mode (whiterabbit, dejavu)
       black-cat.js      the cat that crosses main pages twice (main pages only)
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
@@ -283,7 +284,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `iwanttoplayagame` | a creepy clown on a tiny bike stares at you, then confetti | `showtime.js` |
 | `bullettime` | 15 minutes of Bullet Time, 30-min cooldown | `bullet.js` |
 | `glurpglurp` | an orange hamster meets a giant bare foot | `glurp.js` |
-| `followthewhiterabbit` / `iamtheone` / `dejavu` | terminal mode, below (badge slot: `terminal`) | `terminal-mode.js` → `terminal/` |
+| `whiterabbit` / `dejavu` | terminal mode, below (badge slot: `terminal`) | `terminal-mode.js` → `terminal/` |
 
 The admin page has the long description of each.
 
@@ -362,7 +363,9 @@ The whole website as a Linux terminal, until `exit`. Rules:
 - While it is open, `<html class="term-on">` is set, the page is `inert` and told it is
   hidden (so games pause), and the cheat listeners stand down.
 
-New command: an entry in `COMMANDS` (`commands.js`); `help`, `man` and Tab pick it up. New
+New command: an entry in `COMMANDS` (`commands.js`); `help`, `man` and Tab pick it up. Also
+describe it in `src/lib/terminal-guide.ts` (the admin page's list; the build fails if you
+forget). New
 program: a function in `programs.js` (the `ctx` it gets is described at the top), added to
 its room in `ROOMS` (`fs.js`). A new Roll page needs an entry in `ROOMS` or `GAMES`.
 
@@ -486,8 +489,8 @@ Mechanisms:
 
 - **Hint buttons**: any element with `data-cheat-hint="…"` (a real `<button>`) opens the
   hint card (`showRollHint` in `roll-hint.js`, wired in `secrets/hints.js`) with that text
-  and no link; a title in `*asterisks*` is shown in italics. On touch-only screens the card ends with "Tap T to type it." (the T
-  box). Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
+  and no link; a title in `*asterisks*` is shown in italics. The card never points at the T box: visitors
+  should discover it themselves. Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
   paint page's tool tooltips (Pixel Smudge) and must not open a hint card.
 - **Interactive props** with their own scripts: the four-star ball (`Hero.astro`, blue
   flames, no text) and the Contact tape deck (`src/scripts/tape-deck.js`).
@@ -508,7 +511,7 @@ Mechanisms:
 | `abacabb` | The duel: the scrolling ticker |
 | `iddqd` | Nebula Swarm: the Paused screen |
 | `blacksheepwall` | Noodle Maze: the console note (`about`) |
-| `dejavu` | Home, About, Contact, 404, Changelog: a black cat crosses the screen, then does it again; clicking it says "...huh...*deja vu* 🐇" (`black-cat.js`, `?cat` forces it). The "Follow the white rabbit" console line also spells a code |
+| `dejavu` | Home, About, Contact, 404, Changelog: a black cat crosses the screen, then does it again; clicking it says "meow" the first time, "...huh...*deja vu* 🐇" the second (`black-cat.js`, `?cat` forces it). The last two words of the "Follow the white rabbit" console line are a code too |
 | `glurpglurp` | This is an outrage: the little pixel TV beside the cat (the code itself works everywhere) |
 
 The exact wording changes often. The source of truth is the page itself plus the

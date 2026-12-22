@@ -6,8 +6,6 @@
 //   showRollHint({ text: '…', link: 'Go roll it', after: someElement });
 //
 // `link: ''` leaves the link out (cheat-code hints, src/scripts/secrets/hints.js).
-// `tail`: a short extra line under the text (hints.js: "Tap T to type it." on
-// touch screens, pointing at the T box, src/scripts/secrets/type-box.js).
 //
 // `text`: a title in *asterisks* is shown in italics.
 //
@@ -22,7 +20,6 @@ let linkEl = null;
 let hideTimer = 0;
 let returnTo = null;
 let styled = false;
-let tailEl = null;
 
 function injectStyles() {
 	if (styled) return;
@@ -68,11 +65,6 @@ function injectStyles() {
 	background: none; border: 0; color: #ff3cf0; font-size: 28px; line-height: 1; cursor: pointer;
 }
 .roll-hint.roll-hint button:hover { color: #fff700; }
-.roll-hint.roll-hint .roll-hint-body { flex: 1 1 auto; width: auto; min-width: 0; }
-.roll-hint.roll-hint .roll-hint-tail {
-	width: auto; max-width: none; margin: 4px 0 0; color: #00ffff; font-size: 18px; line-height: 1.15; text-align: left;
-}
-.roll-hint.roll-hint .roll-hint-tail:empty { display: none; }
 html.motion-off .roll-hint.roll-hint { transition: none; }
 @media (prefers-reduced-motion: reduce) { .roll-hint.roll-hint { transition: none; } }
 `;
@@ -97,12 +89,7 @@ function build() {
 	close.setAttribute('aria-label', 'Dismiss hint');
 	close.textContent = '×';
 	close.addEventListener('click', () => hideRollHint());
-	const body = document.createElement('div');
-	body.className = 'roll-hint-body';
-	tailEl = document.createElement('p');
-	tailEl.className = 'roll-hint-tail';
-	body.append(p, tailEl);
-	el.append(body, close);
+	el.append(p, close);
 	// Don't vanish while someone is reading or about to click.
 	const hold = () => clearTimeout(hideTimer);
 	const resume = () => {
@@ -124,9 +111,9 @@ function arm() {
 
 /**
  * Shows the hint (or swaps its text if it is already up).
- * @param {{ text: string, link?: string, href?: string, after?: Element | null, returnFocus?: HTMLElement | null, tail?: string }} opts
+ * @param {{ text: string, link?: string, href?: string, after?: Element | null, returnFocus?: HTMLElement | null }} opts
  */
-export function showRollHint({ text, link = 'Roll the die →', href = '/roll.html', after = null, returnFocus = null, tail = '' }) {
+export function showRollHint({ text, link = 'Roll the die →', href = '/roll.html', after = null, returnFocus = null }) {
 	if (!el) build();
 	const hint = /** @type {HTMLElement} */ (el);
 	const anchor = after && after.parentNode ? after : null;
@@ -139,14 +126,12 @@ export function showRollHint({ text, link = 'Roll the die →', href = '/roll.ht
 	/** @type {HTMLElement} */ (msgEl).textContent = '';
 	/** @type {HTMLAnchorElement} */ (linkEl).textContent = '';
 	/** @type {HTMLAnchorElement} */ (linkEl).hidden = !link;
-	/** @type {HTMLElement} */ (tailEl).textContent = '';
 	hint.classList.add('on');
 	requestAnimationFrame(() => {
 		// *Titles* in asterisks are italic.
 		/** @type {HTMLElement} */ (msgEl).replaceChildren(
 			...text.split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? Object.assign(document.createElement('em'), { textContent: part }) : part)),
 		);
-		/** @type {HTMLElement} */ (tailEl).textContent = tail;
 		/** @type {HTMLAnchorElement} */ (linkEl).textContent = link;
 		/** @type {HTMLAnchorElement} */ (linkEl).href = href;
 	});

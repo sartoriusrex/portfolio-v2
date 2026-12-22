@@ -327,6 +327,12 @@ export function openTerminal({ saved, save, onExit, isCode }) {
 					},
 					ask: (q) => ask(q, live),
 					screen: (o) => fullScreen(o, live),
+					// For a full-screen program with news of its own (a file is ready).
+					redraw(news) {
+						if (mine !== job || !screen) return;
+						if (news) $('.term-sr').textContent = news;
+						redraw();
+					},
 					leave(path) {
 						close();
 						location.assign(path);
@@ -527,6 +533,12 @@ export function openTerminal({ saved, save, onExit, isCode }) {
 			return interrupt();
 		}
 		if (screen) {
+			// Ctrl+letter, for the programs that ask for it: key() gets "^s".
+			if (ctrl && screen.opts.ctrl?.includes(k)) {
+				e.preventDefault();
+				if (!e.repeat) press(`^${k}`, e);
+				return;
+			}
 			if (e.ctrlKey || e.altKey || e.metaKey || /^F\d+$/.test(e.key)) return;
 			// A focused key button works like a button; Tab still walks to them.
 			if (e.target instanceof Element && bar.contains(e.target) && /^(Enter| |Tab)$/.test(e.key)) return;
