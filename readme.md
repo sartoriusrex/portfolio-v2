@@ -119,7 +119,7 @@ src/
       deus-hud.js       the "⚡ DEUS m:ss" and "⏱ BULLET m:ss" badges
       zeus.js           summonZeus()
       olympus.js        brings Zeus once Deus Mode is earned and the screen is calm
-      hints.js          [data-cheat-hint] buttons → hint card (+ "Tap T to type it." on phones)
+      hints.js          [data-cheat-hint] buttons → hint card
       terminal-mode.js  the way into and out of terminal mode (followthewhiterabbit, iamtheone, dejavu)
       black-cat.js      the cat that crosses main pages twice (main pages only)
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
@@ -486,8 +486,8 @@ Mechanisms:
 
 - **Hint buttons**: any element with `data-cheat-hint="…"` (a real `<button>`) opens the
   hint card (`showRollHint` in `roll-hint.js`, wired in `secrets/hints.js`) with that text
-  and no link; a title in `*asterisks*` is shown in italics. On touch-only screens the card ends with "Tap T to type it." (the T
-  box). Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
+  and no link; a title in `*asterisks*` is shown in italics. The card never points at the T box: visitors
+  should discover it themselves. Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
   paint page's tool tooltips (Pixel Smudge) and must not open a hint card.
 - **Interactive props** with their own scripts: the four-star ball (`Hero.astro`, blue
   flames, no text) and the Contact tape deck (`src/scripts/tape-deck.js`).
