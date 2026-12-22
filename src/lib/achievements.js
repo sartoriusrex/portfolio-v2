@@ -29,8 +29,7 @@ export const SECRETS = [
 	'paint-goat-gray', // paint: pick "Goat gray"
 	'wizard-flag', // wizard vs dragon: the castle flag
 	'strider-moon', // ranger: the moon
-	'cat-face', // outraged cat: touch the cat
-	'cat-lawyer', // outraged cat: third poke, the cat calls his lawyer
+	'cat-face', // outraged cat: poke the cat (the third poke brings Mongo)
 	'cat-saver-kaboom', // cat saver: poke all six cats
 	'terminal-rtfm', // terminal: RTFM / MAN
 	'terminal-door', // terminal: through the green glass door
@@ -56,7 +55,6 @@ export const SECRET_PAGES = {
 	'wizard-flag': 'thunder-staff-wyrm-duel',
 	'strider-moon': 'strider-pixel-ranger',
 	'cat-face': 'outraged-velvet-pasha',
-	'cat-lawyer': 'outraged-velvet-pasha',
 	'cat-saver-kaboom': 'bouncing-whisker-saver',
 	'terminal-rtfm': 'green-glass-terminal',
 	'terminal-door': 'green-glass-terminal',

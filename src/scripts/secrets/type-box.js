@@ -88,13 +88,13 @@ function build() {
 	if (document.querySelector('.roll-die')) box.classList.add('type-box--roll');
 	box.innerHTML = `
 		<form class="type-box__pop" id="type-box-pop" hidden>
-			<label for="type-box-input">Type a code:</label>
+			<label for="type-box-input">Got somethin' to say?</label>
 			<input id="type-box-input" type="text" autocomplete="off" spellcheck="false"
 				autocapitalize="none" autocorrect="off" enterkeyhint="go" maxlength="40" />
 			<button type="submit" class="type-box__go">Go</button>
 			<output aria-live="polite"></output>
 		</form>
-		<button type="button" class="type-box__btn" aria-label="Type a code" aria-expanded="false" aria-controls="type-box-pop">
+		<button type="button" class="type-box__btn" aria-label="Got somethin' to say?" aria-expanded="false" aria-controls="type-box-pop">
 			<span class="type-box__t" aria-hidden="true">T</span>
 		</button>`;
 	document.body.append(box);

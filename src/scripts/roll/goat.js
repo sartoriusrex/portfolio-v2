@@ -270,29 +270,55 @@ async function scream(rage = 0) {
  * @returns {() => void} a function that sends the goat away
  */
 export function summonGoat(opts = {}) {
-	if (active) {
-		if (opts.onClose) laterOnClose.push(opts.onClose);
-		return active;
-	}
+	if (active) return waitFor(opts.onClose);
+	const { count, rage } = sighting();
+	return summonHead({
+		...opts,
+		caption: opts.caption ?? 'The Goat has spoken. Roll the die.',
+		label: 'A screaming horned goat with a pentagram on its forehead and flaming eyes spits out a twenty-sided die',
+		head: goatHtml() + PENTAGRAM,
+		sound: () => scream(rage),
+		rage,
+		tally: rage ? TALLY[rage].replace('{n}', String(count)) : '',
+	});
+}
+
+/** Someone is already out: run onClose when they leave. */
+function waitFor(onClose) {
+	if (onClose) laterOnClose.push(onClose);
+	return /** @type {() => void} */ (active);
+}
+
+/**
+ * The entrance itself, shared with Mongo (mongo.js): the screen dims, an ASCII
+ * head descends, makes its sound, and a d20 rolls out below it. One at a time.
+ * The layer is always a .goat-layer, which is what the rest of the site checks
+ * for "someone has the screen".
+ * @param {{ head: string, label: string, caption: string, sound: () => void, from?: string,
+ *   onClose?: () => void, className?: string, rage?: number, tally?: string }} opts
+ *   head and caption are HTML
+ * @returns {() => void} a function that sends the head away
+ */
+export function summonHead(opts) {
+	if (active) return waitFor(opts.onClose);
 	injectStyles();
 	const from = opts.from ?? location.pathname.replace(/^\/|\.html$/g, '');
 	const still = motionOff();
 	const previousFocus = document.activeElement;
 
 	const layer = document.createElement('div');
-	const { count, rage } = sighting();
-	layer.className = `goat-layer${still ? ' still' : ''}`;
-	layer.style.setProperty('--rage', String(rage));
+	layer.className = `goat-layer${still ? ' still' : ''}${opts.className ? ` ${opts.className}` : ''}`;
+	layer.style.setProperty('--rage', String(opts.rage ?? 0));
 	layer.setAttribute('role', 'dialog');
 	layer.setAttribute('aria-modal', 'true');
-	layer.setAttribute('aria-label', 'A screaming horned goat with a pentagram on its forehead and flaming eyes spits out a twenty-sided die');
+	layer.setAttribute('aria-label', opts.label);
 	const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 	layer.innerHTML = `
 		<div class="goat-stage">
-			<pre class="goat-head" aria-hidden="true">${goatHtml()}${PENTAGRAM}</pre>
+			<pre class="goat-head" aria-hidden="true">${opts.head}</pre>
 			<a class="goat-die" href="/roll.html?from=${encodeURIComponent(from)}" aria-label="Roll the die: go to another random page">${d20}</a>
-			<p class="goat-caption">${opts.caption ?? 'The Goat has spoken. Roll the die.'}</p>
-			${rage ? `<p class="goat-tally">${TALLY[rage].replace('{n}', String(count))}</p>` : ''}
+			<p class="goat-caption">${opts.caption}</p>
+			${opts.tally ? `<p class="goat-tally">${opts.tally}</p>` : ''}
 			<button type="button" class="goat-stay">no thanks, I'll stay</button>
 		</div>`;
 	document.body.append(layer);
@@ -333,7 +359,7 @@ export function summonGoat(opts = {}) {
 	const arrive = () => {
 		arrived = true;
 		layer.classList.add('scream');
-		scream(rage);
+		opts.sound();
 		timers.push(
 			setTimeout(() => {
 				layer.classList.add('spit');

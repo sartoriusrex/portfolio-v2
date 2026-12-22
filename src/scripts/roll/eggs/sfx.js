@@ -251,6 +251,24 @@ export async function playFile(url, { gain = 1.6, rate = 1 } = {}) {
 	} catch {}
 }
 
+/** A bird's chirp: two quick rising "tweets", then a short trill (Mongo). */
+export function chirp() {
+	try {
+		const ctx = audio();
+		const out = master(ctx, 0.9);
+		const t = ctx.currentTime + 0.02;
+		for (const [d, f, to, dur] of [
+			[0, 2300, 3900, 0.11],
+			[0.17, 2500, 4300, 0.12],
+			[0.42, 3900, 2900, 0.06],
+			[0.5, 4000, 3000, 0.06],
+			[0.58, 4100, 3100, 0.06],
+			[0.66, 3300, 4700, 0.16],
+		])
+			tone(ctx, out, { freq: f, to, at: t + d, dur, gain: 0.45, attack: 0.012 });
+	} catch {}
+}
+
 /** An angry cat hiss (filtered noise). */
 export function hiss() {
 	try {

@@ -23,6 +23,7 @@ export const ALL_CHEATS = [
 	'kaioken',
 	'iwanttoplayagame',
 	'bullettime',
+	'glurpglurp',
 ];
 
 export function usedCheats() {

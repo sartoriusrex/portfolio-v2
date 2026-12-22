@@ -1,125 +1,198 @@
 ---
 import Roll from '../layouts/Roll.astro';
-import Photo from '../components/roll/Photo.astro';
+import '../styles/fonts.scss';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import { CAT, SCENE, TV_AT, donutHtml, donutOutline, tvSvg, wallHtml } from '../lib/outrage-scene.js';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+const place = [
+	`--cols: ${SCENE.cols}; --rows: ${SCENE.rows}`,
+	`--cat-col: ${CAT.col}; --cat-row: ${CAT.row}; --cat-cols: ${CAT.cols}; --cat-rows: ${CAT.rows}`,
+	`--tv-col: ${TV_AT.col}; --tv-cols: ${TV_AT.cols}; --tv-bottom: ${TV_AT.bottom}`,
+].join('; ');
 ---
 
 <Roll
 	slug="outraged-velvet-pasha"
-	description="A very grumpy Persian cat."
-	about="A Persian cat, deeply unimpressed with you. Hover over (or tap) the photo to hear what he thinks. Whatever you do, don't touch his face."
-	background="#222"
+	description="A very grumpy Persian cat in sunglasses and a tiara."
+	about="A Persian cat in black sunglasses and a pink tiara, deeply unimpressed with you. Click her, tap her, or Tab to her and press Enter to hear what she thinks. Whatever you do, don't do it three times. Her TV is on, too. Cheat codes do something special."
+	background="#120d1c"
 >
 	<Fragment set:html={`<style>${fontFace}</style>`} />
-	<Photo
-		heading="A grumpy Persian cat"
-		src="/imgs/persian-cat.jpg"
-		width={960}
-		height={596}
-		alt="A fluffy, flat-faced Persian cat with a black-and-white coat, lying on the carpet and glaring grumpily at the camera."
-		caption="This is an outrage!"
-		credit="Don Ramey Logan, CC0, via Wikimedia Commons"
-		creditHref="https://commons.wikimedia.org/wiki/File:Purr_Lexus_persian_Purebred_@_18_years_of_age.jpg"
-	/>
-	<p class="roll-sr-only" aria-live="assertive" id="cat-status" style="top: 0; margin: 0"></p>
+	<main class="outrage">
+		<h1 class="roll-sr-only">A grumpy Persian cat in sunglasses and a tiara</h1>
+		<div class="outrage-scene" style={place}>
+			<pre class="outrage-wall" aria-hidden="true" set:html={wallHtml()} />
+			<button
+				type="button"
+				class="outrage-tv"
+				data-cheat-hint="Tune in to watch the latest *Death Watch Extreme Dungeon Mayhem*. Special guests incoming!"
+				data-reveal-label="the TV"
+				aria-label="A little TV with antennae. Something is on."
+				set:html={tvSvg()}
+			/>
+			<button
+				type="button"
+				class="donut"
+				data-secret="do not touch"
+				title="Do not touch the cat"
+				aria-label="A light brown and black Persian cat in black sunglasses and a pink tiara, sitting with her tail around her feet. Touch her (she will not like it)."
+				style={`clip-path: ${donutOutline()}`}
+			><pre aria-hidden="true" set:html={donutHtml()} /></button>
+			<span class="donut-ring" aria-hidden="true"></span>
+		</div>
+	</main>
+	<p class="roll-sr-only" aria-live="polite" id="cat-status" style="top: 0; margin: 0"></p>
 </Roll>
 
 <script>
 	import { playFile, hiss, still } from '../scripts/roll/eggs/sfx.js';
-	import { summonGoat } from '../scripts/roll/goat.js';
+	import { summonMongo } from '../scripts/roll/mongo.js';
 	import { noteSecret } from '../lib/achievements.js';
-	import { holdQuiet, releaseQuiet } from '../scripts/secrets/fx.js';
+	import { effects, holdQuiet, releaseQuiet } from '../scripts/secrets/fx.js';
 
-	const figure = document.querySelector('.photo-page figure');
+	const scene = document.querySelector('.outrage-scene');
+	const cat = document.querySelector<HTMLButtonElement>('.donut');
 	const status = document.getElementById('cat-status');
-	const LINES = ['HOW DARE YOU', 'HOW DARE YOU!!', 'THAT IS IT.'];
+	const LINES = ['This is an outrage!', 'I AM NOT YELLING', 'You know how I feel about tattoos!', 'MONGO IS APPALLED!'];
+	const BUBBLE_MS = 1500;
 
-	if (figure) {
-		const face = document.createElement('button');
-		face.type = 'button';
-		face.className = 'cat-face';
-		face.dataset.secret = 'do not touch';
-		face.title = 'Do not touch the cat';
-		face.setAttribute('aria-label', "Touch the cat's face (he will not like it)");
-		figure.append(face);
-
+	if (scene && cat) {
 		let pokes = 0;
+		let last = '';
 		let timer = 0;
-		let shout: HTMLElement | null = null;
+		let bubble: HTMLElement | null = null;
 
-		face.addEventListener('click', (e) => {
-			e.stopPropagation();
-			// Zeus (if this was the 10th secret) waits: the lawyer Goat comes on
-			// the third poke, and the cat stays furious (data-quiet held) until
-			// 1.6 s after the last poke.
+		const calm = () => {
+			cat.classList.remove('furious');
+			bubble?.remove();
+			bubble = null;
+			if (pokes >= 3) {
+				// A cheat (or the Goat it called) got in first: Mongo waits his turn.
+				if (effects.running || document.querySelector('.goat-layer, .zeus-layer')) {
+					timer = window.setTimeout(calm, 300);
+					return;
+				}
+				pokes = 0;
+				summonMongo({ from: 'outraged-velvet-pasha', onClose: () => cat.focus() });
+			}
+			releaseQuiet('cat-fury');
+		};
+
+		cat.addEventListener('click', () => {
+			// Zeus (if this was the 10th secret) waits: Mongo comes after the third
+			// poke, and data-quiet is held until 1.7 s after the last one (longer
+			// if Mongo has to wait for a cheat, the Goat or Zeus).
 			noteSecret('cat-face', { zeusAfter: 6000 });
 			holdQuiet('cat-fury');
 			pokes++;
-			const line = LINES[Math.min(pokes, 3) - 1];
+			// Never the same line twice in a row.
+			const rest = LINES.filter((l) => l !== last);
+			const line = (last = rest[Math.floor(Math.random() * rest.length)]);
 			playFile('/sounds/meow.mp3', { gain: 2.2, rate: 0.8 });
 			hiss();
 
-			shout?.remove();
-			shout = document.createElement('span');
-			shout.className = 'cat-shout';
-			shout.setAttribute('aria-hidden', 'true');
-			shout.textContent = line;
-			figure.append(shout);
-			if (status) status.textContent = `MEOW! The cat shakes with fury: ${line}`;
+			bubble?.remove();
+			bubble = document.createElement('p');
+			bubble.className = 'cat-bubble';
+			bubble.setAttribute('aria-hidden', 'true'); // #cat-status says it
+			bubble.textContent = line;
+			scene.append(bubble);
+			if (status) status.textContent = `The cat says: ${line}`;
 
-			figure.classList.remove('cat-furious');
-			void (figure as HTMLElement).offsetWidth; // restart the shake
-			figure.classList.add('cat-furious');
-			if (still()) figure.classList.add('cat-still');
+			cat.classList.remove('furious');
+			if (!still()) {
+				void cat.offsetWidth; // restart the shake
+				cat.classList.add('furious');
+			}
 
 			clearTimeout(timer);
 			timer = window.setTimeout(() => {
-				figure.classList.remove('cat-furious', 'cat-still');
-				shout?.remove();
-				shout = null;
-				releaseQuiet('cat-fury');
-				if (pokes >= 3) {
-					pokes = 0;
-					noteSecret('cat-lawyer');
-					summonGoat({
-						from: 'outraged-velvet-pasha',
-						caption: 'The cat has called his lawyer.',
-						onClose: () => face.focus(),
-					});
-				}
-			}, 1600);
+				bubble?.classList.add('gone');
+				timer = window.setTimeout(calm, 200);
+			}, BUBBLE_MS);
 		});
 	}
 </script>
 
 <style is:global>
-	.cat-face {
+	.outrage {
+		min-height: 100vh;
+		min-height: 100svh;
+		padding: 1rem 1rem calc(4rem + env(safe-area-inset-bottom, 0px));
+		display: grid;
+		place-items: center;
+	}
+
+	/* Everything is placed in characters: 1ch wide, --lh tall. The font size
+	   makes the whole picture fit the screen (a character is 0.6em wide). */
+	.outrage-scene {
+		--fs: clamp(4px, min((100vw - 2rem) / (var(--cols) * 0.6), (100vh - 5rem) / (var(--rows) * 1.1)), 18px);
+		--lh: calc(var(--fs) * 1.1);
+		--cw: calc(var(--fs) * 0.6); /* 1ch, for children with their own font */
+		position: relative;
+		width: calc(var(--cols) * 1ch);
+		height: calc(var(--rows) * var(--lh));
+		font: 700 var(--fs) / var(--lh) 'Fira Mono', 'Courier New', monospace;
+		-webkit-text-size-adjust: none;
+		text-size-adjust: none;
+	}
+
+	.outrage-scene pre {
+		margin: 0;
+		font: inherit;
+		white-space: pre;
+	}
+
+	.outrage-wall {
 		position: absolute;
-		/* Over his face (eyes, nose and frown). */
-		left: 16%;
-		top: 18%;
-		width: 32%;
-		height: 46%;
+		inset: 0;
+		user-select: none;
+	}
+
+	.donut,
+	.donut-ring {
+		position: absolute;
+		left: calc(var(--cat-col) * 1ch);
+		top: calc(var(--cat-row) * var(--lh));
+		width: calc(var(--cat-cols) * 1ch);
+		height: calc(var(--cat-rows) * var(--lh));
+	}
+
+	.donut,
+	.outrage-tv {
+		margin: 0;
 		padding: 0;
 		border: 0;
-		border-radius: 45%;
 		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
 		cursor: pointer;
-		z-index: 2;
+		-webkit-tap-highlight-color: transparent;
 	}
 
-	.cat-face:focus-visible {
+	.donut {
+		user-select: none;
+		-webkit-user-select: none;
+		touch-action: manipulation;
+	}
+
+	/* The button is clipped to her outline, which would clip its focus ring too. */
+	.donut:focus-visible {
+		outline: none;
+	}
+
+	.donut-ring {
+		pointer-events: none;
+	}
+
+	.donut:focus-visible + .donut-ring {
 		outline: 3px dashed #f5d300;
-		outline-offset: 0;
+		outline-offset: 2px;
 	}
 
-	.cat-furious .photo-caption {
-		opacity: 0 !important;
-	}
-
-	html:not(.motion-off) .cat-furious:not(.cat-still) img {
+	.donut.furious {
 		animation: cat-fury 70ms linear 14;
 	}
 
@@ -129,45 +202,100 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			transform: translate(0, 0) rotate(0);
 		}
 		25% {
-			transform: translate(-9px, 4px) rotate(-1.5deg);
+			transform: translate(-6px, 3px) rotate(-1deg);
 		}
 		50% {
-			transform: translate(8px, -5px) rotate(1deg);
+			transform: translate(5px, -4px) rotate(0.8deg);
 		}
 		75% {
-			transform: translate(-5px, -3px) rotate(-0.5deg);
+			transform: translate(-4px, -2px) rotate(-0.4deg);
 		}
 	}
 
-	.cat-shout {
+	.outrage-tv {
 		position: absolute;
-		left: 50%;
-		top: 4%;
-		z-index: 3;
-		font: clamp(2.2rem, 10vw, 6rem) / 1 'VT323', monospace;
-		white-space: nowrap;
-		color: #ff3b3b;
-		text-shadow:
-			3px 3px 0 #05050c,
-			-2px -2px 0 #05050c,
-			6px 6px 0 #f5d300;
-		transform: translateX(-50%);
-		pointer-events: none;
-		animation: cat-shout 260ms steps(4) both;
+		left: calc(var(--tv-col) * 1ch);
+		bottom: calc((var(--rows) - var(--tv-bottom)) * var(--lh));
+		width: calc(var(--tv-cols) * 1ch);
 	}
 
-	.cat-still .cat-shout {
-		animation: none;
+	.outrage-tv svg {
+		display: block;
+		width: 100%;
+		height: auto;
 	}
 
-	@keyframes cat-shout {
-		from {
-			transform: translateX(-50%) scale(2.6);
-			opacity: 0;
+	/* A one-second shiver, once per hover. */
+	html:not(.motion-off) .outrage-tv:hover svg,
+	html:not(.motion-off) .outrage-tv:focus-visible svg {
+		animation: tv-shake 330ms linear 3;
+	}
+
+	@keyframes tv-shake {
+		0%,
+		100% {
+			transform: translate(0, 0) rotate(0);
 		}
-		to {
-			transform: translateX(-50%) scale(1);
-			opacity: 1;
+		25% {
+			transform: translate(-1px, 0) rotate(-1.2deg);
+		}
+		50% {
+			transform: translate(1px, 0) rotate(1.2deg);
+		}
+		75% {
+			transform: translate(-1px, 0) rotate(-0.8deg);
+		}
+	}
+
+	/* Beside her cheek, over the wall. */
+	.cat-bubble {
+		position: absolute;
+		z-index: 3;
+		right: calc((var(--cols) - var(--cat-col) - 1) * var(--cw) + 14px);
+		top: calc(3 * var(--lh));
+		box-sizing: border-box;
+		width: max-content;
+		max-width: calc((var(--cat-col) + 1) * var(--cw) - 14px);
+		margin: 0;
+		padding: 0.35em 0.5em;
+		font: clamp(17px, calc(var(--fs) * 2.6), 34px) / 1.05 'VT323', monospace;
+		text-align: center;
+		color: #05050c;
+		background: #fefefe;
+		border: 3px solid #05050c;
+		box-shadow: 0 0 0 3px #fe53bb;
+		pointer-events: none;
+		transition: opacity 200ms linear;
+	}
+
+	/* Its tail, pointing at her. */
+	.cat-bubble::after {
+		content: '';
+		position: absolute;
+		left: 100%;
+		bottom: 18%;
+		margin-left: 6px;
+		border: solid transparent;
+		border-width: 7px 0 7px 12px;
+		border-left-color: #fe53bb;
+	}
+
+	.cat-bubble.gone {
+		opacity: 0;
+	}
+
+	html:not(.motion-off) .cat-bubble {
+		animation: cat-bubble 180ms steps(4) both;
+	}
+
+	html.motion-off .cat-bubble {
+		transition: none;
+	}
+
+	@keyframes cat-bubble {
+		from {
+			transform: scale(0.3);
+			transform-origin: 100% 80%;
 		}
 	}
 </style>
