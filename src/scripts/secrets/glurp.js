@@ -1,5 +1,5 @@
 // glurpglurp: the screen dims, an orange hamster scurries in to the middle of
-// the bottom of the screen, and a giant bare right foot (with a toe ring,
+// the bottom of the screen, and a giant bare right foot (with two toe rings,
 // turned 45 degrees, foot-art.js) stomps it flat. ~6 s. A Dungeon Crawler Carl homage; the pixel art and the
 // sounds are our own. Esc or a click ends it (and is used up). With animations
 // paused: one still frame of the foot, planted in the splatter.
