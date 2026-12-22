@@ -1,6 +1,8 @@
 // Typed cheat codes, on every page. Classic codes from famous games, used here
 // only as typed easter eggs; every effect, picture and sound is our own.
-// Letters typed in form fields or with Ctrl/Alt/Cmd held don't count.
+// Letters typed in form fields or with Ctrl/Alt/Cmd held don't count. Only
+// letters go into the buffer: spaces, digits and punctuation are skipped and
+// case is ignored, so "I want to play a game!" types iwanttoplayagame.
 // (The arrow-key code lives in ../konami.js.)
 
 import { noteCheat } from '../../lib/cheat-log.js';
@@ -56,7 +58,8 @@ addEventListener(
 		if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
 		const t = e.target;
 		if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-		if (e.key.length !== 1 || !/[a-z]/i.test(e.key)) return;
+		// Skip (without resetting the buffer) anything that isn't a letter.
+		if (!/^[a-z]$/i.test(e.key)) return;
 		typed = (typed + e.key.toLowerCase()).slice(-LONGEST);
 		for (const code in CODES) {
 			if (typed.endsWith(code)) {

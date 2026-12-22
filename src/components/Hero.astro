@@ -1,3 +1,67 @@
+---
+// Blue flames for the four-star ball (a hint to the kaioken cheat code).
+// Pixel rows, 20x28: b = deep blue, c = cyan, w = pale core. The ball sits in
+// the middle of rows 14-25.
+const COLORS: Record<string, string> = { b: '#1f4fff', c: '#00b7ff', w: '#8ae6ff' };
+const BACK = [
+	'..........b.........',
+	'.....b....b.........',
+	'.....b...bb.....b...',
+	'....bb...bcb....b...',
+	'....bc..bccb...bb...',
+	'...bcb..bccb..bcb...',
+	'...bccb.bcccbbccb...',
+	'..bbccbbccccbbccb...',
+	'..bcccbbccccccccbb..',
+	'.bbccccccccccccccb..',
+	'.bcccccccccccccccbb.',
+	'.bccccccccccccccccb.',
+	'bbccccccccccccccccbb',
+	'bccccccccccccccccccb',
+	...Array(12).fill('bccccccccccccccccccb'),
+	'.bccccccccccccccccb.',
+	'..bbccccccccccccbb..',
+];
+const FRONT = [
+	'....................',
+	'....................',
+	'....................',
+	'.......w............',
+	'.......w.....w......',
+	'......ww.....w......',
+	'......ww....ww......',
+	'.....www....www.....',
+	'.....wwww..wwww.....',
+	'....wwwwwwwwwwww....',
+	'....wwwwwwwwwwww....',
+	'...wwwwwwwwwwwwww...',
+	'...wwwwwwwwwwwwww...',
+	'..wwwwwwwwwwwwwwww..',
+	...Array(11).fill('..wwwwwwwwwwwwwwww..'),
+	'...wwwwwwwwwwwwww...',
+	'....................',
+	'....................',
+];
+// One <path> per color, one run per row.
+function pixels(rows: string[]): string {
+	const d: Record<string, string> = {};
+	rows.forEach((row, y) => {
+		for (let x = 0; x < row.length; ) {
+			const ch = row[x];
+			let n = 1;
+			while (row[x + n] === ch) n++;
+			if (COLORS[ch]) d[ch] = (d[ch] ?? '') + `M${x} ${y}h${n}v1h-${n}z`;
+			x += n;
+		}
+	});
+	return Object.entries(d)
+		.map(([ch, path]) => `<path fill="${COLORS[ch]}" d="${path}"/>`)
+		.join('');
+}
+const FLAME_BACK = pixels(BACK);
+const FLAME_FRONT = pixels(FRONT);
+---
+
 <section class="container--hero" aria-label="Arcade">
 	<div class="arcade">
 		<div class="arcade-hud" aria-hidden="true">
@@ -13,26 +77,25 @@
 			aria-label="A rotating pixel-art 20-sided die in bright neon colors, with little pixel critters and flying bits. Click it for a bit burst."
 		></canvas>
 		<button class="insert-coin" type="button">Insert coin</button>
-		<!-- Hint to a cheat code (see src/scripts/secrets/hints.js). -->
-		<button
-			class="four-star"
-			type="button"
-			data-secret="four stars"
-			data-hint="A four-star ball! No wishes today, just a tip: shout King Kai's technique and watch my power level go over 9,000."
-			aria-label="A tiny orange ball with four red stars"
-			title="Four stars"
-		>
-			<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges">
+		<!-- Hint to a cheat code (kaioken): clicking the ball engulfs it in blue flames. -->
+		<button class="four-star" type="button" data-secret="four stars" aria-label="A four-star ball">
+			<span class="four-star-flames" aria-hidden="true">
+				<svg class="flame flame--back" viewBox="0 0 20 28" width="40" height="56" shape-rendering="crispEdges" set:html={FLAME_BACK}></svg>
+				<svg class="flame flame--front" viewBox="0 0 20 28" width="40" height="56" shape-rendering="crispEdges" set:html={FLAME_FRONT}></svg>
+			</span>
+			<svg class="four-star-ball" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges">
 				<path fill="#ff9500" d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1h-2v1h-4v-1h-2v-1h-1v-2h-1v-4h1v-2h1v-1h2z" />
 				<path fill="#ffd27a" d="M3 2h2v1h-1v1h-1z" />
 				<path fill="#d4001a" d="M4 3h1v1h1v1h-1v1h-1v-1h-1v-1h1zM8 3h1v1h1v1h-1v1h-1v-1h-1v-1h1zM4 7h1v1h1v1h-1v1h-1v-1h-1v-1h1zM8 7h1v1h1v1h-1v1h-1v-1h-1v-1h1z" />
 			</svg>
 		</button>
+		<span class="four-star-status visually-hidden" role="status"></span>
 	</div>
 </section>
 
 <style>
-	/* A hint to a cheat code, tucked into the cabinet's corner like a sticker. */
+	/* A hint to a cheat code, tucked into the cabinet's corner like a sticker:
+	   click it and the ball is engulfed in blue flames (kaioken). */
 	.four-star {
 		position: absolute;
 		right: 0.5rem;
@@ -50,14 +113,15 @@
 		opacity: 0.85;
 	}
 
-	.four-star svg {
+	.four-star-ball {
+		position: relative;
 		width: 12px;
 		height: 12px;
 		transition: transform 0.2s;
 	}
 
-	.four-star:hover svg,
-	.four-star:focus-visible svg {
+	.four-star:hover .four-star-ball,
+	.four-star:focus-visible .four-star-ball {
 		transform: scale(1.6);
 	}
 
@@ -70,8 +134,95 @@
 		outline-offset: -4px;
 	}
 
-	:global(html.motion-off) .four-star svg {
+	/* The flames: 40x56, centered on the ball (which sits 39px from their top). */
+	.four-star-flames {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 40px;
+		height: 56px;
+		margin: -39px 0 0 -20px;
+		pointer-events: none;
+		opacity: 0;
+		visibility: hidden;
+		filter: drop-shadow(0 0 3px #00b7ff) drop-shadow(0 0 8px #1f4fff);
+	}
+
+	.flame {
+		position: absolute;
+		inset: 0;
+		width: 40px;
+		height: 56px;
+		transform-origin: 50% 90%;
+	}
+
+	.four-star.is-flaming {
+		opacity: 1;
+	}
+
+	.four-star.is-flaming .four-star-ball {
+		transform: scale(2);
+	}
+
+	.four-star.is-flaming .four-star-flames {
+		visibility: visible;
+		animation: flames-life 1.8s ease-out forwards;
+	}
+
+	/* A smooth sway (no flashing): the two layers lick at different speeds. */
+	.four-star.is-flaming .flame--back {
+		animation: flame-lick 0.42s ease-in-out infinite alternate;
+	}
+
+	.four-star.is-flaming .flame--front {
+		animation: flame-lick 0.3s ease-in-out -0.15s infinite alternate-reverse;
+	}
+
+	@keyframes flames-life {
+		0% {
+			opacity: 0;
+			transform: scale(0.4);
+		}
+
+		12% {
+			opacity: 1;
+			transform: scale(1.1);
+		}
+
+		20%,
+		70% {
+			opacity: 1;
+			transform: scale(1);
+		}
+
+		100% {
+			opacity: 0;
+			transform: scale(0.85);
+		}
+	}
+
+	@keyframes flame-lick {
+		from {
+			transform: scale(1, 0.92) skewX(-4deg);
+		}
+
+		to {
+			transform: scale(1.04, 1.12) skewX(4deg);
+		}
+	}
+
+	/* Motion off: a still blue glow, no sway, no growth. */
+	:global(html.motion-off) .four-star-ball {
 		transition: none;
+	}
+
+	:global(html.motion-off) .four-star.is-flaming .four-star-flames {
+		animation: none;
+		opacity: 1;
+	}
+
+	:global(html.motion-off) .four-star.is-flaming .flame {
+		animation: none;
 	}
 
 	/* Night mode (midnight to 4 a.m., set by hero.js): the cabinet glows blood red. */
@@ -134,3 +285,25 @@
 		}
 	}
 </style>
+
+<script>
+	// kaioken hint: the four-star ball bursts into blue flames for a moment.
+	const ball = document.querySelector<HTMLElement>('.four-star');
+	const status = document.querySelector<HTMLElement>('.four-star-status');
+	let timer = 0;
+	ball?.addEventListener('click', () => {
+		clearTimeout(timer);
+		ball.classList.remove('is-flaming');
+		// Reflow, so a second click restarts the flames mid-burn.
+		void ball.offsetWidth;
+		ball.classList.add('is-flaming');
+		if (status) {
+			status.textContent = '';
+			requestAnimationFrame(() => (status.textContent = 'The ball is engulfed in blue flames.'));
+		}
+		timer = window.setTimeout(() => {
+			ball.classList.remove('is-flaming');
+			if (status) status.textContent = '';
+		}, 1800);
+	});
+</script>

@@ -269,26 +269,28 @@ const CHEATS: [string, string][] = [
 const CHEAT_NOTES = [
 	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
 	'The codes are never printed on the site; the terminal\'s RTFM and the hidden hints below only point at them.',
+	'Typed codes ignore case, spaces, digits and punctuation (only letters count), so "I want to play a game!" works as well as iwanttoplayagame.',
 	`Used codes are remembered in localStorage "secrets.cheats"; all ${ALL_CHEATS.length} → "Master of Cheats" badge on the certificate.`,
 ];
 
 // Hidden hints to the cheat codes: [page, where, mechanism, code]. Pop-culture
 // codes on the main pages, game codes on the Roll pages. Not every code has one.
 const HINTS: [string, string, string, string][] = [
-	['Home', 'Bottom-right corner of the arcade cabinet: a tiny orange ball with four red stars', 'Button (data-hint): click or tap → hint card. "A four-star ball! No wishes today, just a tip: shout King Kai\'s technique and watch my power level go over 9,000."', 'kaioken'],
-	['Home', 'Developer console, third message (green)', 'Console: "Wake up, Crawler. Follow the white rabbit. It sits in the grass, under the stars, behind my wizard." Points to the About rabbit.', 'bullettime'],
-	['About', 'Night scene: a white ASCII rabbit in the grass right of the wizard\'s staff', 'Button (data-hint) over the ASCII: click or tap → "You followed the white rabbit. Now dodge this: slow time down like Neo on that rooftop. Two words, said as one."', 'bullettime'],
-	['Contact', 'A tiny cassette tape at the end of "And for more fun, just answer a quick question."', 'Button (data-hint), tooltip "Press play?" → "Someone left a tape next to the question. You press play: “Hello. I want to pl…” The tape is chewed. Finish his sentence, all in one breath."', 'iwanttoplayagame'],
-	['C:\\> (terminal)', 'DIR lists ADVENT.TXT; TYPE ADVENT.TXT, ADVENT, PLUGH', 'Terminal text: Colossal Cave lines ("A HOLLOW VOICE SAYS PLUGH" … "five letters, almost all from the end of the alphabet. Say it here."). Typing XYZZY in the terminal runs the real cheat (page flips) and counts for the badge.', 'xyzzy'],
+	['Home', 'Bottom-right corner of the arcade cabinet: a tiny orange ball with four red stars', 'Button ("A four-star ball"), no text: click or tap → the ball grows and is engulfed in blue pixel flames for 1.8 s (motion off: a still blue glow). Screen readers hear "The ball is engulfed in blue flames." Code in src/components/Hero.astro.', 'kaioken'],
+	['Home', 'Developer console, third message (green)', 'Console: "Wake up, Crawler. Follow the white rabbit." with blank lines above and below (src/scripts/secrets/white-rabbit.js). Points to the About rabbit.', 'bullettime'],
+	['About', 'Developer console', 'The same line as Home: "Wake up, Crawler. Follow the white rabbit.", blank lines above and below.', 'bullettime'],
+	['About', 'Night scene: a white ASCII rabbit in the grass right of the wizard\'s staff', 'Button (data-cheat-hint) over the ASCII: click or tap → “…I can dodge bullets…”', 'bullettime'],
+	['Contact', 'A tiny cassette tape at the end of "And for more fun, just answer a quick question.", and a pixel cassette player under the arrow below it', 'Drag the tape (mouse or touch) onto the player → the player grows, the tape shows in it, its light turns red, and above it: “Wanna play a game?” A plain click or tap on the tape: a "Play me" bubble (and the tape is picked up: then click or tap the player to put it in). Keyboard: Enter/Space on the tape picks it up ("Play me", aria-pressed), Enter on the player puts it in, Esc puts it down. On touch screens a "Say it:" field then shows under the player (sayCheat). Resets on reload. Code in src/scripts/tape-deck.js.', 'iwanttoplayagame'],
+	['C:\\> (terminal)', 'DIR lists ADVENT.TXT; TYPE ADVENT.TXT, ADVENT, PLUGH', 'Terminal text: Colossal Cave lines ("A HOLLOW VOICE SAYS PLUGH" … "(Wrong word. The cave had another one.)"). Typing XYZZY in the terminal runs the real cheat (page flips) and counts for the badge.', 'xyzzy'],
 	['System alert (virus prank)', 'The black "Phew. Everything\'s fine." screen after the monitor dies', 'Gray P.S. under the links: "When the screen died, my first thought was a question. The same one Age of Empires players typed to get a car."', 'howdoyouturnthison'],
-	['Goat Slalom', 'Top-right corner of the Best scores box: a tiny pixel cow', 'Button (data-hint), tooltip "Moo?" → "A cow on a ski slope? Impossible. There is no secret level full of cows, everybody says so. Say it yourself, in one breath, and see who shows up instead."', 'thereisnocowlevel'],
+	['Goat Slalom', 'Top-right corner of the Best scores box: a tiny pixel cow', 'Button (data-cheat-hint), tooltip "Moo?" → "A cow on a ski slope? Impossible. There is no secret level full of cows, everybody says so."', 'thereisnocowlevel'],
 	['Banana Raptor Sprint', 'Under the Best runs note', 'Invisible text (page color), shows when selected: "Low on health? Over in San Andreas, one word got you full health, full armor and $250,000."', 'hesoyam'],
 	['The duel (wizard vs dragon)', 'The scrolling ticker at the top', 'Ticker text: "FINISH HIM! … on 16-bit consoles the blood hid behind a code: seven presses of A, B and C".', 'abacabb'],
-	['Nebula Swarm', 'The Paused screen (Esc or P mid-game)', 'Gray line under Resume: "No god mode in here. Doom players brought their own: five letters, and the first two are id."', 'iddqd'],
-	['Noodle Maze', 'Developer console (the page\'s own note)', '"Wish you could see the whole map at once? StarCraft players could: they built a wall of black sheep."', 'blacksheepwall'],
+	['Nebula Swarm', 'The Paused screen (Esc or P mid-game)', 'Gray line under Resume: "No god mode in here. Doom players brought their own."', 'iddqd'],
+	['Noodle Maze', 'Developer console (the page\'s own note)', '"Wish you could see the whole map at once? StarCraft players could. Baahhh!"', 'blacksheepwall'],
 ];
 const HINT_NOTES = [
-	'Hint buttons (data-hint, src/scripts/secrets/hints.js) open the same card as the Roll hints, without a link. On touch screens (no hover, coarse pointer) the card also has a "Say it:" field: the phrase goes to the cheat matcher (sayCheat in cheats.js; case, spaces and punctuation ignored), so phone visitors can use codes too. Unknown → "Nothing happens."',
+	'Hint buttons (data-cheat-hint, src/scripts/secrets/hints.js; not plain data-hint, which the Pixel Smudge paint page uses for its tool tips; not the four-star ball or the Contact tape, which have their own scripts) open the same card as the Roll hints, without a link. On touch screens (no hover, coarse pointer) the card also has a "Say it:" field: the phrase goes to the cheat matcher (sayCheat in cheats.js; case, spaces and punctuation ignored), so phone visitors can use codes too. Unknown → "Nothing happens."',
 	'Hint buttons carry data-secret too, so blacksheepwall outlines them. They are not page secrets (they don\'t count toward Deus Mode).',
 	'No hints (on purpose): konami, idclip, iddt, money, goat, boo, the Deus codes.',
 ];
