@@ -199,6 +199,7 @@ replace one:
    controls, secrets, storage keys and debug hook.
 5. If the page has a **secret**: add an id to `SECRETS` in `src/lib/achievements.js`,
    call `noteSecret(id)` when it fires, mark the element with `data-secret="short label"`,
+   add the id and its page to `SECRET_PAGES` (same file; the `iddt` map reads it), and
    add the id to `SECRET_INFO` on the admin page. Remove the old page's secret ids.
 6. If it's a **game**, see the checklist at the end (Olympus, Hall of Fame, Deus powers,
    Bullet Time, DesktopNote, quiet, the Goat, `?debug`).
@@ -629,7 +630,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
 | add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; the Goat after game over; `<slug>.scores` as `[{score, at, deus?, slow?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
-| add a page secret | `SECRETS` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
+| add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
 | add/change a cheat hint | the page; admin `HINTS`; this file's hint table |
 | add a localStorage key | wrap every access; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |

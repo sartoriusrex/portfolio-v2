@@ -41,6 +41,44 @@ export const SECRETS = [
 	'about-eyes', // about: click the red eyes in the wizard's night scene
 ];
 export const SECRET_COUNT = SECRETS.length;
+
+/**
+ * Where each secret lives: a Roll page slug (src/lib/rolls.js) or one of the
+ * UPSTAIRS pages. The iddt map (second typing) and the admin page read it, so
+ * a new secret needs a line here as well as in SECRETS.
+ * @type {Record<string, string>}
+ */
+export const SECRET_PAGES = {
+	'home-arcade': 'index',
+	'404-digits': '404',
+	'almanac-fly': 'steaming-brown-almanac',
+	'paint-goat-gray': 'crayon-static-easel',
+	'wizard-flag': 'thunder-staff-wyrm-duel',
+	'strider-moon': 'strider-pixel-ranger',
+	'cat-face': 'outraged-velvet-pasha',
+	'cat-lawyer': 'outraged-velvet-pasha',
+	'cat-saver-kaboom': 'bouncing-whisker-saver',
+	'terminal-rtfm': 'green-glass-terminal',
+	'terminal-door': 'green-glass-terminal',
+	'trumpet-rec': 'velvet-thunder-trumpet',
+	'dialup-counter': 'dial-up-time-capsule',
+	'dialup-666': 'dial-up-time-capsule',
+	'clackers-name': 'split-ortho-clackers',
+	'about-eyes': 'about',
+};
+
+/** The main-site pages a secret can be on ("upstairs" on the iddt map), in map order. */
+export const UPSTAIRS = [
+	{ page: 'index', title: 'Home', href: '/' },
+	{ page: 'about', title: 'About', href: '/about.html' },
+	{ page: 'contact', title: 'Contact', href: '/contact.html' },
+	{ page: '404', title: '404', href: '/404.html' },
+];
+
+/** The ids of the page secrets this visitor has found. */
+export function foundSecrets() {
+	return load().secrets;
+}
 export const SECRETS_NEEDED = 10;
 
 /** The games that only need to be played once. */

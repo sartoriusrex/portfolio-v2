@@ -1,8 +1,10 @@
 // More classic cheat codes, with our own effects (every picture and sound here
 // is original and synthesized):
 //
-//   blacksheepwall      → revealSecrets(): outlines every secret on the page
-//   iddt                → rollMap(): a dungeon map of the 20 Roll pages
+//   blacksheepwall      → revealSecrets(): lifts the fog on this page (StarCraft):
+//                         outlines everything hidden here
+//   iddt                → rollMap(): where to go (Doom's automap): a dungeon map
+//                         of the 20 Roll pages; typed again, each room's secrets
 //   howdoyouturnthison  → pixelCar(): a little hot-rod hatchback drives by
 //   whosyourdaddy /
 //   poweroverwhelming   → deusCheat(): 1 minute of Deus Mode, then a 15-minute break
@@ -13,6 +15,7 @@
 
 import { bySlug, rolls } from '../../lib/rolls.js';
 import { readProgress } from '../../lib/roll-progress.js';
+import { SECRETS, SECRET_PAGES, UPSTAIRS, foundSecrets } from '../../lib/achievements.js';
 import {
 	DEUS_CHEAT_MS,
 	deusActive,
@@ -84,6 +87,24 @@ a.ddt-room:hover, a.ddt-room:focus-visible { border-color: #fff700; color: #fff7
 	font: 26px/1 'VT323', 'Fira Mono', monospace; color: #fefefe; background: #33135c; border: 2px solid #7a8cff; }
 .ddt-close:hover, .ddt-close:focus-visible { color: #05050c; background: #fff700; outline: 2px solid #08f7fe; outline-offset: 2px; }
 .ddt-foot { margin: 12px 0 0; color: #acacac; font-size: 16px; }
+/* Second iddt: each room's secrets. */
+.ddt:not(.ddt-on) .ddt-things { display: none; }
+.ddt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ddt-marks { display: block; margin-top: 2px; font-family: 'Fira Mono', monospace; font-size: 15px; line-height: 1;
+	letter-spacing: 0.1em; white-space: normal; }
+.ddt-marks .f { color: #fff700; text-shadow: 0 0 4px #ff9500; }
+.ddt-marks .u { color: #7a8cff; }
+.ddt-marks .q { color: #8a6cff; }
+.ddt-secrets { margin: -8px 0 12px; color: #fff700; }
+.ddt-up { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.ddt-up .lbl { color: #acacac; }
+.ddt-up a { display: inline-block; padding: 2px 8px; color: #fefefe; text-decoration: none; border: 2px solid #7a8cff;
+	background: #141428; }
+.ddt-up a.here { border-color: #39ff14; }
+.ddt-up a:hover, .ddt-up a:focus-visible { color: #fff700; border-color: #fff700; outline: none; box-shadow: 0 0 0 3px #08f7fe; }
+.ddt-up .ddt-marks { display: inline; margin-left: 6px; }
+.ddt-legend { margin: 10px 0 0; color: #acacac; font-size: 16px; }
+.ddt-legend .ddt-marks { display: inline; }
 @media (max-width: 520px) {
 	.ddt { font-size: 15px; padding: 14px 10px 12px; }
 	.ddt h2 { font-size: 24px; }
@@ -192,17 +213,60 @@ export function revealSecrets() {
 
 // ---------------------------------------------------------------- iddt
 
-let mapOpen = null;
+// Doom's IDDT, on our map: the 1st typing opens the map, the 2nd (while it is
+// open, or within THINGS_WINDOW_MS of closing it, e.g. on a phone, where the
+// "Say it" field is behind the map) adds each room's secrets, the 3rd takes
+// them off again. Same cheat for the badge every time.
+const THINGS_WINDOW_MS = 20000;
+let mapOpen = null; // { finish, setLevel } while the map is on screen
+let mapLevel = 0; // what it showed last: 1 = rooms, 2 = rooms + secrets
+let mapClosedAt = 0;
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** Which secrets are on which page, and which of them this visitor found. */
+function secretsByPage() {
+	const found = new Set(foundSecrets());
+	/** @type {Record<string, { total: number, found: number }>} */
+	const pages = {};
+	for (const id of SECRETS) {
+		const page = SECRET_PAGES[id];
+		if (!page) continue;
+		const p = (pages[page] ??= { total: 0, found: 0 });
+		p.total += 1;
+		if (found.has(id)) p.found += 1;
+	}
+	return { pages, found: SECRETS.filter((id) => found.has(id)).length };
+}
+
+/**
+ * The secret markers for one room (shown on the 2nd typing only): ◆ found,
+ * ◇ not yet, or a ? each in a room the visitor hasn't found (no spoilers
+ * beyond how many). Plus the same in words for screen readers.
+ */
+function marks(p, known) {
+	if (!p?.total) return '';
+	if (!known)
+		return `<span class="ddt-things ddt-marks" aria-hidden="true"><span class="q">${'?'.repeat(p.total)}</span></span><span class="ddt-things ddt-sr">, ${plural(p.total, 'secret', 'secrets')} inside</span>`;
+	return `<span class="ddt-things ddt-marks" aria-hidden="true"><span class="f">${'◆'.repeat(p.found)}</span><span class="u">${'◇'.repeat(p.total - p.found)}</span></span><span class="ddt-things ddt-sr">, secrets: ${p.found} of ${p.total} found</span>`;
+}
 
 /** A dungeon map of the 20 Roll pages: found rooms lit (links), the rest dark. */
 export function rollMap() {
-	if (mapOpen) return false;
+	if (mapOpen) {
+		mapOpen.setLevel(mapLevel === 2 ? 1 : 2, true);
+		return true;
+	}
 	const release = claim();
 	if (!release) return false;
 	injectStyles();
+	const again = Date.now() - mapClosedAt < THINGS_WINDOW_MS;
+	const startLevel = again && mapLevel === 1 ? 2 : 1;
 	const seen = new Set(readProgress().seen);
-	const here = location.pathname.replace(/^\//, '').replace(/\.html$/, '');
+	const here = location.pathname.replace(/^\//, '').replace(/\.html$/, '') || 'index';
 	const count = rolls.filter((r) => seen.has(r.slug)).length;
+	const { pages, found } = secretsByPage();
 	const previousFocus = document.activeElement;
 
 	const back = document.createElement('div');
@@ -212,32 +276,60 @@ export function rollMap() {
 	box.setAttribute('role', 'dialog');
 	box.setAttribute('aria-modal', 'true');
 	box.setAttribute('aria-labelledby', 'ddt-title');
-	box.setAttribute('aria-describedby', 'ddt-count');
-	const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 	const rooms = rolls
 		.map((r) => {
 			const isHere = r.slug === here && r.slug in bySlug;
+			const p = pages[r.slug];
 			if (!seen.has(r.slug))
-				return `<li><div class="ddt-room" role="img" aria-label="Room ${r.n}: not found yet"><span class="n" aria-hidden="true">${r.n}</span><span aria-hidden="true">???</span></div></li>`;
-			return `<li><a class="ddt-room${isHere ? ' here' : ''}" href="/${r.slug}.html"${isHere ? ' aria-current="page"' : ''}><span class="n">${r.n}</span>${esc(r.title)}${isHere ? '<span class="you">you are here</span>' : ''}</a></li>`;
+				return `<li><div class="ddt-room"><span class="ddt-sr">Room ${r.n}: not found yet</span><span class="n" aria-hidden="true">${r.n}</span><span aria-hidden="true">???</span>${marks(p, false)}</div></li>`;
+			return `<li><a class="ddt-room${isHere ? ' here' : ''}" href="/${r.slug}.html"${isHere ? ' aria-current="page"' : ''}><span class="n">${r.n}</span>${esc(r.title)}${isHere ? '<span class="you">you are here</span>' : ''}${marks(p, true)}</a></li>`;
+		})
+		.join('');
+	// Main-site pages with secrets: always known, so always named.
+	const upstairs = UPSTAIRS.filter((u) => pages[u.page]?.total)
+		.map((u) => {
+			const isHere = u.page === here;
+			return `<li><a href="${u.href}"${isHere ? ' class="here" aria-current="page"' : ''}>${esc(u.title)}${marks(pages[u.page], true)}</a></li>`;
 		})
 		.join('');
 	box.innerHTML = `
 		<h2 id="ddt-title">Dungeon map</h2>
 		<p class="ddt-count" id="ddt-count">${count} of ${rolls.length} found${count === rolls.length ? '. Every room explored!' : '.'}</p>
+		<p class="ddt-things ddt-secrets" id="ddt-secrets">Secrets: ${found} of ${SECRETS.length} found.</p>
+		${upstairs ? `<ul class="ddt-things ddt-up" aria-label="Upstairs: the main site"><li class="lbl" aria-hidden="true">Upstairs:</li>${upstairs}</ul>` : ''}
 		<ul class="ddt-grid" aria-label="The ${rolls.length} rooms">${rooms}</ul>
+		<p class="ddt-things ddt-legend" aria-hidden="true"><span class="ddt-marks"><span class="f">◆</span></span> found · <span class="ddt-marks"><span class="u">◇</span></span> still hidden · <span class="ddt-marks"><span class="q">?</span></span> in a room you haven't found</p>
 		<p class="ddt-foot">${count === rolls.length ? 'Nothing left in the dark. Roll the die.' : 'The dark rooms are still out there. Roll the die to find them.'}</p>
+		<p class="ddt-sr" aria-live="polite" id="ddt-live"></p>
 		<button type="button" class="ddt-close" aria-label="Close the map">×</button>`;
 	back.append(box);
 	document.body.append(back);
+	const live = box.querySelector('#ddt-live');
 
 	// Unrolling-parchment sound: a soft noise sweep and two low notes.
 	noise({ dur: 0.35, vol: 0.12, type: 'bandpass', freq: 900, to: 2400, q: 0.8 });
 	tone({ freq: 196, type: 'triangle', at: 0.15, dur: 0.3, vol: 0.08 });
 	tone({ freq: 294, type: 'triangle', at: 0.3, dur: 0.45, vol: 0.08 });
 
+	/** 1: rooms only, 2: rooms and their secrets. */
+	function setLevel(level, announce = false) {
+		mapLevel = level;
+		const on = level === 2;
+		box.classList.toggle('ddt-on', on);
+		// Only describe what is shown (hidden descriptions are still read).
+		box.setAttribute('aria-describedby', on ? 'ddt-count ddt-secrets' : 'ddt-count');
+		if (on) {
+			// A sparkle: things appearing on the map.
+			[1047, 1319, 1568].forEach((f, i) => tone({ freq: f, type: 'square', at: i * 0.07, dur: 0.1, vol: 0.05 }));
+		} else if (announce) tone({ freq: 392, to: 262, type: 'triangle', dur: 0.25, vol: 0.06 });
+		if (announce && live) live.textContent = on ? `Secrets shown on the map: ${found} of ${SECRETS.length} found.` : 'Secrets hidden again.';
+		// Focus can't stay on something that just disappeared.
+		if (!on && document.activeElement instanceof HTMLElement && !document.activeElement.getClientRects().length)
+			(box.querySelector('a.ddt-room') || close).focus({ preventScroll: true });
+	}
+
 	const close = box.querySelector('.ddt-close');
-	const focusables = () => [...box.querySelectorAll('a[href], button')];
+	const focusables = () => [...box.querySelectorAll('a[href], button')].filter((el) => el.getClientRects().length);
 	const onKey = (e) => {
 		if (e.key === 'Escape') {
 			e.preventDefault();
@@ -257,18 +349,20 @@ export function rollMap() {
 	document.addEventListener('keydown', onKey, true);
 	back.addEventListener('click', onBack);
 	close.addEventListener('click', () => finish());
+	setLevel(startLevel);
 	// Start on the first lit room (or the close button).
 	(box.querySelector('a.ddt-room') || close).focus({ preventScroll: true });
 
 	function finish() {
-		if (mapOpen !== finish) return;
+		if (mapOpen?.finish !== finish) return;
 		mapOpen = null;
+		mapClosedAt = Date.now();
 		document.removeEventListener('keydown', onKey, true);
 		back.remove();
 		release();
 		if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
 	}
-	mapOpen = finish;
+	mapOpen = { finish, setLevel };
 	return true;
 }
 

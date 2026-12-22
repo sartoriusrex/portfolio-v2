@@ -1,8 +1,8 @@
 ---
 // Hidden site map for Dennis: every page, indented by where it lives, with a
 // one-line description. Not linked from anywhere and kept out of search engines.
-import { rolls } from '../lib/rolls.js';
-import { SECRETS, SECRETS_NEEDED } from '../lib/achievements.js';
+import { bySlug, rolls } from '../lib/rolls.js';
+import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 
 // Roll pages describe themselves (the `description` prop they pass to the
@@ -307,6 +307,14 @@ const OLYMPUS = [
 	'Storage: "secrets.olympus" = {secrets: [ids], played: [slugs], won: [slugs], terminal, unlocked: <ms>, zeusPending}. The terminal also stores "deus" in "green-glass-terminal.progress"; visitors who earned it under the old rule (terminal only) keep it.',
 	'Nothing on the site mentions Deus, Zeus or the gods before it is earned, except the terminal\'s "Olympus is watching" once the terminal part is done (and the two cheat codes, which work for anyone).',
 ];
+// Which page each secret is on (SECRET_PAGES: a Roll slug or an UPSTAIRS page).
+function pageOf(id: string): { title: string; href: string } {
+	const page = (SECRET_PAGES as Record<string, string>)[id] ?? '';
+	const up = UPSTAIRS.find((u) => u.page === page);
+	if (up) return up;
+	const r = (bySlug as Record<string, { title: string }>)[page];
+	return r ? { title: r.title, href: `/${page}.html` } : { title: '(no page in SECRET_PAGES!)', href: '#olympus' };
+}
 const SECRET_INFO: Record<string, string> = {
 	'home-arcade': 'Home: click the arcade (burst of bits).',
 	'404-digits': '404: click one of the 4-0-4 digits.',
@@ -677,7 +685,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				{
 					SECRETS.map((id) => (
 						<li>
-							<code>{id}</code> {SECRET_INFO[id] ?? ''}
+							<code>{id}</code> <a href={pageOf(id).href}>{pageOf(id).title}</a>: {SECRET_INFO[id] ?? ''}
 						</li>
 					))
 				}
