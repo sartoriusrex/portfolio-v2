@@ -1,6 +1,8 @@
-// The Goat. Summon him from anywhere: the screen dims, an ASCII goat head (big
-// curved horns, a glowing inverted pentagram on his forehead, flaming eyes, a
-// goat's Y-shaped muzzle and a curled beard) descends to the middle, SCREAMS,
+// The Goat. Summon him from anywhere: the screen dims, an ASCII goat head (two
+// thick ridged horns rising side by side from the crown and curling down into
+// spirals beside his head, a glowing inverted pentagram on his forehead,
+// flaming eyes, a goat's Y-shaped muzzle and a curled beard) descends to the
+// middle, SCREAMS,
 // and spits out a d20. Clicking
 // the d20 rolls to another random page. Esc (or the small "stay" button)
 // sends him away.
@@ -24,31 +26,31 @@ import dice from '../../images/dice.svg?raw';
 //   E  burning eye          1 2 3  flames rising from the eyes (three heights)
 //   V  upper teeth          A  lower teeth          M  the dark of the open mouth
 const GOAT = String.raw`
-       .                                                .
-      /|                                                |\
-     / |                                                | \
-    / |                                                  | \
-   |  |                                                  |  |
-  | ''-|                                                |-'' |
-  |    \                                                /    |
-  |'''''\                                              /'''''|
-   |    _\\                                          //_    |
-    \'''   \\                                      //   '''/
-     \ __....\\                                  //....__ /
-      \\       \\                              //       //
-        \-..--'''\\\                        ///'''--..-/
-            ''--\  '.~~~~~~~~~~~~~~~~~~~~~~.'  /--''
-              .-.'.    3  3          3  3    .'.-.
-             ( ~ \ |   2 3 2        2 3 2   | / ~ )
+         _..-----.._                        _..-----.._
+      .-' |    /    '-.                  .-'    \    | '-.
+    .'    |   /      / '.              .' \      \   |    '.
+   /\     |   |    /     \            /     \    |   |     /\
+  /  \    |  /    /       \          /       \    \  |    /  \
+ /\   \   |  |  /          \        /          \  |  |   /   /\
+|  \   .---.   /       _.-' |      | '-._       \   .---.   /  |
+|   \.'  |  '.     _.-'      \    /      '-._     .'  |  './   |
+|'-./  .--. / \_.-'          |    |          '-._/ \ .--.  \.-'|
+|   | /    \   \       __..--'\  /'--..__       /   /    \ |   |
+|---| |     |-- \__..--'      |  |      '--..__/ --|     | |---|
+|   | \     |    \             \/             /    |     / |   |
+ \   '.'    |\    \                          /    /|    '.'   /
+  \  / '-.__. \    '.~~~~~~~~~~~~~~~~~~~~~~.'    / .__.-' \  /
+   '.   |  \  .-.'.    3  3          3  3    .'.-.  /  |   .'
+     '-.____.( ~ \ |   2 3 2        2 3 2   | / ~ ).____.-'
               \ ~ \|  12 1 1        1 1 21  |/ ~ /
-               \ ~ | .(EEEE)        (EEEE). | ~ /
-                '.'|  '----'        '----'  |'.'
+               \ ~ | (EEEEEE)      (EEEEEE) | ~ /
+                '.'| '------'      '------' |'.'
                    |                        |
-                    \        |    |        /
-                     |       |    |       |
-                     |     .-'    '-.     |
-                     |    (\\.    .//)    |
-                     |     '.\\  //.'     |
+                    \       |      |       /
+                     |      |      |      |
+                     |    .-'      '-.    |
+                     |   (\\.      .//)   |
+                     |    '.\\    //.'    |
                      |        \\//        |
                       \        ||        /
                        \.-'VVVV/\VVVV'-./
