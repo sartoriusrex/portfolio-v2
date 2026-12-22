@@ -115,7 +115,7 @@ src/
       deus-hud.js       the "⚡ DEUS m:ss" and "⏱ BULLET m:ss" badges
       zeus.js           summonZeus()
       olympus.js        brings Zeus once Deus Mode is earned and the screen is calm
-      hints.js          [data-hint] buttons → hint card (+ "Say it" field on phones)
+      hints.js          [data-cheat-hint] buttons → hint card (+ "Say it" field on phones)
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
       ambient-roll.js   triggers them on Roll-page clicks (Roll layout only)
   styles/           one Sass entry per main page + partials
@@ -411,19 +411,23 @@ codes, `goat`, `boo`, the Deus codes).
 
 Mechanisms:
 
-- **Hint buttons**: any element with `data-hint="…"` (a real `<button>`) opens the hint
-  card (`showRollHint` in `roll-hint.js`, wired in `secrets/hints.js`) with that text
+- **Hint buttons**: any element with `data-cheat-hint="…"` (a real `<button>`) opens the
+  hint card (`showRollHint` in `roll-hint.js`, wired in `secrets/hints.js`) with that text
   and no link. On touch-only screens the card adds a "Say it:" field that goes to
-  `sayCheat`. Note that `hints.js` reacts to **every** `[data-hint]` on the page.
-- **Console lines** (`console.log` in a page script, or a Roll page's `about` prop).
+  `sayCheat`. Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
+  paint page's tool tooltips (Pixel Smudge) and must not open a hint card.
+- **Interactive props** with their own scripts: the four-star ball (`Hero.astro`, blue
+  flames, no text) and the Contact tape deck (`src/scripts/tape-deck.js`).
+- **Console lines** (`console.log` in a page script, `src/scripts/secrets/white-rabbit.js`,
+  or a Roll page's `about` prop).
 - **Page text**: terminal output, the Paused screen, a ticker, invisible text that
   shows when selected.
 
 | Code | Where |
 |------|-------|
-| `kaioken` | Home: the tiny four-star ball on the arcade cabinet (`Hero.astro`) |
-| `bullettime` | console "Wake up, Crawler. Follow the white rabbit." + the white ASCII rabbit in the About night scene |
-| `iwanttoplayagame` | Contact: a cassette tape by the "answer a quick question" line |
+| `kaioken` | Home: the tiny four-star ball on the arcade cabinet (`Hero.astro`); clicking it engulfs it in blue flames, no text |
+| `bullettime` | console "Wake up, Crawler. Follow the white rabbit." on Home and About (`white-rabbit.js`) + the white ASCII rabbit in the About night scene ("…I can dodge bullets…") |
+| `iwanttoplayagame` | Contact: drag the cassette tape (end of the "answer a quick question" line) into the tape player under the arrow → "Wanna play a game?"; a plain click on the tape says "Play me" (`tape-deck.js`) |
 | `xyzzy` | terminal: `DIR` lists `ADVENT.TXT`; `TYPE ADVENT.TXT`, `ADVENT`, `PLUGH` |
 | `howdoyouturnthison` | System alert: P.S. on the black "Phew" screen |
 | `thereisnocowlevel` | Goat Slalom: a tiny pixel cow on the Best scores box |
@@ -455,8 +459,8 @@ our own.
 | Age of Empires (`howdoyouturnthison`) | hot-rod cheat |
 | Mortal Kombat (`abacabb`, FATALITY) | finishing moves |
 | Dragon Ball Z (Kaio-ken, King Kai, four-star ball, "over 9000") | `kaioken` + home hint |
-| Saw ("I want to play a game") | `iwanttoplayagame` + contact tape |
-| The Matrix (white rabbit, bullet time, "dodge this") | `bullettime` + its hints |
+| Saw ("I want to play a game") | `iwanttoplayagame` + the Contact tape deck |
+| The Matrix (white rabbit, bullet time, "I can dodge bullets") | `bullettime` + its hints |
 | Dungeon Crawler Carl ("Crawler", the outraged Persian cat) | home console, the outrage page |
 | Microsoft Clippy | Clipford |
 | DOS, Windows 9x | the terminal, the virus prank, Pixel Smudge |
