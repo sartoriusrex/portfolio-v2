@@ -32,6 +32,11 @@ import Roll from '../layouts/Roll.astro';
 		<p class="after__msg">Phew. Everything's fine.</p>
 		<a class="after__home" href="/">Back to Dennis Mai's home page</a>
 		<a class="after__roll" href="/roll.html?from=enormous-butter-seal">Roll again</a>
+		<!-- A hint to a cheat code: the Age of Empires one that brings a car. -->
+		<p class="after__ps">
+			P.S. When the screen died, my first thought was a question. The same one Age of Empires players typed to get a
+			car.
+		</p>
 	</div>
 </Roll>
 
@@ -576,5 +581,12 @@ import Roll from '../layouts/Roll.astro';
 	.after__roll {
 		font-size: 0.9rem;
 		color: #fe53bb;
+	}
+
+	.after__ps {
+		max-width: 32rem;
+		margin: 2rem 0 0;
+		font-size: 0.8rem;
+		color: #777;
 	}
 </style>

@@ -194,6 +194,7 @@ import Roll from '../layouts/Roll.astro';
 <script>
 	import { summonGoat } from '../scripts/roll/goat.js';
 	import { summonZeus } from '../scripts/secrets/zeus.js';
+	import { sayCheat } from '../scripts/secrets/cheats.js';
 	import { startDeus, deusActive } from '../lib/deus.js';
 	import {
 		checkOlympus,
@@ -502,11 +503,20 @@ import Roll from '../layouts/Roll.astro';
 		['CHEESE', 'EXE', ' 1,291'],
 		['WIZARD', 'COM', ' 6,666'],
 		['RAPTOR', 'EXE', '20,000'],
+		['ADVENT', 'TXT', '   350'],
 		['README', 'TXT', '    42'],
 		['SECRETS', 'TXT', '     0'],
 	];
 	const TYPED: Record<string, string[]> = {
 		'readme.txt': ['Press Enter for the menu. Pick a number. Have fun.'],
+		// Hints at a cheat code (the magic word of the 1970s cave game) without printing it.
+		'advent.txt': [
+			'YOU ARE IN A MAZE OF TWISTY LITTLE PASSAGES, ALL ALIKE.',
+			'A HOLLOW VOICE SAYS "PLUGH".',
+			'',
+			'(Wrong word. The cave had another one: five letters, almost',
+			' all from the end of the alphabet. Say it here.)',
+		],
 		'secrets.txt': ['Access denied. Nice try, though.'],
 		'autoexec.bat': ['@ECHO OFF', 'PROMPT $P$G', 'REM Press Enter to begin.'],
 		'config.sys': ['FILES=20', 'BUFFERS=20', 'DICE=D20'],
@@ -641,6 +651,15 @@ import Roll from '../layouts/Roll.astro';
 			case 'raptor':
 			case 'raptor.exe':
 				return ['You hear clicking in the kitchen. Clever girl.'];
+			case 'plugh':
+				return ['A hollow voice says "Wrong word. Try the other one."'];
+			case 'xyzzy':
+				// The cheat code itself (letters typed in here never reach the
+				// page-wide cheat listener).
+				return sayCheat('xyzzy') === 'busy' ? ['Nothing happens. (Not yet. Something else has the screen.)'] : ['A hollow voice says "Fool."'];
+			case 'advent':
+			case 'adventure':
+				return ['YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING.', 'Try TYPE ADVENT.TXT'];
 			case 'rtfm':
 			case 'man':
 				noteSecret('terminal-rtfm');

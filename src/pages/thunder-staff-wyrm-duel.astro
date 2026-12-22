@@ -20,7 +20,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		<header class="title-bar">
 			<h1 class="roll-sr-only">The duel: an ASCII art wizard versus a dragon</h1>
 			<div class="ticker" aria-hidden="true">
-				<span>*~*~* WELCOME 2 THE DUEL *~*~* WIZARD vs. DRAGON *~*~* FIREBALL INCOMING *~*~* sign my guestbook (just kidding, there is no guestbook) *~*~*</span>
+				<span>*~*~* WELCOME 2 THE DUEL *~*~* WIZARD vs. DRAGON *~*~* FIREBALL INCOMING *~*~* sign my guestbook (just kidding, there is no guestbook) *~*~* FINISH HIM! *~*~* on 16-bit consoles the blood hid behind a code: seven presses of A, B and C *~*~*</span>
 			</div>
 		</header>
 
@@ -116,7 +116,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	.ticker span {
 		display: inline-block;
 		padding-left: 100%;
-		animation: ticker 28s linear infinite -7s;
+		animation: ticker 40s linear infinite -10s; /* longer text since the FINISH HIM hint: same speed */
 	}
 
 	@keyframes ticker {

@@ -68,6 +68,22 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 		<section class="gcs-scores" aria-labelledby="gcs-scores-heading">
 			<h2 id="gcs-scores-heading">Best scores</h2>
+			<!-- A hint to a cheat code (see src/scripts/secrets/hints.js). -->
+			<button
+				type="button"
+				class="gcs-cow"
+				data-secret="a cow?"
+				data-hint="A cow on a ski slope? Impossible. There is no secret level full of cows, everybody says so. Say it yourself, in one breath, and see who shows up instead."
+				aria-label="A tiny pixel cow"
+				title="Moo?"
+			>
+				<svg viewBox="0 0 16 11" width="32" height="22" aria-hidden="true" shape-rendering="crispEdges">
+					<path fill="#fefefe" d="M3 2h10v5h-10zM0 1h3v4h-3z" />
+					<path fill="#222" d="M5 2h2v2h-2zM10 4h2v2h-2zM8 6h1v1h-1zM1 2h1v1h-1z" />
+					<path fill="#fe53bb" d="M0 4h2v1h-2zM6 7h2v1h-2z" />
+					<path fill="#acacac" d="M0 0h1v1h-1zM2 0h1v1h-1zM3 7h1v4h-1zM5 7h1v4h-1zM10 7h1v4h-1zM12 7h1v4h-1zM13 2h1v3h1v1h-2z" />
+				</svg>
+			</button>
 			<ol id="gcs-score-list"></ol>
 			<p class="gcs-empty" id="gcs-score-empty">No runs yet. The lift is open.</p>
 			<p class="gcs-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
@@ -285,9 +301,36 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 	}
 
 	.gcs-scores {
+		position: relative;
 		margin-top: 1.2em;
 		padding: 0.6em 1em 0.8em;
 		border: 2px dashed #652ec7;
+	}
+
+	.gcs-cow {
+		position: absolute;
+		top: 2px;
+		right: 2px;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		cursor: pointer;
+		opacity: 0.7;
+	}
+
+	.gcs-cow:hover,
+	.gcs-cow:focus-visible {
+		opacity: 1;
+	}
+
+	.gcs-cow:focus-visible {
+		outline: 2px solid #ff9500;
+		outline-offset: -2px;
 	}
 
 	.gcs-scores h2 {
