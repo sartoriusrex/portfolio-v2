@@ -79,8 +79,9 @@ function run(code) {
 }
 
 /**
- * A code said out loud instead of typed on a keyboard (phones: the "Say it"
- * field on a hint card). Case, spaces and punctuation don't matter.
+ * A code entered as a whole phrase instead of typed key by key (the T box,
+ * type-box.js, which phones need to open a keyboard). Case, spaces and
+ * punctuation don't matter.
  * @param {string} phrase
  * @returns {'ran' | 'busy' | 'unknown'}
  */

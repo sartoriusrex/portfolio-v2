@@ -4,10 +4,7 @@
 // (it's picked up) and then press the player. The player grows, and asks:
 // “Wanna play a game?” A plain click or tap on the tape only says "Play me".
 // After 5 s everything resets: the tape goes back and the player shrinks.
-// On touch screens a "Say it:" field then appears under the player, since
-// there's no keyboard to type the code on (sayCheat, see secrets/cheats.js).
-
-import { sayCheat } from './secrets/cheats.js';
+// (Phones type the code in the "T" box, secrets/type-box.js.)
 
 const QUOTE = '“Wanna play a game?”';
 const DRAG_START = 6; // px of movement before a press becomes a drag
@@ -22,13 +19,8 @@ const deck = document.getElementById('deck');
 const player = /** @type {HTMLButtonElement | null} */ (document.getElementById('deck-player'));
 const quote = document.getElementById('deck-quote');
 const status = document.getElementById('deck-status');
-const say = document.getElementById('deck-say');
-const sayInput = /** @type {HTMLInputElement | null} */ (document.getElementById('deck-say-input'));
-const sayGo = document.getElementById('deck-say-go');
-const sayNote = document.getElementById('deck-say-note');
 
-if (tape && spot && bubble && deck && player && quote && status && say && sayInput && sayGo && sayNote) {
-	const touchOnly = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
+if (tape && spot && bubble && deck && player && quote && status) {
 	let loaded = false;
 	let bubbleTimer = 0;
 	let resetTimer = 0;
@@ -67,7 +59,6 @@ if (tape && spot && bubble && deck && player && quote && status && say && sayInp
 		player.setAttribute('aria-label', 'A cassette player with the tape in it');
 		quote.textContent = QUOTE;
 		announce(`The tape clicks into the player. A voice: ${QUOTE}`);
-		if (touchOnly()) say.hidden = false;
 		// The tape is gone: don't strand keyboard focus on the page body.
 		// (focusVisible is a hint; browsers without it just show the ring.)
 		if (hadFocus) player.focus(/** @type {FocusOptions} */ ({ focusVisible: ring }));
@@ -75,20 +66,13 @@ if (tape && spot && bubble && deck && player && quote && status && say && sayInp
 		resetTimer = window.setTimeout(reset, RESET_MS);
 	};
 
-	// Back to the start: tape in its spot, empty small player, no quote. Waits
-	// while someone is typing in the "Say it" field.
+	// Back to the start: tape in its spot, empty small player, no quote.
 	const reset = () => {
 		if (!loaded) return;
-		if (document.activeElement === sayInput || sayInput.value.trim()) {
-			resetTimer = window.setTimeout(reset, RESET_MS);
-			return;
-		}
 		loaded = false;
 		deck.classList.remove('is-loaded');
 		player.setAttribute('aria-label', 'A cassette player, empty');
 		quote.textContent = '';
-		say.hidden = true;
-		sayNote.textContent = '';
 		/** @type {HTMLElement} */ (spot).hidden = false;
 		tape.style.transform = '';
 	};
@@ -215,26 +199,4 @@ if (tape && spot && bubble && deck && player && quote && status && say && sayInp
 	tape.addEventListener('pointercancel', (e) => end(e, true));
 	// No native image/text drag ghost.
 	tape.addEventListener('dragstart', (e) => e.preventDefault());
-
-	// ---------------------------------------------------------------- "Say it" (touch screens)
-
-	const submit = () => {
-		const phrase = sayInput.value.trim();
-		if (!phrase) return;
-		const result = sayCheat(phrase);
-		if (result === 'ran') {
-			sayInput.value = '';
-			sayInput.blur();
-			sayNote.textContent = '';
-			return;
-		}
-		sayNote.textContent = result === 'busy' ? 'Not now. Something else has the screen.' : 'Nothing happens.';
-	};
-	sayGo.addEventListener('click', submit);
-	sayInput.addEventListener('keydown', (e) => {
-		if (e.key === 'Enter') {
-			e.preventDefault();
-			submit();
-		}
-	});
 }

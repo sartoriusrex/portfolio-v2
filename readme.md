@@ -104,7 +104,7 @@ src/
       slow-mark.js      the green "⏱SLOW" HUD badge and the ⏱ score mark
       eggs/sfx.js       tiny synthesized sounds for the quieter pages' secrets
     secrets/          site-wide secrets (main site AND Roll pages)
-      index.js          imports konami, paperclip, cheats, deus-hud, olympus, hints
+      index.js          imports konami, paperclip, cheats, deus-hud, olympus, hints, type-box
       cheats.js         the typed cheat codes (CODES), the key buffer, sayCheat()
       fx.js             shared kit: claimCheat, holdQuiet/releaseQuiet, toast, pixelLayer, loop, tone/noise/playFile, sprite
       classics.js       blacksheepwall, iddt, howdoyouturnthison, the Deus cheats
@@ -115,7 +115,8 @@ src/
       deus-hud.js       the "⚡ DEUS m:ss" and "⏱ BULLET m:ss" badges
       zeus.js           summonZeus()
       olympus.js        brings Zeus once Deus Mode is earned and the screen is calm
-      hints.js          [data-cheat-hint] buttons → hint card (+ "Say it" field on phones)
+      hints.js          [data-cheat-hint] buttons → hint card (+ "Tap T to type it." on phones)
+      type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
       ambient-roll.js   triggers them on Roll-page clicks (Roll layout only)
   styles/           one Sass entry per main page + partials
@@ -175,6 +176,8 @@ optional `background`, `csp`):
   wiggles once.
 - On phones both sit 16 px in from the edges plus the safe-area insets
   (`viewport-fit=cover`). Pages that scroll sideways raise `--roll-escape-bottom`.
+- Right of the die, the T box (`secrets/type-box.js`, not the layout itself). Keep the
+  bottom-left ~110×60 px clear of important UI (or pad the page's bottom).
 - A console note: "🎲 You rolled a N: Title", then the `about` prop, then where the
   links are. Keep `about` a complete how-to for the page.
 - `markSeen(slug)`, the site-wide secrets (cheats, Clipford, badges, Zeus, hints), and
@@ -270,10 +273,21 @@ The admin page has the long description of each.
 **Matching** (`cheats.js`): a capture-phase `keydown` listener keeps the last
 `LONGEST` letters typed (lowercased) and runs the first code the buffer ends with.
 Non-letter keys (spaces, digits, punctuation) are skipped without clearing the
-buffer, so "I want to play a game" typed with spaces still matches. Phones have no
-keyboard, so `sayCheat(phrase)` takes a whole phrase (lowercased, everything but
-a–z stripped) and returns `'ran'`, `'busy'` or `'unknown'`. The hint card's "Say it"
-field and the terminal's `XYZZY` command use it.
+buffer, so "I want to play a game" typed with spaces still matches. Letters typed
+into form fields don't count. `sayCheat(phrase)` takes a whole phrase (lowercased,
+everything but a–z stripped) and returns `'ran'`, `'busy'` or `'unknown'`. The T box
+and the terminal's `XYZZY` command use it.
+
+**The T box** (`secrets/type-box.js`, loaded with the cheats on every main and Roll
+page): phones only open a keyboard for a text field, so this is the one place to type a
+code. A "T" button sits in the bottom-left corner (on Roll pages right of the d20,
+same cyan glow; on main pages in the corner itself). It opens a small labelled field,
+focused inside the click handler so iOS opens the keyboard. Enter or Go → `sayCheat`:
+`'ran'` closes and clears it, `'busy'` says "Not now. Something else has the screen.",
+anything else "Nothing happens." Esc, a click outside or the T again closes it, and
+focus goes back to the T (unless the effect took it, like the iddt map). Keys typed in
+it stop at the box, so games don't see them. Font size stays ≥ 16 px (iOS zooms
+smaller fields). Don't add other "type a code" fields; point at the T instead.
 
 **One effect at a time.** Each code's function returns `true` if it ran and `false`
 if it was refused. Only `true` counts for the badge. Effects take the screen with
@@ -433,8 +447,8 @@ Mechanisms:
 
 - **Hint buttons**: any element with `data-cheat-hint="…"` (a real `<button>`) opens the
   hint card (`showRollHint` in `roll-hint.js`, wired in `secrets/hints.js`) with that text
-  and no link. On touch-only screens the card adds a "Say it:" field that goes to
-  `sayCheat`. Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
+  and no link. On touch-only screens the card ends with "Tap T to type it." (the T
+  box). Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
   paint page's tool tooltips (Pixel Smudge) and must not open a hint card.
 - **Interactive props** with their own scripts: the four-star ball (`Hero.astro`, blue
   flames, no text) and the Contact tape deck (`src/scripts/tape-deck.js`).
@@ -656,7 +670,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | change Deus/Bullet Time rules | `deus.js` / `bullet-time.js` header comments; admin `SITEWIDE`/`CHEATS`/`OLYMPUS`; `deus-hud.js` texts; Zeus copy |
 | add something that moves | a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
 | add something that plays sound | Web Audio via `fx.js`/`sfx.js`; files in `public/sounds/` with credit; test on iOS if timing matters |
-| add something pinned to a screen edge | safe-area insets; don't cover the corner d20 / Home link (`--roll-escape-y`) |
+| add something pinned to a screen edge | safe-area insets; don't cover the corner d20 + T box / Home link (`--roll-escape-y`) |
 | change the main pages | the admin `tree` entry; the home console lines if they mention it |
 | ship anything | `npm run build`, `npm run check`, commit; push only when asked |
 

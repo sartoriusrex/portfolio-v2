@@ -151,7 +151,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	.desk {
 		min-height: 100vh;
 		min-height: 100dvh;
-		padding: 24px 16px 32px;
+		/* Bottom: clear of the d20 and the T box in the corner. */
+		padding: 24px 16px calc(72px + env(safe-area-inset-bottom, 0px));
 		display: flex;
 		align-items: center;
 		justify-content: center;
