@@ -1,6 +1,6 @@
 // glurpglurp: the screen dims, an orange hamster scurries in to the middle of
 // the bottom of the screen, and a giant bare right foot (with two toe rings,
-// turned 45 degrees) on a muscular leg in heart-print briefs (foot-art.js) stomps it
+// turned 45 degrees) on a muscular leg in heart-print boxers (foot-art.js) stomps it
 // flat. ~6 s. A Dungeon Crawler Carl homage; the pixel art and the sounds are our own. Esc or a click ends it (and is used up). With animations
 // paused: one still frame of the foot, planted in the splatter.
 
@@ -56,7 +56,7 @@ const FOOT_CX = 37; // the middle of the foot itself (the thigh is wider)
 // foot is seen a little from above, so its toes are nearer and lower than its heel.
 const FOOT_DROP = 11;
 
-/** The foot and the leg above it, `tall` pixels high (a very tall window gets more briefs). */
+/** The foot and the leg above it, `tall` pixels high (a very tall window gets more boxers). */
 function makeFoot(tall) {
 	const more = Array(Math.max(0, tall - FOOT.length)).fill(FOOT[0]);
 	return sprite([...more, ...FOOT].slice(-tall), FOOT_COLORS);
@@ -118,9 +118,11 @@ const peel = () => noise({ dur: 0.3, vol: 0.22, type: 'bandpass', freq: 300, to:
 export function glurp() {
 	const release = claimCheat({ quiet: true });
 	if (!release) return false;
-	// Small enough that the hem of the briefs (166 px up) shows on every screen, and
-	// the foot (75 px wide) fits a phone. Half steps, so phones don't lose too much.
-	const { g, W, H, remove } = pixelLayer(clamp(Math.floor(Math.min(innerWidth / 92, innerHeight / 190) * 2) / 2, 1.5, 9));
+	// Wide screens show the leg up to the knee (about 125 px); upright ones have room
+	// for the hem of the boxers too (166 px up). The foot (75 px wide) must fit a
+	// phone. Half steps, so small screens don't lose too much.
+	const rows = innerWidth > innerHeight ? 128 : 190;
+	const { g, W, H, remove } = pixelLayer(clamp(Math.floor(Math.min(innerWidth / 92, innerHeight / rows) * 2) / 2, 1.5, 9));
 	const cx = Math.round(W / 2);
 	const gy = H - Math.max(13, Math.round(H * 0.11)); // the floor
 	const foot = makeFoot(gy + FOOT_DROP + 4); // spare rows on top: the landing jolts it down 3
