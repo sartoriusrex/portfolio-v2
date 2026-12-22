@@ -311,8 +311,8 @@ export function revealSecrets() {
 // ---------------------------------------------------------------- iddt
 
 // Doom's IDDT, on our map: the 1st typing opens the map, the 2nd (while it is
-// open, or within THINGS_WINDOW_MS of closing it, e.g. on a phone, where the
-// "Say it" field is behind the map) adds each room's secrets, the 3rd takes
+// open, or within THINGS_WINDOW_MS of closing it, e.g. on a phone, typing it
+// again in the T box) adds each room's secrets, the 3rd takes
 // them off again. Same cheat for the badge every time.
 const THINGS_WINDOW_MS = 20000;
 let mapOpen = null; // { finish, setLevel } while the map is on screen
