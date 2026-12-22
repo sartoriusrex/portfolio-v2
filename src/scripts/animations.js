@@ -28,19 +28,24 @@ const starSpin = document.getElementById('pink-star-spin');
 // rotation at all. Same picture as rotating the whole <svg> by 45°, but a big
 // rotated star makes Firefox re-render it every frame while anything else in
 // the box moves.
-export const starAnimation = starTL.to(star, {
-    duration: .5,
-    scale: 3,
-    ease: 'none',
-}).fromTo(starSpin, {
-    rotation: -45,
-    svgOrigin: '52.1 52.95',
-}, {
-    duration: .5,
-    rotation: 0,
-    svgOrigin: '52.1 52.95',
-    ease: 'none',
-}, 0);
+// Only the home page has the star; every other page that loads this file gets an
+// empty timeline (GSAP warns in the console about missing targets).
+if (star && starSpin) {
+    starTL.to(star, {
+        duration: .5,
+        scale: 3,
+        ease: 'none',
+    }).fromTo(starSpin, {
+        rotation: -45,
+        svgOrigin: '52.1 52.95',
+    }, {
+        duration: .5,
+        rotation: 0,
+        svgOrigin: '52.1 52.95',
+        ease: 'none',
+    }, 0);
+}
+export const starAnimation = starTL;
 
 
 // Animations for cats -- export function to apply to a random cat on each click
