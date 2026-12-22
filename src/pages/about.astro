@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import bunny from '../images/bunny.svg?raw';
 import questionArrow from '../images/question-arrow.svg?raw';
 import '../styles/about.scss';
-import { wizardScene, CLOUD_ART, CLOUD_ROW, COLS, EYES, ROWS } from '../lib/wizard-scene.js';
+import { wizardScene, CLOUD_ART, CLOUD_ROW, COLS, EYES, RABBIT, ROWS } from '../lib/wizard-scene.js';
 
 // The wizard stands in an ASCII night scene, composed at build time.
 const { html: sceneHtml, orb } = wizardScene();
@@ -23,6 +23,10 @@ const sceneVars = [
 	`--eyes-row:${EYES.row}`,
 	`--eyes-col:${EYES.col}`,
 	`--cloud-row:${CLOUD_ROW}`,
+	`--rabbit-row:${RABBIT.row}`,
+	`--rabbit-col:${RABBIT.col}`,
+	`--rabbit-w:${RABBIT.w}`,
+	`--rabbit-h:${RABBIT.h}`,
 ].join(';');
 const fireball = String.raw` .~*.
 ~=(@)>
@@ -37,15 +41,16 @@ const fireball = String.raw` .~*.
 
         <h1>About Me!</h1>
 
-        <div class="container--wizard">
+        <div class="container--wizard" data-hint-after>
             <div class="wizard-stage">
                 <div class="wizard-scene" style={sceneVars}>
                     <div class="wizard-art" role="img"
-                        aria-label="ASCII art night scene: a wizard in a tall, pointy, starry hat shoots a fireball from his staff. Behind him: a full moon, twinkling stars, a drifting cloud, mountains, pine trees and a river. Something with red eyes watches from the dark forest.">
+                        aria-label="ASCII art night scene: a wizard in a tall, pointy, starry hat shoots a fireball from his staff. Behind him: a full moon, twinkling stars, a drifting cloud, mountains, pine trees and a river. Something with red eyes watches from the dark forest. A white rabbit sits in the grass by his staff.">
                         <pre class="ascii-scene" aria-hidden="true" set:html={sceneHtml}></pre>
                         <pre class="ascii-cloud" aria-hidden="true" set:html={cloudHtml}></pre>
                         <pre class="ascii-fireball" aria-hidden="true">{fireball}</pre>
                     </div>
+                    <button type="button" class="wizard-rabbit" data-secret="white rabbit" data-hint="You followed the white rabbit. Now dodge this: slow time down like Neo on that rooftop. Two words, said as one." aria-label="A white rabbit in the grass"></button>
                     <button type="button" class="wizard-eyes" data-secret="the eyes" aria-label="Red eyes in the distance"><span class="eye" aria-hidden="true">o</span><span aria-hidden="true"> </span><span class="eye" aria-hidden="true">o</span></button>
                 </div>
             </div>

@@ -60,14 +60,32 @@ addEventListener(
 		typed = (typed + e.key.toLowerCase()).slice(-LONGEST);
 		for (const code in CODES) {
 			if (typed.endsWith(code)) {
-				typed = '';
-				if (CODES[code]() === true) noteCheat(BADGE_NAME[code] ?? code);
+				run(code);
 				return;
 			}
 		}
 	},
 	true,
 );
+
+function run(code) {
+	typed = '';
+	const ran = CODES[code]() === true;
+	if (ran) noteCheat(BADGE_NAME[code] ?? code);
+	return ran;
+}
+
+/**
+ * A code said out loud instead of typed on a keyboard (phones: the "Say it"
+ * field on a hint card). Case, spaces and punctuation don't matter.
+ * @param {string} phrase
+ * @returns {'ran' | 'busy' | 'unknown'}
+ */
+export function sayCheat(phrase) {
+	const code = String(phrase).toLowerCase().replace(/[^a-z]/g, '');
+	if (!Object.hasOwn(CODES, code)) return 'unknown';
+	return run(code) ? 'ran' : 'busy';
+}
 
 // ---------------------------------------------------------------- iddqd: rain of fire
 

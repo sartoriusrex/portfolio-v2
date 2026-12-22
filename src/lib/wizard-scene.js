@@ -13,6 +13,12 @@ const WIZ_ROW = 4;
 const WIZ_COL = 4;
 export const EYES = { row: 20, col: 57 }; // "o o", 3 columns
 export const CLOUD_ROW = 2;
+// A white rabbit in the grass by the staff (a hint to a cheat code; about.astro
+// lays a button over it).
+export const RABBIT = { row: 26, col: 46, w: 8, h: 3 };
+const RABBIT_ART = String.raw`(\(\
+( -.-)
+o_(")(")`;
 
 // The wizard from the old About art, minus the loose stars around him (the
 // sky has its own now). The staff's orb '@' is split out so it can glow.
@@ -211,6 +217,9 @@ function compose() {
 	stamp(g, PINE_MID, 24, 72, pine);
 	stamp(g, PINE_SMALL, 22, 70, pine);
 	stamp(g, PINE_SMALL, 24, 50, pine);
+
+	// --- the white rabbit
+	stamp(g, RABBIT_ART, RABBIT.row, RABBIT.col, () => 'rb');
 
 	// --- the wizard, in front of everything
 	let orb = { row: 0, col: 0 };

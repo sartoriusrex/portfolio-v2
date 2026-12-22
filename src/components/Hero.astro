@@ -13,10 +13,67 @@
 			aria-label="A rotating pixel-art 20-sided die in bright neon colors, with little pixel critters and flying bits. Click it for a bit burst."
 		></canvas>
 		<button class="insert-coin" type="button">Insert coin</button>
+		<!-- Hint to a cheat code (see src/scripts/secrets/hints.js). -->
+		<button
+			class="four-star"
+			type="button"
+			data-secret="four stars"
+			data-hint="A four-star ball! No wishes today, just a tip: shout King Kai's technique and watch my power level go over 9,000."
+			aria-label="A tiny orange ball with four red stars"
+			title="Four stars"
+		>
+			<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" shape-rendering="crispEdges">
+				<path fill="#ff9500" d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1h-2v1h-4v-1h-2v-1h-1v-2h-1v-4h1v-2h1v-1h2z" />
+				<path fill="#ffd27a" d="M3 2h2v1h-1v1h-1z" />
+				<path fill="#d4001a" d="M4 3h1v1h1v1h-1v1h-1v-1h-1v-1h1zM8 3h1v1h1v1h-1v1h-1v-1h-1v-1h1zM4 7h1v1h1v1h-1v1h-1v-1h-1v-1h1zM8 7h1v1h1v1h-1v1h-1v-1h-1v-1h1z" />
+			</svg>
+		</button>
 	</div>
 </section>
 
 <style>
+	/* A hint to a cheat code, tucked into the cabinet's corner like a sticker. */
+	.four-star {
+		position: absolute;
+		right: 0.5rem;
+		bottom: 0.5rem;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		cursor: pointer;
+		opacity: 0.85;
+	}
+
+	.four-star svg {
+		width: 12px;
+		height: 12px;
+		transition: transform 0.2s;
+	}
+
+	.four-star:hover svg,
+	.four-star:focus-visible svg {
+		transform: scale(1.6);
+	}
+
+	.four-star:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	.four-star:focus-visible {
+		outline: 2px solid #fff700;
+		outline-offset: -4px;
+	}
+
+	:global(html.motion-off) .four-star svg {
+		transition: none;
+	}
+
 	/* Night mode (midnight to 4 a.m., set by hero.js): the cabinet glows blood red. */
 	.arcade.is-night {
 		background-color: #12030a;

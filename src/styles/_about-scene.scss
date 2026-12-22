@@ -134,6 +134,11 @@ $scene-cols: 80; // COLS in wizard-scene.js
         text-shadow: 0 0 .3rem $neon-yellow;
     }
 
+    .rb {
+        color: $white;
+        text-shadow: 0 0 .25em rgba(254, 254, 254, .6);
+    }
+
     .orb {
         color: $neon-yellow;
         animation: orb-charge 2.4s steps(1) infinite;
@@ -196,6 +201,42 @@ $scene-cols: 80; // COLS in wizard-scene.js
 
         // keyboard focus gets the site's ring; a mouse click or tap shouldn't
         // draw a box around the eyes
+        &:focus:not(:focus-visible) {
+            outline: none;
+        }
+    }
+
+    // ---- the white rabbit: a see-through button over its ASCII (a cheat-code
+    // hint, see src/scripts/secrets/hints.js)
+    .wizard-rabbit {
+        position: absolute;
+        top: calc(var(--rabbit-row) * 1.15em);
+        left: calc(var(--rabbit-col) * 1ch);
+        width: calc(var(--rabbit-w) * 1ch);
+        height: calc(var(--rabbit-h) * 1.15em);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font: inherit;
+        line-height: 1.15;
+        border-radius: 2px;
+        background: none;
+        cursor: pointer;
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: max(100%, 44px);
+            height: max(100%, 44px);
+            transform: translate(-50%, -50%);
+        }
+
+        &:hover {
+            background: rgba(57, 255, 20, .12);
+        }
+
         &:focus:not(:focus-visible) {
             outline: none;
         }

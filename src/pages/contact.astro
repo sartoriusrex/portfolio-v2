@@ -31,7 +31,26 @@ import '../styles/contact.scss';
 		</div>
 
 		<p>You can also find links to my business, Resume, LinkedIn, and GitHub accounts below.</p>
-		<p>And for more fun, just answer a quick question.</p>
+		<p>
+			And for more fun, just answer a quick question.
+			<!-- Hint to a cheat code (see src/scripts/secrets/hints.js). -->
+			<button
+				type="button"
+				class="tape"
+				data-secret="a tape"
+				data-hint="Someone left a tape next to the question. You press play: “Hello. I want to pl…” The tape is chewed. Finish his sentence, all in one breath."
+				aria-label="A cassette tape somebody left here"
+				title="Press play?"
+			>
+				<svg viewBox="0 0 16 10" width="24" height="15" aria-hidden="true" shape-rendering="crispEdges">
+					<path fill="#acacac" d="M0 0h16v10h-16z" />
+					<path fill="#33135c" d="M1 1h14v6h-14z" />
+					<path fill="#fefefe" d="M2 2h12v1h-12z" />
+					<path fill="#05050c" d="M4 4h2v2h-2zM10 4h2v2h-2zM6 5h4v1h-4z" />
+					<path fill="#fe53bb" d="M3 8h10v1h-10z" />
+				</svg>
+			</button>
+		</p>
 		<Fragment set:html={decorative(questionArrow)} />
 		<form>
 			<fieldset>
@@ -70,6 +89,45 @@ import '../styles/contact.scss';
 		</div>
 	</section>
 </Base>
+
+<style>
+	/* A cheat-code hint: a little cassette at the end of the line. */
+	.section--contact .tape {
+		display: inline-grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin: -0.75rem 0 -0.75rem -0.25rem;
+		padding: 0;
+		vertical-align: middle;
+		background: none;
+		border: 0;
+		cursor: pointer;
+	}
+
+	.section--contact .tape svg {
+		transform: rotate(-8deg);
+		transition: transform 0.2s;
+	}
+
+	.section--contact .tape:hover svg,
+	.section--contact .tape:focus-visible svg {
+		transform: rotate(4deg) scale(1.2);
+	}
+
+	.section--contact .tape:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	.section--contact .tape:focus-visible {
+		outline: 2px solid #fe53bb;
+		outline-offset: -4px;
+	}
+
+	:global(html.motion-off) .section--contact .tape svg {
+		transition: none;
+	}
+</style>
 
 <script>
 	import '../scripts/burger-menu';

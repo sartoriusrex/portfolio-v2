@@ -5,6 +5,10 @@
 //   import { showRollHint } from './roll-hint';
 //   showRollHint({ text: '…', link: 'Go roll it', after: someElement });
 //
+// `link: ''` leaves the link out (cheat-code hints, src/scripts/secrets/hints.js).
+// `say`: on touch screens (no keyboard to type a cheat code on), the card gets
+// a small "Say it" field whose text goes to this callback.
+//
 // `after`: the hint is inserted right after this element, so keyboard users
 // reach its link with the next Tab from whatever they just activated.
 
@@ -16,6 +20,10 @@ let linkEl = null;
 let hideTimer = 0;
 let returnTo = null;
 let styled = false;
+let sayForm = null;
+let sayInput = null;
+let sayNote = null;
+let onSay = null;
 
 function injectStyles() {
 	if (styled) return;
@@ -56,6 +64,21 @@ function injectStyles() {
 	background: none; border: 0; color: #ff3cf0; font-size: 28px; line-height: 1; cursor: pointer;
 }
 .roll-hint.roll-hint button:hover { color: #fff700; }
+.roll-hint.roll-hint .roll-hint-body { flex: 1 1 auto; width: auto; min-width: 0; }
+.roll-hint.roll-hint .roll-hint-say {
+	display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px;
+	width: auto; max-width: none; height: auto; margin: 6px 0 2px; padding: 0; border: 0; transform: none; transition: none;
+}
+.roll-hint.roll-hint .roll-hint-say[hidden] { display: none; }
+.roll-hint.roll-hint .roll-hint-say label { flex: none; width: auto; margin: 0; padding: 0; color: #00ffff; font-size: 20px; }
+.roll-hint.roll-hint .roll-hint-say input {
+	flex: 1 1 4em; box-sizing: border-box; min-width: 0; width: auto; max-width: none; height: 36px; margin: 0; padding: 0 8px; position: static; opacity: 1; visibility: visible;
+	background: #05050c; border: 2px solid #00ffff; border-radius: 0; color: #fefefe; font-size: 20px;
+}
+.roll-hint.roll-hint .roll-hint-say input:focus-visible { outline: 2px solid #fff700; outline-offset: 1px; }
+.roll-hint.roll-hint .roll-hint-say button { width: auto; height: 36px; padding: 0 10px; border: 2px solid #ff3cf0; font-size: 20px; }
+.roll-hint.roll-hint .roll-hint-say output { flex: 1 0 100%; width: auto; color: #ff3cf0; font-size: 18px; }
+.roll-hint.roll-hint .roll-hint-say output:empty { display: none; }
 html.motion-off .roll-hint.roll-hint { transition: none; }
 @media (prefers-reduced-motion: reduce) { .roll-hint.roll-hint { transition: none; } }
 `;
@@ -80,7 +103,10 @@ function build() {
 	close.setAttribute('aria-label', 'Dismiss hint');
 	close.textContent = '×';
 	close.addEventListener('click', () => hideRollHint());
-	el.append(p, close);
+	const body = document.createElement('div');
+	body.className = 'roll-hint-body';
+	body.append(p, buildSay());
+	el.append(body, close);
 	// Don't vanish while someone is reading or about to click.
 	const hold = () => clearTimeout(hideTimer);
 	const resume = () => {
@@ -95,6 +121,49 @@ function build() {
 	});
 }
 
+// Phones have no keyboard to type a cheat code on: the card can take it instead.
+function buildSay() {
+	sayForm = document.createElement('form');
+	sayForm.className = 'roll-hint-say';
+	sayForm.hidden = true;
+	const id = 'roll-hint-say-input';
+	const label = document.createElement('label');
+	label.htmlFor = id;
+	label.textContent = 'Say it:';
+	sayInput = document.createElement('input');
+	sayInput.id = id;
+	sayInput.type = 'text';
+	sayInput.autocomplete = 'off';
+	sayInput.spellcheck = false;
+	sayInput.setAttribute('autocapitalize', 'none');
+	sayInput.setAttribute('autocorrect', 'off');
+	sayInput.setAttribute('enterkeyhint', 'go');
+	sayInput.maxLength = 40;
+	const go = document.createElement('button');
+	go.type = 'submit';
+	go.textContent = 'Go';
+	sayNote = document.createElement('output');
+	sayNote.setAttribute('aria-live', 'polite');
+	sayForm.append(label, sayInput, go, sayNote);
+	sayForm.addEventListener('submit', (e) => {
+		e.preventDefault();
+		const input = /** @type {HTMLInputElement} */ (sayInput);
+		const note = /** @type {HTMLOutputElement} */ (sayNote);
+		if (!input.value.trim() || !onSay) return;
+		const result = onSay(input.value);
+		if (result === 'ran') {
+			input.value = '';
+			input.blur();
+			hideRollHint();
+			return;
+		}
+		note.textContent = result === 'busy' ? 'Not now. Something else has the screen.' : 'Nothing happens.';
+	});
+	return sayForm;
+}
+
+const touchOnly = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
 function arm() {
 	clearTimeout(hideTimer);
 	hideTimer = window.setTimeout(() => hideRollHint(), HIDE_MS);
@@ -102,9 +171,9 @@ function arm() {
 
 /**
  * Shows the hint (or swaps its text if it is already up).
- * @param {{ text: string, link?: string, href?: string, after?: Element | null, returnFocus?: HTMLElement | null }} opts
+ * @param {{ text: string, link?: string, href?: string, after?: Element | null, returnFocus?: HTMLElement | null, say?: ((phrase: string) => string) | null }} opts
  */
-export function showRollHint({ text, link = 'Roll the die →', href = '/roll.html', after = null, returnFocus = null }) {
+export function showRollHint({ text, link = 'Roll the die →', href = '/roll.html', after = null, returnFocus = null, say = null }) {
 	if (!el) build();
 	const hint = /** @type {HTMLElement} */ (el);
 	const anchor = after && after.parentNode ? after : null;
@@ -116,6 +185,11 @@ export function showRollHint({ text, link = 'Roll the die →', href = '/roll.ht
 	// notice the change (and announce it) even the first time, or again.
 	/** @type {HTMLElement} */ (msgEl).textContent = '';
 	/** @type {HTMLAnchorElement} */ (linkEl).textContent = '';
+	/** @type {HTMLAnchorElement} */ (linkEl).hidden = !link;
+	onSay = say;
+	const form = /** @type {HTMLFormElement} */ (sayForm);
+	form.hidden = !say || !touchOnly();
+	/** @type {HTMLOutputElement} */ (sayNote).textContent = '';
 	hint.classList.add('on');
 	requestAnimationFrame(() => {
 		/** @type {HTMLElement} */ (msgEl).textContent = text;
