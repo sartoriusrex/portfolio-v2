@@ -114,7 +114,7 @@ const TV = [
 ];
 const TV_COLORS = { a: '#ff3cf0', m: '#c9c9dc', d: '#4a2a18', b: '#7a4524', B: '#b5713c', k: '#05050c', s: '#3a1a78', S: '#5a2fb0', y: '#fff27a' };
 
-// On its screen: a green boar with a very human face (hair, cheeks, worried
+// On its screen: a brownish-green boar with a very human face (hair, cheeks, worried
 // eyes, tusks). Half-size pixels; the left half, mirrored for the right one.
 const BOAR = [
 	'.GG.......hhh',
@@ -136,7 +136,7 @@ const BOAR = [
 	'.....GGGGDDDD',
 	'......DGGGGGG',
 ].map((row) => row + [...row].reverse().join(''));
-const BOAR_COLORS = { G: '#4fc23a', D: '#2a7a2a', L: '#93ec68', S: '#a5e88a', h: '#16381c', k: '#0a1c0c', e: '#ffffff', i: '#8a4a12', t: '#fff6d8', m: '#5a1020' };
+const BOAR_COLORS = { G: '#66682c', D: '#3f3d1a', L: '#85833f', S: '#94894c', h: '#241c10', k: '#120e08', e: '#ffffff', i: '#8a4a12', t: '#fff6d8', m: '#5a1020' };
 const BOAR_AT = { x: 3, y: 13 };
 
 /** One <rect> per run of same-colored pixels. */

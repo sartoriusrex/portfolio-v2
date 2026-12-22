@@ -232,15 +232,10 @@ const place = [
 		filter: drop-shadow(0 0 10px #39ff14);
 	}
 
+	/* A one-second shiver, once per hover. */
+	html:not(.motion-off) .outrage-tv:hover svg,
 	html:not(.motion-off) .outrage-tv:focus-visible svg {
-		animation: tv-shake 320ms linear 3;
-	}
-
-	/* Not on touch screens, where :hover sticks after a tap. */
-	@media (hover: hover) {
-		html:not(.motion-off) .outrage-tv:hover svg {
-			animation: tv-shake 320ms linear infinite;
-		}
+		animation: tv-shake 330ms linear 3;
 	}
 
 	@keyframes tv-shake {
@@ -248,17 +243,14 @@ const place = [
 		100% {
 			transform: translate(0, 0) rotate(0);
 		}
-		20% {
-			transform: translate(-2px, 1px) rotate(-3deg);
+		25% {
+			transform: translate(-1px, 0) rotate(-1.2deg);
 		}
-		40% {
-			transform: translate(2px, -1px) rotate(3deg);
+		50% {
+			transform: translate(1px, 0) rotate(1.2deg);
 		}
-		60% {
-			transform: translate(-2px, -1px) rotate(-2deg);
-		}
-		80% {
-			transform: translate(2px, 1px) rotate(2deg);
+		75% {
+			transform: translate(-1px, 0) rotate(-0.8deg);
 		}
 	}
 
