@@ -16,7 +16,9 @@ export function animateLogo() {
 
 // Animations for star on cat dialogue
 
-const starTL = gsap.timeline();
+// Paused until Cat Facts opens; hero.js restarts it on every open so the star
+// bursts each time (it used to play once, at page load, while the box was hidden).
+const starTL = gsap.timeline({ paused: true });
 const star = document.getElementById('pink-star');
 const starSpin = document.getElementById('pink-star-spin');
 

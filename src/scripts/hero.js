@@ -693,7 +693,7 @@ coinButton.addEventListener('click', () => {
 	catContainer.style.borderRadius = '0';
 	updateFact();
 	animateRandomCat();
-	starAnimation.play();
+	starAnimation.restart();
 	disableScroll();
 	cancelBtn.focus();
 });
