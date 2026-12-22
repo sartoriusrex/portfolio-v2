@@ -9,6 +9,8 @@
 // `tail`: a short extra line under the text (hints.js: "Tap T to type it." on
 // touch screens, pointing at the T box, src/scripts/secrets/type-box.js).
 //
+// `text`: a title in *asterisks* is shown in italics.
+//
 // `after`: the hint is inserted right after this element, so keyboard users
 // reach its link with the next Tab from whatever they just activated.
 
@@ -52,6 +54,7 @@ function injectStyles() {
 	color: #fff700; font-size: 22px; line-height: 1.15; text-align: left;
 }
 .roll-hint.roll-hint .roll-hint-msg span { width: auto; color: #fff700; }
+.roll-hint.roll-hint .roll-hint-msg em { width: auto; color: inherit; font-style: italic; }
 .roll-hint.roll-hint a {
 	width: auto; padding: 0; color: #00ffff; white-space: nowrap;
 	text-decoration: underline; text-underline-offset: 0.15em;
@@ -139,7 +142,10 @@ export function showRollHint({ text, link = 'Roll the die →', href = '/roll.ht
 	/** @type {HTMLElement} */ (tailEl).textContent = '';
 	hint.classList.add('on');
 	requestAnimationFrame(() => {
-		/** @type {HTMLElement} */ (msgEl).textContent = text;
+		// *Titles* in asterisks are italic.
+		/** @type {HTMLElement} */ (msgEl).replaceChildren(
+			...text.split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? Object.assign(document.createElement('em'), { textContent: part }) : part)),
+		);
 		/** @type {HTMLElement} */ (tailEl).textContent = tail;
 		/** @type {HTMLAnchorElement} */ (linkEl).textContent = link;
 		/** @type {HTMLAnchorElement} */ (linkEl).href = href;

@@ -92,8 +92,11 @@ const EXTRA: Record<string, string[]> = {
 		'SECRET: click the moon → the sky bursts into pixel fire, the moon turns blood red, a black pixel dragon flaps across with a roar; the night returns after ~11 s. (Animations paused: still burning sky, click the moon again to restore.)',
 	],
 	'outraged-velvet-pasha': [
-		'Hover or tap the photo: "This is an outrage!" Photo: Don Ramey Logan, CC0.',
-		'SECRET: click the cat\'s face (tooltip "Do not touch the cat") → loud meow + hiss, the photo shakes, "HOW DARE YOU" / "HOW DARE YOU!!" / "THAT IS IT." 3rd poke: the Goat ("The cat has called his lawyer.").',
+		'ASCII art of Donut: a light brown and black Persian cat in black sunglasses and a pink tiara, sitting, tail wrapped around her feet, in front of a dungeon wall. Built at build time by src/lib/outrage-scene.js from src/scripts/roll/outraged-velvet-pasha-art.js; the font size scales the whole picture to the screen.',
+		'Only Donut and the TV are clickable (her button is clipped to her outline), not the rest of the picture.',
+		'SECRET: poke her (tooltip "Do not touch the cat") → loud meow + hiss, she shakes, and a speech bubble shows one of "This is an outrage!", "I AM NOT YELLING", "You know how I feel about tattoos!", "MONGO IS APPALLED!" for 1.5 s (random, never the same one twice in a row; read out politely; motion off: no shake, no fade).',
+		'3rd poke: Mongo, a neon blue ASCII velociraptor head with pink feathers, makes the Goat\'s entrance, chirps like a bird, and the d20 rolls out below him ("MONGO IS APPALLED! Roll the die."). Esc or "no thanks, I\'ll stay" closes him. Not a Goat sighting. Code: src/scripts/roll/mongo.js.',
+		'HINT (glurpglurp): the little pixel TV with antennae on the crate; it shakes on hover and keyboard focus. See Cheat-code hints.',
 	],
 	'paddle-fury-twentyone': [
 		'Neon paddle duel against the computer; you are the left (cyan) paddle; first to 21 wins.',
@@ -263,7 +266,7 @@ const CHEATS: [string, string][] = [
 	['kaioken', 'A pixel martial artist (orange gi, blue undershirt, spiky black hair) crouches, screams "KAI-OH-KEN!" (big pixel text; a 7 KB voice clip, /sounds/kaioken.mp3, made with Piper TTS from the public-domain "john" voice and fetched only when the cheat runs; falls back to a synthesized shout if it fails to load), bulks up in three stages inside a giant blue flame aura with rising sparks and floating rocks, the screen shakes, a deep roar rises, then the aura bursts, and he stands there panting in a softly pulsing leftover glow ("Power level: Over 9000!") before it all fades. ~7.7 s; Esc or a click ends it; motion off: a still of the powered-up pose in the aura for 3 s.'],
 	['iwanttoplayagame', 'The screen dims; a creepy clown (white face, red spiral cheeks, red nose, ruffled collar, black suit, big red shoes) pedals in from the right on a tiny squeaky bike, stops, turns his head, then the whole bike, to stare at you with glowing red eyes ("I want to play a game…"), a beat of silence… then he pops into confetti with a party horn ("Just kidding. You win!") and the dark lifts. ~6 s; Esc or a click ends it; motion off: him staring, still, then the dark lifts without confetti.'],
 	['bullettime', 'Bullet time for 15 minutes ("BULLET TIME: 15 minutes of slow motion.", a deep whoosh, the page drains to green-gray, slow ripples and crawling pixel bullets; motion off: just the toast). A green "⏱ BULLET m:ss" badge shows on every page (stacked under the Deus one when both are on; click it for the effects). In the games, enemies, obstacles and their bullets slow down, the player does not (see each game; Hearts, Solitaire and Noodle Maze: no effect); a "⏱ SLOW" tag shows in the game while it is on, and scores made in it get a ⏱ (Best scores, Hall of Fame). Then a 30-minute cooldown counted from when it ENDS ("Bullet time is recharging. Try again in 23 min."); typed while on: "Bullet time is already on: 12 min left.". Typed while the Goat, Zeus or another cheat has the screen, it still starts (toast over the top, whoosh, badge), just without the slow-motion moment. Esc or a click ends the moment early. Can be put on hold with the clock frozen (pauseBulletTime / resumeBulletTime in src/lib/bullet-time.js, meant for the D&D adventure; nothing calls it yet). localStorage "secrets.bulletTime" = {until} | {paused: ms left} | {ended}.'],
-
+	['glurpglurp', 'Dungeon Crawler Carl: the screen dims, an orange pixel hamster scurries in to the middle of the bottom of the screen, stops, looks back, and a giant bare right foot (white man\'s, ankle and calf, a gold toe ring with a pink stone) stomps it flat in a bloody splatter ("Splat. The crowd goes wild!"). Then the foot lifts off the flattened hamster and it all fades. Squeaks, thud and squelch are synthesized. ~6.4 s; Esc or a click ends it; motion off: a still of the foot in the splatter for 3.4 s. Works on every page with cheats; its hint is only on "This is an outrage". Code: src/scripts/secrets/glurp.js.'],
 	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 1 minute, with Zeus ("Zeus grants you 1 minute of godhood."). Then a 15-minute cooldown from when it was used ("The gods need a break. Try again in 12 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
 ];
 const CHEAT_NOTES = [
@@ -288,6 +291,7 @@ const HINTS: [string, string, string, string][] = [
 	['The duel (wizard vs dragon)', 'The scrolling ticker at the top', 'Ticker text: "FINISH HIM! … on 16-bit consoles the blood hid behind a code: seven presses of A, B and C".', 'abacabb'],
 	['Nebula Swarm', 'The Paused screen (Esc or P mid-game)', 'Gray line under Resume: "No god mode in here. Doom players brought their own."', 'iddqd'],
 	['Noodle Maze', 'Developer console (the page\'s own note)', '"Wish you could see the whole map at once? StarCraft players could. Baahhh!"', 'blacksheepwall'],
+	['This is an outrage', 'Left of Donut: a little pixel TV with antennae on a crate, a green skull on its screen', 'Button (data-cheat-hint), shakes on hover and focus → "Tune in to watch the latest Death Watch Extreme Dungeon Mayhem. Special guests incoming!" (the title in italics: *asterisks* in a hint text).', 'glurpglurp'],
 ];
 const HINT_NOTES = [
 	'Hint buttons (data-cheat-hint, src/scripts/secrets/hints.js; not plain data-hint, which the Pixel Smudge paint page uses for its tool tips; not the four-star ball or the Contact tape, which have their own scripts) open the same card as the Roll hints, without a link. On touch screens (no hover, coarse pointer) the card ends with "Tap T to type it." (the T box, below).',
@@ -322,8 +326,8 @@ const SECRET_INFO: Record<string, string> = {
 	'paint-goat-gray': 'Paint: pick the "Goat gray" swatch (the Goat).',
 	'wizard-flag': 'Wizard vs dragon: the flag on the tallest tower (goat descends).',
 	'strider-moon': 'Ranger: click the moon (burning sky, dragon).',
-	'cat-face': 'Outraged cat: touch the cat\'s face.',
-	'cat-lawyer': 'Outraged cat: the third poke, "The cat has called his lawyer." (the Goat).',
+	'cat-face': 'Outraged cat: poke Donut.',
+	'cat-lawyer': 'Outraged cat: the third poke, Mongo comes.',
 	'cat-saver-kaboom': 'Cat saver: poke all six cats → KABOOM.',
 	'terminal-rtfm': 'Terminal: type RTFM or MAN.',
 	'terminal-door': 'Terminal: win the green glass door game.',
@@ -338,7 +342,7 @@ const SECRET_INFO: Record<string, string> = {
 const SITEWIDE = [
 	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
-	'The Goat (summonGoat): screen dims, an ASCII goat head descends (two thick ridged horns rising side by side from the crown and curling down into spirals beside the head, a glowing inverted pentagram on the forehead, flaming eyes, small flat ears, a goat muzzle with Y-shaped nostrils, a curled beard), screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets.',
+	'The Goat (summonGoat): screen dims, an ASCII goat head descends (two thick ridged horns rising side by side from the crown and curling down into spirals beside the head, a glowing inverted pentagram on the forehead, flaming eyes, small flat ears, a goat muzzle with Y-shaped nostrils, a curled beard), screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets (except the outraged cat\'s, where Mongo makes the same entrance).',
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
 	'Deus Mode (earned by doing everything Olympus wants, see below): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game), and extra knobs plus a custom palette in Liquid neon. The badge and Zeus only list powers for pages the visitor has found. Scores made in it get a ⚡.',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',

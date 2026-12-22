@@ -80,7 +80,6 @@ src/
     AudioUnlock.astro   makes Web Audio work on phones (iOS above all), inline in every <head>
     DesktopNote.astro   "Best played on a computer with a keyboard" note on the 7 games
     Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
-    roll/Photo.astro    one big photo with caption and credit (outrage cat page)
   lib/              shared state, no DOM effects
     rolls.js          the 20 Roll slots (n, slug, title) + bySlug
     roll-progress.js  "roll.progress": rolls, pages seen, first roll, natural 20
@@ -89,6 +88,8 @@ src/
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
     cheat-log.js      ALL_CHEATS and "secrets.cheats" (Master of Cheats badge)
     wizard-scene.js   builds the About page's ASCII night scene at build time
+    outrage-scene.js  builds the outrage page's picture (Donut, wall, crate, pixel TV) at build time
+    ascii-color.js    colored ASCII art → HTML spans (Donut, Mongo)
     svg.js            helper for decorative inline SVGs
   scripts/
     site.js           every main page: motion toggle, nav contrast; imports secrets/index.js
@@ -97,7 +98,8 @@ src/
     roll-hint.js      the hint card at the bottom of the screen (Roll hints and cheat hints)
     roll/             Roll-page code
       <slug>.js         the bigger pages keep their script here (smaller ones are inline in the .astro)
-      goat.js           summonGoat(): the Goat
+      goat.js           summonGoat(): the Goat; summonHead(): the entrance he shares with Mongo
+      mongo.js          summonMongo(): Mongo the velociraptor (outrage page); art in mongo-art.js
       touch.js          isTouch, bringIntoView, wireTouchPause
       share.js          shareScore(): share sheet or clipboard
       fullscreen.js     full screen from inside a gesture, fails quietly
@@ -111,6 +113,7 @@ src/
       kombat.js         abacabb finishing moves
       showtime.js       kaioken, iwanttoplayagame
       bullet.js         bullettime
+      glurp.js          glurpglurp: the hamster and the foot
       paperclip.js      Clipford (idclip)
       deus-hud.js       the "⚡ DEUS m:ss" and "⏱ BULLET m:ss" badges
       zeus.js           summonZeus()
@@ -123,7 +126,7 @@ src/
   fonts/            VT323, Fira Mono, Playfair Display, Raleway
   images/           SVGs inlined into the HTML (?raw imports)
 public/
-  imgs/             favicons, cv.pdf (linked from the footer), persian-cat.jpg
+  imgs/             favicons, cv.pdf (linked from the footer)
   sounds/           fart, goat, goose, meow, kaioken (.mp3), silence.wav (iOS unlock)
 ```
 
@@ -149,7 +152,7 @@ The slots are `src/lib/rolls.js`:
 | 6 | bouncing-whisker-saver | Cat saver | DVD-style screensaver |
 | 7 | green-glass-terminal | C:\> | DOS terminal: riddles, questions, jokes |
 | 8 | strider-pixel-ranger | Strider | pixel art |
-| 9 | outraged-velvet-pasha | This is an outrage | grumpy Persian cat photo |
+| 9 | outraged-velvet-pasha | This is an outrage | Donut, a grumpy Persian cat in ASCII |
 | 10 | paddle-fury-twentyone | Paddle Fury | **game** |
 | 11 | velvet-thunder-trumpet | Exclusive footage | rickroll |
 | 12 | dial-up-time-capsule | The web, circa 2003 | old-web link list |
@@ -267,6 +270,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `kaioken` | pixel martial artist powers up in a blue flame aura | `showtime.js` |
 | `iwanttoplayagame` | a creepy clown on a tiny bike stares at you, then confetti | `showtime.js` |
 | `bullettime` | 15 minutes of Bullet Time, 30-min cooldown | `bullet.js` |
+| `glurpglurp` | an orange hamster meets a giant bare foot | `glurp.js` |
 
 The admin page has the long description of each.
 
@@ -327,8 +331,7 @@ used up), `sprite(rows, colors)` / `flipped()`, `tone()`, `noise()`, `playFile()
    buffer matches anywhere in typed text, e.g. `goat` fires inside "scapegoat").
 
 **Page-specific cheats.** There are none in `CODES` today. Page-only phrases are page
-secrets that listen for typed text themselves (Nyquist: type "dennis"). A planned one,
-`glurpglurp` on the Cat saver page, is tracked in its own issue. For a page-only code,
+secrets that listen for typed text themselves (Nyquist: type "dennis"). For a page-only code,
 listen on that page and still use `claimCheat()`/`holdQuiet()`, then decide whether
 it counts for `ALL_CHEATS` (it then needs the page to be found to earn the badge).
 
@@ -424,6 +427,11 @@ page. Esc or "no thanks, I'll stay" closes him. He comes after every game over (
 later) and at the end of most secrets. He counts sightings (`secrets.goat`) and gets
 angrier up to rage 6.
 
+**Mongo** (`summonMongo()` in `src/scripts/roll/mongo.js`): a neon blue velociraptor head
+with pink feathers, on the third poke of the outraged cat. Same entrance, die and Esc as
+the Goat (`summonHead()` in `goat.js`; his layer is a `.goat-layer` too, so everything
+that waits for the Goat waits for him), but he chirps and isn't counted in `secrets.goat`.
+
 **Clipford** (`idclip`): an original googly-eyed paperclip in the top-right corner,
 22 parody tips.
 
@@ -447,7 +455,7 @@ Mechanisms:
 
 - **Hint buttons**: any element with `data-cheat-hint="…"` (a real `<button>`) opens the
   hint card (`showRollHint` in `roll-hint.js`, wired in `secrets/hints.js`) with that text
-  and no link. On touch-only screens the card ends with "Tap T to type it." (the T
+  and no link; a title in `*asterisks*` is shown in italics. On touch-only screens the card ends with "Tap T to type it." (the T
   box). Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
   paint page's tool tooltips (Pixel Smudge) and must not open a hint card.
 - **Interactive props** with their own scripts: the four-star ball (`Hero.astro`, blue
@@ -469,6 +477,7 @@ Mechanisms:
 | `abacabb` | The duel: the scrolling ticker |
 | `iddqd` | Nebula Swarm: the Paused screen |
 | `blacksheepwall` | Noodle Maze: the console note (`about`) |
+| `glurpglurp` | This is an outrage: the little pixel TV beside the cat (the code itself works everywhere) |
 
 The exact wording changes often. The source of truth is the page itself plus the
 admin page's `HINTS` table: update both together. Keep hints short and allusive (a
@@ -495,7 +504,7 @@ our own.
 | Dragon Ball Z (Kaio-ken, King Kai, four-star ball, "over 9000") | `kaioken` + home hint |
 | Saw ("I want to play a game") | `iwanttoplayagame` + the Contact tape deck |
 | The Matrix (white rabbit, bullet time, "I can dodge bullets") | `bullettime` + its hints |
-| Dungeon Crawler Carl ("Crawler", the outraged Persian cat) | home console, the outrage page |
+| Dungeon Crawler Carl ("Crawler", Donut, Mongo, `glurpglurp`) | home console, the outrage page, cheat |
 | Microsoft Clippy | Clipford |
 | DOS, Windows 9x | the terminal, the virus prank, Pixel Smudge |
 | Jurassic Park ("Clever girl.") | velociraptors, terminal `RAPTOR` |
@@ -652,8 +661,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
   that store scores say they stay in this browser only "until 30 days after your last
   visit" and that nothing is sent anywhere. Many end with "Cheat codes do something
   special."
-- Credit third-party media on the page that uses it (photo by Don Ramey Logan, CC0;
-  cats by Vecteezy; sounds via Wikimedia Commons).
+- Credit third-party media on the page that uses it (cats by Vecteezy; sounds via Wikimedia Commons).
 - The visitor-facing change log is `src/pages/changelog.astro` (keep it vague about
   secrets: "Hid a few secrets").
 

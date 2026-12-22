@@ -30,7 +30,7 @@ export const SECRETS = [
 	'wizard-flag', // wizard vs dragon: the castle flag
 	'strider-moon', // ranger: the moon
 	'cat-face', // outraged cat: touch the cat
-	'cat-lawyer', // outraged cat: third poke, the cat calls his lawyer
+	'cat-lawyer', // outraged cat: third poke, Mongo comes (the id is from when it was a lawyer Goat)
 	'cat-saver-kaboom', // cat saver: poke all six cats
 	'terminal-rtfm', // terminal: RTFM / MAN
 	'terminal-door', // terminal: through the green glass door
