@@ -4,6 +4,7 @@
 import { bySlug, rolls } from '../lib/rolls.js';
 import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
+import { TERMINAL_GUIDE } from '../lib/terminal-guide';
 
 // Roll pages describe themselves (the `description` prop they pass to the
 // Roll layout), so new pages show up here with no extra work.
@@ -232,7 +233,7 @@ const tree: Item[] = [
 		details: [
 			'Visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!" and their progress.',
 			'This link adds ?peek so you can see it anyway.',
-			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes and the three terminal ones). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n".`,
+			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes and the two terminal ones). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n".`,
 			'Tell me: a "Send me feedback" button opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
 			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time.',
 		],
@@ -268,7 +269,7 @@ const CHEATS: [string, string][] = [
 	['bullettime', 'Bullet time for 15 minutes ("BULLET TIME: 15 minutes of slow motion.", a deep whoosh, the page drains to green-gray, slow ripples and crawling pixel bullets; motion off: just the toast). A green "⏱ BULLET m:ss" badge shows on every page (stacked under the Deus one when both are on; click it for the effects). In the games, enemies, obstacles and their bullets slow down, the player does not (see each game; Hearts, Solitaire and Noodle Maze: no effect); a "⏱ SLOW" tag shows in the game while it is on, and scores made in it get a ⏱ (Best scores, Hall of Fame). Then a 30-minute cooldown counted from when it ENDS ("Bullet time is recharging. Try again in 23 min."); typed while on: "Bullet time is already on: 12 min left.". Typed while the Goat, Zeus or another cheat has the screen, it still starts (toast over the top, whoosh, badge), just without the slow-motion moment. Esc or a click ends the moment early. Can be put on hold with the clock frozen (pauseBulletTime / resumeBulletTime in src/lib/bullet-time.js, meant for the D&D adventure; nothing calls it yet). localStorage "secrets.bulletTime" = {until} | {paused: ms left} | {ended}.'],
 	['glurpglurp', 'Dungeon Crawler Carl: the screen dims, an orange pixel hamster scurries in to the middle of the bottom of the screen, stops, looks back, and a giant bare right foot (white man\'s, turned 45 degrees, on a leg that shows up to the knee on wide screens, up to loose white boxers with red hearts on upright ones, a gold ring on the second toe and a white one on the little toe) stomps it flat in a bloody splatter ("Hnnnnnnnggggggghhh!"). Then the foot lifts off the flattened hamster and it all fades. Squeaks, thud and squelch are synthesized. ~6.4 s; Esc or a click ends it; motion off: a still of the foot in the splatter for 3.4 s. Works on every page with cheats; its hint is only on "This is an outrage". Code: src/scripts/secrets/glurp.js.'],
 	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 1 minute, with Zeus ("Zeus grants you 1 minute of godhood."). Then a 15-minute cooldown from when it was used ("The gods need a break. Try again in 12 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
-	['followthewhiterabbit / iamtheone / dejavu', 'Terminal mode: the page breaks into pixels, turns to green letters and rains away (Esc or a click skips it; motion off: no show), and the whole website is a Linux terminal: a prompt and a cursor. / holds only home; the home page\'s text is in files there, every other page is a directory, the 20 Roll pages are under roll/. Texts and pictures are read from the real pages, so they stay up to date. Programs (names ending in *) are text versions of what a page does: paint, piano, lava, dos.com, calendar, keyboard, poke the cats… The 7 games have a play program that offers to leave for the normal website. help and man explain everything, exit goes back. sudo, chmod, rm and friends only joke; nothing can be changed. This page is not in there, on purpose: not in ls -a, not in help. Page secrets done in the terminal count toward Olympus; its rooms do not count as found, and DOS progress is not saved. Phones: names are tappable, plus a key bar. Survives a reload and moving between pages in the same tab until exit (sessionStorage "secrets.terminal" = folder and history). Also works typed into the C:\\> page. All three count as one cheat. Code: src/scripts/secrets/terminal-mode.js and src/scripts/terminal/.'],
+	['whiterabbit / dejavu', 'Terminal mode: the page breaks into pixels, turns to green letters and rains away (Esc or a click skips it; motion off: no show), and the whole website is a Linux terminal: a prompt and a cursor. / holds only home; the home page\'s text is in files there, every other page is a directory, the 20 Roll pages are under roll/. Texts and pictures are read from the real pages, so they stay up to date. Programs (names ending in *) are text versions of what a page does: paint, piano, lava, dos.com, calendar, keyboard, poke the cats… The 7 games have a play program that offers to leave for the normal website. help and man explain everything, exit goes back. sudo, chmod, rm and friends only joke; nothing can be changed. This page is not in there, on purpose: not in ls -a, not in help. Page secrets done in the terminal count toward Olympus; its rooms do not count as found, and DOS progress is not saved. Phones: names are tappable, plus a key bar. Survives a reload and moving between pages in the same tab until exit (sessionStorage "secrets.terminal" = folder and history). Also works typed into the C:\\> page. Both count as one cheat. Every command and what it does: see Terminal commands. Code: src/scripts/secrets/terminal-mode.js and src/scripts/terminal/.'],
 ];
 const CHEAT_NOTES = [
 	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
@@ -281,9 +282,9 @@ const CHEAT_NOTES = [
 // codes on the main pages, game codes on the Roll pages. Not every code has one.
 const HINTS: [string, string, string, string][] = [
 	['Home', 'Bottom-right corner of the arcade cabinet: a tiny orange ball with four red stars', 'Button ("A four-star ball"), no text: click or tap → the ball grows and is engulfed in blue pixel flames for 1.8 s (motion off: a still blue glow). Screen readers hear "The ball is engulfed in blue flames." Code in src/components/Hero.astro.', 'kaioken'],
-	['Home', 'Developer console, third message (green)', 'Console: "Wake up, Crawler. Follow the white rabbit." with blank lines above and below (src/scripts/secrets/white-rabbit.js). Points to the About rabbit. "Follow the white rabbit" is also a code itself.', 'bullettime / followthewhiterabbit'],
+	['Home', 'Developer console, third message (green)', 'Console: "Wake up, Crawler. Follow the white rabbit." with blank lines above and below (src/scripts/secrets/white-rabbit.js). Points to the About rabbit. Its last two words are also a code themselves.', 'bullettime / whiterabbit'],
 	['About', 'Developer console', 'The same line as Home: "Wake up, Crawler. Follow the white rabbit.", blank lines above and below.', 'bullettime'],
-	['Home, About, Contact, 404, Changelog', 'A black pixel cat walks across the bottom of the screen, right to left, about 12 s after the page loads, then right away once more', 'Button (data-cheat-hint): click or tap it at any time → “...huh...deja vu 🐇” (deja vu in italics). Once per page per visit (sessionStorage "secrets.cat:<path>"); test with ?cat. Motion off: it sits there, vanishes, and sits there again. Code in src/scripts/secrets/black-cat.js.', 'dejavu'],
+	['Home, About, Contact, 404, Changelog', 'A black pixel cat walks across the bottom of the screen, right to left, about 12 s after the page loads, then right away once more', 'Button (data-cheat-hint): click or tap it on its first crossing → “meow”; on the second → “...huh...deja vu 🐇” (deja vu in italics). Once per page per visit (sessionStorage "secrets.cat:<path>"); test with ?cat. Motion off: it sits there, vanishes, and sits there again. Code in src/scripts/secrets/black-cat.js.', 'dejavu'],
 	['About', 'Night scene: a white ASCII rabbit in the grass right of the wizard\'s staff', 'Button (data-cheat-hint) over the ASCII: click or tap → “…I can dodge bullets…”', 'bullettime'],
 	['Contact', 'A tiny cassette tape at the end of "And for more fun, just answer a quick question.", and a pixel cassette player under the arrow below it', 'Drag the tape (mouse or touch) onto the player → the player grows, the tape shows in it, its light turns red, and above it: “Wanna play a game?” After 5 s it all resets (the tape goes back, the player shrinks). A plain click or tap on the tape: a "Play me" bubble (and the tape is picked up: then click or tap the player to put it in). Keyboard: Enter/Space on the tape picks it up ("Play me", aria-pressed), Enter on the player puts it in, Esc puts it down. Resets on reload. Code in src/scripts/tape-deck.js.', 'iwanttoplayagame'],
 	['C:\\> (terminal)', 'DIR lists ADVENT.TXT; TYPE ADVENT.TXT, ADVENT, PLUGH', 'Terminal text: Colossal Cave lines ("A HOLLOW VOICE SAYS PLUGH" … "(Wrong word. The cave had another one.)"). Typing XYZZY in the terminal runs the real cheat (page flips) and counts for the badge.', 'xyzzy'],
@@ -565,6 +566,17 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				color: #09fbd3;
 				font-size: 1.1em;
 			}
+			.commands li {
+				margin-bottom: 0.5rem;
+			}
+			.commands span {
+				display: block;
+			}
+			h3 {
+				margin: 1.25rem 0 0.4rem;
+				font-size: 1rem;
+				color: #fe53bb;
+			}
 			h2 {
 				margin: 2rem 0 0.5rem;
 				font-size: 1.1rem;
@@ -593,6 +605,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 						</ul>
 					</li>
 					<li><a href="#cheats">Cheat codes</a></li>
+					<li><a href="#terminal">Terminal commands</a></li>
 					<li><a href="#hints">Cheat-code hints</a></li>
 					<li><a href="#olympus">Deus Mode: what Olympus wants</a></li>
 					<li><a href="#everywhere">Everywhere</a></li>
@@ -668,6 +681,24 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 			<ul class="details">
 				{CHEAT_NOTES.map((d) => <li>{d}</li>)}
 			</ul>
+
+			<h2 id="terminal">Terminal commands</h2>
+			<p class="note">Everything that works in terminal mode (whiterabbit / dejavu), and what comes out.</p>
+			{
+				TERMINAL_GUIDE.map((group) => (
+					<>
+						<h3>{group.title}</h3>
+						<ul class="details cheats commands">
+							{group.rows.map(([what, result]) => (
+								<li>
+									<code>{what}</code>
+									<span>{result}</span>
+								</li>
+							))}
+						</ul>
+					</>
+				))
+			}
 
 			<h2 id="hints">Cheat-code hints</h2>
 			<ul class="details cheats">

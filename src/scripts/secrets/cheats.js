@@ -43,13 +43,12 @@ const CODES = {
 	iwanttoplayagame: playAGame,
 	bullettime: bulletTimeCheat,
 	glurpglurp: glurp,
-	followthewhiterabbit: terminal,
-	iamtheone: terminal,
+	whiterabbit: terminal,
 	dejavu: terminal,
 };
 
 // Codes that share one badge slot.
-const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus', followthewhiterabbit: 'terminal', iamtheone: 'terminal', dejavu: 'terminal' };
+const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus', whiterabbit: 'terminal', dejavu: 'terminal' };
 
 // One cheat effect at a time, shared with classics.js and kombat.js (see
 // fx.js claimCheat). Ambient events don't block cheats; cheats do hold off

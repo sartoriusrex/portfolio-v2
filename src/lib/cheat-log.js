@@ -4,7 +4,7 @@
 
 const KEY = 'secrets.cheats';
 
-/** Every cheat, as counted for the badge (the two money codes count once, and so do the two Deus codes and the three terminal ones). */
+/** Every cheat, as counted for the badge (the two money codes count once, and so do the two Deus codes and the two terminal ones). */
 export const ALL_CHEATS = [
 	'konami',
 	'iddqd',

@@ -1,5 +1,4 @@
-// followthewhiterabbit / iamtheone / dejavu: the whole site turns into a Linux
-// terminal until the visitor types exit. This file is only the door, loaded on
+// whiterabbit / dejavu: the whole site turns into a Linux terminal until the visitor types exit. This file is only the door, loaded on
 // every page; the terminal itself (src/scripts/terminal/) is fetched when needed.
 //
 // While it is open, <html> has the class "term-on" and sessionStorage
@@ -9,7 +8,7 @@
 import { claimCheat, motionOff, toast } from './fx.js';
 
 const KEY = 'secrets.terminal';
-export const TERMINAL_CODES = ['followthewhiterabbit', 'iamtheone', 'dejavu'];
+export const TERMINAL_CODES = ['whiterabbit', 'dejavu'];
 
 /** Only letters count, like the typed codes. @param {string} phrase */
 export const isTerminalCode = (phrase) => TERMINAL_CODES.includes(phrase.toLowerCase().replace(/[^a-z]/g, ''));
