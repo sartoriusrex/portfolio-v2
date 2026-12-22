@@ -18,24 +18,42 @@ export function animateLogo() {
 
 const starTL = gsap.timeline();
 const star = document.getElementById('pink-star');
+const starSpin = document.getElementById('pink-star-spin');
 
+// The star grows with a CSS scale and turns 45° inside its own SVG. Its path is
+// drawn already turned by 45° (see star-background.svg), so the turn runs from
+// -45° to 0° around the viewBox center and the star comes to rest with no
+// rotation at all. Same picture as rotating the whole <svg> by 45°, but a big
+// rotated star makes Firefox re-render it every frame while anything else in
+// the box moves.
 export const starAnimation = starTL.to(star, {
     duration: .5,
-    rotation: 45,
     scale: 3,
     ease: 'none',
-});
+}).fromTo(starSpin, {
+    rotation: -45,
+    svgOrigin: '52.1 52.95',
+}, {
+    duration: .5,
+    rotation: 0,
+    svgOrigin: '52.1 52.95',
+    ease: 'none',
+}, 0);
 
 
 // Animations for cats -- export function to apply to a random cat on each click
 // Cat swirls in, then dialog box opens, and then text displays;
 
-const catTL = gsap.timeline();
 const talkBox = document.querySelector('#cat-dialog');
 const talkDialog = document.querySelector('.container--talk-box-text');
 
+let catTL;
+
 export const animateCat = function (cat) {
-    return catTL.fromTo(cat, {
+    // A fresh timeline per open, instead of appending to one shared timeline
+    // that grows by three tweens on every open and every "No?".
+    catTL?.kill();
+    catTL = gsap.timeline().fromTo(cat, {
         scale: 0,
         rotate: -360,
     }, {
@@ -54,8 +72,8 @@ export const animateCat = function (cat) {
         duration: .25,
         scale: 1,
         ease: 'none',
-    })
-
+    });
+    return catTL;
 }
 
 const bunnyCatTL = gsap.timeline({ repeat: -1 });
