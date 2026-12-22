@@ -344,7 +344,7 @@ all of these are done, in any order:
 2. one win at Hearts and one at Solitaire (`noteGameWon`),
 3. at least one run of each of the other 5 games (`PLAY_GAMES`; pressing Start counts,
    `noteGamePlayed`),
-4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (16 today) page secrets
+4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (15 today) page secrets
    (`noteSecret`). Cheat codes don't count.
 
 `checkOlympus()` runs after every note. When the last one lands, it stores `unlocked`
