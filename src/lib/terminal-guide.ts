@@ -122,7 +122,7 @@ const PROGRAMS: Group = {
 		['~/404/click-digits', 'The digits wobble. Counts as the page secret.'],
 		['~/roll/01…/calendar', 'The poop fact of the day; Enter tears off a page.'],
 		['~/roll/01…/swat-fly', 'Fart sound, a former fly. Page secret.'],
-		['~/roll/02…/paint', 'Paint with letters: arrows, 8 colors, 8 brushes. The drawing hangs in masterpiece.txt until the page is left.'],
+		['~/roll/02…/paint', 'Paint with letters: arrows, 8 colors, 8 brushes. s (or the Save button) downloads it as pixel-smudge.txt, letters only. The drawing hangs in masterpiece.txt until the page is left.'],
 		['~/roll/03…/touch-flag', 'The goat comes down and screams. Page secret.'],
 		['~/roll/06…/poke', 'Poke cats 1 to 6; all six → KABOOM. Page secret.'],
 		['~/roll/07…/dos.com', 'Riddles, questions, jokes and the green glass door (page secret). Does not count toward the DOS page\'s own progress.'],

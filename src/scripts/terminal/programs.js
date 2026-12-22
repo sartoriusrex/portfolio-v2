@@ -167,7 +167,20 @@ blank();
 
 export const masterpiece = () => ({ art: true, lines: canvas.map((r) => runs(r.map((c) => (c ? seg(c[0], c[1]) : seg(' '))))) });
 
+/** Downloads the drawing as plain text. @returns {string} the file's name */
+function savePainting() {
+	const name = 'pixel-smudge.txt';
+	const text = canvas.map((r) => r.map((c) => c?.[0] ?? ' ').join('').trimEnd()).join('\n');
+	const a = document.createElement('a');
+	a.href = URL.createObjectURL(new Blob([`${text}\n`], { type: 'text/plain' }));
+	a.download = name;
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+	return name;
+}
+
 export async function paint(ctx) {
+	let note = '';
 	let x = PAPER.w >> 1;
 	let y = PAPER.h >> 1;
 	let color = 1;
@@ -187,6 +200,7 @@ export async function paint(ctx) {
 			['Brush', 'b'],
 			['Color', 'c'],
 			['New', 'n'],
+			['Save', 's'],
 			['Quit', 'q'],
 		],
 		draw: () => [
@@ -203,9 +217,11 @@ export async function paint(ctx) {
 			line(`+${'-'.repeat(PAPER.w)}+`, C.dim),
 			[seg('Color: '), ...PAINTS.map((c, i) => seg(i === color ? `[${i + 1}]` : ` ${i + 1} `, c, { key: String(i + 1) })), seg(`  Brush: ${SMUDGES[brush]}  Pen: ${down ? 'down' : 'up'}`)],
 			line('Arrows move, Space dabs, d pen down/up, x erases,', C.dim),
-			line('1-8 color, b brush, n new, q quits.', C.dim),
+			line('1-8 color, b brush, n new, s save, q quits.', C.dim),
+			line(note || ' ', C.head),
 		],
 		key: (k) => {
+			note = '';
 			const spot = /^at:(\d+),(\d+)$/.exec(k);
 			if (spot) {
 				[x, y] = [Number(spot[1]), Number(spot[2])];
@@ -219,6 +235,7 @@ export async function paint(ctx) {
 			else if (k === 'c') color = (color + 1) % PAINTS.length;
 			else if (k === 'b') brush = (brush + 1) % SMUDGES.length;
 			else if (k === 'n') blank();
+			else if (k === 's') note = `Saved ${savePainting()} to your downloads.`;
 			else if (/^[1-8]$/.test(k)) color = Number(k) - 1;
 			else if (k.startsWith('Arrow')) {
 				if (k === 'ArrowLeft') x = Math.max(0, x - 1);
