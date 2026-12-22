@@ -113,7 +113,7 @@ src/
       kombat.js         abacabb finishing moves
       showtime.js       kaioken, iwanttoplayagame
       bullet.js         bullettime
-      glurp.js          glurpglurp: the hamster and the foot
+      glurp.js          glurpglurp: the hamster and the foot (pixels in foot-art.js)
       paperclip.js      Clipford (idclip)
       deus-hud.js       the "⚡ DEUS m:ss" and "⏱ BULLET m:ss" badges
       zeus.js           summonZeus()

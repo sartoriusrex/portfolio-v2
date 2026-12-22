@@ -47,7 +47,7 @@ function injectStyles() {
 	transition: transform 220ms cubic-bezier(0.2, 1.4, 0.4, 1), opacity 150ms, visibility 0s;
 }
 .roll-hint.roll-hint, .roll-hint.roll-hint * {
-	font-family: 'VT323', 'Fira Mono', monospace; letter-spacing: 0.03em; text-shadow: none;
+	font-family: 'VT323', 'Fira Mono', monospace; letter-spacing: 0.03em; text-shadow: none; font-weight: 400;
 }
 .roll-hint.roll-hint .roll-hint-msg {
 	width: auto; max-width: none; margin: 0; flex: 1 1 auto;

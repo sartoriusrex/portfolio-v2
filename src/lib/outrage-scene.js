@@ -62,16 +62,28 @@ export function wallHtml() {
 
 export const donutHtml = () => asciiHtml(DONUT, DONUT_KEYS, DONUT_COLORS);
 
-/** Donut's outline as a CSS polygon(): clicks beside her don't count. */
+/**
+ * Donut's outline as a CSS polygon(): clicks beside her don't count, and
+ * neither do clicks in the gaps between her ears and the tiara. Down her sides
+ * it follows each row's ends; across the top, each column's first character.
+ */
 export function donutOutline() {
-	const x = (c) => `${((c / CAT.cols) * 100).toFixed(1)}%`;
-	const y = (r) => `${((r / CAT.rows) * 100).toFixed(1)}%`;
-	const right = EXTENT.flatMap(([, b], r) => [`${x(b)} ${y(r)}`, `${x(b)} ${y(r + 1)}`]);
-	const left = EXTENT.flatMap(([a], r) => [`${x(a)} ${y(r)}`, `${x(a)} ${y(r + 1)}`]).reverse();
-	return `polygon(${[...right, ...left].join(', ')})`;
+	const at = (c, r) => `${((c / CAT.cols) * 100).toFixed(1)}% ${((r / CAT.rows) * 100).toFixed(1)}%`;
+	// Her cheeks: the widest row in the top half.
+	const widths = EXTENT.slice(0, CAT.rows / 2).map(([a, b]) => b - a);
+	const cheeks = widths.indexOf(Math.max(...widths));
+	const top = [];
+	for (let c = EXTENT[cheeks][0]; c < EXTENT[cheeks][1]; c++) {
+		const r = Math.min(cheeks, DONUT.findIndex((row) => row[c] !== ' '));
+		top.push(at(c, r), at(c + 1, r));
+	}
+	const sides = EXTENT.map(([a, b], r) => ({ a, b, r })).slice(cheeks);
+	const right = sides.flatMap(({ b, r }) => [at(b, r), at(b, r + 1)]);
+	const left = sides.flatMap(({ a, r }) => [at(a, r), at(a, r + 1)]).reverse();
+	return `polygon(${[...top, ...right, ...left].join(', ')})`;
 }
 
-// The TV, one character per pixel. The skull on its screen is the show's.
+// The TV, one character per pixel.
 const TV = [
 	'a......................a',
 	'.m....................m.',
@@ -85,26 +97,59 @@ const TV = [
 	'.........mddddm.........',
 	'.bbbbbbbbbbbbbbbbbbbbbb.',
 	'bBBBBBBBBBBBBBBBBBBBBBBb',
-	'bBkkkkkkkkkkkkkkBBBBBBBb',
+	'bBkkkkkkkkkkkkkkkBBBBBBb',
+	'bBkSSSSSSSSSSSSSkBByyBBb',
 	'bBkssssssssssssskBByyBBb',
-	'bBksssswwwwwssssKBByyBBb',
-	'bBkssswwwwwwwsssKBBBBBBb',
-	'bBksSSwkkwkkwSSSKBByyBBb',
-	'bBkssswkkwkkwsssKBByyBBb',
-	'bBksSSwwwkwwwSSSKBBBBBBb',
-	'bBksssswwwwwssssKBdddddb',
-	'bBksSSSwkwkwSSSSKBBBBBBb',
-	'bBksssssssssssssKBdddddb',
+	'bBkSSSSSSSSSSSSSkBBBBBBb',
+	'bBkssssssssssssskBByyBBb',
+	'bBkSSSSSSSSSSSSSkBByyBBb',
+	'bBkssssssssssssskBBBBBBb',
+	'bBkSSSSSSSSSSSSSkBdddddb',
+	'bBkssssssssssssskBBBBBBb',
+	'bBkSSSSSSSSSSSSSkBdddddb',
 	'bBkkkkkkkkkkkkkkKBBBBBBb',
 	'bBBBBBBBBBBBBBBBBBBBBBBb',
 	'.bbbbbbbbbbbbbbbbbbbbbb.',
 	'...dd..............dd...',
 ];
-const TV_COLORS = { a: '#ff3cf0', m: '#c9c9dc', d: '#4a2a18', b: '#7a4524', B: '#b5713c', k: '#05050c', K: '#05050c', s: '#3a1a78', S: '#5a2fb0', w: '#39ff14', y: '#fff27a' };
+const TV_COLORS = { a: '#ff3cf0', m: '#c9c9dc', d: '#4a2a18', b: '#7a4524', B: '#b5713c', k: '#05050c', s: '#3a1a78', S: '#5a2fb0', y: '#fff27a' };
+
+// On its screen: a green boar with a very human face (hair, cheekss, worried
+// eyes, tusks). Half-size pixels; the left half, mirrored for the right one.
+const BOAR = [
+	'.GG.......hhh',
+	'.GDGG...hhhhh',
+	'.GDDGGhhhhhhh',
+	'..GDDGGGhhhhh',
+	'...GGGGGGGGhh',
+	'....GGLLGGGGG',
+	'....GkkkkGGGG',
+	'....GGeekkGGG',
+	'....GGeikGGGG',
+	'....GGGGGGLSS',
+	'...GGLGGGSSSS',
+	'...GGGGGSSSSS',
+	'...GtGGGSkkSS',
+	'...GtGGGSkkSS',
+	'....ttGGGSSSS',
+	'....Gttmmmmmm',
+	'.....GGGGDDDD',
+	'......DGGGGGG',
+].map((row) => row + [...row].reverse().join(''));
+const BOAR_COLORS = { G: '#4fc23a', D: '#2a7a2a', L: '#93ec68', S: '#a5e88a', h: '#16381c', k: '#0a1c0c', e: '#ffffff', i: '#8a4a12', t: '#fff6d8', m: '#5a1020' };
+const BOAR_AT = { x: 3, y: 13 };
+
+/** One <rect> per run of same-colored pixels. */
+const rects = (rows, colors, size = 1, dx = 0, dy = 0) =>
+	rows
+		.flatMap((row, y) =>
+			[...row.matchAll(/([^.])\1*/g)].map(
+				(m) => `<rect x="${dx + m.index * size}" y="${dy + y * size}" width="${m[0].length * size}" height="${size}" fill="${colors[m[1]]}"/>`,
+			),
+		)
+		.join('');
 
 export function tvSvg() {
-	const rects = TV.flatMap((row, y) =>
-		[...row.matchAll(/([^.])\1*/g)].map((m) => `<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="${TV_COLORS[m[1]]}"/>`),
-	).join('');
-	return `<svg viewBox="0 0 24 ${TV.length}" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${rects}</svg>`;
+	const art = rects(TV, TV_COLORS) + rects(BOAR, BOAR_COLORS, 0.5, BOAR_AT.x, BOAR_AT.y);
+	return `<svg viewBox="0 0 24 ${TV.length}" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${art}</svg>`;
 }

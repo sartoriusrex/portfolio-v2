@@ -49,7 +49,7 @@ const place = [
 	import { playFile, hiss, still } from '../scripts/roll/eggs/sfx.js';
 	import { summonMongo } from '../scripts/roll/mongo.js';
 	import { noteSecret } from '../lib/achievements.js';
-	import { holdQuiet, releaseQuiet } from '../scripts/secrets/fx.js';
+	import { effects, holdQuiet, releaseQuiet } from '../scripts/secrets/fx.js';
 
 	const scene = document.querySelector('.outrage-scene');
 	const cat = document.querySelector<HTMLButtonElement>('.donut');
@@ -62,6 +62,23 @@ const place = [
 		let last = '';
 		let timer = 0;
 		let bubble: HTMLElement | null = null;
+
+		const calm = () => {
+			cat.classList.remove('furious');
+			bubble?.remove();
+			bubble = null;
+			if (pokes >= 3) {
+				// A cheat (or the Goat it called) got in first: Mongo waits his turn.
+				if (effects.running || document.querySelector('.goat-layer, .zeus-layer')) {
+					timer = window.setTimeout(calm, 300);
+					return;
+				}
+				pokes = 0;
+				noteSecret('cat-lawyer');
+				summonMongo({ from: 'outraged-velvet-pasha', onClose: () => cat.focus() });
+			}
+			releaseQuiet('cat-fury');
+		};
 
 		cat.addEventListener('click', () => {
 			// Zeus (if this was the 10th secret) waits: Mongo comes after the third
@@ -93,16 +110,7 @@ const place = [
 			clearTimeout(timer);
 			timer = window.setTimeout(() => {
 				bubble?.classList.add('gone');
-				timer = window.setTimeout(() => {
-					cat.classList.remove('furious');
-					bubble?.remove();
-					bubble = null;
-					releaseQuiet('cat-fury');
-					if (pokes < 3) return;
-					pokes = 0;
-					noteSecret('cat-lawyer');
-					summonMongo({ from: 'outraged-velvet-pasha', onClose: () => cat.focus() });
-				}, 200);
+				timer = window.setTimeout(calm, 200);
 			}, BUBBLE_MS);
 		});
 	}
@@ -224,9 +232,15 @@ const place = [
 		filter: drop-shadow(0 0 10px #39ff14);
 	}
 
-	html:not(.motion-off) .outrage-tv:hover svg,
 	html:not(.motion-off) .outrage-tv:focus-visible svg {
-		animation: tv-shake 320ms linear infinite;
+		animation: tv-shake 320ms linear 3;
+	}
+
+	/* Not on touch screens, where :hover sticks after a tap. */
+	@media (hover: hover) {
+		html:not(.motion-off) .outrage-tv:hover svg {
+			animation: tv-shake 320ms linear infinite;
+		}
 	}
 
 	@keyframes tv-shake {
