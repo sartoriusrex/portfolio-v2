@@ -256,8 +256,8 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `hesoyam` | +HEALTH +ARMOR +$250,000 and hearts | `cheats.js` |
 | `goat` | the Goat | `cheats.js` → `goat.js` |
 | `boo` | jump scare | `cheats.js` → `ambient.js` |
-| `blacksheepwall` | outlines every `data-secret` on the page, lights up the hidden Home link | `classics.js` |
-| `iddt` | dungeon map of the 20 Roll pages | `classics.js` |
+| `blacksheepwall` | StarCraft's fog lifted, on **this page** ("what's hidden right here"): outlines every secret (green), cheat-code hint spot (cyan) and hidden hint line (pink, shown while on), lights up the hidden Home link, toast + key with counts, "Also in the console", and what isn't on screen right now | `classics.js` |
+| `iddt` | Doom's automap, **where to go**: 1st = dungeon map of the 20 Roll pages; 2nd (map open, or within 20 s of closing it) = plus each room's secrets (◆ found, ◇ not yet, `?` in unfound rooms) and an "Upstairs" row; 3rd = secrets off again | `classics.js` |
 | `howdoyouturnthison` | pixel hot-rod drives by | `classics.js` |
 | `whosyourdaddy` / `poweroverwhelming` | 1 minute of Deus Mode, 15-min cooldown (badge slot: `deus`) | `classics.js` |
 | `abacabb` | the next of three 16-bit finishing moves | `kombat.js` |
@@ -382,8 +382,27 @@ exist for the D&D adventure; nothing calls them yet.
 a stable id in `SECRETS` (`src/lib/achievements.js`; `SECRET_COUNT` = its length,
 `SECRETS_NEEDED` = 10 for Olympus) and calls `noteSecret(id, {zeusAfter})` when it
 fires. The element gets `data-secret="short label"`, which `blacksheepwall` shows as
-a "secret · label" tag. Hint buttons carry `data-secret` too, but they aren't page
-secrets. The admin page lists every id (`SECRET_INFO`).
+a "secret · label" tag. `SECRET_PAGES` (same file) says which page each id is on (a
+Roll slug, or an `UPSTAIRS` page: Home, About, Contact, 404); the second `iddt` and
+the admin page read it. The admin page lists every id (`SECRET_INFO`).
+
+**What `blacksheepwall` outlines** (`revealSecrets` in `classics.js`), so mark new
+things or it won't see them:
+
+- `data-secret="label"`: a page secret (green dashed, "secret · label").
+- `data-cheat-hint="…"`: a hint button (cyan dotted, "hint"), automatically.
+- `data-reveal="hint"`: a hint spot with its own script (the four-star ball, the
+  Contact tape and tape player, the duel ticker).
+- `data-reveal="hidden-text"`: a hint line that is hidden or invisible (pink, "hidden
+  text"; while revealed it gets a readable color, if it is rendered at all): the Raptor
+  select-to-see line, the Nebula pause tip, the System alert P.S.
+- `data-reveal-label="…"`: the tag's label for the two above (and hint buttons).
+- `<html data-console-hint>`: set by a page script when the page logs a hint
+  (`whiteRabbit()` on Home and About, Noodle Maze's page script) → "Also in the console".
+
+Elements that exist but aren't rendered right now (a closed pause screen, a message
+that comes later) are listed in the key as "Not on screen now: …" instead of
+outlined. Hint spots are not page secrets: they don't carry `data-secret`.
 
 **The Goat** (`summonGoat({from, onClose})` in `src/scripts/roll/goat.js`): the screen
 dims, an ASCII goat head descends, screams and spits out a d20 that rolls to another
@@ -632,7 +651,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; the Goat after game over; `<slug>.scores` as `[{score, at, deus?, slow?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
-| add/change a cheat hint | the page; admin `HINTS`; this file's hint table |
+| add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |
 | add a localStorage key | wrap every access; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |
 | change Deus/Bullet Time rules | `deus.js` / `bullet-time.js` header comments; admin `SITEWIDE`/`CHEATS`/`OLYMPUS`; `deus-hud.js` texts; Zeus copy |
 | add something that moves | a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |

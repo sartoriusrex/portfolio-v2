@@ -78,7 +78,7 @@ const FLAME_FRONT = pixels(FRONT);
 		></canvas>
 		<button class="insert-coin" type="button">Insert coin</button>
 		<!-- Hint to a cheat code (kaioken): clicking the ball engulfs it in blue flames. -->
-		<button class="four-star" type="button" data-secret="four stars" aria-label="A four-star ball">
+		<button class="four-star" type="button" data-reveal="hint" data-reveal-label="four stars" aria-label="A four-star ball">
 			<span class="four-star-flames" aria-hidden="true">
 				<svg class="flame flame--back" viewBox="0 0 20 28" width="40" height="56" shape-rendering="crispEdges" set:html={FLAME_BACK}></svg>
 				<svg class="flame flame--front" viewBox="0 0 20 28" width="40" height="56" shape-rendering="crispEdges" set:html={FLAME_FRONT}></svg>

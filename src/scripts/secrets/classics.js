@@ -9,9 +9,17 @@
 //   whosyourdaddy /
 //   poweroverwhelming   → deusCheat(): 1 minute of Deus Mode, then a 15-minute break
 //
-// Pages mark their secrets with data-secret="short label" (any element: a
-// button, a canvas, an input...). Each export claims fx's one cheat lock
-// itself (and returns false when it can't), so call it directly.
+// What blacksheepwall outlines (any element: a button, a canvas, a line...):
+//   data-secret="short label"      a page secret (green, "secret · label")
+//   data-cheat-hint="…"            a cheat-code hint button (cyan, "hint")
+//   data-reveal="hint"             a hint spot with its own script (the
+//                                  four-star ball, the Contact tape and player)
+//   data-reveal="hidden-text"      a line that hints at a code but is hidden
+//                                  (pink, "hidden text"; shown while revealed)
+//   data-reveal-label="…"          the tag's label (else data-secret's)
+// and <html data-console-hint> (set by the page's script) adds "Also in the
+// console". Each export claims fx's one cheat lock itself (and returns false
+// when it can't), so call it directly.
 
 import { bySlug, rolls } from '../../lib/rolls.js';
 import { readProgress } from '../../lib/roll-progress.js';
@@ -46,14 +54,33 @@ function injectStyles() {
 	const css = document.createElement('style');
 	css.textContent = `
 .bsw-layer { position: fixed; inset: 0; z-index: ${Z.effect}; pointer-events: none; overflow: hidden; }
-.bsw-box { position: absolute; box-sizing: border-box; border: 2px dashed #39ff14; border-radius: 4px;
-	box-shadow: 0 0 10px rgba(57, 255, 20, 0.7), inset 0 0 8px rgba(57, 255, 20, 0.35); }
+.bsw-box { position: absolute; box-sizing: border-box; color: #39ff14; border: 2px dashed currentColor; border-radius: 4px;
+	box-shadow: 0 0 10px currentColor, inset 0 0 6px currentColor; }
+.bsw-box.k-hint { color: #00ffff; border-style: dotted; border-width: 3px; }
+.bsw-box.k-hidden-text { color: #ff3cf0; border-style: solid; }
+.bsw-box.k-way { color: #fff700; }
 html:not(.motion-off) .bsw-box { animation: bsw-pulse 1.2s ease-in-out infinite alternate; }
-@keyframes bsw-pulse { from { border-color: #39ff14; box-shadow: 0 0 4px rgba(57, 255, 20, 0.5); }
-	to { border-color: #fff700; box-shadow: 0 0 16px rgba(255, 247, 0, 0.9), inset 0 0 10px rgba(255, 247, 0, 0.4); } }
+@keyframes bsw-pulse { from { box-shadow: 0 0 3px currentColor; } to { box-shadow: 0 0 16px currentColor, inset 0 0 10px currentColor; } }
 .bsw-tag { position: absolute; margin: 0; padding: 0 6px; white-space: nowrap; color: #05050c; background: #39ff14;
-	font: 16px/1.15 'VT323', 'Fira Mono', monospace; letter-spacing: 0.04em; box-shadow: 2px 2px 0 #ff3cf0; }
+	font: 16px/1.15 'VT323', 'Fira Mono', monospace; letter-spacing: 0.04em; box-shadow: 2px 2px 0 #33135c; }
+.bsw-tag.k-hint { background: #00ffff; }
+.bsw-tag.k-hidden-text { background: #ff3cf0; }
+.bsw-tag.k-way { background: #fff700; }
 .bsw-tag b { font-weight: normal; color: #33135c; }
+/* Hidden lines show while the fog is lifted (only ones that are rendered:
+   a line inside a closed screen stays closed). */
+html.bsw-on [data-reveal~='hidden-text'] { color: #ff3cf0 !important; text-shadow: none !important; }
+.bsw-legend { position: fixed; top: 60px; right: 8px; z-index: ${Z.effect}; box-sizing: border-box;
+	max-width: min(300px, calc(100vw - 16px)); margin: 0; padding: 6px 10px; pointer-events: none; list-style: none;
+	color: #fefefe; background: rgba(5, 5, 12, 0.9); border: 2px solid #7a8cff; box-shadow: 3px 3px 0 #33135c;
+	font: 16px/1.2 'VT323', 'Fira Mono', monospace; letter-spacing: 0.03em; }
+.bsw-legend li { margin: 0; padding: 0; overflow-wrap: anywhere; }
+.bsw-legend .sw { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: -1px;
+	border: 2px dashed #39ff14; }
+.bsw-legend .sw.k-hint { border: 3px dotted #00ffff; }
+.bsw-legend .sw.k-hidden-text { border: 2px solid #ff3cf0; }
+.bsw-legend .note { color: #fff700; }
+.bsw-legend .off { color: #acacac; }
 
 .ddt-back { position: fixed; inset: 0; z-index: ${Z.effect}; display: grid; place-items: center; padding: 16px;
 	box-sizing: border-box; background: rgba(5, 5, 12, 0.86); overflow-y: auto; }
@@ -128,41 +155,109 @@ function visible(el) {
 	return r.width > 0 && r.height > 0;
 }
 
-/** Outlines every secret on the page (and lights the hidden Home link) for 8 s. */
+// What each kind is called: on its tag, and counted in the summary.
+const KINDS = {
+	secret: { tag: 'secret', one: 'secret', many: 'secrets' },
+	hint: { tag: 'hint', one: 'hint', many: 'hints' },
+	'hidden-text': { tag: 'hidden text', one: 'hidden line', many: 'hidden lines' },
+	way: { tag: 'way out' },
+};
+
+/** @param {HTMLElement} el */
+function kindOf(el) {
+	const r = el.dataset.reveal;
+	if (r && r in KINDS && r !== 'way') return r;
+	if (el.hasAttribute('data-cheat-hint')) return 'hint';
+	return 'secret';
+}
+
+/** "3 secrets, 1 hint and 1 hidden line" (only the kinds that are there). */
+function countText(counts) {
+	const parts = ['secret', 'hint', 'hidden-text']
+		.filter((k) => counts[k])
+		.map((k) => `${counts[k]} ${counts[k] === 1 ? KINDS[k].one : KINDS[k].many}`);
+	return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0] || '';
+}
+
+/**
+ * Lifts the fog on this page for 8 s (StarCraft's blacksheepwall, one map):
+ * outlines every secret, cheat-code hint and hidden line, shows the hidden
+ * lines, lights the hidden Home link, and says what else there is (a hint in
+ * the console, things not on screen right now). Only outlines and labels:
+ * nothing on the page is opened or changed.
+ */
 export function revealSecrets() {
 	const release = claim();
 	if (!release) return false;
 	injectStyles();
-	const targets = [...document.querySelectorAll('[data-secret]')].map((el) => ({ el, label: el.dataset.secret || '' }));
+	const targets = [...document.querySelectorAll('[data-secret], [data-cheat-hint], [data-reveal]')]
+		.filter((el) => el instanceof HTMLElement)
+		.map((el) => ({ el, kind: kindOf(el), label: el.dataset.revealLabel ?? el.dataset.secret ?? '' }));
 	const home = document.querySelector('.roll-home');
 	const escape = document.querySelector('.roll-escape');
-	if (home) {
+	if (home instanceof HTMLElement) {
 		// Its own class: the layout's 30 s idle hint uses roll-hint.
 		escape?.classList.add('roll-reveal');
-		targets.push({ el: home, label: 'the way home' });
+		targets.push({ el: home, kind: 'way', label: 'the way home' });
 	}
-	// Secrets, not elements: six cats are one secret, and so are two flies.
-	const found = new Set(targets.filter((t) => t.el !== home).map((t) => t.label)).size;
+	document.documentElement.classList.add('bsw-on');
+
+	// Things, not elements: six cats are one secret, and so are two flies.
+	const counts = {};
+	for (const k of ['secret', 'hint', 'hidden-text'])
+		counts[k] = new Set(targets.filter((t) => t.kind === k).map((t, i) => t.label || i)).size;
+	const total = counts.secret + counts.hint + counts['hidden-text'];
+	const inConsole = 'consoleHint' in document.documentElement.dataset;
+	// On the page but not shown right now (a closed pause screen, a message
+	// that comes later): listed instead of outlined.
+	const offNow = [
+		...new Set(targets.filter((t) => t.kind !== 'way' && !visible(t.el)).map((t) => `${KINDS[t.kind].tag}${t.label ? ' · ' + t.label : ''}`)),
+	];
 
 	// Shimmer: a rising arpeggio, like a fog lifting.
 	[392, 523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, type: 'triangle', at: i * 0.06, dur: 0.35, vol: 0.07 }));
-	if (found) toast(found === 1 ? 'The fog lifts: 1 secret on this page.' : `The fog lifts: ${found} secrets on this page.`, 3200, '#39ff14');
+	const consoleLine = inConsole ? ' Also one in the console.' : '';
+	if (total) toast(`The fog lifts: ${countText(counts)} on this page.${consoleLine}`, 3600, '#39ff14');
+	else if (inConsole) toast('The fog lifts: nothing on this page, but look in the console.', 3600, '#39ff14');
 	else toast('No secrets here. Or are there?', 3200);
 
 	const layer = document.createElement('div');
 	layer.className = 'bsw-layer';
 	layer.setAttribute('aria-hidden', 'true');
-	const boxes = targets.map(({ label }) => {
+	const boxes = targets.map(({ kind, label }) => {
 		const box = document.createElement('div');
-		box.className = 'bsw-box';
+		box.className = `bsw-box k-${kind}`;
 		const tag = document.createElement('p');
-		tag.className = 'bsw-tag';
-		tag.innerHTML = 'secret';
+		tag.className = `bsw-tag k-${kind}`;
+		tag.textContent = KINDS[kind].tag;
 		if (label) tag.append(Object.assign(document.createElement('b'), { textContent: ' · ' + label }));
 		layer.append(box, tag);
 		return { box, tag };
 	});
 	document.body.append(layer);
+
+	// The key, and what isn't outlined (the toast already reads the summary
+	// out; this stays for the 8 s).
+	let legend = null;
+	if (total || inConsole) {
+		legend = document.createElement('ul');
+		legend.className = 'bsw-legend';
+		legend.setAttribute('aria-label', 'What the fog hid');
+		const li = (html) => legend.append(Object.assign(document.createElement('li'), { innerHTML: html }));
+		for (const k of ['secret', 'hint', 'hidden-text'])
+			if (counts[k]) li(`<span class="sw k-${k}" aria-hidden="true"></span>${counts[k]} ${counts[k] === 1 ? KINDS[k].one : KINDS[k].many}`);
+		if (inConsole) li('<span class="note">Also in the console (F12).</span>');
+		for (const t of offNow) {
+			const item = document.createElement('li');
+			item.className = 'off';
+			item.textContent = 'Not on screen now: ' + t;
+			legend.append(item);
+		}
+		document.body.append(legend);
+		// Under the toast (it wraps to several lines on phones), not behind it.
+		const t = document.querySelector('.secret-toast');
+		if (t instanceof HTMLElement) legend.style.top = Math.max(60, 16 + t.offsetHeight + 10) + 'px';
+	}
 
 	// Follow the targets (cats bounce, pages scroll); this is tracking, not
 	// animation, so it runs with animations paused too.
@@ -205,6 +300,8 @@ export function revealSecrets() {
 		cancelAnimationFrame(raf);
 		undoDismiss();
 		layer.remove();
+		legend?.remove();
+		document.documentElement.classList.remove('bsw-on');
 		escape?.classList.remove('roll-reveal');
 		release();
 	}
