@@ -3,6 +3,7 @@
 // the arrow. Drag the tape onto the player (mouse or touch), or press the tape
 // (it's picked up) and then press the player. The player grows, and asks:
 // “Wanna play a game?” A plain click or tap on the tape only says "Play me".
+// After 5 s everything resets: the tape goes back and the player shrinks.
 // On touch screens a "Say it:" field then appears under the player, since
 // there's no keyboard to type the code on (sayCheat, see secrets/cheats.js).
 
@@ -12,6 +13,7 @@ const QUOTE = '“Wanna play a game?”';
 const DRAG_START = 6; // px of movement before a press becomes a drag
 const DROP_SLOP = 24; // px around the player that still counts as a hit
 const EDGE = 48; // px from the viewport edge where a drag scrolls the page
+const RESET_MS = 5000; // how long the loaded player stays up
 
 const tape = /** @type {HTMLButtonElement | null} */ (document.getElementById('deck-tape'));
 const spot = tape?.closest('.tape-spot');
@@ -29,6 +31,7 @@ if (tape && spot && bubble && deck && player && quote && status && say && sayInp
 	const touchOnly = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
 	let loaded = false;
 	let bubbleTimer = 0;
+	let resetTimer = 0;
 
 	const announce = (/** @type {string} */ text) => {
 		status.textContent = '';
@@ -68,6 +71,26 @@ if (tape && spot && bubble && deck && player && quote && status && say && sayInp
 		// The tape is gone: don't strand keyboard focus on the page body.
 		// (focusVisible is a hint; browsers without it just show the ring.)
 		if (hadFocus) player.focus(/** @type {FocusOptions} */ ({ focusVisible: ring }));
+		clearTimeout(resetTimer);
+		resetTimer = window.setTimeout(reset, RESET_MS);
+	};
+
+	// Back to the start: tape in its spot, empty small player, no quote. Waits
+	// while someone is typing in the "Say it" field.
+	const reset = () => {
+		if (!loaded) return;
+		if (document.activeElement === sayInput || sayInput.value.trim()) {
+			resetTimer = window.setTimeout(reset, RESET_MS);
+			return;
+		}
+		loaded = false;
+		deck.classList.remove('is-loaded');
+		player.setAttribute('aria-label', 'A cassette player, empty');
+		quote.textContent = '';
+		say.hidden = true;
+		sayNote.textContent = '';
+		/** @type {HTMLElement} */ (spot).hidden = false;
+		tape.style.transform = '';
 	};
 
 	// ---------------------------------------------------------------- click / keyboard
