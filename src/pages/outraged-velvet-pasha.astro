@@ -82,8 +82,8 @@ const place = [
 
 		cat.addEventListener('click', () => {
 			// Zeus (if this was the 10th secret) waits: Mongo comes after the third
-			// poke, and the cat stays furious (data-quiet held) until 1.6 s after
-			// the last one.
+			// poke, and data-quiet is held until 1.7 s after the last one (longer
+			// if Mongo has to wait for a cheat, the Goat or Zeus).
 			noteSecret('cat-face', { zeusAfter: 6000 });
 			holdQuiet('cat-fury');
 			pokes++;

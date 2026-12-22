@@ -123,7 +123,7 @@ export function glurp() {
 	const { g, W, H, remove } = pixelLayer(clamp(Math.floor(Math.min(innerWidth / 92, innerHeight / 112)), 2, 9));
 	const cx = Math.round(W / 2);
 	const gy = H - Math.max(13, Math.round(H * 0.11)); // the floor
-	const foot = makeFoot(gy + FOOT_DROP);
+	const foot = makeFoot(gy + FOOT_DROP + 4); // spare rows on top: the landing jolts it down 3
 	const footX = cx - Math.round(FOOT_W / 2);
 	const footY = gy + FOOT_DROP - foot.height; // where it stands
 	const pool = makePool();

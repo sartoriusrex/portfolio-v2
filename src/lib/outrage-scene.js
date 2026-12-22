@@ -107,14 +107,14 @@ const TV = [
 	'bBkSSSSSSSSSSSSSkBdddddb',
 	'bBkssssssssssssskBBBBBBb',
 	'bBkSSSSSSSSSSSSSkBdddddb',
-	'bBkkkkkkkkkkkkkkKBBBBBBb',
+	'bBkkkkkkkkkkkkkkkBBBBBBb',
 	'bBBBBBBBBBBBBBBBBBBBBBBb',
 	'.bbbbbbbbbbbbbbbbbbbbbb.',
 	'...dd..............dd...',
 ];
 const TV_COLORS = { a: '#ff3cf0', m: '#c9c9dc', d: '#4a2a18', b: '#7a4524', B: '#b5713c', k: '#05050c', s: '#3a1a78', S: '#5a2fb0', y: '#fff27a' };
 
-// On its screen: a green boar with a very human face (hair, cheekss, worried
+// On its screen: a green boar with a very human face (hair, cheeks, worried
 // eyes, tusks). Half-size pixels; the left half, mirrored for the right one.
 const BOAR = [
 	'.GG.......hhh',
