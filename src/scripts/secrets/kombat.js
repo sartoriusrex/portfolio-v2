@@ -73,30 +73,44 @@ function text(g, str, x, y, color, sc = 1, shadow = INK) {
 }
 const textWidth = (str, sc = 1) => (str.length * 6 - 1) * sc;
 
-/** Pre-renders one letter: per-row gradient, ink outline. */
+/**
+ * Pre-renders one letter as two layers: `ink` (a thick outline and drop
+ * shadow) and `face` (per-row gradient). A title draws every ink layer first,
+ * then every face, so a wide outline never eats into the letter beside it.
+ * Both canvases have `o` px of padding: draw them at (x - o + 1, y - o + 1) to
+ * put the letter at (x + 1, y + 1).
+ */
 function letter(ch, sc, rows) {
-	const c = document.createElement('canvas');
-	c.width = 5 * sc + 2;
-	c.height = 7 * sc + 3;
-	const g = c.getContext('2d');
+	const o = sc >= 3 ? 2 : 1;
+	const layer = () => {
+		const c = document.createElement('canvas');
+		c.width = 5 * sc + 2 * o + 1;
+		c.height = 7 * sc + 2 * o + 1;
+		return [c, c.getContext('2d')];
+	};
+	const [ink, gi] = layer();
+	const [face, gf] = layer();
 	const gl = glyph(ch);
-	const put = (dx, dy, color) => {
+	const put = (g, dx, dy, color) => {
 		for (let p = 0; p < 35; p++) {
 			if (gl[p] !== '#') continue;
 			g.fillStyle = color || rows[Math.floor(p / 5)];
-			g.fillRect(1 + dx + (p % 5) * sc, 1 + dy + Math.floor(p / 5) * sc, sc, sc);
+			g.fillRect(o + dx + (p % 5) * sc, o + dy + Math.floor(p / 5) * sc, sc, sc);
 		}
 	};
-	// Outline and a drop shadow, then the colored letter.
-	for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [0, 2], [1, 2]]) put(dx, dy, INK);
-	put(0, 0);
+	// A solid outline o px wide all round, heavier toward the bottom right
+	// (the drop shadow).
+	for (let dy = -o; dy <= o + 1; dy++) for (let dx = -o; dx <= o + 1; dx++) put(gi, dx, dy, INK);
+	put(gf, 0, 0);
 	// A 1px highlight along each pixel's top edge, for that shiny arcade look.
-	g.fillStyle = 'rgba(255,255,255,0.35)';
-	for (let p = 0; p < 35; p++) if (gl[p] === '#' && (p < 5 || gl[p - 5] !== '#')) g.fillRect(1 + (p % 5) * sc, 1 + Math.floor(p / 5) * sc, sc, 1);
-	return c;
+	gf.fillStyle = 'rgba(255,255,255,0.35)';
+	for (let p = 0; p < 35; p++) if (gl[p] === '#' && (p < 5 || gl[p - 5] !== '#')) gf.fillRect(o + (p % 5) * sc, o + Math.floor(p / 5) * sc, sc, 1);
+	return { ink, face, o };
 }
 
-const RED_ROWS = ['#ff7070', '#ff3030', '#e80b0b', '#c80000', '#a40000', '#820000', '#600000'];
+// Bright at the top, but never so dark at the bottom that it sinks into the
+// blood behind it.
+const RED_ROWS = ['#ff9090', '#ff4a4a', '#ff2020', '#f00a0a', '#d80000', '#bc0000', '#9e0000'];
 const GOLD_ROWS = ['#fffbd0', '#fff27a', '#f5d300', '#f5c400', '#d9a400', '#b07800', '#8a5a00'];
 const YELLOW_ROWS = ['#fffbd0', '#fff700', '#fff700', '#f5d300', '#f5d300', '#d9a400', '#b07800'];
 
@@ -105,7 +119,8 @@ function makeTitle(str, W, rows, maxSc = 3) {
 	const fit = (line) => Math.min(maxSc, Math.floor((W - 8) / (line.length * 6)));
 	let lines = [str];
 	if (fit(str) < 3 && str.includes(' ')) lines = str.split(' ');
-	const sc = Math.max(1, Math.min(...lines.map(fit)));
+	// Two-line titles stay at most 3x, so they don't cover half the stage.
+	const sc = Math.max(1, Math.min(lines.length > 1 ? 3 : maxSc, ...lines.map(fit)));
 	const lh = 7 * sc + 4;
 	let n = 0;
 	const out = lines.map((line, li) => {
@@ -524,6 +539,32 @@ function splat(s, x, y, r, delay = 0) {
 	s.splats.push({ x, y, r, age: -delay, blobs, drips });
 }
 
+/**
+ * A splat somewhere around the edges of the screen: the left or right margin,
+ * or low down on the floor. It never lands in (or reaches into) the `keep`
+ * column ({ x0, x1, y1 }: x0..x1 from the top of the screen down to y1), so
+ * whatever is held up there stays in plain sight.
+ */
+function edgeSplat(s, r, delay = 0, keep = null) {
+	const reach = (rr) => rr * 2.4 + 2; // how far the spatter around a splat can land
+	for (let i = 0; i < 40; i++) {
+		const zone = Math.random();
+		let x, y;
+		if (zone < 0.35) [x, y] = [rand(0, s.W * 0.12), rand(s.H * 0.1, s.H * 0.95)];
+		else if (zone < 0.7) [x, y] = [rand(s.W * 0.88, s.W), rand(s.H * 0.1, s.H * 0.95)];
+		else [x, y] = [rand(0, s.W), rand(s.G + 2, s.H)];
+		let rr = r;
+		if (keep && x + reach(rr) > keep.x0 && x - reach(rr) < keep.x1 && y - reach(rr) < keep.y1) {
+			// Too close: a smaller splat that just clears the column, if any.
+			const room = Math.max(x > keep.x1 ? x - keep.x1 : x < keep.x0 ? keep.x0 - x : 0, y > keep.y1 ? y - keep.y1 : 0);
+			rr = Math.floor((room - 2) / 2.4);
+			if (rr < 2) continue;
+		}
+		splat(s, x, y, rr, delay);
+		return;
+	}
+}
+
 function disc(g, cx, cy, r) {
 	const R = Math.max(0.5, r);
 	for (let dy = -Math.floor(R); dy <= Math.floor(R); dy++) {
@@ -820,15 +861,40 @@ function drawBubble(g, s, b) {
 	text(g, b.text, x + 3, y + 2, b.color || '#c80000', 1, null);
 }
 
-function drawTitle(g, s, T, age, y0) {
+/**
+ * Draws a title. With `band`, a dark backing band fades in behind it first
+ * (the closing title is drawn last, over all the blood, and has to read).
+ */
+function drawTitle(g, s, T, age, y0, band = false) {
 	if (!T || age < 0) return;
+	if (band) {
+		const sc = T.sc;
+		const x0 = Math.max(0, Math.min(...T.letters.map((l) => l.x)) - 4 * sc);
+		const x1 = Math.min(s.W, Math.max(...T.letters.map((l) => l.x)) + 1 + 9 * sc);
+		const top = Math.max(0, y0 - 3 * sc);
+		const bot = Math.min(s.H, y0 + T.h + 2 * sc);
+		const a = clamp(age / 0.15);
+		g.save();
+		g.globalAlpha = a * 0.84;
+		g.fillStyle = INK;
+		g.fillRect(x0, top, x1 - x0, bot - top);
+		// Thin rules in the title's color along the top and bottom edge.
+		g.globalAlpha = a;
+		g.fillStyle = T.rows[2];
+		g.fillRect(x0, top, x1 - x0, 1);
+		g.fillRect(x0, bot - 1, x1 - x0, 1);
+		g.restore();
+	}
+	const placed = [];
 	for (const l of T.letters) {
 		const tt = age - l.i * 0.04;
 		if (tt < 0) continue;
 		const drop = Math.max(0, 1 - tt / 0.16);
 		const bounce = tt > 0.16 && tt < 0.3 ? -Math.sin(((tt - 0.16) / 0.14) * Math.PI) * T.sc : 0;
-		g.drawImage(l.cv, l.x, Math.round(y0 + l.y - drop * drop * 40 + bounce));
+		placed.push([l, l.x + 1 - l.cv.o, Math.round(y0 + l.y - drop * drop * 40 + bounce) + 1 - l.cv.o]);
 	}
+	for (const [l, x, y] of placed) g.drawImage(l.cv.ink, x, y);
+	for (const [l, x, y] of placed) g.drawImage(l.cv.face, x, y);
 	if (T.rows === RED_ROWS && age > 0.7) {
 		// Blood drips from the bottom of the letters.
 		g.fillStyle = '#a40000';
@@ -1122,6 +1188,9 @@ const SCENES = [
 			s.A.x = s.ax - 6;
 			s.head = null;
 			s.ax = s.A.x;
+			// Where the ripped-off head and its spine are held up (from the
+			// victim's spot to Kragg's raised hand): no blood on the glass there.
+			s.keep = { x0: s.bx - 34, x1: s.bx + 26, y1: s.G - 16 };
 		},
 		step(s, t, dt, at, sfx) {
 			const { A, B } = s;
@@ -1163,9 +1232,11 @@ const SCENES = [
 				sfx.crunch();
 				sfx.squelch();
 				sfx.thud();
-				splat(s, s.W * 0.55, s.H * 0.35, 7);
-				splat(s, s.W * 0.7, s.H * 0.5, 5, 0.1);
-				splat(s, s.W * 0.42, s.H * 0.25, 4, 0.18);
+				// The spray hits the glass around the edges, never over the
+				// trophy: the head and spine have to read the whole time.
+				edgeSplat(s, 7, 0, s.keep);
+				edgeSplat(s, 5, 0.1, s.keep);
+				edgeSplat(s, 4, 0.18, s.keep);
 			});
 			if (t >= 3.5) {
 				// The trophy goes up in a high hand; the body fountains, buckles, falls.
@@ -1207,7 +1278,7 @@ const SCENES = [
 					sfx.squelch();
 					sfx.crunch();
 					sfx.boom();
-					for (let i = 0; i < 11; i++) splat(s, rand(s.W * 0.05, s.W * 0.95), rand(s.H * 0.1, s.H * 0.9), Math.round(rand(3, 12)), rand(0, 0.4));
+					for (let i = 0; i < 11; i++) edgeSplat(s, Math.round(rand(3, 12)), rand(0, 0.4), s.keep);
 					s.titleAt = t + 0.6;
 				});
 				if (t > s.stompT + 0.8) A.pose = mix(P.stomp, P.trophy, ease(span(t, s.stompT + 0.8, s.stompT + 1.2)));
@@ -1339,7 +1410,7 @@ export function kombat(opts = {}) {
 		stain: stainCv.getContext('2d'),
 		arena: buildArena(W, H, G),
 		fired: new Set(),
-		title: makeTitle(sc.title, W, sc.rows),
+		title: makeTitle(sc.title, W, sc.rows, 4),
 		announce: makeTitle('FINISH!', W, YELLOW_ROWS, 3),
 	};
 	s.B.pose = P.dazed;
@@ -1424,7 +1495,10 @@ export function kombat(opts = {}) {
 			g.globalAlpha = 1;
 		}
 		drawSplats(g, s, fadeAll);
-		if (s.titleAt !== undefined) drawTitle(g, s, s.title, t - s.titleAt, titleY);
+		// Last of all, over the blood on the glass. Red FATALITY sits on a dark
+		// band so it can't drown in the red; the gold title reads on its own
+		// thick outline and leaves Kragg's trophy in view behind it.
+		if (s.titleAt !== undefined) drawTitle(g, s, s.title, t - s.titleAt, titleY, sc.rows === RED_ROWS);
 	};
 
 	let stop = () => {};
