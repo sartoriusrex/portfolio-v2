@@ -192,7 +192,7 @@ import Roll from '../layouts/Roll.astro';
 </style>
 
 <script>
-	import { summonGoat } from '../scripts/roll/goat.js';
+	import { goatComes, summonGoat } from '../scripts/roll/goat.js';
 	import { summonZeus } from '../scripts/secrets/zeus.js';
 	import { sayCheat } from '../scripts/secrets/cheats.js';
 	import { isTerminalCode } from '../scripts/secrets/terminal-mode.js';
@@ -712,17 +712,19 @@ import Roll from '../layouts/Roll.astro';
 		noteSecret('terminal-door');
 		setBusy(true);
 		setTimeout(() => {
-			log.replaceChildren();
 			setBusy(false);
-			// Winners get the Goat; Esc or "stay" returns to the menu.
+			const back = () => {
+				showMenu();
+				scrollToBottom();
+				input.focus();
+			};
+			// Some winners get the Goat; Esc or "stay" returns to the menu.
+			if (!goatComes()) return back();
+			log.replaceChildren();
 			summonGoat({
 				from: 'green-glass-terminal',
 				caption: 'You got through the green glass door. The Goat approves. Roll the die.',
-				onClose: () => {
-					showMenu();
-					scrollToBottom();
-					input.focus();
-				},
+				onClose: back,
 			});
 		}, 1500);
 	}

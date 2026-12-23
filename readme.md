@@ -100,7 +100,8 @@ src/
     roll-hint.js      the hint card at the bottom of the screen (Roll hints and cheat hints)
     roll/             Roll-page code
       <slug>.js         the bigger pages keep their script here (smaller ones are inline in the .astro)
-      goat.js           summonGoat(): the Goat; summonHead(): the entrance he shares with Mongo
+      goat.js           summonGoat(): the Goat; maybeGoat(): one time in three; summonHead(): the entrance he shares with Mongo
+      goat-time.js      playClock(): time played, so he only comes after long games
       mongo.js          summonMongo(): Mongo the velociraptor (outrage page); art in mongo-art.js
       touch.js          isTouch, bringIntoView, wireTouchPause
       share.js          shareScore(): share sheet or clipboard
@@ -246,7 +247,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `secrets.terminal` (**session**Storage) | `{cwd, history}` while terminal mode is open | `secrets/terminal-mode.js` |
-| `secrets.cat:<path>` (**session**Storage) | the black cat already crossed this page | `secrets/black-cat.js` |
+| `secrets.cat:<path>` (**session**Storage) | the black cat already crossed this page in this tab | `secrets/black-cat.js` |
 
 **The 30-day rule** (`src/components/Keep.astro`, inline at the top of every `<head>`,
 before any other script reads storage): every page load stores `site.lastVisit`. If
@@ -305,7 +306,7 @@ focused inside the click handler so iOS opens the keyboard. Enter or Go → `say
 anything else "Nothing happens." Esc, a click outside or the T again closes it, and
 focus goes back to the T (unless the effect took it, like the iddt map). Keys typed in
 it stop at the box, so games don't see them. Font size stays ≥ 16 px (iOS zooms
-smaller fields). Don't add other "type a code" fields; point at the T instead.
+smaller fields). Any other button with `data-type-box` opens it too. Don't add other "type a code" fields; point at the T instead.
 
 **One effect at a time.** Each code's function returns `true` if it ran and `false`
 if it was refused. Only `true` counts for the badge. Effects take the screen with
@@ -358,6 +359,8 @@ The whole website as a Linux terminal, until `exit`. Rules:
   selector there stops matching, the file is empty: check `fs.js` when renaming the classes
   of a main page or a Roll picture.
 - **Nothing can be written**, and nothing moves except the cursor.
+- `/` holds `home` and one hidden file, `.perfect-website.txt` (`perfect-website.js`; only
+  `ls -a` shows it): a parody of motherfuckingwebsite.com, which it links to.
 - **The admin page is not in it** and must not be mentioned in its code (it is public).
 - The 7 games only offer to go to the normal website (`GAMES` in `fs.js`).
 - While it is open, `<html class="term-on">` is set, the page is `inert` and told it is
@@ -435,7 +438,8 @@ a stable id in `SECRETS` (`src/lib/achievements.js`; `SECRET_COUNT` = its length
 fires. The element gets `data-secret="short label"`, which `blacksheepwall` shows as
 a "secret · label" tag. `SECRET_PAGES` (same file) says which page each id is on (a
 Roll slug, or an `UPSTAIRS` page: Home, About, Contact, 404); the second `iddt` and
-the admin page read it. The admin page lists every id (`SECRET_INFO`).
+the admin page read it. `SECRET_INFO` (`src/lib/secret-info.js`) describes every
+id, for the admin page and `secrets.txt` (below).
 
 **What `blacksheepwall` outlines** (`revealSecrets` in `classics.js`), so mark new
 things or it won't see them:
@@ -457,14 +461,25 @@ outlined. Hint spots are not page secrets: they don't carry `data-secret`.
 
 **The Goat** (`summonGoat({from, onClose})` in `src/scripts/roll/goat.js`): the screen
 dims, an ASCII goat head descends, screams and spits out a d20 that rolls to another
-page. Esc or "no thanks, I'll stay" closes him. He comes after every game over (2.2 s
-later) and at the end of most secrets. He counts sightings (`secrets.goat`) and gets
+page. Esc or "no thanks, I'll stay" closes him. He is meant to be rare: after a game only
+if that one game took more than 5 minutes of actual play (`playClock()` in `goat-time.js`;
+pauses and hidden tabs don't count), and after most page secrets one time in three
+(`maybeGoat()`; the page's `onClose` runs either way). Only the `goat` code always brings
+him. He counts sightings (`secrets.goat`) and gets
 angrier up to rage 6.
 
 **Mongo** (`summonMongo()` in `src/scripts/roll/mongo.js`): a neon blue velociraptor head
 with pink feathers, on the third poke of the outraged cat. Same entrance, die and Esc as
 the Goat (`summonHead()` in `goat.js`; his layer is a `.goat-layer` too, so everything
 that waits for the Goat waits for him), but he chirps and isn't counted in `secrets.goat`.
+
+**The System alert desktop** (`enormous-butter-seal`): the alerts start when somebody
+presses Start. The d20 and the T are desktop icons there (roll.exe, say.exe; the corner
+ones are hidden until the crash). `cheats.txt` and `secrets.txt` show an error until
+`filesUnlocked()` (`src/lib/desktop-files.js`): Deus Mode is on, or `blacksheepwall` or
+`iddt` was used at some point. Then they list every code and every page secret, ticked
+when done. It is the only public place that prints the codes: a new cheat needs a line in
+`CHEATS` there. Its code is public, so it can be read without unlocking anything.
 
 **Clipford** (`idclip`): an original googly-eyed paperclip in the top-right corner,
 22 parody tips.
@@ -511,7 +526,7 @@ Mechanisms:
 | `abacabb` | The duel: the scrolling ticker |
 | `iddqd` | Nebula Swarm: the Paused screen |
 | `blacksheepwall` | Noodle Maze: the console note (`about`) |
-| `dejavu` | Home, About, Contact, 404, Changelog: a black cat crosses the screen, then does it again; clicking it says "meow" the first time, "...huh...*deja vu* 🐇" the second (`black-cat.js`, `?cat` forces it). The last two words of the "Follow the white rabbit" console line are a code too |
+| `dejavu` | Home, About, Contact, 404, Changelog: a black cat crosses the screen, then does it again; on one page load in five; clicking it says "meow" the first time, "...huh...*deja vu* 🐇" the second (`black-cat.js`, `?cat` forces it). The last two words of the "Follow the white rabbit" console line are a code too |
 | `glurpglurp` | This is an outrage: the little pixel TV beside the cat (the code itself works everywhere) |
 
 The exact wording changes often. The source of truth is the page itself plus the
@@ -705,7 +720,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | When you… | …also update |
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
-| add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; the Goat after game over; `<slug>.scores` as `[{score, at, deus?, slow?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
 | add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |

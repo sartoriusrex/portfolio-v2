@@ -4,6 +4,7 @@
 import { bySlug, rolls } from '../lib/rolls.js';
 import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
+import { SECRET_INFO } from '../lib/secret-info.js';
 import { TERMINAL_GUIDE } from '../lib/terminal-guide';
 
 // Roll pages describe themselves (the `description` prop they pass to the
@@ -38,13 +39,13 @@ const EXTRA: Record<string, string[]> = {
 		'Tools: pencil, brush (3 sizes), spray can (3), paint bucket, color picker, eraser (3, paints the secondary color), line / rectangle / ellipse (outline or filled; Shift snaps), text (VT323).',
 		'Left click = primary color, right click = secondary. Palette: click = primary; right-click, Shift+click or Shift+Enter = secondary. Undo/redo 40 steps (Ctrl+Z, Ctrl+Y). Clear can be undone; New (asks first) wipes everything.',
 		'Share my masterpiece: 960 × 640 PNG signed "dennismai.dev". Phones: share sheet; elsewhere: downloads pixel-smudge-masterpiece.png and copies a brag line.',
-		'SECRET: the last color, "Goat gray" (tiny horns, tooltip "Nobody picks Goat gray. Nobody.") summons the Goat ("Somebody picked Goat gray. The Goat approves.").',
+		'SECRET: the last color, "Goat gray" (tiny horns, tooltip "Nobody picks Goat gray. Nobody.") summons the Goat one time in three ("Somebody picked Goat gray. The Goat approves.").',
 		'Storage: localStorage "crayon-static-easel.drawing". Marks the page busy while drawing (and 0.5 s after), so strokes never set off surprises.',
 	],
 	'thunder-staff-wyrm-duel': [
 		'Deliberately NOT responsive: a fixed 180 × 56 character scene in 16 px text; smaller screens scroll sideways.',
 		'Fireball flickers, staff orb crackles, stars twinkle, the top flag waves (all frozen when animations are paused).',
-		'SECRET: click the flag on the castle\'s tallest tower → the sky turns red, a beam shines down, an ASCII goat with a flaming eye floats down between wizard and dragon, lands with a thud and "BAAAAAAH!!", then the Goat. Closing the Goat sends the little goat back up.',
+		'SECRET: click the flag on the castle\'s tallest tower → the sky turns red, a beam shines down, an ASCII goat with a flaming eye floats down between wizard and dragon, lands with a thud and "BAAAAAAH!!", then (one time in three) the Goat, and the little goat goes back up.',
 		'The corner die sits higher here so it clears the sideways scrollbar.',
 	],
 	'queen-spade-heartbreak': [
@@ -54,7 +55,7 @@ const EXTRA: Record<string, string[]> = {
 		'Computer players: pass away Q♠/A♠/K♠ and high hearts, duck under tricks, dump the Queen when void, sometimes try to shoot the moon.',
 		'Scores: "queen-spade-heartbreak.scores", wins only, your final points, lower is better.',
 		'Deus Mode: your Q♠ counts 0 (a ⚡ in the scoreboard) and a "⚡ Zeus is watching" badge shows.',
-		'Win → confetti, then the Goat ("The Goat respects a clean sheet."); loss → the Goat after 2.2 s. ?debug → window.heartsDebug (simulate(n) plays n computer-only hands).',
+		'Win → confetti, then the Goat ("The Goat respects a clean sheet."); loss → the Goat after 2.2 s. Either way only after more than 5 minutes of play. ?debug → window.heartsDebug (simulate(n) plays n computer-only hands).',
 	],
 	'banana-raptor-sprint': [
 		'Rules: "Avoid obstacles. Stay alive. Eat fruit to regain health." Health starts at 100; score = seconds alive.',
@@ -64,7 +65,7 @@ const EXTRA: Record<string, string[]> = {
 		'Velociraptors every 20 s on the dot, at ground level and much faster; a red "!" warns 1.2 s ahead.',
 		'Birds have their own spawner and come faster over time (down to one every ~0.6 s).',
 		'Speed: starts at 100 px/s, +3.4 px/s every second, max 310. Fruit: bananas +5, pineapples +10 (double jump).',
-		'Game over: Share my score, then the Goat after 2.2 s.',
+		'Game over: Share my score, then the Goat after 2.2 s if the run lasted more than 5 minutes.',
 		'Scores: localStorage "banana-raptor-sprint.scores". ?debug → window.brsDebug.',
 		'Deus Mode: obstacles do no damage (gold "-0"), health bar gold with ∞; triple jump (a third press within 0.5 s of the double jump). Fruit still heals; real health returns when Deus ends.',
 		'Bullet time: obstacles, velociraptors, birds and fruit trees come at 55% speed (the world scroll slows; the bird clock and the velociraptor schedule too, so the quiet gap around each velociraptor holds in distance and a raptor never arrives with an obstacle). The runner\'s jump, double jump and legs stay full speed, and the score still counts real seconds. Green "⏱SLOW" under the HP bar.',
@@ -72,7 +73,7 @@ const EXTRA: Record<string, string[]> = {
 	'bouncing-whisker-saver': [
 		'Six Cat Facts cats bounce DVD-logo style and change color on each wall hit. Clicking the stage (or Start) goes full screen.',
 		'SECRET: each cat is a button. A poke spins it 360°, makes it 1.35× faster (max 950 px/s) and 0.88× smaller (min 0.45×), "mrrow", and it starts colliding with the other cats (bonk, color change).',
-		'All 6 poked → they catch fire (crackle), 3 s later KABOOM into confetti, 2.6 s later the Goat. Closing the Goat resets the cats.',
+		'All 6 poked → they catch fire (crackle), 3 s later KABOOM into confetti, 2.6 s later (one time in three) the Goat, then the cats are back.',
 		'Cats by Vecteezy, credited on the page.',
 	],
 	'green-glass-terminal': [
@@ -83,7 +84,7 @@ const EXTRA: Record<string, string[]> = {
 		'When everything is met (checked here on load, at the menu and after each finished item, and on every other page the moment the last thing happens): "*** ACHIEVEMENT UNLOCKED: DEUS MODE ***" and Zeus. After that, DEUS / ZEUS or option 5 restarts the 15 minutes; before, DEUS / ZEUS is just an unknown command and option 5 does not exist.',
 		'Option 4 is the old green glass door game, unchanged (below).',
 		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins · anything else → "No, try again."',
-		'Winning brings the Goat ("You got through the green glass door. The Goat approves.").',
+		'Winning brings the Goat one time in three ("You got through the green glass door. The Goat approves.").',
 		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM." The line "Finish them all and the gods take notice. Type DEUS." (and HELP\'s DEUS line) only show once Deus Mode is earned.',
 		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl."), ADVENT, PLUGH, XYZZY (runs the xyzzy cheat; see Cheat-code hints).',
 		'No debug hook any more (?debug / window.termDebug was removed so nobody can skip to Deus Mode). To test, seed localStorage "green-glass-terminal.progress" and "secrets.olympus".',
@@ -104,7 +105,7 @@ const EXTRA: Record<string, string[]> = {
 		'Controls: mouse/finger drag, W/S or ↑/↓. Esc or P pauses (hidden tab too). Sound on/off button.',
 		'Each point YOU score makes the computer nastier: faster ball, faster and bigger computer paddle, less error, aims away from you, your paddle shrinks 36 → 19 px, curveballs from your 8th point, the computer reads curves from your 15th. Its own points only nudge things up a little. Mood line: napping → furious.',
 		'Tuning: a perfect bot wins every time, a near-perfect one ~15%, a good one never (avg ~14), a casual one 2–3 points.',
-		'Win → confetti, fanfare, the Goat after 4.5 s ("Even the Goat is impressed. Roll the die."). Loss → the Goat after 2.2 s.',
+		'Win → confetti, fanfare, the Goat after 4.5 s ("Even the Goat is impressed. Roll the die."). Loss → the Goat after 2.2 s. Either way only after more than 5 minutes of play.',
 		'Scores: localStorage "paddle-fury-twentyone.scores". ?debug → window.pfDebug.',
 		"Deus Mode: your paddle is 64 px tall and 8 px thick (normally 36 → 19 and 4), in gold. Your misses don't count: the computer's score freezes and the ball is served to you again. You can still win 21.",
 		'Bullet time: the ball and the computer paddle run at 45% (the computer\'s reaction delay stretches too); your paddle is full speed, so you reach almost anything. A slow ball is slow for both sides, so it won\'t win the match for you. Green "⏱SLOW" bottom right.',
@@ -116,7 +117,7 @@ const EXTRA: Record<string, string[]> = {
 	],
 	'dial-up-time-capsule': [
 		'31 sites checked on Dec 19, 2026: 21 still online and linked, 10 gone with Wayback links. NSFW sites left out.',
-		'SECRET: click the visitor counter (tooltip "Is this thing even connected?") → dial-up modem screech while the digits spin like a slot machine. Every 3rd spin lands on 666666 and brings the Goat.',
+		'SECRET: click the visitor counter (tooltip "Is this thing even connected?") → dial-up modem screech while the digits spin like a slot machine. Every 3rd spin lands on 666666, which brings the Goat one time in three.',
 	],
 	'alphabet-kazoo-orchestra': [
 		'Keys laid out like a US keyboard. Z = C2 (lowest); notes rise to 0 = C7. Shift or the ♯ button plays sharps.',
@@ -134,7 +135,7 @@ const EXTRA: Record<string, string[]> = {
 		'Controls: ← → or A/D, Space to fire (hold for auto-fire, 2 shots on screen max). Touch: drag, fires while held. Esc or P pauses.',
 		'Points: drone 50 (100 diving), stinger 80 (160), warden 150 (400, 2 hits, dives with escorts). Wave clear = 500 × wave.',
 		'3 ships, extras at 20,000 and 70,000. Harder every wave (more divers, faster bullets, more shots). A test bot died in wave 3 every time.',
-		'Game over → the Goat after 2.2 s. 999,990+ → "Too good" and the Goat right away ("That score is impossible. The Goat is suspicious.").',
+		'Game over → the Goat after 2.2 s if the run lasted more than 5 minutes. 999,990+ → "Too good" and (same rule) the Goat right away ("That score is impossible. The Goat is suspicious.").',
 		'Scores: localStorage "nebula-swarm-gauntlet.scores". ?debug → window.nsgDebug.',
 		'Deus Mode: rapid fire (0.08 s between shots instead of 0.26, up to 7 shots on screen instead of 2); losing a ship costs no life, HUD shows ∞.',
 		'Bullet time: aliens (entry swoops, sway, dives, how often they dive and shoot) and their bullets at 45%, stars too. Your ship, shots and fire rate full speed. Green "⏱SLOW" under HI.',
@@ -143,7 +144,7 @@ const EXTRA: Record<string, string[]> = {
 		'Top-down DOS-style ski game: trees, rocks, stumps, skiers, snowboarders; moguls slow you; ramps launch you; flag gates pay.',
 		'Controls: ← → turn one notch (7 headings), ↓ tuck, ↑ brake, Space jump (never over trees), ← → in the air = tricks. Touch: on-screen pad, or tap left/middle/right. Esc or P pauses.',
 		'Score = meters + style: ramp +40, trick +25, spin +50, gate +50, jump a rock/stump +10, a person +30. 3 crashes = "Wipeout".',
-		'At 2,000 m the Goat (flaming eyes) chases you, speeding up; a sharp sideways dodge makes him overshoot. Caught → "The Goat caught you. The Goat always catches you." Chase length still needs a real play-test.',
+		'At 2,000 m the Goat (flaming eyes) chases you, speeding up; a sharp sideways dodge makes him overshoot. Caught → "The Goat got you"; the big Goat ("The Goat caught you. The Goat always catches you.") only comes if the run lasted more than 5 minutes. Chase length still needs a real play-test.',
 		'Scores: localStorage "goat-chased-slalom.scores". ?debug → window.gcsDebug.',
 		'Deus Mode: crashes don\'t count (back up in 0.5 s); jumps 2× as high with 1.8× the air time, clearing trees mid-air (+20 "OVER"); the Goat can\'t catch you ("BOING", he restarts 30 m back). HUD shows ∞.',
 		'Bullet time: the Goat runs at half speed (speed, speed-up and sideways tracking), so a skier who keeps moving outruns him; other skiers and snowboarders weave sideways at 45% (their downhill drift stays, since slowing it would bring them up at you faster). Your skier is the slope\'s scroll, so trees, rocks, ramps and gates are unchanged. Green "⏱SLOW" top right.',
@@ -158,7 +159,7 @@ const EXTRA: Record<string, string[]> = {
 		'Controls: drag (mouse or touch); tap = best spot (foundation, then a pile); double-click = foundation. Keys: Tab / arrows between piles, Enter or Space pick up and drop, Esc puts back or pauses, F foundation, U or Ctrl+Z undo (unlimited), P pause. Pausing hides the cards.',
 		'Auto-finish once everything is face up and the stock is empty; the clock stops when it starts.',
 		'Score = seconds to win, lower is better: "velvet-deck-patience.scores" = [{score, at, draw}].',
-		'Win → our own bouncing-cards cascade (motion off: just the panel), then the Goat after 6.5 s ("Even the Goat plays Solitaire.").',
+		'Win → our own bouncing-cards cascade (motion off: just the panel), then, if the game took more than 5 minutes, the Goat after 6.5 s ("Even the Goat plays Solitaire.").',
 		'Deus Mode: a "Divine hint" button lights up a legal move.',
 		'?debug → window.solDebug (nearWin(), deal(seed), setState, …).',
 	],
@@ -166,15 +167,17 @@ const EXTRA: Record<string, string[]> = {
 		'Neon snake in a maze. Arrows/WASD, swipe, or the on-screen pad. Esc or P pauses.',
 		'Snacks (cheese, banana, berry, dumpling) +1 point and +1 length. Wall = "Bonk!", yourself = "Tangled!".',
 		'Every 6 snacks a new maze: Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, then around again. Speed 6 cells/s, +1.1 per level, max 16. No dead ends; snacks only where you can reach them.',
-		'100 snacks → "Too much noodle!" and the Goat early. Normal game over → the Goat after 2.2 s.',
+		'100 snacks → "Too much noodle!" and the Goat early. Normal game over → the Goat after 2.2 s. Either way only after more than 5 minutes of play.',
 		'Scores: localStorage "labyrinth-noodle-crawl.scores". ?debug → window.nmDebug.',
 		'Deus Mode: the noodle goes through walls and itself, and wraps from one edge to the opposite one. When Deus ends, walls and your body are deadly again at once.',
 		'Bullet time: no effect (nothing moves here but the noodle).',
 	],
 	'enormous-butter-seal': [
-		'Starts on load: 10 fake virus alerts, each followed by one of 7 jokes, then "Just kidding, of course…".',
+		'Nothing happens until the visitor presses Start: then 10 fake virus alerts, each followed by one of 7 jokes, then "Just kidding, of course…".',
 		'The first OK goes full screen. Then the screen dies: two quick gray blinks in the first third of a second, then black; after 10 s a link home appears.',
 		'The fake taskbar clock reads 4:20 PM.',
+		'Desktop icons: roll.exe is the d20 and say.exe is the T box (both are hidden in the corner here, and return after the crash).',
+		'cheats.txt and secrets.txt: "Access denied" until Deus Mode is on, or blacksheepwall or iddt was used once. Then they list all the cheat codes (except the Deus ones, a coffee stain until Deus Mode is known) and all the page secrets, ticked when done. blacksheepwall marks both icons as hints.',
 	],
 };
 
@@ -284,7 +287,7 @@ const HINTS: [string, string, string, string][] = [
 	['Home', 'Bottom-right corner of the arcade cabinet: a tiny orange ball with four red stars', 'Button ("A four-star ball"), no text: click or tap → the ball grows and is engulfed in blue pixel flames for 1.8 s (motion off: a still blue glow). Screen readers hear "The ball is engulfed in blue flames." Code in src/components/Hero.astro.', 'kaioken'],
 	['Home', 'Developer console, third message (green)', 'Console: "Wake up, Crawler. Follow the white rabbit." with blank lines above and below (src/scripts/secrets/white-rabbit.js). Points to the About rabbit. Its last two words are also a code themselves.', 'bullettime / whiterabbit'],
 	['About', 'Developer console', 'The same line as Home: "Wake up, Crawler. Follow the white rabbit.", blank lines above and below.', 'bullettime'],
-	['Home, About, Contact, 404, Changelog', 'A black pixel cat walks across the bottom of the screen, right to left, about 12 s after the page loads, then right away once more; each time it stops for 1 s three quarters of the way across', 'Button (data-cheat-hint): click or tap it on its first crossing → “meow”; on the second → “...huh...deja vu 🐇” (deja vu in italics). Once per page per visit (sessionStorage "secrets.cat:<path>"); test with ?cat. Motion off: it sits there, vanishes, and sits there again. Code in src/scripts/secrets/black-cat.js.', 'dejavu'],
+	['Home, About, Contact, 404, Changelog', 'A black pixel cat walks across the bottom of the screen, right to left, about 12 s after the page loads, then right away once more; each time it stops for 1 s three quarters of the way across', 'Button (data-cheat-hint): shows up on one page load in five; click or tap it on its first crossing → “meow”; on the second → “...huh...deja vu 🐇” (deja vu in italics). Once per page per visit (sessionStorage "secrets.cat:<path>"); test with ?cat. Motion off: it sits there, vanishes, and sits there again. Code in src/scripts/secrets/black-cat.js.', 'dejavu'],
 	['About', 'Night scene: a white ASCII rabbit in the grass right of the wizard\'s staff', 'Button (data-cheat-hint) over the ASCII: click or tap → “…I can dodge bullets…”', 'bullettime'],
 	['Contact', 'A tiny cassette tape at the end of "And for more fun, just answer a quick question.", and a pixel cassette player under the arrow below it', 'Drag the tape (mouse or touch) onto the player → the player grows, the tape shows in it, its light turns red, and above it: “Wanna play a game?” After 5 s it all resets (the tape goes back, the player shrinks). A plain click or tap on the tape: a "Play me" bubble (and the tape is picked up: then click or tap the player to put it in). Keyboard: Enter/Space on the tape picks it up ("Play me", aria-pressed), Enter on the player puts it in, Esc puts it down. Resets on reload. Code in src/scripts/tape-deck.js.', 'iwanttoplayagame'],
 	['C:\\> (terminal)', 'DIR lists ADVENT.TXT; TYPE ADVENT.TXT, ADVENT, PLUGH', 'Terminal text: Colossal Cave lines ("A HOLLOW VOICE SAYS PLUGH" … "(Wrong word. The cave had another one.)"). Typing XYZZY in the terminal runs the real cheat (page flips) and counts for the badge.', 'xyzzy'],
@@ -322,29 +325,12 @@ function pageOf(id: string): { title: string; href: string } {
 	const r = (bySlug as Record<string, { title: string }>)[page];
 	return r ? { title: r.title, href: `/${page}.html` } : { title: '(no page in SECRET_PAGES!)', href: '#olympus' };
 }
-const SECRET_INFO: Record<string, string> = {
-	'home-arcade': 'Home: click the arcade (burst of bits).',
-	'404-digits': '404: click one of the 4-0-4 digits.',
-	'almanac-fly': 'Poop almanac: swat a fly (fart, wobble).',
-	'paint-goat-gray': 'Paint: pick the "Goat gray" swatch (the Goat).',
-	'wizard-flag': 'Wizard vs dragon: the flag on the tallest tower (goat descends).',
-	'strider-moon': 'Ranger: click the moon (burning sky, dragon).',
-	'cat-face': 'Outraged cat: poke Donut (the third poke brings Mongo).',
-	'cat-saver-kaboom': 'Cat saver: poke all six cats → KABOOM.',
-	'terminal-rtfm': 'Terminal: type RTFM or MAN.',
-	'terminal-door': 'Terminal: win the green glass door game.',
-	'trumpet-rec': 'Rickroll: click the REC light (DUN DUN DUNNN).',
-	'dialup-counter': 'Dial-up: click the visitor counter.',
-	'dialup-666': 'Dial-up: the counter lands on 666666 (every 3rd spin, the Goat).',
-	'clackers-name': 'Keyboard: type "dennis".',
-	'about-eyes': 'About: click the red eyes in the forest behind the wizard (hint to the Roll page).',
-};
 
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
 	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
-	'The Goat (summonGoat): screen dims, an ASCII goat head descends (two thick ridged horns rising side by side from the crown and curling down into spirals beside the head, a glowing inverted pentagram on the forehead, flaming eyes, small flat ears, a goat muzzle with Y-shaped nostrils, a curled beard), screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Comes after every game over and at the end of most secrets (except the outraged cat\'s, where Mongo makes the same entrance).',
+	'The Goat (summonGoat): screen dims, an ASCII goat head descends (two thick ridged horns rising side by side from the crown and curling down into spirals beside the head, a glowing inverted pentagram on the forehead, flaming eyes, small flat ears, a goat muzzle with Y-shaped nostrils, a curled beard), screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Rare on purpose: after a game only if that game took more than 5 minutes of actual play, and at the end of most secrets one time in three. Only the goat code always brings him. (Except the outraged cat\'s, where Mongo makes the same entrance every time.)',
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
 	'Deus Mode (earned by doing everything Olympus wants, see below): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game), and extra knobs plus a custom palette in Liquid neon. The badge and Zeus only list powers for pages the visitor has found. Scores made in it get a ⚡.',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',

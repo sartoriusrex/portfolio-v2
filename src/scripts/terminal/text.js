@@ -69,7 +69,7 @@ const PLACES = {
 	'/roll.html': '~/roll',
 };
 const BLOCKS = /^(ADDRESS|ARTICLE|BLOCKQUOTE|DIV|DL|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|LI|MAIN|OL|P|SECTION|TABLE|TR|UL|VIDEO)$/;
-const SKIP = 'script, style, svg, template, form, input, button, noscript, [hidden], [aria-hidden="true"]';
+const SKIP = 'script, style, svg, template, form, input, button:not(.in-text), noscript, [hidden], [aria-hidden="true"]';
 
 /**
  * An element's text as terminal lines: headings, paragraphs, lists, links.

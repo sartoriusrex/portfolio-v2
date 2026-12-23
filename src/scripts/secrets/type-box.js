@@ -4,6 +4,9 @@
 // little field; Enter or Go hands the phrase to sayCheat (cheats.js).
 // Keyboard users can still just type a code anywhere: the global key buffer
 // ignores keys typed into this field, so nothing fires twice.
+//
+// Any other button with data-type-box opens it too (the desktop icon on the
+// System alert page, which hides the T).
 
 import { sayCheat } from './cheats.js';
 
@@ -105,8 +108,12 @@ function build() {
 	const note = /** @type {HTMLOutputElement} */ (box.querySelector('output'));
 
 	const isOpen = () => !pop.hidden;
+	const OTHERS = '[data-type-box]';
+	/** What opened it: gets the focus back. @type {HTMLElement} */
+	let opener = btn;
 
-	const open = () => {
+	const open = (/** @type {HTMLElement} */ by) => {
+		opener = by;
 		pop.hidden = false;
 		btn.setAttribute('aria-expanded', 'true');
 		note.textContent = '';
@@ -123,15 +130,20 @@ function build() {
 		btn.setAttribute('aria-expanded', 'false');
 		note.textContent = '';
 		removeEventListener('pointerdown', onOutside, true);
-		if (refocus && hadFocus) btn.focus({ preventScroll: true });
+		if (refocus && hadFocus) opener.focus({ preventScroll: true });
 	};
 
 	function onOutside(/** @type {PointerEvent} */ e) {
 		if (e.target instanceof Node && box.contains(e.target)) return;
+		if (e.target instanceof Element && e.target.closest(OTHERS)) return;
 		close(false);
 	}
 
-	btn.addEventListener('click', () => (isOpen() ? close(true) : open()));
+	btn.addEventListener('click', () => (isOpen() ? close(true) : open(btn)));
+	document.addEventListener('click', (e) => {
+		const other = e.target instanceof Element ? e.target.closest(OTHERS) : null;
+		if (other instanceof HTMLElement) isOpen() ? close(true) : open(other);
+	});
 
 	pop.addEventListener('submit', (e) => {
 		e.preventDefault();
@@ -144,7 +156,7 @@ function build() {
 			// Otherwise the T gets it back, which also puts a phone keyboard away.
 			const stillHere = box.contains(document.activeElement);
 			close(false);
-			if (stillHere) btn.focus({ preventScroll: true });
+			if (stillHere) opener.focus({ preventScroll: true });
 			return;
 		}
 		note.textContent = '';

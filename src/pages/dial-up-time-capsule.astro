@@ -139,7 +139,7 @@ const upCount = sites.filter((s) => s.url).length;
 
 <script>
 	import { modem, still } from '../scripts/roll/eggs/sfx.js';
-	import { summonGoat } from '../scripts/roll/goat.js';
+	import { maybeGoat } from '../scripts/roll/goat.js';
 	import { noteSecret } from '../lib/achievements.js';
 
 	const counter = document.getElementById('hit-counter') as HTMLButtonElement | null;
@@ -196,7 +196,7 @@ const upCount = sites.filter((s) => s.url).length;
 					busy = false;
 					if (goat) {
 						noteSecret('dialup-666');
-						summonGoat({
+						maybeGoat({
 							from: 'dial-up-time-capsule',
 							caption: 'Visitor number 666666 has arrived.',
 							onClose: () => counter.focus(),

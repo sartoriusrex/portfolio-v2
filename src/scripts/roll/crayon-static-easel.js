@@ -5,7 +5,7 @@
 // keeps whole snapshots (40 of them, ~600 KB each). The drawing is saved to
 // localStorage as a PNG data URL a moment after each change.
 
-import { summonGoat } from './goat.js';
+import { maybeGoat } from './goat.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { noteSecret } from '../../lib/achievements.js';
 import { copyText } from './share.js';
@@ -682,7 +682,7 @@ function pickSwatch(s, which) {
 	if ('goat' in s.dataset && !goatOpen) {
 		goatOpen = true;
 		noteSecret('paint-goat-gray');
-		summonGoat({
+		maybeGoat({
 			from: SLUG,
 			caption: 'Somebody picked Goat gray. The Goat approves.',
 			onClose: () => {

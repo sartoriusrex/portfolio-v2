@@ -1,0 +1,22 @@
+// What each page secret is and how to set it off, by id (SECRETS in
+// achievements.js). Read by the admin page and by secrets.txt on the System
+// alert desktop.
+
+/** @type {Record<string, string>} */
+export const SECRET_INFO = {
+	'home-arcade': 'Home: click the arcade (burst of bits).',
+	'404-digits': '404: click one of the 4-0-4 digits.',
+	'almanac-fly': 'Poop almanac: swat a fly (fart, wobble).',
+	'paint-goat-gray': 'Paint: pick the "Goat gray" swatch.',
+	'wizard-flag': 'Wizard vs dragon: the flag on the tallest tower (goat descends).',
+	'strider-moon': 'Ranger: click the moon (burning sky, dragon).',
+	'cat-face': 'Outraged cat: poke Donut (the third poke brings Mongo).',
+	'cat-saver-kaboom': 'Cat saver: poke all six cats → KABOOM.',
+	'terminal-rtfm': 'Terminal: type RTFM or MAN.',
+	'terminal-door': 'Terminal: win the green glass door game.',
+	'trumpet-rec': 'Rickroll: click the REC light (DUN DUN DUNNN).',
+	'dialup-counter': 'Dial-up: click the visitor counter.',
+	'dialup-666': 'Dial-up: the counter lands on 666666 (every 3rd spin).',
+	'clackers-name': 'Keyboard: type "dennis".',
+	'about-eyes': 'About: click the red eyes in the forest behind the wizard (hint to the Roll page).',
+};

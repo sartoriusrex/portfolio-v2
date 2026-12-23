@@ -176,7 +176,7 @@ function injectStyles() {
 	css.textContent = `
 .secret-toast {
 	position: fixed; left: 50%; top: 16px; z-index: ${Z.effect + 1};
-	max-width: calc(100vw - 32px); margin: 0; padding: 6px 14px;
+	box-sizing: border-box; width: max-content; max-width: min(calc(100vw - 32px), 640px); margin: 0; padding: 6px 14px;
 	transform: translate(-50%, -150%); opacity: 0;
 	background: #05050c; color: #fff700; border: 3px solid #ff3cf0;
 	box-shadow: 4px 4px 0 #00ffff; font: 22px/1.1 'VT323', 'Fira Mono', monospace;

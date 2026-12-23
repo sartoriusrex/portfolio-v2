@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { playClock } from './goat-time.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -555,7 +556,10 @@ function show(overlay) {
 	for (const o of [startOverlay, pausedOverlay, overOverlay]) o.hidden = o !== overlay;
 }
 
+// Time played in this game: the Goat only comes after a long one.
+const clock = playClock();
 function busy(on) {
+	clock.run(on);
 	if (on) holdQuiet('paddle-fury-twentyone');
 	else releaseQuiet('paddle-fury-twentyone');
 }
@@ -567,6 +571,7 @@ function start() {
 	ensureAudio();
 	audio?.resume?.();
 	s = newMatch();
+	clock.reset();
 	input.target = null;
 	input.up = input.down = false;
 	state = 'running';
@@ -637,7 +642,8 @@ function gameOver() {
 	updateText();
 	render();
 	if (s.won) celebrate();
-	// The Goat comes for everyone, eventually. A winner gets a longer party first.
+	if (!clock.long()) return;
+	// The Goat comes for everyone who plays for more than 5 minutes. A winner gets a longer party first.
 	goatTimer = setTimeout(
 		() => {
 			if (state !== 'over') return;

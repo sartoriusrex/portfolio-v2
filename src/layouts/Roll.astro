@@ -17,11 +17,13 @@ interface Props {
 	about: string;
 	/** Page background, so overscroll and edges match. */
 	background?: string;
+	/** Where the die is, for the console note, if not in its corner. */
+	die?: string;
 	/** Extra Content-Security-Policy directives, e.g. for an embedded video. */
 	csp?: string;
 }
 
-const { slug, description, about, background = '#05050C', csp = '' } = Astro.props;
+const { slug, description, about, background = '#05050C', csp = '', die = 'The die sits in the bottom-left corner' } = Astro.props;
 const roll = bySlug[slug];
 if (!roll) throw new Error(`Unknown roll page: ${slug}`);
 
@@ -37,8 +39,7 @@ const policy = [
 const consoleNote = {
 	title: `🎲 You rolled a ${roll.n}: ${roll.title}`,
 	about,
-	links:
-		'Home: / . Roll again: /roll.html . (The die sits in the bottom-left corner; the home link hides in the bottom-right one. Press Tab to find them.)',
+	links: `Home: / . Roll again: /roll.html . (${die}; the home link hides in the bottom-right one. Press Tab to find them.)`,
 };
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';

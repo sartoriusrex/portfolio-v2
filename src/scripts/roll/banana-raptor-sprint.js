@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { playClock } from './goat-time.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
@@ -466,7 +467,9 @@ const CLOUDS = [
 
 let state = 'idle'; // idle | running | paused | over
 // While a run is on, mark the page busy so the random surprises wait.
+const clock = playClock(); // time played in this run
 function quiet() {
+	clock.run(state === 'running');
 	if (state === 'running') holdQuiet('banana-raptor-sprint');
 	else releaseQuiet('banana-raptor-sprint');
 }
@@ -670,6 +673,7 @@ function start() {
 	clearTimeout(goatTimer);
 	noteGamePlayed('banana-raptor-sprint');
 	s = newRun();
+	clock.reset();
 	state = 'running';
 	quiet();
 	show(null);
@@ -727,7 +731,8 @@ function gameOver() {
 			(isBest ? ' That is your best run yet!' : ` Your best: ${best.toFixed(1)} seconds.`),
 	);
 	render();
-	// The Goat comes for everyone, eventually. Esc or "stay" returns to Play again.
+	// The Goat comes for everyone who plays for more than 5 minutes. Esc or "stay" returns to Play again.
+	if (!clock.long()) return;
 	goatTimer = setTimeout(() => {
 		if (state === 'over') summonGoat({ from: 'banana-raptor-sprint', onClose: () => againButton.focus({ preventScroll: true }) });
 	}, 2200);

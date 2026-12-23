@@ -139,6 +139,15 @@ const PROGRAMS: Group = {
 	],
 };
 
+const HIDDEN: Group = {
+	title: 'Hidden files (only ls -a shows them)',
+	rows: [
+		['/.perfect-website.txt', 'A parody of motherfuckingwebsite.com, with goats instead of swearing. Links to the original at the end.'],
+		['~/.plan', 'My to-do list. Item 3 hints at the file above.'],
+		['~/.bashrc', 'A few settings, and a hello.'],
+	],
+};
+
 const SHELL: Group = {
 	title: 'Keys and typing',
 	rows: [
@@ -176,4 +185,4 @@ same(
 const aliases = keys(commandsSource, /export const ALIASES = \{(.*)\}/g)[0] ?? '';
 const ALIASES: Group = { title: 'Short forms', rows: [...aliases.matchAll(/(\w+): '([^']+)'/g)].map(([, short, long]) => [short, `Same as ${long}.`]) };
 
-export const TERMINAL_GUIDE: Group[] = [...COMMANDS, ALIASES, PROGRAMS, SHELL];
+export const TERMINAL_GUIDE: Group[] = [...COMMANDS, ALIASES, PROGRAMS, HIDDEN, SHELL];
