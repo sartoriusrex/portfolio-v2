@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { longGame } from './goat-time.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
@@ -1007,7 +1008,7 @@ function win() {
 	const before = loadScores();
 	const prevBest = before.length ? before[0].score : Infinity;
 	recordScore(secs);
-	// The Goat comes 6.5 s later; Zeus (if this unlocks him) waits for it.
+	// The Goat may come 6.5 s later; Zeus (if this unlocks him) waits for it.
 	noteGameWon(SLUG, { zeusAfter: 7500 });
 	const isBest = secs < prevBest;
 	winResult.textContent =
@@ -1020,6 +1021,8 @@ function win() {
 	announce(`You win! ${winResult.textContent}`);
 	if (!motionOff()) startCascade();
 	clearTimeout(goatTimer);
+	// Only after more than 5 minutes on the clock.
+	if (!longGame(elapsed)) return;
 	goatTimer = setTimeout(
 		() => {
 			if (!won) return;

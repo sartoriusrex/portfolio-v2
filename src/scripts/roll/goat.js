@@ -10,6 +10,9 @@
 //   import { summonGoat } from '../scripts/roll/goat.js';
 //   summonGoat({ from: 'my-slug', onClose: () => {} });
 //
+// He comes seldom: after a game only if it lasted (goat-time.js), after a page
+// secret one time in three (maybeGoat).
+//
 // The entrance is always the same: the backdrop fades to almost-black first,
 // then he descends from above the screen into place. With animations paused
 // he doesn't move or shake: he fades in, in place, with the backdrop. The
@@ -282,6 +285,17 @@ export function summonGoat(opts = {}) {
 		tally: rage ? TALLY[rage].replace('{n}', String(count)) : '',
 	});
 }
+
+/**
+ * For the ends of page secrets: he only bothers one time in three. Otherwise the
+ * page carries on as if he had come and gone (onClose).
+ * @param {{ from?: string, caption?: string, onClose?: () => void }} [opts]
+ */
+export function maybeGoat(opts = {}) {
+	if (goatComes()) summonGoat(opts);
+	else opts.onClose?.();
+}
+export const goatComes = () => Math.random() < 1 / 3;
 
 /** Someone is already out: run onClose when they leave. */
 function waitFor(onClose) {

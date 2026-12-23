@@ -168,7 +168,35 @@ h1 {
         }
 
         &:nth-of-type(3) {
+            transform: rotate(6deg) translateX(1rem);
+        }
+
+        &:nth-of-type(4) {
+            transform-origin: top left;
+            transform: rotate(-8deg) translateX(1rem);
+        }
+
+        &:nth-of-type(5) {
             transform: rotate(8deg) translateX(1rem);
+        }
+    }
+
+    // A word that is a button.
+    .in-text {
+        display: inline;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        font: inherit;
+        color: $black;
+        cursor: pointer;
+        text-decoration: underline wavy $neon-yellow;
+        text-decoration-skip-ink: auto;
+
+        &:focus-visible {
+            outline: 2px solid $black;
         }
     }
 }

@@ -1,4 +1,4 @@
-// The pretend disk. "/" holds one directory, home, and home is the website: the
+// The pretend disk. "/" holds one directory, home (and a hidden file). Home is the website: the
 // home page's text in files, every other page as a directory, the 20 Roll pages
 // under roll/. Nothing here can be written to.
 //
@@ -8,6 +8,7 @@
 import { rolls } from '../../lib/rolls.js';
 import { noteSecret } from '../../lib/achievements.js';
 import * as P from './programs.js';
+import { PERFECT_WEBSITE } from './perfect-website.js';
 import { artOf, C, description, line, page, seg, toLines } from './text.js';
 
 /** @typedef {import('./text.js').Doc} Doc */
@@ -91,6 +92,7 @@ function room(r) {
 }
 
 export const root = dir({
+	'.perfect-website.txt': text(...PERFECT_WEBSITE),
 	home: dir({
 		'welcome.txt': from('/', '#main > h1, #main > .container--byline'),
 		'about-this-place.txt': from('/', '.container--about-text'),
@@ -99,7 +101,7 @@ export const root = dir({
 		'd20.txt': picture(() => P.D20),
 		'cat-fact': exe(P.catFact),
 		'.bashrc': text("alias ll='ls -l'", 'export EDITOR=notepad', '# If you can read this, you are the kind of visitor I like.'),
-		'.plan': text('1. Make the web weirder.', '2. Eat Halloumi.', '3. See 1.'),
+		'.plan': text('1. Make the web weirder.', '2. Eat Halloumi.', '3. Hide something underneath it all. (cd / and look closely.)', '4. See 1.'),
 		'about-me': dir({
 			'about-me.txt': from('/about.html', '.about-me', '.container--wizard'),
 			'wizard.txt': picture(async () => artOf((await page('/about.html')).querySelector('.ascii-scene'), SCENE)),

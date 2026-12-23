@@ -184,107 +184,40 @@ export const animateBunny = function () {
         }, 'theWalk')
 }
 
-// Animating the about this place paragraph drop bounces
-const pDrop1 = gsap.timeline();
-const pDrop2 = gsap.timeline();
-const pDrop3 = gsap.timeline();
+// The "About this place" paragraphs hang crooked (index.scss) and drop into
+// place with a bounce, each one as it scrolls into view.
+const DROPS = {
+    '#my-corner': [10, -1, '.5rem', 1.1],
+    '#explore': [-7, 1.3, '-.1rem', 1],
+    '#interactive': [6, -.7, '.3rem', 1.15],
+    '#references': [-8, .9, '0rem', 1.05],
+    '#hope': [8, -1.1, '.2rem', 1.2],
+};
 
-const aboutP1 = document.querySelector('#my-corner');
-const aboutP2 = document.querySelector('#explore');
-const aboutP3 = document.querySelector('#hope');
-
-export const animatePDrop = function () {
-    pDrop1.fromTo(aboutP1, {
-        rotate: 10,
+function dropParagraph(p) {
+    const [from, to, x, duration] = DROPS[`#${p.id}`];
+    const drop = gsap.fromTo(p, {
+        rotate: from,
         translateX: '1rem',
     }, {
-        rotate: -1,
-        translateX: '.5rem',
+        rotate: to,
+        translateX: x,
         ease: "bounce.out",
-        duration: 1.1,
+        duration,
     });
-
-    pDrop2.fromTo(aboutP2, {
-        rotate: -7,
-        translateX: '1rem',
-    }, {
-        rotate: 1.3,
-        translateX: '-.1rem',
-        ease: "bounce.out",
-        duration: 1,
-    });
-
-    pDrop3.fromTo(aboutP3, {
-        rotate: 8,
-        translateX: '1rem',
-    }, {
-        rotate: -1.1,
-        translateX: '.2rem',
-        ease: "bounce.out",
-        duration: 1.2,
-    });
+    // Animations paused: straight to where it lands.
+    if (document.documentElement.classList.contains('motion-off')) drop.progress(1);
 }
 
 export const fallingParagraphs = function () {
-    return (
-        document.addEventListener("DOMContentLoaded", function () {
-            /*
-                If there's the intersection observer (all browsers except ie) then we use that to check the window.
-            */
-            if (aboutP1) {
-
-                if ("IntersectionObserver" in window) {
-                    // Callback just calls animateDrop and unobserves after it's called.
-                    let cb = function (entries) {
-                        entries.forEach(function (entry) {
-                            if (entry.isIntersecting) {
-                                animatePDrop();
-                                observer.unobserve(entry.target);
-                            }
-                        })
-                    }
-
-                    // Make sure we're about 150px into the window to animate
-                    let opts = {
-                        rootMargin: '0px 0px 0px 0px',
-                    }
-
-                    let observer = new IntersectionObserver(cb, opts);
-                    observer.observe(aboutP3);
-                } else {
-                    /*
-                        Polyfill for intersection Observer.
-                        We have to listen and remove events using setTimeout and measure the top of the object to the window.
-                        We also have to listen to orientation changes and resize events.
-                    */
-
-                    let ieTimout;
-
-                    function ieIOanimation() {
-                        if (ieTimout) clearTimeout(ieTimout);
-
-                        ieTimout = setTimeout(function () {
-                            let animated = false;
-                            if (aboutP3.offsetTop < (window.innerHeight + window.pageYOffset)) {
-                                animatePDrop();
-                                animated = true;
-                            }
-
-                            if (animated) {
-                                document.removeEventListener("scroll", ieIOanimation);
-                                window.removeEventListener("resize", ieIOanimation);
-                                window.removeEventListener("orientationChange", ieIOanimation);
-                            }
-                        }, 20);
-                    }
-
-                    document.addEventListener("scroll", ieIOanimation);
-                    window.addEventListener("resize", ieIOanimation);
-                    window.addEventListener("orientationChange", ieIOanimation);
-                }
-            }
-        })
-    )
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            observer.unobserve(entry.target);
+            dropParagraph(entry.target);
+        });
+    }, { threshold: .4 });
+    document.querySelectorAll(Object.keys(DROPS).join()).forEach((p) => observer.observe(p));
 }
 
 // whole egg

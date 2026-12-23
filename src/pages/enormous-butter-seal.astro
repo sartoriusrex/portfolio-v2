@@ -1,25 +1,49 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import dice from '../images/dice.svg?raw';
+
+const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 ---
 
 <Roll
 	slug="enormous-butter-seal"
 	description="URGENT: your computer has been infected. (Not really.)"
-	about="URGENT SYSTEM ALERT! Your computer is fine: this is a harmless prank made of fake pop-up windows. Click OK (or press Enter) on each one and see where it goes. Nothing is installed, nothing is sent anywhere."
+	about="URGENT SYSTEM ALERT! Your computer is fine: this is a harmless prank made of fake pop-up windows. Press Start, then click OK (or press Enter) on each one and see where it goes. Nothing is installed, nothing is sent anywhere."
 	background="#05050C"
+	die="The die is one of the desktop icons"
 >
 	<main class="desk" id="desk">
 		<h1 class="roll-sr-only">System alert</h1>
-		<ul class="desk__icons" aria-hidden="true">
-			<li><span class="desk__icon desk__icon--pc"></span>My Computer</li>
-			<li><span class="desk__icon desk__icon--folder"></span>totally_normal_folder</li>
-			<li><span class="desk__icon desk__icon--bin"></span>Recycle Bin</li>
-			<li><span class="desk__icon desk__icon--doc"></span>passwords.txt</li>
+		<ul class="desk__icons">
+			<li aria-hidden="true"><span class="desk__item"><span class="desk__icon desk__icon--pc"></span>My Computer</span></li>
+			<li aria-hidden="true"><span class="desk__item"><span class="desk__icon desk__icon--folder"></span>totally_normal_folder</span></li>
+			<li aria-hidden="true"><span class="desk__item"><span class="desk__icon desk__icon--bin"></span>Recycle Bin</span></li>
+			<li aria-hidden="true"><span class="desk__item"><span class="desk__icon desk__icon--doc"></span>passwords.txt</span></li>
+			<li>
+				<a class="desk__item" href="/roll.html?from=enormous-butter-seal" aria-label="roll.exe: roll again, go to another random page">
+					<span class="desk__icon desk__icon--die"><Fragment set:html={d20} /></span>roll.exe
+				</a>
+			</li>
+			<li>
+				<button type="button" class="desk__item" data-type-box aria-label="say.exe: got somethin' to say?">
+					<span class="desk__icon desk__icon--t" aria-hidden="true">T</span>say.exe
+				</button>
+			</li>
+			<li>
+				<button type="button" class="desk__item" data-file="cheats" data-reveal="hint" data-reveal-label="cheats.txt">
+					<span class="desk__icon desk__icon--doc"></span>cheats.txt
+				</button>
+			</li>
+			<li>
+				<button type="button" class="desk__item" data-file="secrets" data-reveal="hint" data-reveal-label="secrets.txt">
+					<span class="desk__icon desk__icon--doc"></span>secrets.txt
+				</button>
+			</li>
 		</ul>
 		<p class="desk__wallpaper" aria-hidden="true">D:\MAI&gt;_</p>
-		<div class="desk__taskbar" aria-hidden="true">
-			<span class="desk__start">⊞ Start</span>
-			<span class="desk__clock">4:20 PM</span>
+		<div class="desk__taskbar">
+			<button type="button" class="desk__start" id="start"><span aria-hidden="true">⊞ </span>Start</button>
+			<span class="desk__clock" aria-hidden="true">4:20 PM</span>
 		</div>
 	</main>
 	<p class="roll-sr-only" aria-live="polite" id="prank-status"></p>
@@ -42,6 +66,7 @@ import Roll from '../layouts/Roll.astro';
 
 <script>
 	import { goFullscreen } from '../scripts/roll/fullscreen.js';
+	import { cheatsFile, filesUnlocked, secretsFile } from '../lib/desktop-files.js';
 	import { FINAL, JOKES, VIRUS } from '../lib/prank-lines.js';
 
 	let tookOver = false;
@@ -87,24 +112,23 @@ import Roll from '../layouts/Roll.astro';
 	let virusCount = 0;
 	const motionOff = () => document.documentElement.classList.contains('motion-off');
 
-	function show(step: Step) {
-		const id = `dlg-${index}`;
+	type Win = { kind: string; title: string; text: string; icon?: Step['icon'] };
+
+	/** One window with an OK button. Without an icon, the text is a file. */
+	function build({ kind, title: name, text: words, icon: sign }: Win, id: string) {
 		const box = document.createElement('div');
-		box.className = `dlg dlg--${step.kind}`;
-		box.setAttribute('role', 'alertdialog');
+		box.className = `dlg dlg--${kind}`;
+		box.setAttribute('role', sign ? 'alertdialog' : 'dialog');
 		box.setAttribute('aria-modal', 'true');
 		box.setAttribute('aria-labelledby', `${id}-t`);
-		box.setAttribute('aria-describedby', `${id}-d`);
-		box.dataset.kind = step.kind;
-		const offset = step.kind === 'virus' ? virusCount : Math.max(virusCount - 1, 0);
-		box.style.setProperty('--n', String(offset));
+		box.dataset.kind = kind;
 
 		const bar = document.createElement('div');
 		bar.className = 'dlg__bar';
 		const title = document.createElement('h2');
 		title.className = 'dlg__title';
 		title.id = `${id}-t`;
-		title.textContent = step.title;
+		title.textContent = name;
 		const x = document.createElement('span');
 		x.className = 'dlg__x';
 		x.setAttribute('aria-hidden', 'true');
@@ -113,15 +137,19 @@ import Roll from '../layouts/Roll.astro';
 
 		const body = document.createElement('div');
 		body.className = 'dlg__body';
-		const icon = document.createElement('span');
-		icon.className = `dlg__icon dlg__icon--${step.icon}`;
-		icon.setAttribute('aria-hidden', 'true');
-		icon.textContent = step.icon === 'error' ? '✕' : step.icon === 'warn' ? '!' : 'i';
-		const text = document.createElement('p');
-		text.className = 'dlg__text';
+		const text = document.createElement(sign ? 'p' : 'pre');
+		text.className = sign ? 'dlg__text' : 'dlg__file';
 		text.id = `${id}-d`;
-		text.textContent = step.text;
-		body.append(icon, text);
+		text.textContent = words;
+		if (sign) {
+			box.setAttribute('aria-describedby', text.id);
+			const icon = document.createElement('span');
+			icon.className = `dlg__icon dlg__icon--${sign}`;
+			icon.setAttribute('aria-hidden', 'true');
+			icon.textContent = sign === 'error' ? '✕' : sign === 'warn' ? '!' : 'i';
+			body.append(icon);
+		}
+		body.append(text);
 
 		const foot = document.createElement('div');
 		foot.className = 'dlg__foot';
@@ -132,6 +160,54 @@ import Roll from '../layouts/Roll.astro';
 		foot.append(ok);
 
 		box.append(bar, body, foot);
+		return { box, ok, x, text };
+	}
+
+	/** cheats.txt and secrets.txt: an error, or (unlocked) the file itself. */
+	function openFile(name: string, opener: HTMLElement) {
+		const open = filesUnlocked();
+		const { box, ok, x, text } = build(
+			open
+				? { kind: 'file', title: `${name}.txt`, text: name === 'cheats' ? cheatsFile() : secretsFile() }
+				: {
+						kind: 'locked',
+						title: `Cannot open ${name}.txt`,
+						text:
+							name === 'cheats'
+								? 'Access denied. There is too much fog of war around this file. Lift it and try again.'
+								: 'Access denied. This file is lost somewhere in the dungeon. Bring a map and try again.',
+						icon: 'error',
+					},
+			'desk-file',
+		);
+		const close = () => {
+			box.remove();
+			desk.inert = false;
+			opener.focus();
+		};
+		desk.inert = true;
+		if (open) text.tabIndex = 0;
+		ok.addEventListener('click', close);
+		x.addEventListener('click', close);
+		box.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') {
+				e.preventDefault();
+				close();
+			} else if (e.key === 'Tab') {
+				// Stay in the window: between the text (arrow keys scroll it) and OK.
+				e.preventDefault();
+				(open && document.activeElement === ok ? text : ok).focus();
+			}
+		});
+		layer.append(box);
+		ok.focus();
+	}
+	desk.querySelectorAll<HTMLElement>('[data-file]').forEach((b) => b.addEventListener('click', () => openFile(b.dataset.file ?? '', b)));
+
+	function show(step: Step) {
+		const { box, ok } = build(step, `dlg-${index}`);
+		const offset = step.kind === 'virus' ? virusCount : Math.max(virusCount - 1, 0);
+		box.style.setProperty('--n', String(offset));
 
 		// Virus windows stay on screen (dimmed) and cascade; follow-ups close fully.
 		layer.querySelectorAll('.dlg').forEach((el) => {
@@ -179,7 +255,11 @@ import Roll from '../layouts/Roll.astro';
 		ok.focus();
 	}
 
+	// A click beside a window doesn't take the focus out of it (Enter keeps working).
+	layer.addEventListener('mousedown', (e) => e.target === layer && e.preventDefault());
+
 	function next() {
+		desk.inert = true;
 		const step = steps[index];
 		index += 1;
 		if (!step) {
@@ -235,7 +315,8 @@ import Roll from '../layouts/Roll.astro';
 		}, 10000);
 	}
 
-	next();
+	// Nothing happens until somebody presses Start. They always do.
+	document.getElementById('start')?.addEventListener('click', () => index === 0 && next());
 </script>
 
 <!-- Global: the dialogs are created by the script, so scoped styles would not reach them. -->
@@ -253,6 +334,7 @@ import Roll from '../layouts/Roll.astro';
 	}
 
 	.desk__icons {
+		align-content: flex-start;
 		display: flex;
 		flex-direction: column;
 		flex-wrap: wrap;
@@ -264,15 +346,37 @@ import Roll from '../layouts/Roll.astro';
 		font-size: 12px;
 	}
 
-	.desk__icons li {
+	/* The die and the T are desktop icons here; they return to their corner after
+	   the crash, when the desktop is gone. */
+	body:has(#after[hidden]) :is(.roll-die, .type-box__btn) {
+		display: none !important;
+	}
+
+	.desk__item {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 4px;
 		width: 84px;
+		padding: 4px 2px;
+		font: inherit;
+		color: inherit;
 		text-align: center;
+		text-decoration: none;
 		text-shadow: 1px 1px 0 #000;
 		overflow-wrap: anywhere;
+		background: none;
+		border: 0;
+	}
+
+	a.desk__item,
+	button.desk__item {
+		cursor: pointer;
+	}
+
+	a.desk__item:hover,
+	button.desk__item:hover {
+		background: rgb(8 247 254 / 0.2);
 	}
 
 	.desk__icon {
@@ -299,6 +403,27 @@ import Roll from '../layouts/Roll.astro';
 	.desk__icon--doc {
 		width: 26px;
 		background: repeating-linear-gradient(#fefefe 0 4px, #acacac 4px 5px);
+	}
+
+	.desk__icon--die,
+	.desk__icon--t {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		color: #08f7fe;
+		background: #05050c;
+		border-color: #08f7fe;
+	}
+
+	.desk__icon--die svg {
+		width: 28px;
+		height: 28px;
+		stroke: currentColor;
+	}
+
+	.desk__icon--t {
+		font: 700 20px/1 'Fira Mono', 'Courier New', monospace;
 	}
 
 	.desk__wallpaper {
@@ -329,6 +454,7 @@ import Roll from '../layouts/Roll.astro';
 		color: #05050c;
 		background: #09fbd3;
 		border: 2px outset #12b296;
+		cursor: pointer;
 	}
 
 	.desk__clock {
@@ -388,6 +514,37 @@ import Roll from '../layouts/Roll.astro';
 			top: calc(20% + var(--n) * 16px);
 			transform: translateX(-50%);
 		}
+	}
+
+	/* cheats.txt and secrets.txt. */
+	.dlg--file,
+	.dlg--locked {
+		top: 50%;
+		transform: translate(-50%, -50%);
+	}
+
+	.dlg--file {
+		width: min(560px, calc(100vw - 32px));
+	}
+
+	.dlg--file .dlg__x,
+	.dlg--locked .dlg__x {
+		cursor: pointer;
+	}
+
+	.dlg__file {
+		flex: 1;
+		min-width: 0;
+		max-height: min(60vh, 460px);
+		margin: 0;
+		padding: 8px 10px;
+		overflow: auto;
+		font: 13px/1.45 'Fira Mono', 'Courier New', monospace;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		background: #fefefe;
+		border: 2px solid;
+		border-color: #404040 #fefefe #fefefe #404040;
 	}
 
 	.dlg--behind .dlg__bar {

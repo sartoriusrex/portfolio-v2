@@ -2,11 +2,12 @@
 // (A hint to a cheat code; see terminal-mode.js.) Click it for the hint
 // card (data-cheat-hint, so hints.js does the rest): "meow" the first time it
 // passes, the hint the second time.
-// Once per page and visit (sessionStorage), about 12 s after the page loads, and
-// never while something else has the screen. Test with ?cat.
+// One page load in five, about 12 s in, once per page and visit (sessionStorage),
+// and never while something else has the screen. Test with ?cat.
 
 import { effects, flipped, loop, motionOff, screenBusy, sprite } from './fx.js';
 
+const CHANCE = 1 / 5;
 const WAIT = 12000;
 const PAUSE = 1; // seconds
 const SCALE = 4;
@@ -132,4 +133,4 @@ function soon(ms) {
 	}, ms);
 }
 
-if (force || !seen()) soon(force ? 500 : WAIT);
+if (force || (!seen() && Math.random() < CHANCE)) soon(force ? 500 : WAIT);

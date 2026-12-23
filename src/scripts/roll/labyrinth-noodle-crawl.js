@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { playClock } from './goat-time.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -673,7 +674,10 @@ function show(overlay) {
 	for (const o of [startOverlay, pausedOverlay, overOverlay]) o.hidden = o !== overlay;
 }
 
+// Time played in this game: the Goat only comes after a long one.
+const clock = playClock();
 function busy(on) {
+	clock.run(on);
 	if (on) holdQuiet('labyrinth-noodle-crawl');
 	else releaseQuiet('labyrinth-noodle-crawl');
 }
@@ -684,6 +688,7 @@ function start() {
 	ensureAudio();
 	audio?.resume?.();
 	s = newRun();
+	clock.reset();
 	state = 'running';
 	busy(true);
 	show(null);
@@ -734,7 +739,7 @@ function gameOver() {
 	if (s.capped) {
 		overTitle.textContent = 'Too much noodle!';
 		resultEl.textContent = `${snacks}. The maze gives up.`;
-		announce(`You ate ${snacks}. That is more than the maze can take. The Goat is coming.`);
+		announce(`You ate ${snacks}. That is more than the maze can take.`);
 	} else {
 		overTitle.textContent = s.crashed?.wall ? 'Bonk!' : 'Tangled!';
 		resultEl.textContent = `${snacks}, level ${s.level}.` + (isBest ? ' New best!' : ` Best: ${best}`);
@@ -747,6 +752,8 @@ function gameOver() {
 	againButton.focus({ preventScroll: true });
 	updateText();
 	render();
+	// The Goat only comes after more than 5 minutes of play.
+	if (!clock.long()) return;
 	goatTimer = setTimeout(
 		() => {
 			if (state !== 'over') return;

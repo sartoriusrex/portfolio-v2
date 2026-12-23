@@ -1,0 +1,53 @@
+// cheats.txt and secrets.txt on the System alert desktop. Locked until the
+// visitor has Deus Mode on, or has used one of the two codes that reveal things
+// (blacksheepwall, iddt). The only place on the site that prints the codes.
+
+import { foundSecrets, olympusUnlocked, SECRETS } from './achievements.js';
+import { ALL_CHEATS, usedCheats } from './cheat-log.js';
+import { deusActive } from './deus.js';
+import { SECRET_INFO } from './secret-info.js';
+
+export const filesUnlocked = () => deusActive() || usedCheats().some((c) => c === 'blacksheepwall' || c === 'iddt');
+
+/** By badge name (ALL_CHEATS): what to type, what happens. @type {Record<string, [string, string]>} */
+const CHEATS = {
+	konami: ['↑ ↑ ↓ ↓ ← → ← → B A', 'A fireball. (Phones: swipe the arrows, tap twice.)'],
+	iddqd: ['iddqd', 'It rains fire.'],
+	idclip: ['idclip', 'Clipford, on and off.'],
+	thereisnocowlevel: ['thereisnocowlevel', 'There really is no cow level.'],
+	money: ['motherlode / showmethemoney', 'Swiss francs, falling from the sky.'],
+	xyzzy: ['xyzzy', 'Nothing happens.'],
+	goat: ['goat', 'You know who.'],
+	boo: ['boo', 'Turn your sound down first.'],
+	hesoyam: ['hesoyam', 'Health, armor and $250,000.'],
+	blacksheepwall: ['blacksheepwall', 'Shows what is hidden on a page.'],
+	iddt: ['iddt', 'The map of the 20 rooms. Type it twice for the secrets.'],
+	howdoyouturnthison: ['howdoyouturnthison', 'A car. Vroom.'],
+	deus: ['whosyourdaddy / poweroverwhelming', 'One minute of being a god.'],
+	abacabb: ['abacabb', 'Finish them. Three ways.'],
+	kaioken: ['kaioken', 'Over 9000.'],
+	iwanttoplayagame: ['iwanttoplayagame', 'You will not want to.'],
+	bullettime: ['bullettime', '15 minutes of slow motion.'],
+	glurpglurp: ['glurpglurp', 'Poor hamster.'],
+	terminal: ['whiterabbit / dejavu', 'The whole site, as a terminal.'],
+};
+
+const row = (done, title, note = '') => `[${done ? 'x' : ' '}] ${title}${note ? `\n    ${note}` : ''}`;
+
+export function cheatsFile() {
+	const used = usedCheats();
+	// Nothing on the site gives the gods away before they are earned.
+	const godsKnown = deusActive() || olympusUnlocked() || used.includes('deus');
+	const rows = ALL_CHEATS.map((name) => {
+		if (name === 'deus' && !godsKnown) return row(false, '(somebody spilled coffee on this line)');
+		const [code, what] = CHEATS[name] ?? [name, ''];
+		return row(used.includes(name), code, what);
+	});
+	return `MY CHEATS. DO NOT READ.\nType them anywhere on this site.\n${used.length} of ${ALL_CHEATS.length} used so far.\n\n${rows.join('\n')}`;
+}
+
+export function secretsFile() {
+	const found = new Set(foundSecrets());
+	const rows = SECRETS.map((id) => row(found.has(id), SECRET_INFO[id] ?? id));
+	return `MY SECRETS. DEFINITELY DO NOT READ.\n${SECRETS.filter((id) => found.has(id)).length} of ${SECRETS.length} found so far.\n\n${rows.join('\n')}`;
+}

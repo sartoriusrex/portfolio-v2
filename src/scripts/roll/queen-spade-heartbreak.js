@@ -1,4 +1,5 @@
 import { summonGoat } from "./goat.js";
+import { playClock } from "./goat-time.js";
 import { holdQuiet, releaseQuiet } from "../secrets/fx.js";
 import { shareScore } from "./share.js";
 import { deusActive, onDeusChange } from "../../lib/deus.js";
@@ -539,7 +540,10 @@ function resolvePending(kind, value) {
   return true;
 }
 
+// Time played in this game: the Goat only comes after a long one.
+const clock = playClock();
 function busy(on) {
+  clock.run(on);
   if (on) holdQuiet("queen-spade-heartbreak");
   else releaseQuiet("queen-spade-heartbreak");
 }
@@ -567,6 +571,7 @@ function start() {
   slotEls.forEach((s) => s.replaceChildren());
   g = { totals: [0, 0, 0, 0], history: [], handNo: 0 };
   youWon = false;
+  clock.reset();
   busy(true);
   show(null);
   renderBoard();
@@ -774,7 +779,7 @@ function gameOver() {
   if (youWon) {
     prevBest = loadScores()[0]?.score ?? null;
     recordScore(you, Boolean(g.deus));
-    // The Goat comes 4.5 s later; Zeus (if this unlocks him) waits for it.
+    // The Goat may come 4.5 s later; Zeus (if this unlocks him) waits for it.
     noteGameWon("queen-spade-heartbreak", { zeusAfter: 5500 });
   }
   const title = $("qh-over-title");
@@ -800,6 +805,7 @@ function gameOver() {
   show(overOverlay);
   againBtn.focus({ preventScroll: true });
   render();
+  if (!clock.long()) return;
   goatTimer = setTimeout(
     () => {
       if (state !== "over") return;

@@ -1,4 +1,5 @@
 import { summonGoat } from './goat.js';
+import { playClock } from './goat-time.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -614,7 +615,10 @@ let raf = 0;
 let last = 0;
 let acc = 0;
 
+// Time played in this game: the Goat only comes after a long one.
+const clock = playClock();
 function setQuiet(on) {
+	clock.run(on);
 	if (on) holdQuiet('goat-chased-slalom');
 	else releaseQuiet('goat-chased-slalom');
 }
@@ -629,6 +633,7 @@ function start() {
 	ensureAudio();
 	audio?.resume?.();
 	s = newRun();
+	clock.reset();
 	releaseAll();
 	state = 'running';
 	setQuiet(true);
@@ -694,6 +699,8 @@ function gameOver() {
 			(isBest ? ' That is your best yet!' : ` Your best: ${fmt(best)}.`),
 	);
 	render();
+	// The Goat only comes after more than 5 minutes of play.
+	if (!clock.long()) return;
 	const summon = () => {
 		if (state === 'over')
 			summonGoat({

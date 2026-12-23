@@ -193,7 +193,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { goFullscreen } from '../scripts/roll/fullscreen.js';
-	import { summonGoat } from '../scripts/roll/goat.js';
+	import { maybeGoat } from '../scripts/roll/goat.js';
 	import { noteSecret } from '../lib/achievements.js';
 
 	const stage = document.querySelector<HTMLElement>('.stage');
@@ -716,7 +716,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 					noteSecret('cat-saver-kaboom');
 					timers.push(
 						window.setTimeout(() => {
-							summonGoat({ from: 'bouncing-whisker-saver', onClose: () => {
+							maybeGoat({ from: 'bouncing-whisker-saver', onClose: () => {
 								reset();
 								button.focus();
 							} });

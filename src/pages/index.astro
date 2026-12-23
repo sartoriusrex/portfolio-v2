@@ -30,6 +30,14 @@ import '../styles/index.scss';
 				><a href="https://joelhooks.com/digital-garden" target="_blank" rel="noopener noreferrer">[1]</a>.
 			</p>
 			<p id="explore">I come here to have fun on the web. That's it. You should do the same!</p>
+			<p id="interactive">
+				This website is supposed to be <button type="button" class="in-text" id="very"><em>very</em></button> interactive. Look
+				around, have fun, and try to break things. 😉
+			</p>
+			<p id="references">
+				There are lots of references to old and current popular culture, memes, and politics. If you don't like what you see,
+				well, I don't care. You can go back to your safe space and cry me a river. 😢
+			</p>
 			<p id="hope">
 				Hopefully you find a bit of <em>joy & wilderness</em> in my
 				<span>cyber cranny.</span>
@@ -48,6 +56,7 @@ import '../styles/index.scss';
 					</li>
 					<li>A <a id="i-change" href="/changelog.html">Change Log</a> of this site.</li>
 					<li>Finally, a way to <a id="i-connect" href="/contact.html">Contact Me.</a></li>
+					<li>LOTS of easter eggs, if you know where to look and how to find them. 😉</li>
 				</ul>
 			</div>
 		</div>
@@ -58,6 +67,7 @@ import '../styles/index.scss';
 	import { animateLogo, fallingParagraphs } from '../scripts/animations';
 	import '../scripts/hero';
 	import '../scripts/burger-menu';
+	import { toast } from '../scripts/secrets/fx.js';
 	import { whiteRabbit } from '../scripts/secrets/white-rabbit';
 
 	// For the curious ones who open the developer console.
@@ -78,4 +88,8 @@ import '../styles/index.scss';
 	// The logo fades in from dark; skip that when motion is off so it's never stuck dark.
 	if (!document.documentElement.classList.contains('motion-off')) animateLogo();
 	fallingParagraphs();
+
+	document.getElementById('very')?.addEventListener('click', () => {
+		toast("Seriously. We've got cheat codes, hidden doors, easter eggs, and lots more!", 6000);
+	});
 </script>
