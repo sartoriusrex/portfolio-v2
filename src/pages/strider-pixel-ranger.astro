@@ -245,7 +245,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { noteSecret } from '../lib/achievements.js';
-	import { moth } from '../scripts/secrets/scenes/moth.js';
+	import { eye } from '../scripts/secrets/scenes/eye.js';
 	import { DRAGON_UP, DRAGON_DOWN } from '../scripts/roll/strider-pixel-ranger-sprite.js';
 
 	// The secret: click the moon. The sky catches fire (the classic "rising
@@ -257,7 +257,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	const status = document.querySelector<HTMLElement>('.sky-status');
 	// Touching the moon wakes something up on the mountain.
 	const dot = document.querySelector<HTMLButtonElement>('.dot-hit');
-	dot?.addEventListener('click', () => moth());
+	dot?.addEventListener('click', () => eye());
 	const motionOff = () => document.documentElement.classList.contains('motion-off');
 
 	if (art && canvas && moon && status) {

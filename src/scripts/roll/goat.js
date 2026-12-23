@@ -299,7 +299,7 @@ export function maybeGoat(opts = {}) {
 	if (goatComes()) summonGoat(opts);
 	else opts.onClose?.();
 }
-/** The poop page is the Gulper's. The Goat never shows up there. */
+/** The poop page is the alien Hunter's. The Goat never shows up there. */
 export const goatStaysAway = () => location.pathname.includes('steaming-brown-almanac');
 export const goatComes = () => Math.random() < 1 / 3;
 

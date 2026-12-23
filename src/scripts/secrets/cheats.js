@@ -16,13 +16,13 @@ import { bulletTimeCheat } from './bullet.js';
 import { glurp } from './glurp.js';
 import { armbar } from './scenes/armbar.js';
 import { chooseYou } from './scenes/creatures.js';
-import { pickle } from './scenes/pickle.js';
-import { crossing } from './scenes/crossing.js';
+import { timecar } from './scenes/timecar.js';
+import { bridge } from './scenes/bridge.js';
 import { uziJesus } from './scenes/jesus.js';
 import { maga } from './scenes/maga.js';
 import { papers } from './scenes/papers.js';
-import { clatter } from './scenes/clatter.js';
-import { moth } from './scenes/moth.js';
+import { doll } from './scenes/doll.js';
+import { eye } from './scenes/eye.js';
 import { enterTerminal, resumeTerminal } from './terminal-mode.js';
 import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
 
@@ -60,16 +60,16 @@ const CODES = {
 	dejavu: terminal,
 	// Pixel-art scenes (scenes/), all on the shared stage.
 	heyzoos: uziJesus,
-	iwkym: clatter,
-	iwillkillyourmother: clatter,
+	iwkym: doll,
+	iwillkillyourmother: doll,
 	ichooseyou: chooseYou,
-	wedontneedroads: pickle,
-	youshallnotpass: crossing,
-	youcannotpass: crossing,
+	wedontneedroads: timecar,
+	youshallnotpass: bridge,
+	youcannotpass: bridge,
 	epsteindidntkillhimself: papers,
 	oss: armbar,
 	maga,
-	myprecious: () => moth(),
+	myprecious: () => eye(),
 };
 
 // Codes that share one badge slot.

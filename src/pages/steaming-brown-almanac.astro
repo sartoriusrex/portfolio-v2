@@ -554,7 +554,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { noteSecret } from '../lib/achievements.js';
-	import { gulper } from '../scripts/secrets/scenes/gulper.js';
+	import { hunter } from '../scripts/secrets/scenes/hunter.js';
 	import { FACTS, factFor } from '../lib/poop-facts.js';
 
 	const sheet = document.querySelector<HTMLElement>('.sheet');
@@ -623,7 +623,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		const egg = document.querySelector<HTMLButtonElement>('.egg');
 		let swats = 0;
 		egg?.addEventListener('click', () => {
-			if (!gulper({ onEnd: () => (egg.hidden = true) })) return;
+			if (!hunter({ onEnd: () => (egg.hidden = true) })) return;
 			swats = 0;
 			noteSecret('almanac-egg', { zeusAfter: 9000 });
 		});

@@ -381,35 +381,9 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		image-rendering: pixelated;
 	}
 
-	:global(.flag p) {
-		margin: 6px 0 0;
-		font: 26px/1 'VT323', monospace;
-		color: #fefefe;
-		text-align: center;
-	}
-
 	:global(.flag:focus-visible) {
 		outline: 2px solid #f5d300;
 		outline-offset: 4px;
-	}
-
-	:global(html:not(.motion-off) .flag.flip) {
-		animation: flag-flip 0.9s ease-in forwards;
-	}
-
-	:global(html.motion-off .flag.flip) {
-		visibility: hidden;
-	}
-
-	@keyframes -global-flag-flip {
-		60% {
-			transform: perspective(600px) rotateX(360deg);
-			opacity: 1;
-		}
-		100% {
-			transform: perspective(600px) rotateX(540deg);
-			opacity: 0;
-		}
 	}
 
 	.credits {
@@ -462,6 +436,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 <script>
 	import { noteSecret } from '../lib/achievements.js';
 	import { wavingFlag } from '../scripts/secrets/flags.js';
+	import { motionOff, toast } from '../scripts/secrets/fx.js';
 
 	const board = document.querySelector<SVGSVGElement>('.board');
 	const status = document.getElementById('last-key');
@@ -521,7 +496,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		};
 
 		// An I or a P raises a flag in the top right corner for 10 s, once a
-		// minute at most. Click it: it flips, and another one goes up on the left.
+		// minute at most. Click it: it turns upside down for
+		// a moment, and another one goes up on the left.
 		const FLAG_MS = 10_000;
 		const COOLDOWN = 60_000;
 		let raised = -Infinity;
@@ -535,22 +511,38 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			flag.setAttribute('aria-label', 'An Israeli flag waving in the wind');
 			flag.append(wavingFlag('israel'));
 			document.body.append(flag);
-			const timer = window.setTimeout(() => flag.remove(), FLAG_MS);
+			let timer = window.setTimeout(() => flag.remove(), FLAG_MS);
 			flag.addEventListener(
 				'click',
 				() => {
 					clearTimeout(timer);
 					noteSecret('clackers-flag', { zeusAfter: FLAG_MS });
-					flag.classList.add('flip');
-					setTimeout(() => flag.remove(), 900);
+					// Upside down for a moment, then back up.
+					const cloth = flag.firstElementChild as HTMLElement;
+					if (motionOff()) {
+						cloth.style.transform = 'rotate(180deg)';
+						setTimeout(() => (cloth.style.transform = ''), 1500);
+					} else {
+						cloth.animate(
+							[
+								{ transform: 'rotate(0deg)', easing: 'ease-in-out' },
+								{ transform: 'rotate(180deg)', offset: 0.2 },
+								{ transform: 'rotate(180deg)', offset: 0.8, easing: 'ease-in-out' },
+								{ transform: 'rotate(360deg)' },
+							],
+							{ duration: 2500 },
+						);
+					}
 					const other = document.createElement('div');
 					other.className = 'flag flag--left';
-					other.setAttribute('role', 'status');
 					other.append(wavingFlag('palestine'));
 					document.body.append(other);
-					// After it is on the page, so screen readers announce it.
-					requestAnimationFrame(() => other.append(Object.assign(document.createElement('p'), { textContent: 'Free Palestine' })));
-					setTimeout(() => other.remove(), FLAG_MS);
+					toast('Free Palestine', 5000, '#39ff14');
+					// Both come down together.
+					timer = window.setTimeout(() => {
+						flag.remove();
+						other.remove();
+					}, FLAG_MS);
 				},
 				{ once: true },
 			);

@@ -31,14 +31,14 @@ const CHEATS = {
 	glurpglurp: ['glurpglurp', 'Poor hamster.'],
 	terminal: ['whiterabbit / dejavu', 'The whole site, as a terminal.'],
 	heyzoos: ['heyzoos', 'He is the way.'],
-	iwkym: ['iwkym / iwillkillyourmother', 'Wind her up and see.'],
+	iwkym: ['iwkym / iwillkillyourmother', 'She means it.'],
 	ichooseyou: ['ichooseyou', 'There are seven. The last one is worth it.'],
 	wedontneedroads: ['wedontneedroads', '88 miles per hour.'],
-	youshallnotpass: ['youshallnotpass / youcannotpass', 'Doris is on duty.'],
+	youshallnotpass: ['youshallnotpass / youcannotpass', 'A wizard, a bridge, a demon.'],
 	epsteindidntkillhimself: ['epsteindidntkillhimself', 'Top secret.'],
 	oss: ['oss', 'Tap, or nap.'],
 	maga: ['maga', 'Take your time. You will have to.'],
-	myprecious: ['myprecious', 'Wings in the dark. It costs a life.'],
+	myprecious: ['myprecious', 'It sees you. It costs a life.'],
 };
 
 const row = (done, title, note = '') => `[${done ? 'x' : ' '}] ${title}${note ? `\n    ${note}` : ''}`;

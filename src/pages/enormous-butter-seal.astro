@@ -89,7 +89,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	import { goFullscreen } from '../scripts/roll/fullscreen.js';
 	import { cheatsFile, filesUnlocked, secretsFile } from '../lib/desktop-files.js';
 	import { binFile, CAT, FINGER } from '../lib/desktop-junk.js';
-	import { magpie } from '../scripts/secrets/scenes/magpie.js';
+	import { ringThief } from '../scripts/secrets/scenes/ringthief.js';
 	import { FINAL, JOKES, VIRUS } from '../lib/prank-lines.js';
 
 	let tookOver = false;
@@ -360,7 +360,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	}
 
 	const ring = document.getElementById('ring');
-	ring?.addEventListener('click', () => magpie(ring));
+	ring?.addEventListener('click', () => ringThief(ring));
 
 	// Nothing happens until somebody presses Start. They always do.
 	document.getElementById('start')?.addEventListener('click', () => index === 0 && next());

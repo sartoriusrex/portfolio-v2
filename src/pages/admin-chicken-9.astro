@@ -32,7 +32,7 @@ const EXTRA: Record<string, string[]> = {
 		'ASCII poop pile (googly eyes, stink lines, two buzzing flies), h1 "Oh sh*t!", and a Poop-a-Day tear-off calendar.',
 		'The calendar starts at today\'s date; each tear moves one day ahead. Fact = day of the year mod 30 (30 facts).',
 		'SECRET: click (or Tab + Enter) either fly }o{ → loud fart (/sounds/fart.mp3), the pile wobbles, the fly spins away.',
-		'SECRET: after 4 swats a leathery ASCII egg shows in the pile. Click it → the Gulper (a pink six-legged pond creature, nearly all mouth) runs in, stops, turns to you and attacks; blood runs down the screen. Costs a life (see Lives below). Code: src/scripts/secrets/scenes/gulper.js.',
+		'SECRET: after 4 swats a leathery ASCII egg shows in the pile. Click it → the Hunter (a black alien: long eyeless head, four arms, sharp tail, dripping black tongue) runs in, stops, turns to you and attacks; blood runs down the screen. Costs a life (see Lives below). Code: src/scripts/secrets/scenes/hunter.js.',
 		'The Goat never shows up here: the goat code only says so, and the random goat-skull scare becomes the chomper.',
 		'Facts to double-check: sloths\' "most dangerous thing they do all week", the dung-beetle "six double-decker buses" comparison, and the scarab/Khepri line.',
 	],
@@ -94,7 +94,7 @@ const EXTRA: Record<string, string[]> = {
 	'strider-pixel-ranger': [
 		'Original 64 × 80 pixel art (no film stills). The campfire flickers.',
 		'SECRET: click the moon → the sky bursts into pixel fire, the moon turns blood red, a black pixel dragon flaps across with a roar; the night returns after ~11 s. (Animations paused: still burning sky, click the moon again to restore.)',
-		'HINT (myprecious): once the moon was clicked, a red dot glows on a faint mountain on the right. Click it → the Duskmoth, the same as the code (costs a life, does not count as using the code).',
+		'HINT (myprecious): once the moon was clicked, a red dot glows on a faint mountain on the right. Click it → the burning eye, the same as the code (costs a life, does not count as using the code).',
 	],
 	'outraged-velvet-pasha': [
 		'ASCII art of Donut: a light brown and black Persian cat in black sunglasses and a pink tiara, sitting, tail wrapped around her feet, in front of a dungeon wall. Built at build time by src/lib/outrage-scene.js from src/scripts/roll/outraged-velvet-pasha-art.js; the font size scales the whole picture to the screen.',
@@ -156,7 +156,7 @@ const EXTRA: Record<string, string[]> = {
 	'split-ortho-clackers': [
 		'Typing lights the matching keys; tapping keys works too.',
 		'SECRET: type "dennis" for a random loud goose, goat, meow or fart (the keyboard shakes). Sounds in /sounds/, credited on the page.',
-		'SECRET: type (or tap) an I or a P → an Israeli flag waves in the top right corner for 10 s, once a minute at most (the I in "dennis" does not count). Click it → it flips away and a Palestinian flag goes up top left, "Free Palestine", for 10 s.',
+		'SECRET: type (or tap) an I or a P → an Israeli flag waves in the top right corner for 10 s, once a minute at most (the I in "dennis" does not count). Click it → it turns upside down for a moment, then back up; a Palestinian flag goes up top left and the message "Free Palestine" shows at the top. Both come down after 10 s.',
 		'Link to the Nyquist at Keebio.',
 	],
 	'velvet-deck-patience': [
@@ -184,7 +184,7 @@ const EXTRA: Record<string, string[]> = {
 		'Desktop icons: roll.exe is the d20 and say.exe is the T box (both are hidden in the corner here, and return after the crash).',
 		'cheats.txt and secrets.txt: "Access denied" until Deus Mode is on, or blacksheepwall or iddt was used once. Then they list all the cheat codes (except the Deus ones, a coffee stain until Deus Mode is known) and all the page secrets, ticked when done. blacksheepwall marks both icons as hints.',
 		'My Computer: an ASCII middle finger. totally_normal_folder: a picture blurred for good (an orange tabby). Recycle Bin: a list of silly, racy file names (PG-13). passwords.txt: always "Access denied". Not secrets, they do not count. Texts: src/lib/desktop-junk.js.',
-		'HINT (myprecious): ring.exe, a golden ring. Click it → it lights up and a magpie in a scarf hops in and pecks at it ("Ooh, shiny!").',
+		'HINT (myprecious): ring.exe, a golden ring. Click it → it lights up and Nub, a pale cave creature, crawls across the screen and reaches for it ("Mine! Mine! Mine!").',
 	],
 };
 
@@ -281,14 +281,14 @@ const CHEATS: [string, string][] = [
 	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 1 minute, with Zeus ("Zeus grants you 1 minute of godhood."). Then a 15-minute cooldown from when it was used ("The gods need a break. Try again in 12 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
 	['whiterabbit / dejavu', 'Terminal mode: the page breaks into pixels, turns to green letters and rains away (Esc or a click skips it; motion off: no show), and the whole website is a Linux terminal: a prompt and a cursor. / holds only home; the home page\'s text is in files there, every other page is a directory, the 20 Roll pages are under roll/. Texts and pictures are read from the real pages, so they stay up to date. Programs (names ending in *) are text versions of what a page does: paint, piano, lava, dos.com, calendar, keyboard, poke the cats… The 7 games have a play program that offers to leave for the normal website. help and man explain everything, exit goes back. sudo, chmod, rm and friends only joke; nothing can be changed. This page is not in there, on purpose: not in ls -a, not in help. Page secrets done in the terminal count toward Olympus; its rooms do not count as found, and DOS progress is not saved. Phones: names are tappable, plus a key bar. Survives a reload and moving between pages in the same tab until exit (sessionStorage "secrets.terminal" = folder and history). Also works typed into the C:\\> page. Both count as one cheat. Every command and what it does: see Terminal commands. Code: src/scripts/secrets/terminal-mode.js and src/scripts/terminal/.'],
 	['heyzoos', 'Fade to black: pixel Jesus with a gold halo, an Uzi in each hand, "I am the way, motherfuckers". 7 s.'],
-	['iwkym / iwillkillyourmother', 'Miss Clatter, a cracked wind-up porcelain head with a button eye and a clock eye, rolls in, drops her jaw, flies away. No text. Both count as one cheat. 6 s.'],
+	['iwkym / iwillkillyourmother', 'Poppet, the head of an old porcelain doll (blonde ringlet pigtails, blue eyes, red lipstick, cracks), rolls in, smiles, flies away. No text. Both count as one cheat. 6 s.'],
 	['ichooseyou', 'One of six ASCII creatures fades in with its sound (Loafbear, Kettlewyrm, Sockhopper, Old Curtain, Puddlesnail, Stormbrella); the ones not met yet come first (localStorage "secrets.creatures"). After all six comes the seventh, the Quiet Lantern: silent, floating, and 15 minutes of invulnerability: no lives lost and no points against you in any game (pink "SAFE m:ss" badge, localStorage "secrets.shield", src/lib/shield.js; such scores get a ⚡). Then the collection starts over. The words use the device\'s own voice (speechSynthesis), so they sound different everywhere, or are silent.'],
-	['wedontneedroads', 'The Chrono-Pickle, a green three-wheeled bubble car with an alarm clock on its roof, speeds up to 88 MPH, pops out of time and leaves a row of hopping clocks. 8 s.'],
-	['youshallnotpass / youcannotpass', 'Doris the crossing guard stops a storm beast with her sign: "You cannot pass!" Both count as one cheat. 7.5 s.'],
+	['wedontneedroads', 'The Meridian, a copper wedge of a sports car with a clock on its tail, rolls to a stop, speeds up to 88 MPH (big counter), vanishes in a flash, and leaves two lines of fire. 8 s.'],
+	['youshallnotpass / youcannotpass', 'The star-hatted wizard of the About and duel pages, on a stone bridge, against a four-armed demon of rock and fire. He slams his staff down ("You cannot pass!") and white light fills the screen. Both count as one cheat. 7.5 s.'],
 	['epsteindidntkillhimself', 'An open desk drawer with a thick, redacted file; one name is readable. It slams shut ("TOP SECRET"), the drawer closes: "Release the damn files!" 10 s.'],
 	['oss', 'Two people spar on black and red mats; the one in white armbars the one in blue, who taps. 8 s.'],
 	['maga', 'White page, golden light from above, and six Bible quotes scroll by, dark on white. ON PURPOSE it can\'t be ended: no Esc, no click (browser shortcuts still work). It ends by itself a few seconds after the last quote reaches the middle, about 45 s. Animations paused: all quotes at once for 30 s.'],
-	['myprecious', 'The Duskmoth unfolds its wings, with spots like staring eyes. Costs a life. 7 s.'],
+	['myprecious', 'The Ember Watcher: a huge round eye in violet and orange fire, with a keyhole for a pupil, opens, looks around, then at you. Costs a life. 7 s.'],
 ];
 const CHEAT_NOTES = [
 	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
@@ -322,8 +322,8 @@ const HINTS: [string, string, string, string][] = [
 	['404', 'A pixel noose hanging from the last 4', 'Button, no text: it swings when clicked.', 'epsteindidntkillhimself'],
 	['About', '"Brown Belt" in the second paragraph', 'Button that looks like plain text (data-hint-wobble: the T shakes) → "Oss!" at the top', 'oss'],
 	['About', 'A small American flag after "Kansas"', 'Button, the T shakes → "Make America..." at the top', 'maga'],
-	['Strider', 'A red dot on the mountain, once the moon was clicked', 'Button → plays the Duskmoth itself.', 'myprecious'],
-	['System alert (virus prank)', 'ring.exe on the desktop', 'Button → a magpie hops in and pecks at it.', 'myprecious'],
+	['Strider', 'A red dot on the mountain, once the moon was clicked', 'Button → plays the burning eye itself.', 'myprecious'],
+	['System alert (virus prank)', 'ring.exe on the desktop', 'Button → a cave creature crawls in and reaches for it.', 'myprecious'],
 ];
 const HINT_NOTES = [
 	'Hint buttons (data-cheat-hint, src/scripts/secrets/hints.js; not plain data-hint, which the Pixel Smudge paint page uses for its tool tips; not the four-star ball or the Contact tape, which have their own scripts) open the same card as the Roll hints, without a link. The card never mentions the T box, on purpose: visitors find it themselves.',
@@ -354,7 +354,7 @@ function pageOf(id: string): { title: string; href: string } {
 
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
-	'Lives (src/lib/lives.js, localStorage "secrets.lives"): one number from -1 to +1. The golden chanterelle adds one, the Gulper and the Duskmoth take one; they cancel out and never add up. A lost life comes back after an hour (nothing shows the time). One life down: Raptor starts with 1 health, Paddle Fury with the computer at 20, Nebula Swarm with one ship less, Slalom with one crash used. A spare life is used the moment a run would end ("Extra life! The mushroom saves you."). No effect in Noodle Maze, Hearts and Solitaire. While invulnerable, the monsters take nothing.',
+	'Lives (src/lib/lives.js, localStorage "secrets.lives"): one number from -1 to +1. The golden chanterelle adds one, the alien Hunter and the burning eye take one; they cancel out and never add up. A lost life comes back after an hour (nothing shows the time). One life down: Raptor starts with 1 health, Paddle Fury with the computer at 20, Nebula Swarm with one ship less, Slalom with one crash used. A spare life is used the moment a run would end ("Extra life! The mushroom saves you."). No effect in Noodle Maze, Hearts and Solitaire. While invulnerable, the monsters take nothing.',
 	'Golden chanterelle (src/scripts/secrets/mushroom.js): one page load in ten, 4 to 20 s in, rolls left to right a little faster than the black cat; never while a spare life is waiting. Click → bling, "Yummy!", a spare life. Test with ?mushroom. Not a page secret (it is luck).',
 	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
