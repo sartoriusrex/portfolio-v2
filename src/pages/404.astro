@@ -46,18 +46,37 @@ import '../styles/404.scss';
 	import '../scripts/burger-menu';
 	import { animate404, fourZeroFour, playNum } from '../scripts/animations';
 	import { noteSecret } from '../lib/achievements.js';
+	import { toast } from '../scripts/secrets/fx.js';
 
 	animate404();
 
 	// Click it and it swings, like a cord.
-	const noose = document.querySelector('.noose');
+	const noose = document.querySelector<HTMLElement>('.noose');
 	noose?.addEventListener('click', () => {
+		toast('somebody knew too much...', 3600);
 		if (document.documentElement.classList.contains('motion-off')) return;
 		noose.firstElementChild?.animate(
 			[0, 16, -13, 10, -7, 4, -2, 0].map((deg) => ({ transform: `rotate(${deg}deg)`, easing: 'ease-in-out' })),
 			{ duration: 2600 },
 		);
 	});
+
+	// The rope starts under the step of the last 4: halfway between its left
+	// edge and the stem. Measured without the spin and the bobbing.
+	const digits = document.querySelector<HTMLElement>('.digits');
+	const lastFour = fourZeroFour[2] as SVGSVGElement;
+	const hang = () => {
+		if (!noose || !digits) return;
+		const moving = lastFour.style.transform;
+		lastFour.style.transform = 'none';
+		const [arm, , stem] = [...lastFour.querySelectorAll('path')].map((p) => p.getBoundingClientRect());
+		const box = digits.getBoundingClientRect();
+		lastFour.style.transform = moving;
+		noose.style.left = `${(arm.left + stem.left) / 2 - box.left}px`;
+		noose.style.top = `${arm.bottom - box.top}px`;
+	};
+	hang();
+	if (digits) new ResizeObserver(hang).observe(digits);
 
 	fourZeroFour.forEach((num, i) => {
 		num.addEventListener('click', () => {

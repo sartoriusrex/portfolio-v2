@@ -69,12 +69,12 @@
 
 .container--404 .noose {
     position: absolute;
-    // Under the left arm of the last 4.
-    left: 72.5%;
-    top: 74%;
-    width: 7.5%;
-    margin: 0;
-    padding: 0;
+    // Under the step of the last 4; 404.astro sets left and top.
+    box-sizing: content-box;
+    width: clamp(1rem, 4%, 1.4rem);
+    // Wider than the rope, so fingers can hit it; the margin centers it again.
+    margin: 0 0 0 calc(clamp(1rem, 4%, 1.4rem) / -2 - .6rem);
+    padding: 0 .6rem .6rem;
     border: 0;
     background: none;
     cursor: pointer;
