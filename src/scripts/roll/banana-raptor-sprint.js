@@ -876,7 +876,7 @@ function update(dt) {
 				popup(`-${def.dmg}`, r.x, r.y - 22, C.red);
 				if (s.health <= 0 && takeExtraLife()) {
 					s.health = MAX_HEALTH;
-					toast('1UP! The mushroom saves you.', 2600, '#39ff14');
+					toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
 				}
 				if (s.health <= 0) {
 					gameOver();

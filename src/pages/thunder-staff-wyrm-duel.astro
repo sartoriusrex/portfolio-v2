@@ -6,6 +6,16 @@ import { buildScene, W, H, TOP_FLAG } from '../scripts/roll/thunder-staff-wyrm-d
 
 // The scene is built at build time: one <span> per run of same-colored characters.
 const rows = buildScene();
+// The wizard's staff, for the hint button over it: its column and rows.
+const staff = rows.flatMap((runs, y) => {
+	let x = 0;
+	return runs.flatMap((r) => {
+		const at = x;
+		x += r.text.length;
+		return r.cls?.split(' ').includes('staff') ? [{ x: at, y }] : [];
+	});
+});
+const staffVars = `--staff-x: ${staff[0].x}; --staff-y: ${staff[0].y}; --staff-h: ${staff[staff.length - 1].y - staff[0].y + 1};`;
 const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: url('${vt323}') format('woff2'); }`;
 ---
 
@@ -24,7 +34,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			</div>
 		</header>
 
-		<div class="frame" style={`--flag-x: ${TOP_FLAG.x}; --flag-y: ${TOP_FLAG.y}; --flag-w: ${TOP_FLAG.w};`}>
+		<div class="frame" style={`--flag-x: ${TOP_FLAG.x}; --flag-y: ${TOP_FLAG.y}; --flag-w: ${TOP_FLAG.w}; ${staffVars}`}>
 			<pre
 				class="scene"
 				role="img"
@@ -37,6 +47,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 					))
 				}</pre>
 			<button type="button" class="flag-hit" data-secret="the flag" aria-label="The flag on the castle's tallest tower. Something is up there…"></button>
+			<button type="button" class="staff-hit" data-reveal-label="the staff" data-cheat-hint="Halt! Not one step further!" data-hint-top aria-label="The wizard's staff"></button>
 			<p class="duel-status roll-sr-only" aria-live="polite"></p>
 		</div>
 
@@ -421,6 +432,25 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		z-index: 2;
 	}
 
+	.staff-hit {
+		position: absolute;
+		z-index: 2;
+		font: 16px/1.18 'Fira Mono', 'Courier New', monospace;
+		left: calc(10px + (var(--staff-x) - 1.5) * 1ch);
+		top: calc(10px + (var(--staff-y) - 2) * 1.18em);
+		width: 4ch;
+		height: calc((var(--staff-h) + 2) * 1.18em);
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	.staff-hit:hover {
+		background: rgba(8, 247, 254, 0.08);
+	}
+
+	.staff-hit:focus-visible,
 	.flag-hit:focus-visible {
 		outline: 2px dashed #f5d300;
 		outline-offset: 2px;

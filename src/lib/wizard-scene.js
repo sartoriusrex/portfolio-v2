@@ -11,6 +11,8 @@ export const ROWS = 31;
 // Where things sit in the grid (about.astro positions the overlays from these).
 const WIZ_ROW = 4;
 const WIZ_COL = 4;
+/** The row below the wizard's feet, where his staff ends too. */
+export const WIZARD_FEET = WIZ_ROW + 25;
 export const EYES = { row: 20, col: 57 }; // "o o", 3 columns
 export const CLOUD_ROW = 2;
 // A white rabbit in the grass by the staff (a hint to a cheat code; about.astro

@@ -7,4 +7,5 @@ import './cheats.js';
 import './deus-hud.js';
 import './olympus.js';
 import './hints.js';
+import './mushroom.js';
 import './type-box.js';

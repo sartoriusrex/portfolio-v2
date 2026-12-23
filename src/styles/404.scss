@@ -62,6 +62,34 @@
     }
 }
 
+.digits {
+    position: relative;
+    max-width: 35rem;
+}
+
+.container--404 .noose {
+    position: absolute;
+    // Under the left arm of the last 4.
+    left: 72.5%;
+    top: 74%;
+    width: 7.5%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    svg {
+        display: block;
+        width: 100%;
+        max-width: none;
+        height: auto;
+        padding: 0;
+        overflow: visible;
+        transform-origin: 50% 0;
+    }
+}
+
 .container--404shadow {
     display: flex;
     justify-content: center;

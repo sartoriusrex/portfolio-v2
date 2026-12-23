@@ -357,7 +357,7 @@ function bounceOff(paddleY, paddleH, dir) {
 function point(who) {
 	const safe = who === 'cpu' && !sim && invulnerable();
 	const spared = who === 'cpu' && !sim && !safe && s.c + 1 >= WIN_AT && takeExtraLife();
-	if (spared) toast('1UP! The mushroom saves you.', 2600, '#39ff14');
+	if (spared) toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
 	if (safe || spared) {
 		if (safe) s.deus = true;
 		// Deus Mode, the shield or a spare life: your misses don't count. No point for the computer, the ball comes back to you.

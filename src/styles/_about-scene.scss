@@ -242,6 +242,30 @@ $scene-cols: 80; // COLS in wizard-scene.js
         }
     }
 
+    // ---- his staff, from the orb down (a cheat-code hint)
+    .wizard-staff {
+        position: absolute;
+        top: calc((var(--orb-row) - 1) * 1.15em);
+        left: calc((var(--orb-col) - 1.5) * 1ch);
+        width: 4ch;
+        height: calc((var(--staff-h) + 1) * 1.15em);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 2px;
+        background: none;
+        font: inherit;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(57, 255, 20, .08);
+        }
+
+        &:focus:not(:focus-visible) {
+            outline: none;
+        }
+    }
+
     .eye {
         display: inline-block;
         color: #FF1A1A;

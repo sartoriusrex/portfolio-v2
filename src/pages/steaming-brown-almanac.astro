@@ -49,6 +49,12 @@ const pile = ART.map((line) => {
 	}
 	return runs;
 });
+// Shows in the pile after four swats.
+const EGG = String.raw`  _\|/_
+ /  Y  \
+|  : :  |
+|   :   |
+ '.___.'`;
 const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: url('${vt323}') format('woff2'); }`;
 ---
 
@@ -77,6 +83,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 				}</pre>
 			<button type="button" class="fly fly-a" data-secret="swat me" aria-label="Swat the fly"><span aria-hidden="true">{'}o{'}</span></button>
 			<button type="button" class="fly fly-b" data-secret="swat me" aria-label="Swat the other fly"><span aria-hidden="true">{'}o{'}</span></button>
+			<button type="button" class="egg" data-secret="the egg" aria-label="A leathery egg, half buried in the pile. It twitches." hidden><pre aria-hidden="true">{EGG}</pre></button>
 		</div>
 
 		<h1>Oh sh*t!</h1>
@@ -309,6 +316,44 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		}
 	}
 
+	.egg {
+		position: absolute;
+		z-index: 1;
+		left: 50%;
+		bottom: 2%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: radial-gradient(ellipse at 50% 60%, #2c3a1c 0 55%, transparent 72%);
+		color: #b6d66a;
+		text-shadow: 0 0 8px #6f9a2a;
+		transform: translateX(-50%);
+		cursor: pointer;
+	}
+
+	.egg[hidden] {
+		display: none;
+	}
+
+	.egg pre {
+		margin: 0;
+		font: bold clamp(9px, 2.9vw, 18px) / 1.05 'Fira Mono', 'Courier New', monospace;
+		text-align: left;
+		animation: twitch 2.6s ease-in-out infinite;
+	}
+
+	.egg:focus-visible {
+		outline: 2px dashed #f5d300;
+		outline-offset: 2px;
+	}
+
+	@keyframes twitch {
+		0%, 80%, 100% { transform: none; }
+		84% { transform: rotate(-4deg); }
+		88% { transform: rotate(4deg) scaleX(1.04); }
+		92% { transform: rotate(-2deg); }
+	}
+
 	h1 {
 		margin: 14px 0 0;
 		font: clamp(56px, 14vw, 120px) / 1 'VT323', monospace;
@@ -499,6 +544,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		color: #acacac;
 	}
 
+	:global(html.motion-off) .egg pre,
 	:global(html.motion-off) .fly,
 	:global(html.motion-off) .pile.wobble,
 	:global(html.motion-off) .sheet.torn {
@@ -508,6 +554,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { noteSecret } from '../lib/achievements.js';
+	import { gulper } from '../scripts/secrets/scenes/gulper.js';
 	import { FACTS, factFor } from '../lib/poop-facts.js';
 
 	const sheet = document.querySelector<HTMLElement>('.sheet');
@@ -572,17 +619,28 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			} catch {}
 		}
 
-		// The hidden egg: swat a fly, the pile lets one rip and wobbles.
+		// Four swats, and something shows in the pile. Better leave it alone.
+		const egg = document.querySelector<HTMLButtonElement>('.egg');
+		let swats = 0;
+		egg?.addEventListener('click', () => {
+			if (!gulper({ onEnd: () => (egg.hidden = true) })) return;
+			swats = 0;
+			noteSecret('almanac-egg', { zeusAfter: 9000 });
+		});
+
+		// The first secret: swat a fly, the pile lets one rip and wobbles.
 		const fart = new Audio('/sounds/fart.mp3');
 		fart.preload = 'auto';
 		document.querySelectorAll<HTMLButtonElement>('.fly').forEach((fly) => {
 			fly.addEventListener('click', () => {
 				noteSecret('almanac-fly');
+				swats += 1;
+				if (egg && swats === 4) egg.hidden = false;
 				fart.currentTime = 0;
 				fart.volume = 1;
 				fart.play().catch(() => {});
 				status.textContent = '';
-				setTimeout(() => (status.textContent = 'Pffffrt! The pile wobbles. The fly is not impressed.'));
+				setTimeout(() => (status.textContent = 'Pffffrt! The pile wobbles. The fly is not impressed.' + (egg?.hidden ? '' : ' There is an egg in the pile.')));
 				pile.classList.remove('wobble');
 				void pile.offsetWidth;
 				pile.classList.add('wobble');

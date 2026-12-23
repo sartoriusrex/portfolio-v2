@@ -2,6 +2,7 @@
 // never happen on the main site. Cheat codes (e.g. "boo") may still call the
 // events in ambient.js directly.
 
+import { goatStaysAway } from '../roll/goat.js';
 import { EVENTS, pick } from './ambient.js';
 import { effects, screenBusy } from './fx.js';
 
@@ -21,7 +22,9 @@ document.addEventListener('click', (e) => {
 	if (screenBusy() || effects.running) return;
 	const now = performance.now();
 	if (!pending && (now - last < COOLDOWN || Math.random() >= CHANCE)) return;
-	const name = pending ?? pick();
+	let name = pending ?? pick();
+	// The jump scare is a goat skull, and the Goat stays away from the poop page.
+	if (name === 'scare' && goatStaysAway()) name = 'chomper';
 	// Let the click's own effect land first, then look again: that click may
 	// have just started a game (Play / Play again) or summoned the Goat.
 	setTimeout(() => {

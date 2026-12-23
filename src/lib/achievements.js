@@ -38,6 +38,8 @@ export const SECRETS = [
 	'dialup-666', // dial-up: the counter lands on 666666
 	'clackers-name', // keyboard: type the name
 	'about-eyes', // about: click the red eyes in the wizard's night scene
+	'almanac-egg', // poop page: the egg that shows after swatting flies 4 times
+	'clackers-flag', // keyboard: click the flag that an I or a P brings
 ];
 export const SECRET_COUNT = SECRETS.length;
 
@@ -63,6 +65,8 @@ export const SECRET_PAGES = {
 	'dialup-666': 'dial-up-time-capsule',
 	'clackers-name': 'split-ortho-clackers',
 	'about-eyes': 'about',
+	'almanac-egg': 'steaming-brown-almanac',
+	'clackers-flag': 'split-ortho-clackers',
 };
 
 /** The main-site pages a secret can be on ("upstairs" on the iddt map), in map order. */

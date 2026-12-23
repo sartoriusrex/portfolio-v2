@@ -437,6 +437,9 @@ export const animateEgg = function () {
 
 export const fourZeroFour = Array.from(document.querySelectorAll('.container--404svg svg'));
 
+// The noose hangs from the last 4, so they move together.
+const lastFour = [...fourZeroFour.slice(2), ...document.querySelectorAll('.noose')];
+
 const numbersStart = {
     translateY: '-4rem',
     duration: 2,
@@ -470,8 +473,8 @@ export const animate404 = function () {
             .to(fourZeroFour[0], numbersEnd, 'start+=2')
             .to(fourZeroFour[1], numbersStart, 'start+=.5')
             .to(fourZeroFour[1], numbersEnd, 'start+=2.5')
-            .to(fourZeroFour[2], numbersStart, 'start+=1')
-            .to(fourZeroFour[2], numbersEnd, 'start+=3')
+            .to(lastFour, numbersStart, 'start+=1')
+            .to(lastFour, numbersEnd, 'start+=3')
 
     )
 }

@@ -354,6 +354,64 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		animation: none;
 	}
 
+	/* Made by the script. */
+	:global(.flag) {
+		position: fixed;
+		z-index: 50;
+		top: calc(16px + env(safe-area-inset-top, 0px));
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+
+	:global(.flag--right) {
+		right: calc(16px + env(safe-area-inset-right, 0px));
+		cursor: pointer;
+	}
+
+	:global(.flag--left) {
+		left: calc(16px + env(safe-area-inset-left, 0px));
+	}
+
+	:global(.flag canvas) {
+		display: block;
+		width: clamp(110px, 14vw, 190px);
+		height: auto;
+		image-rendering: pixelated;
+	}
+
+	:global(.flag p) {
+		margin: 6px 0 0;
+		font: 26px/1 'VT323', monospace;
+		color: #fefefe;
+		text-align: center;
+	}
+
+	:global(.flag:focus-visible) {
+		outline: 2px solid #f5d300;
+		outline-offset: 4px;
+	}
+
+	:global(html:not(.motion-off) .flag.flip) {
+		animation: flag-flip 0.9s ease-in forwards;
+	}
+
+	:global(html.motion-off .flag.flip) {
+		visibility: hidden;
+	}
+
+	@keyframes -global-flag-flip {
+		60% {
+			transform: perspective(600px) rotateX(360deg);
+			opacity: 1;
+		}
+		100% {
+			transform: perspective(600px) rotateX(540deg);
+			opacity: 0;
+		}
+	}
+
 	.credits {
 		display: block;
 		margin-top: 8px;
@@ -403,6 +461,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { noteSecret } from '../lib/achievements.js';
+	import { wavingFlag } from '../scripts/secrets/flags.js';
 
 	const board = document.querySelector<SVGSVGElement>('.board');
 	const status = document.getElementById('last-key');
@@ -457,6 +516,44 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 				honk();
 				noteSecret('clackers-name');
 			}
+			// The I in "dennis" doesn't count.
+			if (/^[ip]$/i.test(ch) && !typed.endsWith('denni')) raiseFlag();
+		};
+
+		// An I or a P raises a flag in the top right corner for 10 s, once a
+		// minute at most. Click it: it flips, and another one goes up on the left.
+		const FLAG_MS = 10_000;
+		const COOLDOWN = 60_000;
+		let raised = -Infinity;
+		const raiseFlag = () => {
+			if (performance.now() - raised < COOLDOWN) return;
+			raised = performance.now();
+			const flag = document.createElement('button');
+			flag.type = 'button';
+			flag.className = 'flag flag--right';
+			flag.dataset.secret = 'the flag';
+			flag.setAttribute('aria-label', 'An Israeli flag waving in the wind');
+			flag.append(wavingFlag('israel'));
+			document.body.append(flag);
+			const timer = window.setTimeout(() => flag.remove(), FLAG_MS);
+			flag.addEventListener(
+				'click',
+				() => {
+					clearTimeout(timer);
+					noteSecret('clackers-flag', { zeusAfter: FLAG_MS });
+					flag.classList.add('flip');
+					setTimeout(() => flag.remove(), 900);
+					const other = document.createElement('div');
+					other.className = 'flag flag--left';
+					other.setAttribute('role', 'status');
+					other.append(wavingFlag('palestine'));
+					document.body.append(other);
+					// After it is on the page, so screen readers announce it.
+					requestAnimationFrame(() => other.append(Object.assign(document.createElement('p'), { textContent: 'Free Palestine' })));
+					setTimeout(() => other.remove(), FLAG_MS);
+				},
+				{ once: true },
+			);
 		};
 		document.addEventListener('keydown', (e) => {
 			if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) feed(e.key);

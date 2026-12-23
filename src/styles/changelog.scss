@@ -53,3 +53,31 @@
         @include card($neon-green, $neon-pink);
     }
 }
+
+// The road sign at the very bottom (a cheat-code hint).
+.container--change-log .noroad {
+    display: block;
+    flex-shrink: 0;
+    align-self: center;
+    width: 3rem;
+    height: 3.75rem;
+    margin: 1rem auto 2rem;
+
+    * {
+        margin: 0;
+    }
+}
+
+.noroad__post { fill: #6d7482; }
+.noroad__plate { fill: #5a4a12; stroke: #222; }
+.noroad__road { fill: #2a2a2a; }
+.noroad__line { stroke: #999; stroke-width: 2; stroke-dasharray: 4 3; }
+.noroad__cross { stroke: #8a2430; stroke-width: 4; transform: rotate(-40deg); transform-origin: 24px 24px; }
+
+.noroad.on {
+    filter: drop-shadow(0 0 6px #ffd319);
+
+    .noroad__plate { fill: #ffd319; }
+    .noroad__line { stroke: #fff; }
+    .noroad__cross { stroke: #ff2a45; }
+}

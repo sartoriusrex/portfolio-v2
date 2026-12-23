@@ -1,7 +1,7 @@
 ---
 import Roll from '../layouts/Roll.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
-import { MAP, PALETTE } from '../scripts/roll/strider-pixel-ranger-sprite.js';
+import { DOT, MAP, PALETTE } from '../scripts/roll/strider-pixel-ranger-sprite.js';
 
 // Turn the character map into one <rect> per horizontal run of equal color.
 const W = MAP[0].length;
@@ -44,11 +44,12 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 				height={H * 8}
 				shape-rendering="crispEdges"
 				role="img"
-				aria-label="Pixel art of Aragorn, also called Strider: a rugged ranger with dark shoulder-length hair and stubble, wrapped in a weathered green cloak, holding a sword point-up in front of him. Behind him is a starry night sky with a crescent moon, dark pine trees and a small campfire."
+				aria-label="Pixel art of Aragorn, also called Strider: a rugged ranger with dark shoulder-length hair and stubble, wrapped in a weathered green cloak, holding a sword point-up in front of him. Behind him is a starry night sky with a crescent moon, faint mountains, dark pine trees and a small campfire."
 			>
 				{rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} class={r.cls} />)}
 			</svg>
 			<button type="button" class="moon-hit" data-secret="the moon" aria-label="The moon. Don't touch the moon."></button>
+			<button type="button" class="dot-hit" data-reveal="hint" data-reveal-label="a red dot" aria-label="A red dot on the mountain. It wasn't there before." style={`--x: ${DOT.x}; --y: ${DOT.y}`} hidden></button>
 			</div>
 			<p class="sky-status roll-sr-only" aria-live="polite"></p>
 			<figcaption>
@@ -165,6 +166,44 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		cursor: pointer;
 	}
 
+	/* One red pixel on a mountain, in a button big enough to tap. */
+	.dot-hit {
+		position: absolute;
+		z-index: 2;
+		left: calc(4px + (100% - 8px) * (var(--x) + 0.5) / 64 - 22px);
+		top: calc(4px + (100% - 8px) * (var(--y) + 0.5) / 80 - 22px);
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	.dot-hit[hidden] {
+		display: none;
+	}
+
+	.dot-hit::before {
+		content: '';
+		position: absolute;
+		inset: calc(50% - 4px);
+		background: #ff2a12;
+		box-shadow: 0 0 8px 2px rgba(255, 60, 0, 0.8);
+		animation: ember 2.4s ease-in-out infinite alternate;
+	}
+
+	@keyframes ember {
+		to {
+			opacity: 0.55;
+		}
+	}
+
+	:global(html.motion-off) .dot-hit::before {
+		animation: none;
+	}
+
+	.dot-hit:focus-visible,
 	.moon-hit:hover,
 	.moon-hit:focus-visible {
 		box-shadow: 0 0 24px 4px rgba(243, 231, 179, 0.35);
@@ -206,6 +245,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { noteSecret } from '../lib/achievements.js';
+	import { moth } from '../scripts/secrets/scenes/moth.js';
 	import { DRAGON_UP, DRAGON_DOWN } from '../scripts/roll/strider-pixel-ranger-sprite.js';
 
 	// The secret: click the moon. The sky catches fire (the classic "rising
@@ -215,6 +255,9 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	const canvas = document.querySelector<HTMLCanvasElement>('.inferno');
 	const moon = document.querySelector<HTMLButtonElement>('.moon-hit');
 	const status = document.querySelector<HTMLElement>('.sky-status');
+	// Touching the moon wakes something up on the mountain.
+	const dot = document.querySelector<HTMLButtonElement>('.dot-hit');
+	dot?.addEventListener('click', () => moth());
 	const motionOff = () => document.documentElement.classList.contains('motion-off');
 
 	if (art && canvas && moon && status) {
@@ -389,6 +432,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		};
 
 		moon.addEventListener('click', () => {
+			if (dot) dot.hidden = false;
 			// Zeus (if this was the 10th secret) waits for the sky fire and the
 			// dragon: the burn ends at 9.5 s, the last frame at 11.2 s.
 			noteSecret('strider-moon', { zeusAfter: 11500 });

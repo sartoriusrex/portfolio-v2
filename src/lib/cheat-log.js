@@ -4,7 +4,7 @@
 
 const KEY = 'secrets.cheats';
 
-/** Every cheat, as counted for the badge (the two money codes count once, and so do the two Deus codes and the two terminal ones). */
+/** Every cheat, as counted for the badge (the two money codes count once, and so do other pairs that do the same). */
 export const ALL_CHEATS = [
 	'konami',
 	'iddqd',
@@ -25,6 +25,15 @@ export const ALL_CHEATS = [
 	'bullettime',
 	'glurpglurp',
 	'terminal',
+	'heyzoos',
+	'iwkym',
+	'ichooseyou',
+	'wedontneedroads',
+	'youshallnotpass',
+	'epsteindidntkillhimself',
+	'oss',
+	'maga',
+	'myprecious',
 ];
 
 export function usedCheats() {

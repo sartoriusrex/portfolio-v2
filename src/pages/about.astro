@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro';
 import bunny from '../images/bunny.svg?raw';
 import questionArrow from '../images/question-arrow.svg?raw';
 import '../styles/about.scss';
-import { wizardScene, CLOUD_ART, CLOUD_ROW, COLS, EYES, RABBIT, ROWS } from '../lib/wizard-scene.js';
+import { wizardScene, CLOUD_ART, CLOUD_ROW, COLS, EYES, RABBIT, ROWS, WIZARD_FEET } from '../lib/wizard-scene.js';
 
 // The wizard stands in an ASCII night scene, composed at build time.
 const { html: sceneHtml, orb } = wizardScene();
@@ -27,6 +27,7 @@ const sceneVars = [
 	`--rabbit-col:${RABBIT.col}`,
 	`--rabbit-w:${RABBIT.w}`,
 	`--rabbit-h:${RABBIT.h}`,
+	`--staff-h:${WIZARD_FEET - orb.row}`,
 ].join(';');
 const fireball = String.raw` .~*.
 ~=(@)>
@@ -51,6 +52,7 @@ const fireball = String.raw` .~*.
                         <pre class="ascii-fireball" aria-hidden="true">{fireball}</pre>
                     </div>
                     <button type="button" class="wizard-rabbit" data-reveal-label="white rabbit" data-cheat-hint="“…I can dodge bullets…”" aria-label="A white rabbit in the grass"></button>
+                    <button type="button" class="wizard-staff" data-reveal-label="the staff" data-cheat-hint="Halt! Not one step further!" data-hint-top aria-label="The wizard's staff"></button>
                     <button type="button" class="wizard-eyes" data-secret="the eyes" aria-label="Red eyes in the distance"><span class="eye" aria-hidden="true">o</span><span aria-hidden="true"> </span><span class="eye" aria-hidden="true">o</span></button>
                 </div>
             </div>
@@ -63,7 +65,7 @@ const fireball = String.raw` .~*.
                 href="https://maidigital.dev" target="_blank" rel="noopener">click here</a>.</p>
 
         <p>Second -- but not really -- I'm a father, husband and life-long student of all things. I'm a Brazilian Jiu
-            Jitsu Brown Belt, traveler, polyglot, amateur Table Tennis competitor, half-marathon runner, lake-swimmer,
+            Jitsu <button type="button" class="in-text" data-reveal-label="brown belt" data-cheat-hint="Oss!" data-hint-top data-hint-wobble>Brown Belt</button>, traveler, polyglot, amateur Table Tennis competitor, half-marathon runner, lake-swimmer,
             bear-chasing backpacking guide, and ravenous reader of many genres.</p>
 
         <video aria-label="Forrest Gump playing table tennis." loop autoplay muted playsinline>
@@ -125,7 +127,7 @@ const fireball = String.raw` .~*.
 
         <p>Oh, you're still here? Okay, I'll tell you more.</p>
 
-        <p>I was born (and raised) in Wichita, Kansas to Vietnamese refugees.</p>
+        <p>I was born (and raised) in Wichita, Kansas <button type="button" class="in-text" data-reveal-label="the flag" data-cheat-hint="Make America..." data-hint-top data-hint-wobble aria-label="An American flag"><svg viewBox="0 0 26 15" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="#fff" d="M0 1h26v13H0z"/><path stroke="#c8202f" d="M0 1.5h26M0 3.5h26M0 5.5h26M0 7.5h26M0 9.5h26M0 11.5h26M0 13.5h26"/><path fill="#23408e" d="M0 1h11v7H0z"/><path stroke="#fff" stroke-dasharray="1 1" d="M1 2.5h9M2 4.5h8M1 6.5h9"/></svg></button> to Vietnamese refugees.</p>
 
         <p>English was my second language, but not my last. I studied Economics and Spanish at Wichita State University
             and studied abroad for 1 year in Murcia, Spain, where I met my bombastic Swiss wife.</p>

@@ -812,7 +812,7 @@ function spawnGap() {
 /** The Goat would have you, but there is a spare life. */
 function savedByMushroom() {
 	if (!takeExtraLife()) return false;
-	toast('1UP! The mushroom saves you.', 2600, '#39ff14');
+	toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
 	return true;
 }
 
@@ -833,7 +833,7 @@ function crash(why) {
 	s.crashes++;
 	if (s.crashes >= CRASHES && takeExtraLife()) {
 		s.crashes = CRASHES - 1;
-		toast('1UP! The mushroom saves you.', 2600, '#39ff14');
+		toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
 	}
 	s.down = DOWN_TIME;
 	s.speed = 0;

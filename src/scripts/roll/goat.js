@@ -273,6 +273,10 @@ async function scream(rage = 0) {
  * @returns {() => void} a function that sends the goat away
  */
 export function summonGoat(opts = {}) {
+	if (goatStaysAway()) {
+		opts.onClose?.();
+		return () => {};
+	}
 	if (active) return waitFor(opts.onClose);
 	const { count, rage } = sighting();
 	return summonHead({
@@ -295,6 +299,8 @@ export function maybeGoat(opts = {}) {
 	if (goatComes()) summonGoat(opts);
 	else opts.onClose?.();
 }
+/** The poop page is the Gulper's. The Goat never shows up there. */
+export const goatStaysAway = () => location.pathname.includes('steaming-brown-almanac');
 export const goatComes = () => Math.random() < 1 / 3;
 
 /** Someone is already out: run onClose when they leave. */

@@ -1,5 +1,5 @@
-// Extra and lost lives: the green mushroom gives one, the xenomorph and the eye
-// of Sauron take one. One number, from -1 to +1, kept only in this browser
+// Extra and lost lives: the golden chanterelle gives one, the Gulper and the
+// Duskmoth take one. One number, from -1 to +1, kept only in this browser
 // (localStorage "secrets.lives"; every access is wrapped):
 //
 //   { extra: true }      one spare life, kept until a game uses it

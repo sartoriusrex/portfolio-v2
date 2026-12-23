@@ -30,6 +30,15 @@ const CHEATS = {
 	bullettime: ['bullettime', '15 minutes of slow motion.'],
 	glurpglurp: ['glurpglurp', 'Poor hamster.'],
 	terminal: ['whiterabbit / dejavu', 'The whole site, as a terminal.'],
+	heyzoos: ['heyzoos', 'He is the way.'],
+	iwkym: ['iwkym / iwillkillyourmother', 'Wind her up and see.'],
+	ichooseyou: ['ichooseyou', 'There are seven. The last one is worth it.'],
+	wedontneedroads: ['wedontneedroads', '123 miles per hour.'],
+	youshallnotpass: ['youshallnotpass / youcannotpass', 'Doris is on duty.'],
+	epsteindidntkillhimself: ['epsteindidntkillhimself', 'Top secret.'],
+	oss: ['oss', 'Tap, or nap.'],
+	maga: ['maga', 'Take your time. You will have to.'],
+	myprecious: ['myprecious', 'Wings in the dark. It costs a life.'],
 };
 
 const row = (done, title, note = '') => `[${done ? 'x' : ' '}] ${title}${note ? `\n    ${note}` : ''}`;

@@ -39,9 +39,11 @@ export const PALETTE = {
 	'u': '#cbbd85', // moon shadow
 	'w': '#ffffff', // shine
 	'x': '#4f7d5b', // cloak, firelight
+	'n': '#262c62', // mountains, faint
+	'N': '#3c4484', // mountains, moonlit ridge
 };
 
-export const MAP = [
+const ART = [
 	'00000000000000000000K0000000000000000000000000000000000000000000',
 	'0000000000000000000KwK000000000000000000000000000000000000000000',
 	'000000000000*00000KwMmK00000000000000000000000000000000000000000',
@@ -123,6 +125,27 @@ export const MAP = [
 	'ddddddKCKCCcCCCCCcCCKCCCCTTTTTTTTTTTTTtttttCCCCCKcCcccxKTtTtTtTd',
 	'ddddddKCKCKcCKCKCcKCKCCKCTTTTTTTTTTTTTtttttKCKCCKcKccKcKdDPDdDdD',
 ];
+
+// A faint mountain range in the background: it only replaces sky, so everything
+// else stays in front. [x, y] of each peak.
+const PEAKS = [
+	[4, 33],
+	[13, 29],
+	[50, 28],
+	[61, 32],
+];
+/** Where the red dot shows after the moon was touched (the page puts a button there). */
+export const DOT = { x: 50, y: 31 };
+export const MAP = ART.map((row, y) =>
+	[...row]
+		.map((ch, x) => {
+			if (!'0123*+:'.includes(ch)) return ch;
+			// Jagged slopes, a little different on every column.
+			const ridge = Math.min(...PEAKS.map(([px, py]) => py + Math.round(Math.abs(x - px) * 0.9 + ((x * 7) % 3) * 0.4)));
+			return y < ridge ? ch : y === ridge ? 'N' : 'n';
+		})
+		.join(''),
+);
 
 // The black dragon that crosses the burning sky when you click the moon
 // (flying right to left). K black, k dark highlight, r burning eye.
