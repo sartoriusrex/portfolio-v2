@@ -3,6 +3,7 @@ import { playClock } from "./goat-time.js";
 import { holdQuiet, releaseQuiet } from "../secrets/fx.js";
 import { shareScore } from "./share.js";
 import { deusActive, onDeusChange } from "../../lib/deus.js";
+import { invulnerable, shieldActive } from "../../lib/shield.js";
 import { noteGameWon } from "../../lib/achievements.js";
 
 /*
@@ -705,8 +706,10 @@ async function playHand(token) {
   }
 
   const r = scoreHand(h.taken, deusActive());
+  // The shield: no points against you, whatever you took.
+  if (shieldActive()) r.pts[0] = 0;
   // Any hand played under Zeus marks the whole game (⚡ in the best list).
-  if (deusActive()) g.deus = true;
+  if (invulnerable()) g.deus = true;
   g.history.push({
     dir: h.dir,
     pts: r.pts,

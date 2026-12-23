@@ -4,6 +4,9 @@ import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { invulnerable } from '../../lib/shield.js';
+import { lifeLost, takeExtraLife } from '../../lib/lives.js';
+import { toast } from '../secrets/fx.js';
 import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
@@ -352,8 +355,12 @@ function bounceOff(paddleY, paddleH, dir) {
 }
 
 function point(who) {
-	if (who === 'cpu' && deusOn()) {
-		// Deus Mode: your misses don't count. No point for the computer, the ball comes back to you.
+	const safe = who === 'cpu' && !sim && invulnerable();
+	const spared = who === 'cpu' && !sim && !safe && s.c + 1 >= WIN_AT && takeExtraLife();
+	if (spared) toast('1UP! The mushroom saves you.', 2600, '#39ff14');
+	if (safe || spared) {
+		if (safe) s.deus = true;
+		// Deus Mode, the shield or a spare life: your misses don't count. No point for the computer, the ball comes back to you.
 		s.lastPoint = '';
 		s.serveIn = SERVE_PAUSE;
 		s.serveDir = -1;
@@ -362,7 +369,7 @@ function point(who) {
 		s.ball.vy = 0;
 		s.trail = [];
 		sfx.wall();
-		announce(`Missed, but in Deus Mode it does not count. You ${s.p}, computer ${s.c}.`);
+		announce(`Missed, but it does not count. You ${s.p}, computer ${s.c}.`);
 		return false;
 	}
 	if (who === 'you') s.p++;
@@ -581,6 +588,12 @@ function start() {
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
+	if (lifeLost()) {
+		// One point and it's over.
+		s.c = WIN_AT - 1;
+		s.L = levelFor(s.p, s.c);
+		toast('You start one life down.', 2600, '#ff8a8a');
+	}
 	s.player.h = playerTargetH();
 	announce(
 		'Go! First to 21. Move with the mouse, a finger, W and S, or the arrow keys.' +
