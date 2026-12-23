@@ -45,7 +45,7 @@ function beast(g, t, halt) {
 
 export function crossing() {
 	const HALT = 3.4;
-	const words = () => toast('Not on my shift!', 2800, '#d8f02a');
+	const words = () => toast('You cannot pass!', 2800, '#d8f02a');
 	return play({
 		w: 140,
 		h: 100,

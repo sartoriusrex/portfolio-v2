@@ -1,5 +1,5 @@
 // wedontneedroads: the Chrono-Pickle, a green three-wheeled bubble car with an
-// alarm clock on its roof. At 123 mph it pops out of time and leaves clocks.
+// alarm clock on its roof. At 88 mph it pops out of time and leaves clocks.
 import { noise, tone } from '../fx.js';
 import { cover, ease, lerp, letters, line, oval, play, poly, rect, span } from './stage.js';
 
@@ -33,7 +33,7 @@ export function pickle() {
 		h: 104,
 		dur: 8,
 		still: 4.6,
-		say: 'The Chrono-Pickle, a green bubble car with an alarm clock on its roof, speeds up to 123 miles per hour and pops out of time. A trail of little clocks stays behind.',
+		say: 'The Chrono-Pickle, a green bubble car with an alarm clock on its roof, speeds up to 88 miles per hour and pops out of time. A trail of little clocks stays behind.',
 		draw(g, t, api) {
 			const { W } = api;
 			const fade = Math.min(ease(span(t, 0, 0.5)), 1 - ease(span(t, 7.3, 8)));
@@ -47,7 +47,7 @@ export function pickle() {
 				g.translate(Math.round(lerp(-W / 2 - 45, 0, ease(span(t, 0.3, 2))) + Math.sin(t * 50) * speed * 1.5), Math.round(30 + Math.sin(t * 6) * 1.5));
 				car(g, t, speed);
 				g.restore();
-				const text = `${Math.round(speed * 123)} MPH`;
+				const text = `${Math.round(speed * 88)} MPH`;
 				letters(g, '#ff8ad8', text, -text.length * 6, -44, 2);
 			} else {
 				const k = span(t, POP, POP + 0.5);

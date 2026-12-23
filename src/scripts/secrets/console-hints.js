@@ -47,7 +47,7 @@ const BALL = String.raw`
     \    o   o /
      '.__  __.'
         '--'`.slice(1);
-const CATCH = 'Seven of them. Which one do you choose?';
+const CATCH = "Gotta catch'em all!";
 
 /** The egg as a picture that moves: a console can't animate text. */
 function ballSvg() {

@@ -33,7 +33,7 @@ const CHEATS = {
 	heyzoos: ['heyzoos', 'He is the way.'],
 	iwkym: ['iwkym / iwillkillyourmother', 'Wind her up and see.'],
 	ichooseyou: ['ichooseyou', 'There are seven. The last one is worth it.'],
-	wedontneedroads: ['wedontneedroads', '123 miles per hour.'],
+	wedontneedroads: ['wedontneedroads', '88 miles per hour.'],
 	youshallnotpass: ['youshallnotpass / youcannotpass', 'Doris is on duty.'],
 	epsteindidntkillhimself: ['epsteindidntkillhimself', 'Top secret.'],
 	oss: ['oss', 'Tap, or nap.'],
