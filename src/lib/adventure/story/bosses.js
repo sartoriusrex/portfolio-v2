@@ -1,10 +1,11 @@
 // The five bosses, Cid and the Citadel, the three reasons for the dragon's rage,
 // Crom's Gate, the dragon herself, and what became of everybody.
-import { arrive, bard, clue, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, note, onward, pass, pick, price, QUESTS, scene, sleep, take, VISITS } from '../game.js';
+import { arrive, bard, clue, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, note, NEEDED, onward, pass, pick, price, QUESTS, scene, sleep, take, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 import { CLASSES, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
 import { startClimb } from './jobs.js';
+import { found } from './echoes.js';
 
 const visit = (at, spot, v) => VISITS.push({ at, spot, ...v });
 const back = [{ t: 'Go on', to: 'town' }];
@@ -179,6 +180,9 @@ On the ground lies his gun. It is warm. You look for where the bullets go in. Th
 // ================================================================ Donald Trump
 
 ENCOUNTERS.push({ scene: 'trump.wall', first: true, again: true, where: ['plains', 'desert', 'east'], when: (g) => !g.bosses.trump && g.hero.level >= 2 && g.day >= (g.flags.wallDay ?? 0) });
+/** Visitors who have sat through the Bible quotes on the site get the weak version. */
+const maga = (g) => found(g, 'maga');
+const wallFight = (g) => (maga(g) ? 'trumpmaga' : 'trump');
 const toll = (g) => price(g, 40) * 2 ** (g.flags.tolls ?? 0);
 scene('trump.wall', {
 	title: 'The Wall',
@@ -187,21 +191,23 @@ scene('trump.wall', {
 		? 'The wall is still there. It is higher. Somebody has written GREAT on it, in gold, and spelled it right on the second try.\n\n“They came back,” he says to the men in the red hats. “Everybody comes back. They love the wall.”'
 		: `The road stops. It stops at a wall. The wall is ten meters high, and goes exactly as far as somebody can see who is not looking very hard.
 
-In front of it stands a man the color of a carrot, in a tie that reaches to his knees. Behind him stand three large men in red hats, and a woman with a clipboard and a very sharp haircut.
+In front of it stands a man the color of a carrot, in a tie that reaches to his knees. Behind him ${maga(g) ? 'stands one very small man in a red hat, with a beard that grows only on his neck. He is holding up a sign, the wrong way around. Next to him stands a woman' : 'stand four men in red hats. They have their names on their shirts, so that they can look them up: V-INCEL, STUPID RED HAT, NECKBEARD and MAXIMUS IDIOTUS. Next to them stand two ICE Agents with masks on their faces and boomsticks in their hands, and a woman'} with a clipboard and a very sharp haircut.
 
 “It is a beautiful wall,” he says. “The dragon is going to pay for it. She called me. She was crying. She said: Sir. She said: Sir, please.” He holds out a small hand. “There is a toll. It is the best toll. People tell me that they have never paid a toll like it.”`),
 	options: (g) => [
 		{ t: 'Pay the toll', cost: toll(g), do: (h) => ((h.flags.tolls = (h.flags.tolls ?? 0) + 1), (h.flags.wallSeen = true)), to: 'trump.paid' },
 		{ t: 'Walk around it', do: (h) => (h.flags.wallSeen = true), to: 'trump.around' },
-		{ t: 'Fight', fight: 'trump', to: 'trump.won' },
+		{ t: 'Fight', fight: wallFight, to: 'trump.won' },
+		{ t: 'Walk through it', note: 'as if it were not there', when: (h) => found(h, 'idclip'), do: (h) => (h.flags.wallSeen = true), to: 'trump.clip' },
 		{ t: 'Let the Sicilian talk to him', when: (h) => h.flags.sicilian === true, do: (h) => (h.flags.sicilian = 'used'), to: 'trump.wits' },
 	],
 });
+scene('trump.clip', { title: 'In the Wall', text: 'A paperclip with eyes is standing next to you. “It looks like you are trying to walk through a wall,” says Clipford. “Would you like help?”\n\nYou walk through the wall. From the inside it is gray, and very flat, and you can see the whole country at once, through the floor. Then you are on the other side.\n\n“NOBODY can do that!” yells a voice behind you. “It is the best wall!”\n\n“Would you like to save this wall?” asks Clipford.', options: onroad });
 scene('trump.paid', { title: 'The Wall', text: 'You pay. A man in a red hat opens a door in the wall. It was not locked. It is made of cardboard.\n\n“A tremendous customer,” he calls after you. “Next time it is double. It is a deal. You are getting a deal.”', options: onroad });
 scene('trump.around', { title: 'The end of the Wall', text: 'You walk along the wall. After forty meters it stops. There is a small gap there, about as big as a country.\n\n“EXCUSE me,” says a voice.\n\nIt is the woman with the clipboard. She is no relation to anything in the harbor, she says, before you can ask, and she is tired of people asking. “I am going to need to see some identification. I am going to need to see EVERYBODY’S identification.”', options: [{ t: '“I am the manager”', roll: ['charm', 14], to: 'trump.manager', no: 'trump.sorry' }, { t: 'Apologize', to: 'trump.sorry' }] });
-scene('trump.manager', { title: 'The end of the Wall', enter: (g) => (g.flags.noKaren = true), text: 'It goes very quiet.\n\nShe looks at you. She has been looking for you for her whole life. In every shop, in every inn, at every counter, she has asked for you, and now you are standing here, and she cannot think of a single thing to say.\n\n“Your store,” she whispers finally, “is a disgrace.” Then she turns around, throws away the clipboard, and walks off into the plains. She looks lighter.', options: [{ t: 'Go back, and see to the others', note: 'one fewer', fight: 'trump', edge: { less: ['kar'] }, to: 'trump.won' }, { t: 'Go on. The gap is right there', to: 'road.on' }] });
+scene('trump.manager', { title: 'The end of the Wall', enter: (g) => (g.flags.noKaren = true), text: 'It goes very quiet.\n\nShe looks at you. She has been looking for you for her whole life. In every shop, in every inn, at every counter, she has asked for you, and now you are standing here, and she cannot think of a single thing to say.\n\n“Your store,” she whispers finally, “is a disgrace.” Then she turns around, throws away the clipboard, and walks off into the plains. She looks lighter.', options: [{ t: 'Go back, and see to the others', note: 'one fewer', fight: wallFight, edge: { less: ['kar'] }, to: 'trump.won' }, { t: 'Go on. The gap is right there', to: 'road.on' }] });
 scene('trump.sorry', { title: 'The end of the Wall', enter: (g) => pass(g, 9), text: '“I want that in WRITING,” says Karen.\n\nYou write it. She corrects it. You write it again. You sign it in three places. When you are finished, the sun has gone down, and she has your address.', options: onroad });
-scene('trump.wits', { title: 'The Wall', text: '“You fell victim to one of the classic blunders!” says the Sicilian, and he has not even started yet.\n\nHe asks the three men in the red hats a question. You do not hear it. You see it arrive. The first one starts to count on his fingers. The second one starts to count on the first one’s fingers. The third one takes off his hat, looks into it, and sits down on the ground.\n\n“INCONCEIVABLE,” says the Sicilian. “It worked!” He is so surprised that he has to go home and lie down.', options: [{ t: 'That leaves two', note: 'the three henchmen are busy', fight: 'trumpalone', do: (g) => (g.flags.wits = true), to: 'trump.won' }] });
+scene('trump.wits', { title: 'The Wall', text: (g) => maga(g) ? '“You fell victim to one of the classic blunders!” says the Sicilian, and he has not even started yet.\n\nHe turns to the small man with the beard on his neck, and says: “Hello.”\n\nThe small man thinks about it. He sits down. He is still thinking about it when you leave.\n\n“INCONCEIVABLE,” says the Sicilian, a little hurt. “I had a whole speech.”' : '“You fell victim to one of the classic blunders!” says the Sicilian, and he has not even started yet.\n\nHe asks the four men in the red hats a question. You do not hear it. You see it arrive. V-Incel starts to count on his fingers. Stupid Red Hat starts to count on V-Incel’s fingers. Neckbeard says “Well, actually”, and then nothing. Maximus Idiotus takes off his hat, looks into it, and sits down on the ground. The two ICE Agents ask the question for its papers. It has none. They lead it away, and are not seen again.\n\n“INCONCEIVABLE,” says the Sicilian. “It worked!” He is so surprised that he has to go home and lie down.', options: [{ t: 'That leaves two', note: 'the others are busy', fight: 'trumpalone', do: (g) => (g.flags.wits = true), to: 'trump.won' }] });
 scene('trump.won', {
 	title: 'The Wall',
 	enter: (g) => {
@@ -382,6 +388,7 @@ visit('crom', 1, { t: 'Walk up to the woman between the fires', to: 'gate' });
 const DOUBT = {
 	fire: 'the old town of Port Nakatomi is burning', donut: 'an innkeeper in Port Nakatomi misses his cat', miri: 'in Stars Hollow nobody sleeps', wedding: 'a pig is looking for a singer at Bodhi Beach',
 	gang: 'a boy in Shermer is playing alone', willy: 'in Goondock Cove they are packing boxes', mango: 'on an island to the east somebody orange is stuck in a fence',
+	boys: 'in Santa Casper they are running out of wall for the posters', shark: 'a captain in Port Zissou is looking for one fish', trees: 'in Endor Hollow the forest is hitting back', road: 'a woman in Bartertown has a wagon full of milk that is not milk',
 };
 scene('gate', {
 	title: 'Crom’s Gate',
@@ -389,8 +396,8 @@ scene('gate', {
 		const missing = [];
 		if (!g.bosses.xenomorph) missing.push('“The black key is in the Mines of the Black Dwarves. Something is sitting on it. It has two mouths.”');
 		if (!g.bosses.karen) missing.push('“The silver key is in Bayside, in the harbor. She would like to speak to you.”');
-		const left = 2 - done(g);
-		if (left > 0) missing.push(`“And ${left === 1 ? 'one more place has' : 'two places have'} to sing your name, or she will not even get up for you. I hear that ${Object.keys(QUESTS).filter((q) => g.quests[q] !== 'done' && g.quests[q] !== 'lost').slice(0, 3).map((q) => DOUBT[q]).join(', and that ')}.”`);
+		const left = NEEDED - done(g);
+		if (left > 0) missing.push(`“And ${['', 'one more place has', 'two more places have'][left] ?? 'three places have'} to sing your name, or she will not even get up for you. I hear that ${Object.keys(QUESTS).filter((q) => g.quests[q] !== 'done' && g.quests[q] !== 'lost').slice(0, 3).map((q) => DOUBT[q]).join(', and that ')}.”`);
 		return `A tired woman is standing between the fires. Her dress is orange, and very thin for the weather, and her hair is as big as a hedge. Behind her is a gate without a wall.
 
 She looks at you. Her eyes are entirely white.
@@ -399,7 +406,7 @@ She looks at you. Her eyes are entirely white.
 
 ${missing.length ? `“Not quite,” you say.\n\nShe sighs, and sits down on the steps, and is suddenly somebody who has been standing there since morning.\n\n${missing.join('\n\n')}\n\n“I am here all day,” she says. “I am here every day.”` : `You hold up both keys.\n\n“Oh, thank God,” she says, with a completely different voice. She takes off her shoes. “Do you know how long I have been asking that? There was a man last week who said yes. He was an accountant.”\n\nThe keys turn, both at once. There is nothing in the gate, and then there is a path in it, going up, and snow on the path, and in the snow the print of a foot.\n\nYou are standing in it. It goes on around you for quite a while.`}`;
 	},
-	options: (g) => (keys(g) === 2 && done(g) >= 2 ? [{ t: 'Go up, now, in the dark, without a rest', note: 'she does not expect that', do: () => (g.flags.gateOpen = g.flags.surprise = true), to: startClimb }, { t: 'Stay at the last camp first', do: () => ((g.flags.gateOpen = true), sleep(g)), to: 'camp' }, { t: 'Not yet', do: () => (g.flags.gateOpen = true), to: 'town' }] : back),
+	options: (g) => (keys(g) === 2 && done(g) >= NEEDED ? [{ t: 'Go up, now, in the dark, without a rest', note: 'she does not expect that', do: () => (g.flags.gateOpen = g.flags.surprise = true), to: startClimb }, { t: 'Stay at the last camp first', do: () => ((g.flags.gateOpen = true), sleep(g)), to: 'camp' }, { t: 'Not yet', do: () => (g.flags.gateOpen = true), to: 'town' }] : back),
 });
 visit('crom', 5, { when: (g) => g.flags.gateOpen, t: 'Go up to her', do: (g) => (g.flags.surprise = false), to: startClimb });
 visit('crom', 5, { look: (g) => (g.flags.gateOpen ? 'The path is open. It goes up, and then it goes up more.' : 'You can see it from here. Something lies around the top of the mountain, like a scarf. The scarf breathes.') });

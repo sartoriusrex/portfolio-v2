@@ -15,7 +15,7 @@ import { ARMOR, bonus, CLASSES, GEAR, ITEMS, MATES, SPELLS, STATS, WEAPONS } fro
 import { fileName, fromFile, KEEP_DAYS, readSaves, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
-import { ARROWS, HELP, holdTimers, NO_AIM, pickAndSave, toward, usable, useNow } from './shared.js';
+import { ARROWS, flewAway, HELP, holdTimers, NO_AIM, pickAndSave, tellGame, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -192,6 +192,7 @@ export function openAdventure({ onClose } = {}) {
 		const begin = () => {
 			g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) });
 			slot = into;
+			tellGame(g);
 			save();
 			show(gamePage);
 		};
@@ -224,6 +225,8 @@ export function openAdventure({ onClose } = {}) {
 	function play(i) {
 		slot = i;
 		g = saves.slots[i];
+		tellGame(g);
+		save();
 		show(gamePage);
 	}
 	const table = (rows, head) => el('table', {}, el('thead', {}, el('tr', {}, head.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c, i) => el(i ? 'td' : 'th', i ? {} : { scope: 'row' }, c))))));
@@ -233,6 +236,12 @@ export function openAdventure({ onClose } = {}) {
 	function pick(i, more) {
 		ask = null;
 		saved = pickAndSave(saves, slot, i, more);
+		const path = flewAway(saves, slot);
+		if (path) {
+			setTimeout(() => isOpen && (location.href = path), 2200);
+			buttons = [];
+			return show({ esc: () => {}, draw: () => [el('div', { cls: 'adv-end' }, heading('88 MILES PER HOUR'), el('p', {}, 'Two lines of fire on the road. Your game is saved right here. You, on the other hand...'))] });
+		}
 		show(gamePage);
 	}
 	const gamePage = {
@@ -326,7 +335,7 @@ export function openAdventure({ onClose } = {}) {
 			const line = (k, name, state) => el('li', { cls: state === 'done' ? 'good' : state === 'lost' ? 'dim' : '' }, `${name}${{ done: ': done', lost: ': lost', open: '' }[state] ?? ''}`);
 			const quests = Object.entries(QUESTS).filter(([k]) => g.quests[k]);
 			const beaten = Object.entries(BOSSES).filter(([k]) => g.bosses[k]);
-			return [heading('Journal'), el('p', {}, `The black dragon lives on the tallest peak of the Devil’s Horns. To get up there you need two keys (you have ${keys(g)}) and at least two finished quests. The more you have done, the better your chances: so far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`),
+			return [heading('Journal'), el('p', {}, `The black dragon lives on the tallest peak of the Devil’s Horns. To get up there you need two keys (you have ${keys(g)}) and at least three finished quests. The more you have done, the better your chances: so far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`),
 				quests.length > 0 && el('h3', {}, 'Quests'), quests.length > 0 && el('ul', {}, quests.map(([k, n]) => line(k, n, g.quests[k]))),
 				beaten.length > 0 && el('h3', {}, 'Beaten'), beaten.length > 0 && el('ul', {}, beaten.map(([k, n]) => line(k, n, 'done'))),
 				g.parcel && el('p', {}, `A parcel for ${placeById[g.parcel.to].name}: ${g.parcel.pay} gold.`),

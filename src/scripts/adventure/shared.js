@@ -5,6 +5,10 @@ import { ITEMS } from '../../lib/adventure/rules.js';
 import { figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { writeSaves } from '../../lib/adventure/saves.js';
+import { remember } from '../../lib/adventure/story/echoes.js';
+import { foundSecrets } from '../../lib/achievements.js';
+import { usedCheats } from '../../lib/cheat-log.js';
+import { rolls } from '../../lib/rolls.js';
 import { pauseBulletTime, resumeBulletTime } from '../../lib/bullet-time.js';
 import { pauseDeus, resumeDeus, startDeusForever } from '../../lib/deus.js';
 
@@ -23,6 +27,19 @@ export function holdTimers() {
 		removeEventListener('pageshow', hold);
 		release();
 	};
+}
+
+/** The game hears which cheat codes and secrets this visitor knows. */
+export const tellGame = (g) => remember(g, [...usedCheats(), ...foundSecrets()]);
+
+/** The DeLorean has started: the game is saved, and this is where the visitor lands. @returns {string} a path, or '' */
+export function flewAway(saves, slot) {
+	const g = saves.slots[slot];
+	if (!g?.leave) return '';
+	delete g.leave;
+	writeSaves(saves);
+	const list = rolls.filter((r) => r.slug !== 'green-glass-terminal');
+	return `/${list[Math.floor(Math.random() * list.length)].slug}.html`;
 }
 
 /** Picks a choice and saves. A win unlocks things. @returns {boolean} saved? */

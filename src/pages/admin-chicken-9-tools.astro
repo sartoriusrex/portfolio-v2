@@ -37,6 +37,9 @@ import '../styles/adventure-admin.css';
 				<div class="row" id="quests"></div>
 				<h3>Bosses beaten</h3>
 				<div class="row" id="bosses"></div>
+				<h3>Echoes of the site</h3>
+				<p>What this game believes the visitor has found. What this browser has really found is added again when the game is opened.</p>
+				<div class="row" id="echoes"></div>
 				<h3>Items</h3>
 				<div class="row" id="items"></div>
 				<h3>Gear</h3>
@@ -55,6 +58,7 @@ import '../styles/adventure-admin.css';
 	import { figures } from '../lib/adventure/combat.js';
 	import { BOSSES, go, MOTIVES, newGame, QUESTS, SCENES } from '../lib/adventure/game.js';
 	import '../lib/adventure/story/index.js';
+	import { ECHOES, remember } from '../lib/adventure/story/echoes.js';
 	import { ARMOR, CLASSES, GEAR, ITEMS, WEAPONS } from '../lib/adventure/rules.js';
 	import { readSaves, works, writeSaves } from '../lib/adventure/saves.js';
 	import { PLACES, placeById } from '../lib/adventure/world.js';
@@ -146,6 +150,11 @@ import '../styles/adventure-admin.css';
 		);
 		$('quests').replaceChildren(...Object.entries(QUESTS).map(([q, t]) => choice(String(t), g.quests[q] ?? '', [['', 'not started'], ['open', 'open'], ['done', 'done'], ['lost', 'lost']], (v) => void (v ? (g.quests[q] = v) : delete g.quests[q]))));
 		$('bosses').replaceChildren(...Object.entries(BOSSES).map(([b, t]) => button(String(t), () => (g.bosses[b] ? delete g.bosses[b] : (g.bosses[b] = true), save()), Boolean(g.bosses[b]))));
+		$('echoes').replaceChildren(
+			button('All', () => (remember(g, Object.keys(ECHOES)), save())),
+			button('None', () => ((g.site = []), save())),
+			...Object.keys(ECHOES).map((id) => button(id, () => (g.site?.includes(id) ? (g.site = g.site.filter((x: string) => x !== id)) : remember(g, [id]), save()), Boolean(g.site?.includes(id)))),
+		);
 		$('items').replaceChildren(...Object.entries(ITEMS).map(([i, x]) => number(x.name, h.items[i] ?? 0, (n) => (h.items[i] = n), 99)));
 		$('gear').replaceChildren(...Object.entries(GEAR).map(([i, x]) => button(x.name, () => ((h.gear = h.gear.includes(i) ? h.gear.filter((y: string) => y !== i) : [...h.gear, i]), save()), h.gear.includes(i))));
 		($('raw') as HTMLTextAreaElement).value = JSON.stringify(g, null, 1);

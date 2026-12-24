@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { actions, die, figures, sensible } from '../src/lib/adventure/combat.js';
 import * as G from '../src/lib/adventure/game.js';
 import '../src/lib/adventure/story/index.js';
+import { ECHOES, remember } from '../src/lib/adventure/story/echoes.js';
 import { LOCAL } from '../src/lib/adventure/local-maps.js';
 import { SPOTS } from '../src/lib/adventure/story/towns.js';
 
@@ -21,6 +22,7 @@ function play(seed, cls) {
 	const r = { seed: seed * 7919 + 13 };
 	const any = (list) => list[die(r, list.length) - 1];
 	const g = G.newGame({ name: 'Robin', cls, rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)), seed: seed * 31 + 5 });
+	if (process.env.ECHOES) remember(g, Object.keys(ECHOES));
 	let want = 2 + die(r, 5); // side quests this player does before the dragon: 3 to 7. More after losing to her
 	const seen = new Set();
 	const picked = {};

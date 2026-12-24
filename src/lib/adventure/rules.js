@@ -153,7 +153,12 @@ export const FOES = {
 	karen: { name: 'Kra(cked-out) Karen', ac: 14, hit: 7, health: 280, dice: [2, 8], speed: 12, hits: 3, boss: true, water: true, special: { name: 'I want to speak to your god', every: 3, dice: [2, 12], all: true } },
 	terminator: { name: 'The Terminator', ac: 16, hit: 7, health: 260, dice: [3, 10], speed: 9, hits: 1, boss: true, machine: true, special: { name: 'Shotgun', every: 2, dice: [4, 10] } },
 	trump: { name: 'Donald Trump', ac: 11, hit: 5, health: 150, dice: [2, 8], speed: 5, boss: true, leaves: 0.1, special: { name: 'A very long speech', every: 3, dice: [1, 12], all: true, stun: true } },
-	henchman: { name: 'Henchman in a red hat', ac: 13, hit: 5, health: 45, dice: [2, 6], speed: 9 },
+	incel: { name: 'V-Incel', ac: 12, hit: 5, health: 40, dice: [2, 6], speed: 9 },
+	redhat: { name: 'Stupid Red Hat', ac: 11, hit: 4, health: 50, dice: [2, 6], speed: 7 },
+	neckbeard: { name: 'Neckbeard', ac: 13, hit: 4, health: 45, dice: [2, 6], speed: 6 },
+	maximus: { name: 'Maximus Idiotus', ac: 13, hit: 5, health: 55, dice: [2, 8], speed: 8 },
+	ice: { name: 'ICE Agent', ac: 14, hit: 6, health: 50, dice: [2, 6], speed: 10, special: { name: 'Boomstick', every: 2, dice: [4, 12] } },
+	noname: { name: 'No-name MAGA Neckbeard Incel', ac: 8, hit: 0, health: 4, dice: [1, 1], speed: 30, fumbles: true },
 	kar: { name: 'Karen (no relation)', ac: 12, hit: 6, health: 45, dice: [2, 8], speed: 12 },
 	predator: { name: 'Predator', ac: 16, hit: 8, health: 230, dice: [2, 10], speed: 15, hits: 2, boss: true, special: { name: 'Shoulder cannon', every: 3, dice: [5, 10] } },
 	dragon: { name: 'The Black Dragon', ac: 17, hit: 9, health: 620, dice: [3, 12], speed: 14, hits: 2, boss: true, dragon: true, fire: true, special: { name: 'Fire', every: 3, dice: [6, 10], all: true, fire: true } },
@@ -195,7 +200,8 @@ export const FIGHTS = {
 	xenomorph: { foes: ['xenomorph'], boss: true },
 	karen: { foes: ['karen'], boss: true },
 	terminator: { foes: ['terminator'], risk: 0.4 },
-	trump: { foes: ['trump', 'henchman', 'henchman', 'henchman', 'kar'], risk: 0.4 },
+	trump: { foes: ['trump', 'incel', 'redhat', 'neckbeard', 'maximus', 'ice', 'ice', 'kar'], risk: 0.4 },
+	trumpmaga: { foes: ['trump', 'noname', 'kar'], risk: 0.25 },
 	trumpalone: { foes: ['trump', 'kar'], risk: 0.25 },
 	predator: { foes: ['predator'], risk: 0.4 },
 	dwarves: { foes: ['dwarf', 'dwarf', 'dwarf'], risk: 0.3 },
@@ -213,7 +219,7 @@ export const FIGHTS = {
 export const bossRisk = (quests) => Math.max(0.1, 0.8 - 0.2 * quests);
 
 /**
- * The dragon: 97% after two side quests, 2 less for every further side quest or
+ * The dragon: 97% after three side quests, 2 less for every further side quest or
  * optional boss, 3 less for every upgrade of weapon and armor, 1 less for every
  * potion (up to 5), never under 50. She is measured against exactly who comes.
  * Most people should lose to her the first time; what they used up is gone.

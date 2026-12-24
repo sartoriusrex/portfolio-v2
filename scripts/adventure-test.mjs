@@ -1,7 +1,10 @@
 // Checks the adventure's fights: every action of every class, saving in the
 // middle, and the special rules. Run: node scripts/adventure-test.mjs
 import assert from 'node:assert/strict';
-import { act, actions, die, figures, matesOf, newHero, startBattle, yardstick } from '../src/lib/adventure/combat.js';
+import { readFileSync } from 'node:fs';
+import { act, actions, die, figures, matesOf, newHero, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
+import '../src/lib/adventure/story/index.js';
+import { ECHOES } from '../src/lib/adventure/story/echoes.js';
 import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
 
 // Fairness of the classes: the four normal ones have equally many points.
@@ -77,4 +80,14 @@ let words = '';
 for (let i = 0; i < 9 && !b.over; i++) words += act(b, { id: 'item:growler' }).map((n) => n.t).join(' ');
 assert.equal(b.over, 'won');
 assert.match(words, /golf cart/);
+// Trump brings eight people; with the maga echo only one, who hurts nobody but himself.
+b = start({}, { fight: 'trump' });
+assert.equal(b.them.length, 8);
+b = start({}, { fight: 'trumpmaga' });
+assert.equal(b.them.length, 3);
+assert.equal(b.order[0], b.them[1].id); // always first, or nobody would see what he does
+// Every echo in a fight leaves somebody to fight, and every cheat code and secret of the site has an echo.
+for (const odd of Object.keys(ODD)) for (const fight of ['bandits', 'camper']) assert.ok(start({}, { fight, edge: { odd } }).them.length);
+const known = ['cheat-log.js', 'achievements.js'].flatMap((f) => [.../(?:ALL_CHEATS|SECRETS) = \[([^\]]*)\]/.exec(readFileSync(new URL(`../src/lib/${f}`, import.meta.url), 'utf8'))[1].matchAll(/^\s*'([^']+)'/gm)].map((m) => m[1]));
+assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 console.log(`ok: ${fights} fights with every action, and the special rules`);

@@ -7,3 +7,4 @@ import './bosses.js';
 import './road.js';
 import './jobs.js';
 import './karl.js';
+import './echoes.js';

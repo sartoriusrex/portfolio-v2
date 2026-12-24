@@ -10,6 +10,8 @@ import { ARMOR, CLASSES, ITEMS, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
 import { parcel } from './jobs.js';
 import { karlIsHere } from './karl.js';
+import { found, oddNight, oddTown } from './echoes.js';
+import { random } from '../combat.js';
 
 const BASIC = ['potion', 'soda'];
 const TIER2 = ['sai', 'flail', 'wand', 'katana', 'brigandine'];
@@ -225,7 +227,11 @@ const GOSSIP = [
 const lookId = (at, n) => `spot.${at}.${n}`;
 scene('town', {
 	title: (g) => placeById[g.at].name,
-	enter: (g) => (g.spot = null),
+	enter: (g) => {
+		g.spot = null;
+		if (g.site?.length && g.oddAt !== `${g.at}${g.day}`) oddTown(g, random(g));
+		g.oddAt = `${g.at}${g.day}`;
+	},
 	text: (g) => `${placeById[g.at].blurb}${night(g) ? '\n\nIt is dark, and most doors are closed. Somebody opens anyway, because of your face.' : ''}`,
 	options: (g) => [
 		parcel(g),
@@ -283,7 +289,7 @@ scene('gossip', {
 	options: [{ t: 'Ask somebody else', to: 'gossip' }, { t: 'That will do', to: 'spot' }],
 });
 const DREAMS = ['You dream of a mountain that is breathing.', 'You dream that you are late for a test in a school you never went to.', 'You dream of a white cat. She calls you something you have to look up in the morning.', 'You dream of flying. It is lovely, until you see whose claws you are in.', 'You do not dream. The bed is that good.', 'You dream that somebody is reading your story and pressing Enter.', 'You dream of an enormous boulder. It is behind you, and it is in no hurry.', 'You dream of a red goat. He is just standing there. He is writing something down.'];
-scene('slept', { title: 'Morning', text: (g) => pick(g, DREAMS), options: [{ t: 'Get up', to: 'town' }] });
+scene('slept', { title: 'Morning', enter: (g) => g.site?.length && oddNight(g, random(g)), text: (g) => pick(g, DREAMS), options: [{ t: 'Get up', to: 'town' }] });
 
 // ---------------------------------------------------------------- shops
 
@@ -335,7 +341,20 @@ scene('ride', {
 			const days = hours > 10 ? `about ${Math.max(1, Math.round((hours + 9 * Math.floor(hours / 10)) / 24 * 2) / 2)} days` : `about ${Math.max(1, Math.round(hours))} hours`;
 			return { t: r === 'horse' && g.flags.horse ? 'On your own horse' : RIDES[r].t, note: `${days}. ${r === 'horse' && g.flags.horse ? 'Free.' : RIDES[r].about}`, cost: fare(g, g.going.km, r), do: () => travel(g, g.going.id, r) };
 		}),
+		{ t: 'By DeLorean', note: 'where you are going, you do not need roads', when: () => found(g, 'wedontneedroads'), roll: ['speed', 10], do: () => (g.leave = 'roll'), to: 'town', no: 'ride.delorean' },
+		{ t: 'Say the magic word', when: () => found(g, 'xyzzy'), to: 'ride.xyzzy' },
 		{ t: 'Somewhere else', to: 'travel' },
 	],
+});
+scene('ride.delorean', { title: 'The car', enter: (g) => pass(g, 1), text: (g) => pick(g, ['It is silver, and the doors open like wings, and it does not start. You put your head on the wheel. It starts. It rolls four meters, and stops.', 'Eighty-five. Eighty-six. Eighty-seven. There is a cow on the road. You brake. The cow looks at you as if it had come from the future.', 'It needs one point twenty-one gigawatts. You have a potato, and a great deal of hope.']), options: [{ t: 'Some other way, then', to: 'ride' }] });
+scene('ride.xyzzy', {
+	title: 'A hollow voice',
+	enter: (g) => {
+		const list = destinations(g).filter((d) => d.id !== g.going.id && !['crom', 'swamp', 'boathouse'].includes(d.id));
+		g.word = !g.flags.xyzzy && list.length ? pick(g, list).id : null;
+		g.flags.xyzzy = true;
+	},
+	text: (g) => (g.word ? 'You say it.\n\nNothing happens.\n\nThen the world turns upside down, once, like a page.' : 'You say it.\n\nNothing happens. “Fool,” says a hollow voice.'),
+	options: (g) => [g.word ? { t: `Look around. This is ${placeById[g.word].name}`, do: () => (g.at = g.word), to: 'town' } : { t: 'Some other way, then', to: 'ride' }],
 });
 void go;

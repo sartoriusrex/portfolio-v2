@@ -114,6 +114,31 @@ function karlAndDonut(level) {
 	];
 }
 
+// ---------------------------------------------------------------- echoes
+
+/** Takes a share of the health of these, but never the last bit. */
+const knock = (list, share) => list.forEach((x) => (x.hp = Math.max(1, Math.round(x.hp - x.maxHp * share))));
+/** One of several goes down; a single one is only hurt. */
+const drop = (b) => (b.them.length > 1 ? (b.them[b.them.length - 1].hp = 0) : knock(b.them, 0.3));
+/**
+ * Who joins an ambush because of a cheat code used on the site: once per game
+ * each (story/echoes.js). The fight is not tuned for them, they are a present.
+ */
+export const ODD = {
+	konami: { what: 'A fighter in white throws a fireball through the enemies, and bows.', t: 'Up, up, down, down: a man in white pajamas steps out of nowhere. “HADOUKEN!” A ball of blue fire goes through everybody who is not on your side. He bows, and walks out of the picture.', do: (b) => knock(b.them, 0.2) },
+	iddqd: { what: 'It rains fire, mostly on the others.', t: 'The sky gets dark red, and it rains fire. It rains on everybody. It rains a little more on them.', do: (b) => (knock(b.them, 0.2), knock(b.us, 0.05)) },
+	iddt: { what: 'You saw the ambush on your map, and strike first.', first: true, t: 'You had seen them on your map: small red arrows, walking up and down behind a wall. So you come from the other side.', do: () => {} },
+	howdoyouturnthison: { what: 'A car drives over the enemies.', t: '“How do you turn this on?” asks somebody. Then a red car comes over the hill on two wheels, honks, drives through the enemies, and is never seen again.', do: (b) => knock(b.them, 0.25) },
+	abacabb: { what: 'A finishing move, with a voice from above.', t: 'The sky gets dark. “ROUND ONE,” says a deep voice from nowhere. Everybody looks up. “FIGHT.”', do: (b) => (b.finisher = true) },
+	kaioken: { what: 'Your power level is over 9000. You hit harder, and it hurts.', t: 'You crouch. You scream for quite a long time. Your hair stands up, small stones float, and there is a blue flame around you. “It is over nine thousand,” whispers one of the enemies, and crushes his glasses.', do: (b) => ((b.us[0].plus += 3), knock([b.us[0]], 0.08)) },
+	bullettime: { what: 'The first round in slow motion: they miss more.', t: 'Everything gets slow and a little green. You bend over backwards, for no reason, and it looks fantastic.', do: (b) => b.them.forEach((x) => (x.state.blind = 1)) },
+	glurpglurp: { what: 'A giant foot comes down on one of them.', t: 'An orange hamster runs across the road, stops, and looks up. From the sky comes a gigantic bare foot with a ring on one toe. It misses the hamster.', do: drop },
+	heyzoos: { what: 'He is the way. He has brought two Uzis.', t: 'Golden light falls from above. A man with a halo floats down, in sandals, with an Uzi in each hand. “I am the way,” he says, and shows them the way.', do: (b) => knock(b.them, 0.25) },
+	ichooseyou: { what: 'You throw a small ball. What comes out of it is asleep.', t: 'You find a small ball in your pocket, and throw it. In a flash of light a very fat, sleeping koala appears. It snores. It is not very effective. But it is so cute that nobody wants to begin.', do: (b) => (b.them[0].state.stun = 1) },
+	youshallnotpass: { what: 'A wizard on a bridge that is not there.', t: 'A wizard with stars on his hat steps in front of you, and slams his staff into the ground. “YOU CANNOT PASS!” he thunders. “We were not trying to,” says one of them. They all have to think about that for a moment.', do: (b) => b.them.forEach((x, i) => i % 2 === 0 && (x.state.stun = 1)) },
+	oss: { what: 'An armbar. One of them taps, and goes home.', t: 'Somebody in a white gi rolls out of the bushes, takes the arm of one of them, and lies down with it. Tap, tap, tap. “Oss,” says the person in the gi. They shake hands.', do: drop },
+};
+
 // ---------------------------------------------------------------- a battle
 
 /**
@@ -130,7 +155,7 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 		fight, seed, round: 1, over: '', turn: 0, order: /** @type {string[]} */ ([]), edge,
 		us: [fighter(hero, 'you', true), ...(f.alone ? [] : mates).map((m, i) => fighter(m, `mate${i}`, false))],
 		them: kinds.map((x, i) => monster(x, i, scale, kinds.filter((y) => y === x).length > 1 ? kinds.slice(0, i + 1).filter((y) => y === x).length : 0)),
-		items: { ...hero.items }, brawl: Boolean(f.brawl), news: /** @type {News[]} */ ([]), start: '', tamed: false,
+		items: { ...hero.items }, brawl: Boolean(f.brawl), news: /** @type {News[]} */ ([]), start: '', tamed: false, finisher: false,
 	};
 	if (edge.health) b.them[0].hp = Math.round(b.them[0].hp * edge.health);
 	if (edge.donut) {
@@ -146,8 +171,12 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 	if (edge.tired) b.them[0].power *= 0.93;
 	if (edge.charge) b.us.forEach((x) => !x.player && (x.hit += 2));
 	if (FOES[b.them[0].kind].dragon && !edge.grounded) b.them[0].state.air = true;
+	if (edge.odd) {
+		say(b, ODD[edge.odd].t, 'big');
+		ODD[edge.odd].do(b);
+	}
 	// Initiative: d20 plus the speed bonus.
-	const count = (x) => die(b, 20) + bonus(x.speed) + (edge.first && x.side === 'us' ? 50 : 0) + (edge.surprised && x.side === 'them' ? 50 : 0);
+	const count = (x) => die(b, 20) + bonus(x.speed) + (edge.first && x.side === 'us' ? 50 : 0) + (edge.surprised && x.side === 'them' ? 50 : 0) + (FOES[x.kind]?.fumbles ? 100 : 0);
 	const starts = [...b.us, ...b.them].map((x) => [count(x), x.id, x.name]).sort((x, y) => y[0] - x[0]);
 	b.order = starts.map((s) => s[1]);
 	say(b, `Initiative: ${starts.map((s) => `${s[2]} ${s[0] % 50 || 50}`).join(', ')}.`, 'dim');
@@ -251,7 +280,7 @@ export function actions(b) {
 	if (b.them[0].state.air && b.them[0].hp > 0) list.push({ id: 'jump', label: 'Wait for her to dive, and jump on', note: `dexterity: d20${you.dex < 0 ? '' : '+'}${you.dex} against 17. Forces her down: easier to hit, and she loses a turn.` });
 	list.push({ id: 'defend', label: 'Defend', note: 'Half damage until your next turn, and a little magic back.' });
 	const stuck = b.them.some((x) => FOES[x.kind].boss) ? 'not from this one' : undefined;
-	list.push({ id: 'run', label: 'Run', note: 'd20 + speed against theirs.', off: stuck });
+	list.push({ id: 'run', label: 'Run', note: `d20 + speed against theirs${stuck ? '' : '.'}`, off: stuck });
 	return list;
 }
 
@@ -444,6 +473,7 @@ function finish(b) {
 	}
 	if (b.us[0].hp <= 0) b.over = 'lost';
 	else if (!alive(b.them).length) b.over = 'won';
+	if (b.over === 'won' && b.finisher) say(b, '“FINISH THEM!” says the voice. You do not know how. You bend down, and give one of them a small teddy bear. “FRIENDSHIP,” says the voice, a little disappointed. “Friendship?”', 'big');
 }
 
 /** The companions: heal when somebody needs it, else their best attack. */
@@ -470,6 +500,7 @@ function foeTurn(b, x) {
 		const other = pick(b, alive(b.them));
 		return void hurt(b, other, roll(b, x.dice) * Math.min(x.power, 1.5), { from: other === x ? `${x.name} hits itself:` : `${x.name} hits ${other.name}:` });
 	}
+	if (m.fumbles) return say(b, `${x.name} ${pick(b, ['begins with “Well, actually”, and forgets how it goes on. He is confused.', 'does his own research. He is now confused.', 'attacks himself in the comments. No damage.', 'tips his hat, and cannot find his head again. He is confused.', 'yells that he is an alpha, and then has to look up what comes after it.'])}`, 'dim');
 	const half = m.dragon && x.hp <= x.maxHp / 2 ? 1 : 0;
 	if (half && !x.state.angry) {
 		x.state.angry = true;

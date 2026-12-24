@@ -640,6 +640,7 @@ and `./adventure` in room 7 of terminal mode. Same game and same saves everywher
 |-------|------|
 | `src/lib/adventure/game.js` | the engine: `newGame`, `view` (what to show), `choose` (what was picked). No DOM; a game is plain data |
 | `src/lib/adventure/story/` | the story, as scenes: towns, side quests (`quests.js`, `west.js`), bosses, Karl and Donut (`karl.js`), road, jobs |
+| `src/lib/adventure/story/echoes.js` | what every cheat code and every secret of the site does in the game. A new one needs an entry here, or `adventure-test.mjs` fails |
 | `src/lib/adventure/saves.js`, `wins.js` | three saved games, files to download and load, what a win unlocks |
 | `src/scripts/adventure/screen.js`, `text.js`, `shared.js` | the screen on the terminal page, the one in terminal mode, and what they share (also stops the Deus and Bullet Time clocks) |
 | `src/pages/user-directory.astro` | the prize: every page, command, secret and cheat code. Locked without a win |

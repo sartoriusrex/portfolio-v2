@@ -11,7 +11,7 @@ import { fileName, fromFile, KEEP_DAYS, readSaves, toFile, unlocked, writeSaves 
 import { placeById } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { C, line, runs, seg } from '../terminal/text.js';
-import { ARROWS, HELP, holdTimers, NO_AIM, pickAndSave, toward, usable, useNow } from './shared.js';
+import { ARROWS, flewAway, HELP, holdTimers, NO_AIM, pickAndSave, tellGame, toward, usable, useNow } from './shared.js';
 
 const NEWS = { good: C.exec, bad: C.err, big: C.head, dim: C.dim };
 const signed = (n) => (n < 0 ? String(n) : `+${n}`);
@@ -58,7 +58,7 @@ export async function adventure(ctx) {
 			head: 'The Black Dragon of the Devil’s Horns',
 			body: [['A choose-your-own adventure with dice. It takes several hours, and most people lose the first time.'], [`Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Some browsers (Safari) may forget sites you have not opened for a week: S in the game saves a file.`, C.dim]],
 			opts: [
-				...games.map(({ s, i }) => ({ t: `Continue: ${s.hero.name} the ${CLASSES[s.hero.cls].name}`, note: `day ${s.day}, level ${s.hero.level}`, go: () => ((slot = i), (g = s), show(gamePage)) })),
+				...games.map(({ s, i }) => ({ t: `Continue: ${s.hero.name} the ${CLASSES[s.hero.cls].name}`, note: `day ${s.day}, level ${s.hero.level}`, go: () => ((slot = i), (g = s), tellGame(g), show(gamePage)) })),
 				{ t: 'Start a new adventure', off: full, go: () => show(namePage) },
 				{ t: 'Load a game from a file', off: full, go: () => load(free) },
 				...(games.length ? [{ t: 'Delete a game', go: () => show(deletePage) }] : []),
@@ -82,6 +82,7 @@ export async function adventure(ctx) {
 				for (const [c, n] of Object.entries(f.wins)) saves.wins[c] = Math.max(saves.wins[c] ?? 0, n);
 				saves.slots[into] = g = f.game;
 				slot = into;
+				tellGame(g);
 				writeSaves(saves);
 				show(gamePage);
 			} else show(() => ({ head: 'That did not work', body: [['This file is not a saved adventure, or it is from a different version.']], opts: [{ t: 'Back', go: () => show(titlePage) }], esc: () => show(titlePage) }));
@@ -105,7 +106,7 @@ export async function adventure(ctx) {
 		return {
 			head: `${name} the ${k.name}`, esc: () => show(classPage), body: STATS.map((s, i) => [`${s.padEnd(14)}${String(own[i]).padStart(3)}   ${signed(bonus(own[i]))}`, undefined, true]),
 			opts: [
-				{ t: 'Begin', go: () => { g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) }); slot = Math.max(0, saves.slots.findIndex((s) => !s)); saves.slots[slot] = g; saved = writeSaves(saves); show(gamePage); } },
+				{ t: 'Begin', go: () => { g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) }); slot = Math.max(0, saves.slots.findIndex((s) => !s)); saves.slots[slot] = g; tellGame(g); saved = writeSaves(saves); show(gamePage); } },
 				...(k.noDice ? [] : [{ t: 'Roll again', note: 'nobody is looking', go: reroll }]),
 				{ t: 'Somebody else', go: () => show(classPage) },
 			],
@@ -114,6 +115,8 @@ export async function adventure(ctx) {
 	const pick = (i, more) => {
 		ask = null;
 		saved = pickAndSave(saves, slot, i, more);
+		const path = flewAway(saves, slot);
+		if (path) return ctx.leave(path);
 		show(gamePage);
 	};
 	function gamePage() {
@@ -162,7 +165,7 @@ export async function adventure(ctx) {
 		return {
 			head: 'Journal', esc: toGame, opts: [back],
 			body: [
-				[`To get up to the dragon you need two keys (you have ${keys(g)}) and at least two finished quests. So far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`],
+				[`To get up to the dragon you need two keys (you have ${keys(g)}) and at least three finished quests. So far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`],
 				...Object.entries(QUESTS).filter(([k]) => g.quests[k]).map(([k, n]) => [`[${g.quests[k] === 'done' ? 'x' : g.quests[k] === 'lost' ? '-' : ' '}] ${n}`, g.quests[k] === 'done' ? C.exec : C.white]),
 				...Object.entries(BOSSES).filter(([k]) => g.bosses[k]).map(([, n]) => [`[x] ${n}`, C.exec]),
 				...(g.parcel ? [[`A parcel for ${placeById[g.parcel.to].name}: ${g.parcel.pay} gold.`]] : []),

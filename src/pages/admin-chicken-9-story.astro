@@ -2,6 +2,8 @@
 // Admin: the adventure's story (issue #48). Every scene with its choices and
 // where they lead, read from the game itself, so it is always in step with it.
 import Keep from '../components/Keep.astro';
+import '../lib/adventure/story/index.js';
+import { ECHOES } from '../lib/adventure/story/echoes.js';
 import '../styles/adventure-admin.css';
 ---
 
@@ -22,10 +24,14 @@ import '../styles/adventure-admin.css';
 			<ol>
 				<li>Name, class, dice. You start in Hemingway, Santa Casper or Kapa, with one small adventure to begin with.</li>
 				<li>Two keys lead to the dragon: beat the Xenomorph in the Mines of the Black Dwarves, and Karen in Bayside. Both are nearly hopeless without side quests: 80% to die, 20 less per finished quest, never under 10%.</li>
-				<li>At least two side quests. Every one makes you a level stronger and the dragon a little less deadly.</li>
+				<li>At least three side quests. Every one makes you a level stronger and the dragon a little less deadly.</li>
 				<li>Three more bosses can be met on the way: the large man, the Wall, and three red dots.</li>
 				<li>Up Crom's Peak, and the dragon. Her reason is one of three (<span id="motives"></span>), picked at the start; finding it out gives a better way in. Losing costs three days, a quarter of the gold and one more burned place.</li>
 			</ol>
+			<h2>Echoes of the site</h2>
+			<p>Every cheat code used and every secret found on the site does something in the game, mostly once per game. "road": a stranger on the way. "night" and "town": a line after sleeping or on arriving. "fight": somebody joins an ambush.</p>
+			<details><summary>All {Object.keys(ECHOES).length} of them</summary><ul>{Object.entries(ECHOES).map(([id, e]) => <li><b>{id}</b> <i>[{e.kind}]</i> {e.what}</li>)}</ul></details>
+			<h2>Every scene</h2>
 			<p>Shown as one character in the middle of a game sees them. Choices for other classes or other moments are listed as hidden. A roll has two arrows: made and failed.</p>
 			<p class="row">
 				<label>Class <select id="cls"></select></label>

@@ -224,6 +224,7 @@ const LAST = {
 	xenomorph: 'In a mine, as it turns out, everybody can hear you scream.',
 	karen: 'You have been spoken to by the manager.',
 	terminator: 'He did say that he would be back. You did not say that you would be.',
+	trumpmaga: 'You have lost against Donald Trump, Karen, and a man who hit only himself. We will not tell anybody.',
 	trump: 'He says he won. He says it was the biggest win anybody has ever seen. This time he is right.',
 	predator: 'The last thing you see is yourself, upside down, in a mask.',
 	goat: 'He does not even look back. He has a list, and you were on it.',

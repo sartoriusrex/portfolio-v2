@@ -18,7 +18,7 @@
 //   do: (g) => {}        what it changes            roll: ['charm', 14], no: 'scene if you fail'
 //   fight: 'bandits', edge: {} | (g) => {}, ran: 'scene if you run'   (to: the scene if you win)
 
-import { act, actions, die, figures, matesOf, newHero, random, startBattle } from './combat.js';
+import { act, actions, die, figures, matesOf, newHero, random, startBattle, ODD } from './combat.js';
 import { AMBUSHES, ARMOR, bonus, CLASSES, FIGHTS, GEAR, ITEMS, WEAPONS } from './rules.js';
 import { placeById, PLACES, ROADS } from './world.js';
 
@@ -41,6 +41,8 @@ export const QUESTS = {
 	shark: 'The captain’s shark', trees: 'The Tallest Stump', road: 'The five who walked out',
 };
 export const BOSSES = { xenomorph: 'The Mines of the Black Dwarves', karen: 'Bayside harbor', terminator: 'The large man', trump: 'The Wall', predator: 'Three red dots' };
+/** So many side quests, and both keys, before the way up to the dragon opens. */
+export const NEEDED = 3;
 export const MOTIVES = ['egg', 'hoard', 'tunnel'];
 
 // ---------------------------------------------------------------- a new game
@@ -234,6 +236,9 @@ function encounter(g) {
 	const [x, y] = [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f];
 	const region = [...PLACES].sort((p, q) => near([x, y], p) - near([x, y], q))[0].region;
 	g.region = region;
+	// What the visitor did elsewhere on the site (story/echoes.js).
+	const odd = g.site?.length && !['train', 'boat'].includes(t.ride) ? ENCOUNTERS.filter((e) => e.odd && g.site.includes(e.odd) && !g.seen[e.scene]) : [];
+	if (odd.length && random(g) < 0.25) return pick(g, odd).scene;
 	if (random(g) < 0.5 * RIDES[t.ride].risk) {
 		const list = AMBUSHES.filter((m) => m.where.includes(region) && (m.id !== 'rabbit' || !g.flags.rabbit) && m.id !== g.lastFight);
 		if (list.length) {
@@ -241,7 +246,7 @@ function encounter(g) {
 			return 'road.ambush';
 		}
 	}
-	const list = ENCOUNTERS.filter((e) => (e.again || !g.seen[e.scene]) && (!e.where || e.where.includes(region)) && (!e.rides || e.rides.includes(t.ride)) && (!e.when || e.when(g)));
+	const list = ENCOUNTERS.filter((e) => !e.odd && (e.again || !g.seen[e.scene]) && (!e.where || e.where.includes(region)) && (!e.rides || e.rides.includes(t.ride)) && (!e.when || e.when(g)));
 	if (!list.length) return null;
 	const first = list.filter((e) => e.first);
 	return pick(g, first.length ? first : list).scene;
@@ -340,6 +345,13 @@ export function choose(g, n, more = {}) {
 function begun(g, fight, edge, won, ran) {
 	g.after = { won, ran: ran ?? 'road.on', fight };
 	const luck = { ...edge };
+	// Now and then somebody from another page of the site joins an ambush.
+	const odd = g.site?.length && fight !== 'rabbit' && AMBUSHES.some((a) => a.id === fight) ? Object.keys(ODD).filter((o) => g.site.includes(o) && !g.seen[`odd.${o}`]) : [];
+	if (odd.length && random(g) < 0.4) {
+		luck.odd = pick(g, odd);
+		g.seen[`odd.${luck.odd}`] = 1;
+		if (ODD[luck.odd].first) luck.first = true;
+	}
 	if (g.flags.spirits) delete g.flags.spirits;
 	g.battle = startBattle({ hero: g.hero, fight, quests: done(g), deeds: deeds(g), seed: Math.floor(random(g) * 2 ** 31), edge: luck });
 	g.news.push(...g.battle.news);
@@ -365,8 +377,8 @@ function fightOn(g, n, more) {
 	pass(g, 1);
 	if (b.over === 'ran') return void go(g, ran);
 	if (b.tamed) g.flags.tamed = true;
-	if (['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'predator'].includes(fight)) {
-		g.bosses[fight === 'trumpalone' ? 'trump' : fight] = true;
+	if (['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'trumpmaga', 'predator'].includes(fight)) {
+		g.bosses[fight.startsWith('trump') ? 'trump' : fight] = true;
 		grow(g, `${b.them[0].name} is beaten.`);
 		if (bard(g)) give(g, 'corn');
 	} else if (fight !== 'dragon') {
