@@ -290,6 +290,27 @@ const CHEATS: [string, string][] = [
 	['maga', 'White page, golden light from above, and six Bible quotes scroll by, dark on white. ON PURPOSE it can\'t be ended: no Esc, no click (browser shortcuts still work). It ends by itself a few seconds after the last quote reaches the middle, about 45 s. Animations paused: all quotes at once for 30 s.'],
 	['myprecious', 'The Ember Watcher: a huge bloodshot eye in violet and orange fire; its lids part sideways, its pupil is a slit. The whole ball turns to look around, then at you. Costs a life. 7 s.'],
 ];
+// Every full-screen or pixel-art animation in one place: [what, how to start it, kind].
+// "Secret" = found on a page, counts toward Olympus; "Code" = typed, counts
+// toward the cheat badge; "Luck" and "Extra" count toward nothing.
+const ANIMATIONS: [string, string, string][] = [
+	['The Hunter (black alien)', 'Poop page: swat flies 4 times, then click the egg', 'Secret'],
+	['The flag that turns upside down', 'Nyquist page: type an I or a P, then click the flag', 'Secret'],
+	['The noose', '404: click it', 'Secret'],
+	['Nub, the ring thief', 'System alert: open ring.exe', 'Secret'],
+	['Uzi Jesus', 'heyzoos', 'Code'],
+	['Samantha, the doll', 'iwkym / iwillkillyourmother', 'Code'],
+	['Tuxemon creatures', 'ichooseyou', 'Code'],
+	['DeLorean', 'wedontneedroads', 'Code'],
+	['Wizard and demon', 'youshallnotpass / youcannotpass', 'Code'],
+	['The file in the drawer', 'epsteindidntkillhimself', 'Code'],
+	['Armbar', 'oss', 'Code'],
+	['Bible scroll', 'maga', 'Code'],
+	['The burning eye', 'myprecious', 'Code'],
+	['Green mushroom', 'Any page, by chance; ?oneup always brings it', 'Luck'],
+	['Starship, Gruyèrebert, jump scare', 'Roll pages: a click now and then', 'Luck'],
+	['Desktop files (cat folder, Recycle Bin, passwords...)', 'System alert: open the icons', 'Extra'],
+];
 const CHEAT_NOTES = [
 	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
 	'The codes are never printed on the site; the terminal\'s RTFM and the hidden hints below only point at them.',
@@ -683,6 +704,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 							}
 						</ul>
 					</li>
+					<li><a href="#animations">Animations</a></li>
 					<li><a href="#cheats">Cheat codes</a></li>
 					<li><a href="#terminal">Terminal commands</a></li>
 					<li><a href="#hints">Cheat-code hints</a></li>
@@ -762,6 +784,26 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 						))
 					}
 				</ul>
+			</details>
+
+			<details class="section" id="animations">
+				<summary><h2>Animations</h2></summary>
+				{
+					['Secret', 'Code', 'Luck', 'Extra'].map((kind) => (
+						<details>
+							<summary>
+								<h3>{{ Secret: 'Page secrets (count toward Olympus)', Code: 'Typed codes (count toward the cheat badge)', Luck: 'By chance (count toward nothing)', Extra: 'Extras (count toward nothing)' }[kind]}</h3>
+							</summary>
+							<ul class="details">
+								{ANIMATIONS.filter((a) => a[2] === kind).map(([what, how]) => (
+									<li>
+										{what}: {kind === 'Code' ? <code>{how}</code> : how}
+									</li>
+								))}
+							</ul>
+						</details>
+					))
+				}
 			</details>
 
 			<details class="section" id="cheats">

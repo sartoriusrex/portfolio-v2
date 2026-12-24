@@ -56,7 +56,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 				</button>
 			</li>
 			<li>
-				<button type="button" class="desk__item desk__item--ring" id="ring" data-reveal="hint" data-reveal-label="the ring" aria-label="ring.exe: a plain golden ring">
+				<button type="button" class="desk__item desk__item--ring" id="ring" data-secret="the ring" aria-label="ring.exe: a plain golden ring">
 					<span class="desk__icon desk__icon--ring" aria-hidden="true"></span>ring.exe
 				</button>
 			</li>
@@ -90,6 +90,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	import { cheatsFile, filesUnlocked, secretsFile } from '../lib/desktop-files.js';
 	import { binFile, CAT, FINGER } from '../lib/desktop-junk.js';
 	import { ringThief } from '../scripts/secrets/scenes/ringthief.js';
+	import { noteSecret } from '../lib/achievements.js';
 	import { FINAL, JOKES, VIRUS } from '../lib/prank-lines.js';
 
 	let tookOver = false;
@@ -360,7 +361,10 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	}
 
 	const ring = document.getElementById('ring');
-	ring?.addEventListener('click', () => ringThief(ring));
+	ring?.addEventListener('click', () => {
+		noteSecret('alert-ring', { zeusAfter: 8000 });
+		ringThief(ring);
+	});
 
 	// Nothing happens until somebody presses Start. They always do.
 	document.getElementById('start')?.addEventListener('click', () => index === 0 && next());
