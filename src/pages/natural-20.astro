@@ -106,6 +106,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			window.__ROLL_PAGES__ = pages;
 		</script>
 		<script>
+			import { levelMark } from '../scripts/roll/levels.js';
 			import { readProgress } from '../lib/roll-progress.js';
 			import { forget } from '../lib/reset.js';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
@@ -161,10 +162,10 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			// Hall of Fame: the best score from each game's own list.
 			// low: true where a lower score is better (time to win, points taken).
 			// lost: how a game that wasn't won reads (only when there is no win to show).
-			type Run = { score: number; at: number; deus?: boolean; slow?: boolean; lost?: boolean; quit?: boolean; cards?: number };
-			const GAMES: { slug: string; name: string; show: (n: number) => string; low?: boolean; lost?: (e: Run) => string }[] = [
+			type Run = { score: number; at: number; deus?: boolean; slow?: boolean; lost?: boolean; quit?: boolean; cards?: number; level?: string; games?: number[]; won?: boolean; tricks?: number };
+			const GAMES: { slug: string; name: string; show: (n: number, e: Run) => string; low?: boolean; lost?: (e: Run) => string }[] = [
 				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n.toFixed(1)} s` },
-				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n) => (n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
+				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n, e) => (e.games ? `${e.won ? 'won' : 'lost'} ${e.games.join('–')}` : n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
 				{ slug: 'labyrinth-noodle-crawl', name: 'Noodle Maze', show: (n) => `${n} snacks` },
 				{ slug: 'nebula-swarm-gauntlet', name: 'Nebula Swarm', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'goat-chased-slalom', name: 'Goat Slalom', show: (n) => `${n.toLocaleString('en-US')} pts` },
@@ -175,7 +176,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					low: true,
 					lost: (e) => `not won yet, ${e.cards ?? 0} of 52 cards`,
 				},
-				{ slug: 'queen-spade-heartbreak', name: 'Hearts', show: (n) => `won with ${n} pts`, low: true, lost: (e) => `${e.quit ? 'stopped at' : 'lost with'} ${e.score} pts` },
+				{ slug: 'queen-spade-heartbreak', name: 'Hearts', show: (n) => `won with ${n} pts`, low: true, lost: (e) => (e.tricks !== undefined ? `lasted ${e.tricks} tricks` : `${e.quit ? 'stopped at' : 'lost with'} ${e.score} pts`) },
 			];
 			const best = (slug: string, low = false): Run | null => {
 				try {
@@ -190,6 +191,10 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 									Number(Boolean(a.lost)) - Number(Boolean(b.lost)) ||
 									Number(Boolean(a.quit)) - Number(Boolean(b.quit)) ||
 									(b.cards ?? 0) - (a.cards ?? 0) ||
+									(b.tricks ?? 0) - (a.tricks ?? 0) ||
+									// Paddle Fury: a won match first, then the games won in it.
+									Number(b.won || (slug === 'paddle-fury-twentyone' && !b.games && b.score === 21)) - Number(a.won || (slug === 'paddle-fury-twentyone' && !a.games && a.score === 21)) ||
+									(b.games?.[0] ?? 0) - (a.games?.[0] ?? 0) ||
 									(low ? a.score - b.score : b.score - a.score),
 							)[0] ?? null
 					);
@@ -216,7 +221,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				}
 				const score = document.createElement('td');
 				// ⚡ = made in Deus Mode, with a little divine help; ⏱ = in Bullet Time.
-				score.textContent = top ? (top.lost && g.lost ? g.lost(top) : g.show(top.score)) + (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') : '–';
+				score.textContent = top ? (top.lost && g.lost ? g.lost(top) : g.show(top.score, top)) : '–';
+				if (top) score.append(levelMark(top), (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : ''));
 				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time'].filter(Boolean);
 				if (helps.length) score.title = `Made in ${helps.join(' and ')}`;
 				const when = document.createElement('td');

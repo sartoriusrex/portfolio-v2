@@ -43,6 +43,9 @@ function show(...parts) {
 	p.append(...parts);
 	box.hidden = false;
 	box.replaceChildren(p);
+	// On phones the page is scrolled down to the game: bring the box into view.
+	const still = document.documentElement.classList.contains('motion-off');
+	requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }));
 }
 
 const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
