@@ -1,0 +1,87 @@
+// The prize for playing on hard: after more than 5 minutes of play in one game,
+// the end of the run reveals one cheat code or page secret the player hasn't
+// found yet. This is the one place that prints them, on purpose.
+// The minutes add up over runs of the same game on hard while the page is open
+// (a run down the slalom never takes 5 minutes); pauses don't count. At most one
+// prize per run, then none for 30 minutes: localStorage "secrets.prize" =
+// { at: <ms>, given: [ids] }.
+import { ALL_CHEATS, usedCheats } from '../../lib/cheat-log.js';
+import { CHEAT_INFO } from '../../lib/cheat-info.js';
+import { SECRETS, foundSecrets } from '../../lib/achievements.js';
+import { SECRET_INFO } from '../../lib/secret-info.js';
+import { longGame } from './goat-time.js';
+
+const KEY = 'secrets.prize';
+export const PRIZE_COOLDOWN_MS = 30 * 60 * 1000;
+
+function read() {
+	try {
+		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		return { at: typeof v?.at === 'number' && v.at <= Date.now() ? v.at : 0, given: Array.isArray(v?.given) ? v.given : [] };
+	} catch {
+		return { at: 0, given: [] };
+	}
+}
+
+/** Everything not found yet; what a prize already gave away only when nothing else is left. */
+export function unfound() {
+	const used = usedCheats();
+	const found = foundSecrets();
+	const all = [
+		...ALL_CHEATS.filter((c) => !used.includes(c) && CHEAT_INFO[c]).map((id) => ({ kind: 'cheat', id })),
+		...SECRETS.filter((x) => !found.includes(x) && SECRET_INFO[x]).map((id) => ({ kind: 'secret', id })),
+	];
+	const { given } = read();
+	const fresh = all.filter((x) => !given.includes(x.id));
+	return fresh.length ? fresh : all;
+}
+
+function show(...parts) {
+	const box = document.getElementById('roll-prize');
+	if (!box) return;
+	const p = document.createElement('p');
+	p.append(...parts);
+	box.hidden = false;
+	box.replaceChildren(p);
+}
+
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+
+let ms = 0;
+
+/** A new run: the last prize can go. */
+export function hidePrize() {
+	const box = document.getElementById('roll-prize');
+	if (box) box.hidden = true;
+}
+
+/**
+ * A run just ended.
+ * @param {string} level @param {number} playedMs time played in it, pauses left out
+ */
+export function runEnded(level, playedMs) {
+	if (level !== 'hard') return;
+	ms += playedMs;
+	if (!longGame(ms)) return;
+	ms = 0;
+	const { at, given } = read();
+	const wait = at + PRIZE_COOLDOWN_MS - Date.now();
+	if (wait > 0) {
+		show(el('b', 'No prize this time. '), `More than 5 minutes on hard earns one, but only every 30 minutes. The next can come in ${Math.ceil(wait / 60000)} min.`);
+		return;
+	}
+	const pool = unfound();
+	if (!pool.length) {
+		show(el('b', 'Prize! '), 'More than 5 minutes on hard earns you a secret, but you have found every one of them. There is nothing left to tell you. Well played.');
+		return;
+	}
+	const x = pool[Math.floor(Math.random() * pool.length)];
+	try {
+		localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), given: [...new Set([...given, x.id])] }));
+	} catch {}
+	const why = 'For more than 5 minutes on hard, ';
+	if (x.kind === 'cheat') {
+		const [code, what] = CHEAT_INFO[x.id];
+		show(el('b', 'Prize! '), why, 'a cheat code you haven\'t used: type ', el('code', code), ` on any page (${what}).`);
+	} else show(el('b', 'Prize! '), why, 'a secret you haven\'t found. ', SECRET_INFO[x.id]);
+}

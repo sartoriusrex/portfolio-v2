@@ -89,7 +89,8 @@ addEventListener(
 		// Terminal mode (terminal/) has the keyboard to itself.
 		if (document.documentElement.classList.contains('term-on')) return;
 		const t = e.target;
-		if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+		// (The games' level buttons are radio inputs: nothing to type in there.)
+		if (t instanceof HTMLElement && !t.matches('input[type="radio"]') && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
 		// Skip (without resetting the buffer) anything that isn't a letter.
 		if (!/^[a-z]$/i.test(e.key)) return;
 		typed = (typed + e.key.toLowerCase()).slice(-LONGEST);
