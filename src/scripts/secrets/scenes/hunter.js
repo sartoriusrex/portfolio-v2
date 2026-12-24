@@ -1,6 +1,6 @@
 // The egg on the poop page: the Hunter, an all-black alien with a long, smooth,
 // eyeless head that sweeps back, two arms and a sharp tail. It runs out of the dark with its
-// tail flailing, stops under a hanging lamp, turns to you, and comes, a long black
+// tail flailing, stops in a cone of light, turns to you, and comes, a long black
 // tongue dripping. It costs a life.
 import { noise, rand, tone } from '../fx.js';
 import { bite, cover, ease, lerp, line, oval, play, poly, rect, span } from './stage.js';
@@ -108,23 +108,23 @@ function front(g, z, t, gape) {
 	if (gape > 0.2) tongue(g, 0, -40 * z, gape * 31 * z, 0.25, t, z);
 }
 
-/** A lamp on a cord from the ceiling, its cone of light, and the pool on the floor. */
-function lamp(g, H, floor) {
+/** Light from somewhere above the screen: a wide cone, and its pool on the floor. */
+function light(g, H, floor) {
 	const a = g.globalAlpha;
-	const top = -56;
-	// Brightest in the middle, fading into shadow at the edges.
-	for (let i = 0; i < 6; i++) {
-		const w = 62 - i * 8;
-		g.globalAlpha = a * 0.13;
-		poly(g, '#ffdf8a', [-9 + i, top + 8, 9 - i, top + 8, w, floor, -w, floor]);
-		oval(g, '#ffdf8a', 0, floor, w, 9 - i);
+	const top = -H / 2;
+	// Nearly even, with only a narrow soft edge.
+	for (const [w, k] of [[84, 0.12], [81, 0.14], [78, 0.24]]) {
+		g.globalAlpha = a * k;
+		poly(g, '#ffdf8a', [-w * 0.3, top, w * 0.3, top, w, floor, -w, floor]);
+		oval(g, '#ffdf8a', 0, floor, w, w / 9);
+		// Again below the cone's edge, so the whole pool is equally bright.
+		g.save();
+		g.beginPath();
+		g.rect(-w - 1, floor + 1, w * 2 + 2, w);
+		g.clip();
+		oval(g, '#ffdf8a', 0, floor, w, w / 9);
+		g.restore();
 	}
-	g.globalAlpha = a;
-	line(g, '#3a3a40', 1, [0, -H / 2, 0, top]);
-	rect(g, '#55555e', -2, top - 3, 5, 3);
-	poly(g, '#3f5a48', [-4, top, 5, top, 13, top + 8, -12, top + 8]);
-	line(g, '#6d8f78', 1, [-4, top + 1, -10, top + 7]);
-	oval(g, '#fff8dc', 0, top + 9, 4, 2);
 }
 
 const RED = ['#7a0008', '#a4000c', '#c80010', '#e01a1a'];
@@ -137,17 +137,17 @@ export function hunter(opts = {}) {
 		h: 124,
 		dur: 8,
 		still: 3.4,
-		say: 'An all-black alien with a long, smooth, eyeless head and a sharp tail runs out of the dark into the light of a hanging lamp, stops, turns to you with a dripping black tongue, and attacks. Blood splatters over the screen.',
+		say: 'An all-black alien with a long, smooth, eyeless head and a sharp tail runs out of the dark into a cone of light, stops, turns to you with a dripping black tongue, and attacks. Blood splatters over the screen.',
 		onStill: bite,
 		onEnd: opts.onEnd,
 		draw(g, t, api) {
 			const { W, H } = api;
 			const fade = Math.min(ease(span(t, 0, 0.4)), 1 - ease(span(t, 7.2, 8)));
 			const floor = 42;
-			// A dark room, with one lamp over the middle.
+			// A dark room, with light falling on the middle.
 			cover(g, api, 0.95 * fade, '3,3,4');
 			g.globalAlpha = fade;
-			lamp(g, H, floor);
+			light(g, H, floor);
 			g.globalAlpha = fade;
 			g.save();
 			if (t < TURN) {
