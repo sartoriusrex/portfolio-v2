@@ -60,7 +60,7 @@ const ROOMS = {
 	'crayon-static-easel': { paint: exe(P.paint), 'masterpiece.txt': picture(P.masterpiece) },
 	'thunder-staff-wyrm-duel': { 'duel.txt': picture(P.duelArt), 'touch-flag': exe(P.flag) },
 	'bouncing-whisker-saver': { 'cats.txt': picture(P.cats), poke: exe(P.pokeCats) },
-	'green-glass-terminal': { 'dos.com': exe(P.dos) },
+	'green-glass-terminal': { 'dos.com': exe(P.dos), adventure: exe(P.quest) },
 	'strider-pixel-ranger': { 'strider.txt': picture(P.striderArt), 'touch-moon': exe(P.moon) },
 	'outraged-velvet-pasha': { 'donut.txt': picture(P.donutArt), 'tv.txt': picture(P.tvArt), 'poke-donut': exe(P.pokeDonut) },
 	'velvet-thunder-trumpet': { 'leaked-footage': exe(P.footage), rec: exe(P.rec) },

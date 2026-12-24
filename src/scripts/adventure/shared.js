@@ -1,0 +1,81 @@
+// What the two screens of the adventure share: the terminal page (screen.js)
+// and terminal mode (text.js).
+import { choose, view } from '../../lib/adventure/game.js';
+import { ITEMS } from '../../lib/adventure/rules.js';
+import { figures } from '../../lib/adventure/combat.js';
+import { placeById } from '../../lib/adventure/world.js';
+import { writeSaves } from '../../lib/adventure/saves.js';
+import { pauseBulletTime, resumeBulletTime } from '../../lib/bullet-time.js';
+import { pauseDeus, resumeDeus, startDeusForever } from '../../lib/deus.js';
+
+/**
+ * Deus Mode and Bullet Time do nothing in the adventure, so their clocks stop
+ * while it is open. @returns {() => void} call it when the adventure closes
+ */
+export function holdTimers() {
+	const hold = () => (pauseDeus(), pauseBulletTime());
+	const release = () => (resumeDeus(), resumeBulletTime());
+	hold();
+	addEventListener('pagehide', release);
+	addEventListener('pageshow', hold);
+	return () => {
+		removeEventListener('pagehide', release);
+		removeEventListener('pageshow', hold);
+		release();
+	};
+}
+
+/** Picks a choice and saves. A win unlocks things. @returns {boolean} saved? */
+export function pickAndSave(saves, slot, i, more) {
+	const g = saves.slots[slot];
+	choose(g, i, more);
+	if (view(g).ending && !g.counted) {
+		g.counted = true;
+		saves.wins[g.hero.cls] = (saves.wins[g.hero.cls] ?? 0) + 1;
+		// The last prize. It has no effect in the adventure itself.
+		if (g.hero.cls === 'ventriloquist') {
+			resumeDeus();
+			startDeusForever();
+		}
+	}
+	return writeSaves(saves);
+}
+
+/** Can this be used outside a fight now? */
+export function usable(g, item) {
+	const f = figures(g.hero);
+	return !g.battle && Boolean((ITEMS[item].heal && g.hero.hp < f.maxHp) || (ITEMS[item].mana && g.hero.mp < f.maxMp));
+}
+export function useNow(g, item) {
+	const f = figures(g.hero);
+	g.hero.items[item] -= 1;
+	g.hero.hp = Math.min(f.maxHp, g.hero.hp + (ITEMS[item].heal ?? 0));
+	g.hero.mp = Math.min(f.maxMp, g.hero.mp + (ITEMS[item].mana ?? 0));
+}
+
+/** The kinds of a spell or item that need no enemy picked. */
+export const NO_AIM = ['drink', 'wall', 'snow', 'freeze'];
+
+export const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+/** The nearest place in the direction of an arrow key. @param {string[]} ids */
+export function toward(ids, from, [dx, dy]) {
+	const a = placeById[from];
+	return ids
+		.filter((id) => id !== from)
+		.map((id) => {
+			const [x, y] = [placeById[id].x - a.x, placeById[id].y - a.y];
+			return { id, ahead: x * dx + y * dy, side: Math.abs(x * dy - y * dx) };
+		})
+		.filter((q) => q.ahead > 2)
+		.sort((p, q) => p.ahead + p.side * 2 - q.ahead - q.side * 2)[0]?.id;
+}
+
+export const HELP = [
+	'Pick a choice with its number, with the arrow keys and Enter, or with a tap.',
+	'On the map, the arrow keys jump from place to place. Enter goes there.',
+	'M map, I bag, C character, J journal, S save, Esc back.',
+	'Rolls use a twenty-sided die: d20 plus your bonus has to reach the number. A 20 always works, a 1 never does.',
+	'Sleeping in an inn fills health and magic. If you die, you wake up in the last place you slept, a little poorer.',
+	'Every finished quest and every beaten boss makes you stronger.',
+	'Notice boards in taverns have work, when you are out of gold.',
+];

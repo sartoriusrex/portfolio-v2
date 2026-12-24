@@ -357,10 +357,11 @@ const char = (t, c) => ({ t, c: PALETTE[c] });
 /**
  * A big map as text. Places are numbered; the numbers are in list.
  * @param {string} [region] a region's id; the whole peninsula without
- * @param {{ cols?: number, here?: string }} [opts]
+ * @param {{ cols?: number, here?: string, marks?: Record<string, string>, lit?: string }} [opts]
+ *   marks: what to write at which place (else 1, 2, 3...). lit: this one stands out.
  * @returns {{ rows: Char[][], list: { n: number, name: string }[] }}
  */
-export function textMap(region, { cols = 78, here } = {}) {
+export function textMap(region, { cols = 78, here, marks, lit } = {}) {
 	const box = REGIONS.find((r) => r.id === region)?.box ?? WORLD_BOX;
 	const step = (box[2] - box[0]) / cols;
 	const rows = Array.from({ length: Math.round((box[3] - box[1]) / step / 2) }, (_, j) =>
@@ -378,8 +379,8 @@ export function textMap(region, { cols = 78, here } = {}) {
 		const [i, j] = [Math.floor((q.x - box[0]) / step), Math.floor((q.y - box[1]) / step / 2)];
 		if (q.inside || !rows[j]?.[i] || q.x < box[0] || q.x > box[2]) continue;
 		const n = list.push({ n: list.length + 1, name: q.name });
-		const mark = q.id === here ? '@' : String(n);
-		[...mark].forEach((t, k) => rows[j][i + k] && (rows[j][i + k] = char(t, q.id === here ? 'pink' : 'white')));
+		const mark = q.id === here ? '@' : marks ? marks[q.id] ?? '?' : String(n);
+		[...mark].forEach((t, k) => rows[j][i + k] && (rows[j][i + k] = char(t, q.id === here ? 'pink' : q.id === lit ? 'gold' : 'white')));
 	}
 	return { rows, list };
 }

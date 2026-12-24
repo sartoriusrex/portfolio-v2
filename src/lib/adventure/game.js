@@ -294,8 +294,8 @@ export function view(g) {
 		};
 	}
 	return {
-		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: value(s.text, g) ?? '', status, ending: s.ending,
-		options: options(g).map((o) => ({ t: o.t, note: [o.roll && (check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined })),
+		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: value(s.text, g) ?? '', status, ending: s.ending, map: s.map,
+		options: options(g).map((o) => ({ t: o.t, note: [o.roll && (check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined, place: o.place, spot: o.spot })),
 	};
 }
 
@@ -349,7 +349,6 @@ function fightOn(g, n, more) {
 		if (!a || a.off) return;
 		g.news = [...act(b, { id: a.id, ...more })];
 		b.news = [];
-		if (b.over === 'lost' && g.useExtraLife?.()) return;
 		return;
 	}
 	g.news = [];
@@ -378,6 +377,8 @@ export function revive(g) {
 	if (!b || b.over !== 'lost') return;
 	b.over = '';
 	b.us[0].hp = Math.round(b.us[0].maxHp * 0.6);
+	b.turn = b.order.indexOf('you');
+	g.news = [];
 	note(g, 'A green mushroom rolls out of your pocket. 1UP. You stand up again.', 'big');
 }
 /** You wake somewhere safe, poorer. The dragon costs more: she burns another place, and what you used is gone. */

@@ -1,0 +1,278 @@
+// The adventure in terminal mode: the same game and the same saves as the
+// screen on the terminal page (screen.js), in letters. Runs as a full-screen
+// program of the terminal (src/scripts/terminal/programs.js explains ctx).
+import { figures } from '../../lib/adventure/combat.js';
+import { BOSSES, deeds, keys, newGame, QUESTS, revive, view } from '../../lib/adventure/game.js';
+import '../../lib/adventure/story/index.js';
+import { LOCAL } from '../../lib/adventure/local-maps.js';
+import { textMap, textPlace } from '../../lib/adventure/maps.js';
+import { ARMOR, bonus, CLASSES, GEAR, ITEMS, MATES, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
+import { fileName, fromFile, KEEP_DAYS, readSaves, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
+import { placeById } from '../../lib/adventure/world.js';
+import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
+import { C, line, runs, seg } from '../terminal/text.js';
+import { ARROWS, HELP, holdTimers, NO_AIM, pickAndSave, toward, usable, useNow } from './shared.js';
+
+const NEWS = { good: C.exec, bad: C.err, big: C.head, dim: C.dim };
+const signed = (n) => (n < 0 ? String(n) : `+${n}`);
+function wrap(text, width) {
+	const out = [''];
+	for (const w of text.split(/\s+/)) {
+		if (`${out[out.length - 1]} ${w}`.trim().length > width) out.push('');
+		out[out.length - 1] = `${out[out.length - 1]} ${w}`.trim();
+	}
+	return out;
+}
+
+export async function adventure(ctx) {
+	const saves = readSaves();
+	/** @type {any} */
+	let g = null;
+	let slot = 0;
+	let saved = true;
+	let ask = null;
+	let chosen = 0;
+	/** What is on the screen: () => { head, body: [text, color][], map?, opts, esc, field? } */
+	let page = titlePage;
+	/** @type {ReturnType<typeof titlePage>} */
+	let now = page();
+	let typed = '';
+	let timer = 0;
+	let quit = false;
+	const show = (p) => {
+		page = p;
+		chosen = 0;
+		typed = '';
+	};
+	const release = holdTimers();
+	const back = { t: 'Back to the game', go: () => show(gamePage) };
+	const toGame = () => show(gamePage);
+
+	// ------------------------------------------------------------ pages
+
+	function titlePage() {
+		const games = saves.slots.map((s, i) => ({ s, i })).filter((x) => x.s);
+		const free = saves.slots.findIndex((s) => !s);
+		const full = free < 0 ? 'all three places are taken: delete one first' : '';
+		return {
+			head: 'The Black Dragon of the Devil’s Horns',
+			body: [['A choose-your-own adventure with dice. It takes several hours, and most people lose the first time.'], [`Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Some browsers (Safari) may forget sites you have not opened for a week: S in the game saves a file.`, C.dim]],
+			opts: [
+				...games.map(({ s, i }) => ({ t: `Continue: ${s.hero.name} the ${CLASSES[s.hero.cls].name}`, note: `day ${s.day}, level ${s.hero.level}`, go: () => ((slot = i), (g = s), show(gamePage)) })),
+				{ t: 'Start a new adventure', off: full, go: () => show(namePage) },
+				{ t: 'Load a game from a file', off: full, go: () => load(free) },
+				...(games.length ? [{ t: 'Delete a game', go: () => show(deletePage) }] : []),
+				...(Object.keys(saves.wins).length ? [{ t: 'The user directory (your prize)', go: () => ctx.leave('/user-directory.html') }] : []),
+				{ t: 'Back to Linux', go: () => (quit = true) },
+			],
+			esc: () => (quit = true),
+		};
+	}
+	function deletePage() {
+		return { head: 'Delete a game', body: [['Which one? It cannot be undone.']], esc: () => show(titlePage), opts: [...saves.slots.map((s, i) => s && { t: `${s.hero.name}, day ${s.day}`, go: () => ((saves.slots[i] = null), writeSaves(saves), show(titlePage)) }).filter(Boolean), { t: 'None of them', go: () => show(titlePage) }] };
+	}
+	function load(into) {
+		const input = document.createElement('input');
+		input.type = 'file';
+		input.accept = '.json,application/json';
+		input.onchange = async () => {
+			const file = input.files?.[0];
+			const f = file && file.size < 2e6 ? fromFile(await file.text()) : null;
+			if (f) {
+				for (const [c, n] of Object.entries(f.wins)) saves.wins[c] = Math.max(saves.wins[c] ?? 0, n);
+				saves.slots[into] = g = f.game;
+				slot = into;
+				writeSaves(saves);
+				show(gamePage);
+			} else show(() => ({ head: 'That did not work', body: [['This file is not a saved adventure, or it is from a different version.']], opts: [{ t: 'Back', go: () => show(titlePage) }], esc: () => show(titlePage) }));
+			ctx.redraw('Loaded.');
+		};
+		input.click();
+	}
+	let name = '';
+	let cls = '';
+	let rolls = [];
+	function namePage() {
+		return { head: 'What is your name?', field: true, body: [['It stays in this browser. The dragon will know it anyway.', C.dim]], opts: [], esc: () => show(titlePage) };
+	}
+	function classPage() {
+		return { head: `What are you, ${name}?`, body: [], esc: () => show(namePage), opts: Object.entries(CLASSES).filter(([c]) => unlocked(saves.wins).includes(c)).map(([c, k]) => ({ t: k.name, note: `${k.blurb} ${k.weak} ${k.mate === 'all' ? 'Everybody comes along.' : `Comes with ${MATES[k.mate].full}.`}`, go: () => ((cls = c), reroll(), show(rollPage)) })) };
+	}
+	const reroll = () => (rolls = STATS.map(() => 1 + Math.floor(Math.random() * 6)));
+	function rollPage() {
+		const k = CLASSES[cls];
+		const own = STATS.map((s, i) => k.stats[s] + (k.noDice ? 0 : rolls[i]));
+		return {
+			head: `${name} the ${k.name}`, esc: () => show(classPage), body: STATS.map((s, i) => [`${s.padEnd(14)}${String(own[i]).padStart(3)}   ${signed(bonus(own[i]))}`, undefined, true]),
+			opts: [
+				{ t: 'Begin', go: () => { g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) }); slot = Math.max(0, saves.slots.findIndex((s) => !s)); saves.slots[slot] = g; saved = writeSaves(saves); show(gamePage); } },
+				...(k.noDice ? [] : [{ t: 'Roll again', note: 'nobody is looking', go: reroll }]),
+				{ t: 'Somebody else', go: () => show(classPage) },
+			],
+		};
+	}
+	const pick = (i, more) => {
+		ask = null;
+		saved = pickAndSave(saves, slot, i, more);
+		show(gamePage);
+	};
+	function gamePage() {
+		const v = view(g);
+		const s = v.status;
+		const top = `${s.name}, ${s.cls}, level ${s.level}   Health ${s.hp}/${s.maxHp}   Magic ${s.mp}/${s.maxMp}   ${s.gold} gold   Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`;
+		const news = v.news.map((n) => [n.t, NEWS[n.c] ?? C.white]);
+		const esc = () => (ask ? (ask = null) : show(savePage));
+		if (v.ending) return { head: '*** YOU WON ***', body: [...v.text.split('\n\n').map((t) => [t]), [`Unlocked: the user directory and the Beefy Bard${saves.wins.bard ? ', the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`, C.head]], opts: [{ t: 'Open the user directory', go: () => ctx.leave('/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }], esc: () => show(titlePage) };
+		if (v.fighters) {
+			const b = g.battle;
+			const side = (x) => [`${x.name.padEnd(30)} ${'#'.repeat(Math.ceil((x.hp / x.maxHp) * 20)).padEnd(20, '.')} ${x.hp}/${x.maxHp}`, x.hp > 0 ? (x.side === 'us' ? C.exec : C.orange) : C.dim, true];
+			const next = (i, more) => {
+				const o = v.options[i];
+				if ((o.kinds && !more.kind) || (o.aim && !NO_AIM.includes(more.kind))) ask = { i, more };
+				else pick(i, more);
+				chosen = 0;
+			};
+			let opts;
+			if (b.over === 'lost' && hasExtraLife()) opts = [{ t: 'Use your extra life', note: 'the green mushroom', go: () => { if (takeExtraLife()) revive(g); writeSaves(saves); } }, { t: 'Keep it. Everything goes dark', go: () => pick(0) }];
+			else if (ask) {
+				const { i, more } = ask;
+				const o = v.options[i];
+				opts = o.kinds && !more.kind ? Object.entries(o.kinds).map(([kind, t]) => ({ t, go: () => next(i, { ...more, kind }) })) : b.them.filter((x) => x.hp > 0).map((x) => ({ t: x.name, note: `${x.hp} health`, go: () => pick(i, { ...more, target: x.id }) }));
+				opts.push({ t: 'Something else', go: () => (ask = null) });
+			} else opts = v.options.map((o, i) => ({ ...o, go: () => next(i, {}) }));
+			return { top, head: ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`, body: [...v.fighters.us.map(side), ...v.fighters.them.map(side), [' '], ...news], opts, esc, game: true };
+		}
+		const map = v.map ? 'world' : g.scene === 'town' ? g.at : undefined;
+		return { top, head: v.title, map, travel: v.map, body: [...news, ...v.text.split('\n\n').filter(Boolean).map((t) => [t])], opts: v.options.map((o, i) => ({ ...o, key: o.spot ? String(o.spot) : undefined, go: () => pick(i) })), esc, game: true };
+	}
+	const mapPage = (world) => () => ({ head: world ? 'The peninsula' : placeById[g.at].name, map: world ? 'world' : g.at, all: world, body: world ? [] : LOCAL[g.at].spots.map((s, i) => [`${i + 1}  ${s[5]}. ${s[6]}`]), opts: [back, world ? { t: 'Here', go: () => show(mapPage(false)) } : { t: 'The whole peninsula', go: () => show(mapPage(true)) }], esc: toGame });
+	function bagPage() {
+		const h = g.hero;
+		return {
+			head: 'Your bag', esc: toGame, body: [[`${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name} +${h.weapon.up}. Armor: ${ARMOR[h.armor.id].name} +${h.armor.up}.`], ...h.gear.map((x) => [`${GEAR[x].name}. ${GEAR[x].note}`])],
+			opts: [back, ...Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]).map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); writeSaves(saves); } }))],
+		};
+	}
+	function sheetPage() {
+		const h = g.hero;
+		const f = figures(h);
+		return { head: `${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`, esc: toGame, opts: [back], body: [[`Armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`], ...STATS.map((s) => [`${s.padEnd(14)}${String(f.stats[s]).padStart(3)}   ${signed(bonus(f.stats[s]))}`, undefined, true]), [' '], ...h.spells.map((s) => [`${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`])] };
+	}
+	function journalPage() {
+		return {
+			head: 'Journal', esc: toGame, opts: [back],
+			body: [
+				[`To get up to the dragon you need two keys (you have ${keys(g)}) and at least two finished quests. So far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`],
+				...Object.entries(QUESTS).filter(([k]) => g.quests[k]).map(([k, n]) => [`[${g.quests[k] === 'done' ? 'x' : g.quests[k] === 'lost' ? '-' : ' '}] ${n}`, g.quests[k] === 'done' ? C.exec : C.white]),
+				...Object.entries(BOSSES).filter(([k]) => g.bosses[k]).map(([, n]) => [`[x] ${n}`, C.exec]),
+				...(g.parcel ? [[`A parcel for ${placeById[g.parcel.to].name}: ${g.parcel.pay} gold.`]] : []),
+				[' '], ...(g.clues.length ? g.clues.map((c) => [`* ${c.text}`]) : [['No clues yet. People talk in taverns and carriages.', C.dim]]),
+			],
+		};
+	}
+	function savePage() {
+		return {
+			head: 'Save', esc: toGame, body: [[saved ? `Saved. This browser keeps it for ${KEEP_DAYS / 30} months after you last played.` : 'This browser does not let the game save anything (storage is blocked). Keep a file.']],
+			opts: [back, { t: 'Download it as a file', note: 'load it in another browser, or on your phone', go: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toFile(g, saves.wins)], { type: 'application/json' })); a.download = fileName(g); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); } }, { t: 'Leave the game', note: 'you can go on later', go: () => ((g = null), show(titlePage)) }],
+		};
+	}
+	const helpPage = () => ({ head: 'Help', body: HELP.map((t) => [`* ${t}`]), opts: [back], esc: toGame });
+	const TOOLS = { m: mapPage(true), i: bagPage, c: sheetPage, j: journalPage, s: savePage, '?': helpPage };
+
+	// ------------------------------------------------------------ drawing and keys
+
+	const numbered = (opts) => {
+		const taken = opts.map((o) => o.key).filter(Boolean);
+		let n = 0;
+		return opts.map((o) => {
+			if (!o.key) do n += 1; while (taken.includes(String(n)));
+			return { ...o, key: o.key ?? String(n) };
+		});
+	};
+	const chars = (rows) => rows.map((r) => runs(r));
+	function drawMap(p, cols) {
+		if (p.map !== 'world') return chars(textPlace(p.map));
+		const marks = p.travel ? Object.fromEntries(now.opts.filter((o) => o.place).map((o) => [o.place, o.key])) : undefined;
+		const m = textMap(undefined, { cols: Math.min(cols, 100), here: g.at, marks, lit: now.opts[chosen]?.place });
+		return [...chars(m.rows), ...(p.all ? wrap(m.list.map((l) => `${l.n} ${l.name}`).join('   '), cols).map((t) => line(t, C.dim)) : [])];
+	}
+	function draw({ cols }) {
+		const w = Math.min(cols - 1, 90);
+		now = page();
+		now.opts = numbered(now.opts);
+		chosen = Math.min(chosen, Math.max(0, now.opts.length - 1));
+		const out = [];
+		if (now.top) out.push(...wrap(now.top.replace(/ {3}/g, ' | '), w).map((t) => line(t, C.dim)), line());
+		if (now.map) out.push(...drawMap(now, cols - 1), line());
+		out.push(...wrap(now.head, w).map((t) => line(t, C.pink)), line());
+		for (const [t, c, raw] of now.body) {
+			out.push(...(raw ? [line(t, c)] : wrap(t, w).map((x) => line(x, c))));
+			if (!raw && !c) out.push(line());
+		}
+		if (now.field) out.push([seg('> ', C.head), seg(`${name}_`, C.white)], line());
+		if (!now.field) out.push(line());
+		now.opts.forEach((o, i) => {
+			const on = i === chosen;
+			const color = o.off ? C.dim : C.link;
+			wrap(`${o.t}${o.note || o.off ? ` (${[o.note, o.off].filter(Boolean).join('. ')})` : ''}`, w - 6).forEach((t, k) => out.push([seg(k ? '     ' : `${on ? '>' : ' '}${o.key.padStart(2)}  `, on ? C.head : C.dim, { key: o.key }), seg(t, on ? C.white : color, { key: o.key })]));
+		});
+		out.push(line(), line(now.field ? 'Type your name, then Enter. Esc goes back.' : `Number, or arrows and Enter.${now.game ? ' M map, I bag, C character, J journal, S save, ? help.' : ''} Esc ${now.game ? 'saves and leaves' : 'goes back'}.`, C.dim));
+		return out;
+	}
+	function press(key) {
+		typed = '';
+		const o = now.opts.find((x) => x.key === key);
+		if (o && !o.off) o.go();
+	}
+	const said = () => {
+		const p = page();
+		return `${p.head}. ${p.body.map((b) => b[0]).join(' ')} ${numbered(p.opts).map((o) => `${o.key}: ${o.t}`).join('. ')}`;
+	};
+	/** @param {string} k @param {KeyboardEvent} [e] */
+	function key(k, e) {
+		clearTimeout(timer);
+		if (k === 'Escape') now.esc();
+		else if (now.field) {
+			if (k === 'Enter') name.trim() && ((name = name.trim()), show(classPage));
+			else if (k === 'Backspace') name = name.slice(0, -1);
+			else if (k.length === 1 && name.length < 20) name += k;
+			else return;
+			if (k !== 'Enter') return;
+		} else if (/^\d+$/.test(k)) {
+			typed += k;
+			const all = typed;
+			// "1" may become "12". A tap sends the whole number.
+			if (e && now.opts.some((o) => o.key !== all && o.key.startsWith(all))) {
+				timer = window.setTimeout(() => {
+					press(all);
+					if (!quit) ctx.redraw(said());
+				}, 600);
+				return;
+			}
+			press(all);
+		} else if (k === 'Enter') {
+			if (e?.repeat) return;
+			if (typed) press(typed);
+			else if (now.opts[chosen]) press(now.opts[chosen].key);
+		} else if (ARROWS[k]) {
+			if (now.travel) {
+				const id = toward(now.opts.map((o) => o.place).filter(Boolean), now.opts[chosen]?.place ?? g.at, ARROWS[k]);
+				if (id) chosen = now.opts.findIndex((o) => o.place === id);
+			} else chosen = (chosen + ARROWS[k][0] + ARROWS[k][1] + now.opts.length) % now.opts.length;
+			return;
+		} else if (g && TOOLS[k.toLowerCase()]) show(TOOLS[k.toLowerCase()]);
+		else return;
+		if (quit) return true;
+		ctx.redraw(said());
+	}
+	try {
+		await ctx.screen({
+			label: 'The adventure', fit: false, draw, key,
+			buttons: [['Up', 'ArrowUp'], ['Down', 'ArrowDown'], ['Enter', 'Enter'], ['Map', 'm'], ['Bag', 'i'], ['Hero', 'c'], ['Journal', 'j'], ['Save', 's'], ['Back', 'Escape']],
+		});
+	} finally {
+		clearTimeout(timer);
+		release();
+	}
+	ctx.out('You close the book. The dragon is still up there.');
+}

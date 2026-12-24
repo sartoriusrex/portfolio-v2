@@ -5,7 +5,7 @@ import Roll from '../layouts/Roll.astro';
 <Roll
 	slug="green-glass-terminal"
 	description="An old-school DOS terminal with riddles, questions, jokes and a green glass door."
-	about="An old-school DOS terminal. Type anything and press Enter for the menu: answer riddles, answer questions about yourself, hear jokes, or pass through the green glass door. Your progress stays in this browser. Finish every riddle, question and joke and see who is watching. HELP lists the DOS commands."
+	about="An old-school DOS terminal. Type anything and press Enter for the menu: answer riddles, answer questions about yourself, hear jokes, or pass through the green glass door. Your progress stays in this browser. Finish every riddle, question and joke and see who is watching. Or go on an adventure with dice, which takes several hours. HELP lists the DOS commands."
 	background="#000"
 >
 	<main class="dos" id="dos">
@@ -336,7 +336,7 @@ import Roll from '../layouts/Roll.astro';
 		'     rooms at random. Find all 20 and the next roll is a critical hit.',
 		'',
 		'     This terminal has a menu of its own: riddles, questions, jokes',
-		'     and a green glass door.',
+		'     a green glass door, and an adventure that takes all evening.',
 		'@deus     Finish them all and the gods take notice. Type DEUS.',
 		'',
 		'OPTIONS',
@@ -387,7 +387,7 @@ import Roll from '../layouts/Roll.astro';
 					'CD       Change directory',
 					'EXIT     Leave',
 					...(progress.deus ? ['DEUS     Call Zeus again'] : []),
-					'At the menu, type 1-4 to pick something.',
+					'At the menu, type 1-5 to pick something.',
 					'Still lost? RTFM.',
 				];
 			case 'menu':
@@ -453,7 +453,7 @@ import Roll from '../layouts/Roll.astro';
 				return sayCheat('xyzzy') === 'busy' ? ['Nothing happens. (Not yet. Something else has the screen.)'] : ['A hollow voice says "Fool."'];
 			case 'advent':
 			case 'adventure':
-				return ['YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING.', 'Try TYPE ADVENT.TXT'];
+				return ['YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING.', 'Try TYPE ADVENT.TXT, or number 5 on the menu.'];
 			case 'rtfm':
 			case 'man':
 				noteSecret('terminal-rtfm');
@@ -502,7 +502,7 @@ import Roll from '../layouts/Roll.astro';
 	let question: Question | null = null;
 	let joke: Joke | null = null;
 
-	const OPTIONS = ['Answer a riddle', 'Answer a question', 'Hear a joke', 'Pass through the green glass door'];
+	const OPTIONS = ['Answer a riddle', 'Answer a question', 'Hear a joke', 'Pass through the green glass door', 'Go on an adventure (several hours, with dice)'];
 
 	function showMenu() {
 		if (maybeUnlock()) return;
@@ -511,7 +511,7 @@ import Roll from '../layouts/Roll.astro';
 		print('');
 		print('What do you want to do?', 'reply menu-head');
 		OPTIONS.forEach((o, i) => print(`  ${i + 1}  ${o}`, 'reply option'));
-		if (progress.deus) print('  5  Call Zeus (15 more minutes of Deus Mode)', 'reply option deus');
+		if (progress.deus) print('  6  Call Zeus (15 more minutes of Deus Mode)', 'reply option deus');
 		print(
 			`Riddles ${count('r')}/${RIDDLES.length} · Questions ${count('q')}/${QUESTIONS.length} · Jokes ${count('j')}/${JOKES.length}`,
 			'reply score',
@@ -520,9 +520,9 @@ import Roll from '../layouts/Roll.astro';
 		if (todo.length) print(`Olympus still wants: ${todo.join(' · ')}`, 'reply score');
 		print(`Type a number (1-${maxOption()}) and press Enter.`, 'reply hint-line');
 	}
-	const maxOption = () => (progress.deus ? 5 : 4);
+	const maxOption = () => (progress.deus ? 6 : 5);
 
-	/** "1", "1.", "one", "riddle", "a riddle please", "JOKE"... → 1-5, or 0. */
+	/** "1", "1.", "one", "riddle", "a riddle please", "JOKE"... → 1-6, or 0. */
 	function choice(text: string): number {
 		const t = text.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 		const n = t.match(/^(\d+)$/)?.[1] ?? t.match(/^(?:option |number |#)?(\d)\b/)?.[1];
@@ -539,8 +539,10 @@ import Roll from '../layouts/Roll.astro';
 			[/\bquestions?\b/, 2],
 			[/\bjokes?\b/, 3],
 			[/\b(door|glass|green)\b/, 4],
+			[/^(five|fifth)\b/, 5],
+			[/\b(adventure|dragon|quest)\b/, 5],
 		];
-		if (progress.deus) words.push([/^(five|fifth)\b/, 5], [/\b(zeus|deus|god)\b/, 5]);
+		if (progress.deus) words.push([/^(six|sixth)\b/, 6], [/\b(zeus|deus|god)\b/, 6]);
 		return words.find(([re]) => re.test(t))?.[1] ?? 0;
 	}
 
@@ -570,7 +572,30 @@ import Roll from '../layouts/Roll.astro';
 			print('A green glass door. It hums. Talk to it.', 'reply ask');
 			print('(Type MENU to step back.)', 'reply dim');
 		} else if (n === 5) {
+			goAdventuring();
+		} else if (n === 6) {
 			callZeus(false);
+		}
+	}
+
+	/** The adventure (issue #48): its own screen, loaded when somebody wants it. */
+	async function goAdventuring() {
+		if (busy) return;
+		setBusy(true);
+		print('You put on your boots.', 'reply ask');
+		const back = () => {
+			setBusy(false);
+			if (location.hash === '#adventure') history.replaceState(null, '', location.pathname + location.search);
+			showMenu();
+			scrollToBottom();
+			input.focus();
+		};
+		try {
+			const { openAdventure } = await import('../scripts/adventure/screen.js');
+			openAdventure({ onClose: back });
+		} catch {
+			print('The road is closed (it did not load). Try again later.', 'reply error');
+			back();
 		}
 	}
 
@@ -591,7 +616,7 @@ import Roll from '../layouts/Roll.astro';
 
 	/**
 	 * Everything Olympus wants is done (here, on another page, or in another
-	 * tab while this one was open): the terminal remembers it (DEUS, option 5,
+	 * tab while this one was open): the terminal remembers it (DEUS, option 6,
 	 * RTFM) and prints the achievement. Zeus comes here if he is still owed;
 	 * if he already came (olympus.js, another tab), not a second time.
 	 */
@@ -820,7 +845,7 @@ import Roll from '../layouts/Roll.astro';
 	}
 
 	// Earned on another page and Zeus came there: the terminal just remembers
-	// it (DEUS, option 5, RTFM), without the achievement fanfare.
+	// it (DEUS, option 6, RTFM), without the achievement fanfare.
 	if (!progress.deus && olympusUnlockedAt() && !zeusPending()) {
 		progress.deus = olympusUnlockedAt();
 		saveProgress();
@@ -830,4 +855,8 @@ import Roll from '../layouts/Roll.astro';
 
 	sizeInput();
 	input.focus();
+	// A direct link to the adventure: green-glass-terminal.html#adventure
+	const byLink = () => location.hash === '#adventure' && void goAdventuring();
+	addEventListener('hashchange', byLink);
+	byLink();
 </script>

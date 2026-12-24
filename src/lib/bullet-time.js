@@ -134,7 +134,7 @@ export function endBulletTime() {
  * { paused: <ms left> }) and bulletTimeActive() is false until resumed.
  * For the D&D adventure (issue #48), where Bullet Time has no effect and
  * shouldn't tick away: call it on entering, resumeBulletTime() on leaving.
- * Nothing calls it yet. Returns true if it paused something.
+ * (src/scripts/adventure/shared.js does.) Returns true if it paused something.
  */
 export function pauseBulletTime() {
 	const left = Math.max(0, until() - Date.now());

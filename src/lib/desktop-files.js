@@ -10,7 +10,7 @@ import { SECRET_INFO } from './secret-info.js';
 export const filesUnlocked = () => deusActive() || usedCheats().some((c) => c === 'blacksheepwall' || c === 'iddt');
 
 /** By badge name (ALL_CHEATS): what to type, what happens. @type {Record<string, [string, string]>} */
-const CHEATS = {
+export const CHEATS = {
 	konami: ['↑ ↑ ↓ ↓ ← → ← → B A', 'A fireball. (Phones: the pad in the T box.)'],
 	iddqd: ['iddqd', 'It rains fire.'],
 	idclip: ['idclip', 'Clipford, on and off.'],
