@@ -1,0 +1,198 @@
+// The adventure's rules (issue #48): classes, weapons, armor, items, spells and
+// monsters. Only facts in here; combat.js plays them out. The admin rules page
+// prints these tables, so it always shows what the game really does.
+//
+// Dice are written [how many, sides]. A stat's bonus works as in D&D 5e:
+// 10 gives 0, every 2 points more give +1 (bonus()).
+
+export const STATS = ['strength', 'intelligence', 'constitution', 'charm', 'dexterity', 'speed'];
+export const bonus = (stat) => Math.floor((stat - 10) / 2);
+const stats = (...v) => Object.fromEntries(STATS.map((s, i) => [s, v[i]]));
+
+/**
+ * The four normal classes have 54 points each; the player adds a d6 to every stat.
+ * mate: who comes along. skill: what the class can do from the start.
+ */
+export const CLASSES = {
+	thief: { name: 'Thief', stats: stats(7, 8, 8, 9, 11, 11), uses: 'dexterity', health: 58, mana: 24, weapon: 'dagger', armor: 'leather', skill: 'backstab', mate: 'cleric', blurb: 'Quick, quiet, and never paid for anything.', weak: 'Hits hard, breaks easily.' },
+	cleric: { name: 'Cleric', stats: stats(8, 11, 10, 11, 7, 7), uses: 'intelligence', health: 64, mana: 40, weapon: 'mace', armor: 'chain', skill: 'prayer', mate: 'thief', blurb: 'Heals the wounded, judges the rest.', weak: 'Slow, and too polite to duck.' },
+	wizard: { name: 'Wizard', stats: stats(5, 14, 7, 10, 9, 9), uses: 'intelligence', health: 50, mana: 52, weapon: 'staff', armor: 'robe', skill: 'fireball', mate: 'paladin', blurb: 'Knows everything. Has never lifted anything.', weak: 'Can be defeated by stairs.' },
+	paladin: { name: 'Paladin', stats: stats(12, 7, 12, 10, 6, 7), uses: 'strength', health: 74, mana: 24, weapon: 'sword', armor: 'plate', skill: 'smite', mate: 'wizard', blurb: 'Good, strong, and will tell you about both.', weak: 'Not a planner. Not fast either.' },
+	bard: { name: 'Beefy Bard', stats: stats(20, 20, 20, 20, 20, 20), uses: 'charm', health: 80, mana: 60, weapon: 'lute', armor: 'silk', skill: 'ballad', mate: 'all', noDice: true, needs: 'one win', blurb: 'Incredibly beautiful. Everybody agrees, nobody knows why.', weak: 'Mirrors.' },
+	ventriloquist: { name: 'Ventriloquist', stats: stats(0, 0, 0, 0, 0, 0), uses: 'charm', health: 50, mana: 44, weapon: 'puppet', armor: 'tuxedo', skill: 'voice', mate: 'paladin', any: true, needs: 'a win as the Bard', blurb: 'The puppet does the talking. You do the dying.', weak: 'Everything.' },
+};
+
+/** Who the companions are. Played by the computer. */
+export const MATES = {
+	thief: { name: 'Ferris', full: 'Ferris the Thief', about: 'skipped guild school today' },
+	cleric: { name: 'Carlton', full: 'Brother Carlton the Cleric', about: 'blesses by dancing' },
+	wizard: { name: 'Willow', full: 'Willow the Wizard', about: 'bored now' },
+	paladin: { name: 'Sarah', full: 'Dame Sarah the Paladin', about: 'sleeps with one eye open and distrusts machines' },
+};
+
+/** for: which classes can use it (none: everybody). over: from Prince Mastro's vault. price 0: not for sale. */
+export const WEAPONS = {
+	dagger: { name: 'Bent dagger', dice: [2, 6], for: ['thief'], price: 0 },
+	mace: { name: 'Church mace', dice: [2, 6], for: ['cleric'], price: 0 },
+	staff: { name: 'Oak staff', dice: [2, 6], for: ['wizard'], price: 0 },
+	sword: { name: 'Family sword', dice: [2, 6], for: ['paladin'], price: 0 },
+	lute: { name: 'Lute with one string', dice: [2, 6], for: ['bard'], price: 0 },
+	puppet: { name: 'Mister Winky (a puppet)', dice: [2, 6], for: ['ventriloquist'], price: 0 },
+	sai: { name: 'Raphael’s sai', dice: [2, 8], for: ['thief', 'bard'], price: 260 },
+	flail: { name: 'Hammer time', dice: [2, 8], for: ['cleric', 'bard'], price: 260 },
+	wand: { name: 'Eleven-inch wand', dice: [2, 8], for: ['wizard', 'bard'], price: 260 },
+	katana: { name: 'Hanzo steel', dice: [2, 8], for: ['paladin', 'bard'], price: 260 },
+	stiletto: { name: 'Stiletto heel of the Citadel', dice: [2, 12], for: ['thief', 'bard'], price: 900 },
+	censer: { name: 'Steam censer', dice: [2, 12], for: ['cleric', 'bard'], price: 900 },
+	orb: { name: 'Orb of dial-up lightning', dice: [2, 12], for: ['wizard', 'bard'], price: 900 },
+	highlander: { name: 'There Can Be Only One', dice: [2, 12], for: ['paladin', 'bard'], price: 900 },
+	musket: { name: 'Citadel musket', dice: [2, 20], price: 1100, bursts: 4, note: 'Explodes in your hand on a roll of 1 to 4.' },
+	scissorhands: { name: 'Scissorhands', dice: [4, 10], for: ['thief'], over: true, price: 0 },
+	windu: { name: 'Mace of Windu', dice: [4, 10], for: ['cleric'], over: true, price: 0 },
+	powerglove: { name: 'The Power Glove', dice: [4, 10], for: ['wizard'], over: true, price: 0, note: 'It’s so bad.' },
+	buster: { name: 'The Buster Sword', dice: [4, 10], for: ['paladin'], over: true, price: 0 },
+	kazoo: { name: 'The Kazoo', dice: [4, 12], for: ['bard'], over: true, price: 0 },
+	shotgun: { name: 'Boomstick', dice: [4, 12], price: 0, note: 'Unlimited ammo. The Terminator’s.' },
+};
+
+/** takes: share of the damage that gets through. burn: the same for fire. */
+export const ARMOR = {
+	leather: { name: 'Leather jacket', ac: 12, takes: 1, price: 0 },
+	robe: { name: 'Bathrobe', ac: 11, takes: 1, price: 0 },
+	chain: { name: 'Choir chain mail', ac: 13, takes: 1, price: 0 },
+	plate: { name: 'Dented plate', ac: 14, takes: 1, price: 0 },
+	silk: { name: 'Open silk shirt', ac: 12, takes: 1, price: 0 },
+	tuxedo: { name: 'Rented tuxedo', ac: 12, takes: 1, price: 0 },
+	brigandine: { name: 'Members Only jacket', ac: 14, takes: 0.9, price: 280 },
+	fireproof: { name: 'Fireproof overalls', ac: 14, takes: 0.9, burn: 0.5, price: 0, note: 'Halves burn damage. From the general store.' },
+	mithril: { name: 'Mithril & Lace', ac: 16, takes: 0.8, price: 950 },
+	xeno: { name: 'Xenomorph armor', ac: 16, takes: 0.25, speed: 2, price: 0, note: 'A quarter of all damage. Speed +2.' },
+};
+
+/** Things that are worn or owned and always work. */
+export const GEAR = {
+	cloak: { name: 'Cloak of No Peeking', note: 'Invisible: enemies miss more in the first two rounds, and your first hit is easier.' },
+	lipstick: { name: 'The girlfriend’s lipstick', note: 'Charm goes to 100%.' },
+	laser: { name: 'Shoulder laser', note: 'Fires by itself every round, as strong as the Boomstick.' },
+	mango: { name: 'Mango the velociraptor', note: 'An extra attack every time you attack. Speed +4.' },
+	coin: { name: 'Lucky d20', note: 'Reroll one die, once.' },
+};
+
+export const ITEMS = {
+	potion: { name: 'Healing potion', price: 40, heal: 40, note: 'Restores 40 health.' },
+	soda: { name: 'Jolt', price: 35, mana: 20, note: 'Restores 20 magic. All the sugar.' },
+	elixir: { name: 'Elixir of the Cockroach', price: 0, heal: 9999, mana: 9999, note: 'Restores all health and magic.' },
+	icecream: { name: 'Magic chocolate ice cream', price: 0, mana: 9999, note: 'Restores all magic, and your good spirits.' },
+	vial: { name: 'Vial of alien blood', price: 0, note: 'One use. Drink it: nothing hurts you for 5 minutes. Throw it: 30% of an enemy’s health, then 50 a round.' },
+	growler: { name: 'Boom growler', price: 0, blast: [8, 20], note: 'A huge explosion. Hits every enemy.' },
+	delta: { name: 'Delta Force whistle', price: 0, note: 'Four soldiers fight for you for three rounds, and take the hits. Once a day.' },
+	corn: { name: 'Bag of caramel corn', price: 0, note: 'Does nothing.' },
+	grenade: { name: 'Holy Hand Grenade of Palestine', price: 0, note: 'Three shall be the number of the counting. Best against rabbits.' },
+};
+
+/** Skills and spells. mana, and once: only once a fight. */
+export const SPELLS = {
+	backstab: { name: 'Backstab', mana: 6, note: 'A hit with 3d8 extra.' },
+	prayer: { name: 'Prayer', mana: 7, note: 'Heals 3d8 plus intelligence.' },
+	fireball: { name: 'Fireball', mana: 9, note: '3d8 to every enemy.' },
+	smite: { name: 'Smite', mana: 6, note: 'A hit with 2d10 extra. The undead hate it.' },
+	ballad: { name: 'Power ballad', mana: 8, note: '2d10 to every enemy, and your friends hit better.' },
+	voice: { name: 'Project Voice', mana: 6, note: 'Enemies argue, and hit each other or themselves. Some notice your lips.' },
+	greatheal: { name: 'Tome of healing', mana: 4, once: true, note: 'Half of all health, for the one who needs it most.' },
+	ice: { name: 'Tome of ice', mana: 10, note: 'A wall, spikes, snowfall, or freeze the water.' },
+	aura: { name: 'Tome of protection', mana: 8, once: true, note: 'Half damage for an hour. Six hours to recharge.' },
+	rewind: { name: 'Tome of time', mana: 8, once: true, note: 'Back one minute, to the start of the fight. Once a day.' },
+};
+export const TOME = { cleric: 'greatheal', wizard: 'ice', paladin: 'aura', thief: 'rewind' };
+export const ICE = { wall: 'A wall: half of the enemies cannot reach you this round and the next', spikes: 'Spikes: 4d8 to one enemy', snow: 'Snowfall: every enemy misses more for three rounds', freeze: 'Freeze the water: anything that lives in it loses two turns' };
+
+/**
+ * Monsters. health and dice are where the tuning starts (tune() in combat.js
+ * scales them until the risk is right). risk: the chance of dying the fight aims
+ * for. hits: attacks a round. fire, poison: kinds of damage. where: regions.
+ */
+export const FOES = {
+	bandit: { name: 'Bandit', ac: 12, hit: 4, health: 34, dice: [2, 6], speed: 11 },
+	chief: { name: 'Bandit chief', ac: 14, hit: 5, health: 60, dice: [2, 8], speed: 12 },
+	goblin: { name: 'Goblin', ac: 12, hit: 4, health: 22, dice: [2, 4], speed: 14 },
+	gremlin: { name: 'Gremlin', ac: 13, hit: 4, health: 18, dice: [2, 4], speed: 15 },
+	wolf: { name: 'Wolf in letterman jacket', ac: 13, hit: 5, health: 36, dice: [2, 6], speed: 15 },
+	spider: { name: 'Spider the size of a van', ac: 13, hit: 5, health: 70, dice: [2, 8], speed: 13, poison: true },
+	camper: { name: 'Masked camper', ac: 13, hit: 6, health: 95, dice: [2, 12], speed: 6 },
+	worm: { name: 'Graboid', ac: 14, hit: 6, health: 110, dice: [3, 8], speed: 12 },
+	mummy: { name: 'Mummy', ac: 12, hit: 5, health: 60, dice: [2, 8], speed: 6, undead: true },
+	surfer: { name: 'Bank robber in a president mask', ac: 13, hit: 5, health: 38, dice: [2, 6], speed: 14 },
+	crab: { name: 'Crab people', ac: 15, hit: 4, health: 30, dice: [2, 6], speed: 9, water: true },
+	thing: { name: 'Dog that is not a dog', ac: 13, hit: 6, health: 100, dice: [3, 6], speed: 13 },
+	bat: { name: 'Bat', ac: 14, hit: 4, health: 12, dice: [1, 6], speed: 17 },
+	rat: { name: 'Plague rat', ac: 12, hit: 4, health: 14, dice: [1, 6], speed: 14, poison: true },
+	ratking: { name: 'The Rat King', ac: 14, hit: 6, health: 110, dice: [3, 6], speed: 12, poison: true },
+	compy: { name: 'Compy', ac: 14, hit: 4, health: 12, dice: [1, 6], speed: 16 },
+	raptor: { name: 'Velociraptor', ac: 14, hit: 6, health: 60, dice: [2, 10], speed: 18 },
+	miri: { name: 'Miri', ac: 15, hit: 7, health: 120, dice: [2, 10], speed: 17, undead: true },
+	goat: { name: 'The Goat, completely red', ac: 14, hit: 7, health: 130, dice: [3, 8], speed: 15, fire: true },
+	guard: { name: 'Mastro’s guard', ac: 14, hit: 5, health: 40, dice: [2, 6], speed: 9 },
+	guest: { name: 'Wedding guest', ac: 10, hit: 3, health: 20, dice: [1, 8], speed: 9 },
+	fettuccini: { name: 'Fettuccini brother', ac: 12, hit: 5, health: 48, dice: [2, 8], speed: 10 },
+	mama: { name: 'Mama Fettuccini', ac: 13, hit: 6, health: 60, dice: [2, 10], speed: 9 },
+	duck: { name: 'River Squad member', ac: 13, hit: 5, health: 80, dice: [2, 8], speed: 13 },
+	quiet: { name: 'The quiet one', ac: 16, hit: 8, health: 130, dice: [3, 8], speed: 17 },
+	librarian: { name: 'The librarian', ac: 25, hit: 15, health: 999, dice: [4, 12], speed: 20, unbeatable: true },
+	bounty: { name: 'Bounty hunter', ac: 15, hit: 6, health: 90, dice: [2, 10], speed: 13 },
+	rabbit: { name: 'The rabbit', ac: 17, hit: 8, health: 90, dice: [3, 10], speed: 20 },
+	// Bosses
+	xenomorph: { name: 'Xenomorph', ac: 15, hit: 7, health: 230, dice: [2, 10], speed: 17, hits: 2, boss: true, special: { name: 'The second mouth', every: 3, dice: [5, 10] }, acid: true },
+	karen: { name: 'Kra(cked-out) Karen', ac: 14, hit: 7, health: 280, dice: [2, 8], speed: 12, hits: 3, boss: true, water: true, special: { name: 'I want to speak to your god', every: 3, dice: [2, 12], all: true } },
+	terminator: { name: 'The Terminator', ac: 16, hit: 7, health: 260, dice: [3, 10], speed: 9, hits: 1, boss: true, machine: true, special: { name: 'Shotgun', every: 2, dice: [4, 10] } },
+	trump: { name: 'Donald Trump', ac: 11, hit: 5, health: 150, dice: [2, 8], speed: 5, boss: true, leaves: 0.1, special: { name: 'A very long speech', every: 3, dice: [1, 12], all: true, stun: true } },
+	henchman: { name: 'Henchman in a red hat', ac: 13, hit: 5, health: 45, dice: [2, 6], speed: 9 },
+	kar: { name: 'Karen (no relation)', ac: 12, hit: 6, health: 45, dice: [2, 8], speed: 12 },
+	predator: { name: 'Predator', ac: 16, hit: 8, health: 230, dice: [2, 10], speed: 15, hits: 2, boss: true, special: { name: 'Shoulder cannon', every: 3, dice: [5, 10] } },
+	dragon: { name: 'The Black Dragon', ac: 17, hit: 9, health: 620, dice: [3, 12], speed: 14, hits: 2, boss: true, dragon: true, fire: true, special: { name: 'Fire', every: 3, dice: [6, 10], all: true, fire: true } },
+};
+
+/** Fights on the road. where: region ids. risk: chance of dying with ordinary gear. */
+export const AMBUSHES = [
+	{ id: 'bandits', foes: ['bandit', 'bandit', 'chief'], risk: 0.2, where: ['hills', 'horns', 'plains', 'east', 'desert'] },
+	{ id: 'goblins', foes: ['goblin', 'goblin', 'goblin', 'goblin'], risk: 0.2, where: ['hills', 'north', 'horns'] },
+	{ id: 'gremlins', foes: ['gremlin', 'gremlin', 'gremlin', 'gremlin', 'gremlin'], risk: 0.2, where: ['hills', 'horns', 'range'] },
+	{ id: 'wolves', foes: ['wolf', 'wolf', 'wolf'], risk: 0.2, where: ['north', 'forest', 'horns', 'range'] },
+	{ id: 'spider', foes: ['spider'], risk: 0.2, where: ['forest', 'surf'] },
+	{ id: 'camper', foes: ['camper'], risk: 0.3, where: ['forest'] },
+	{ id: 'worm', foes: ['worm'], risk: 0.3, where: ['desert'] },
+	{ id: 'mummies', foes: ['mummy', 'mummy'], risk: 0.2, where: ['desert'] },
+	{ id: 'robbers', foes: ['surfer', 'surfer', 'surfer', 'surfer'], risk: 0.2, where: ['surf', 'east'] },
+	{ id: 'crabs', foes: ['crab', 'crab', 'crab'], risk: 0.2, where: ['north', 'surf', 'east'] },
+	{ id: 'thing', foes: ['thing'], risk: 0.4, where: ['north', 'range'] },
+	{ id: 'rabbit', foes: ['rabbit'], risk: 0.4, where: ['plains'] },
+];
+
+/** Fights that belong to a quest. */
+export const FIGHTS = {
+	rats: { foes: ['rat', 'rat', 'rat', 'rat', 'rat'], risk: 0.2 },
+	ratking: { foes: ['ratking', 'rat', 'rat'], risk: 0.3 },
+	miri: { foes: ['miri'], risk: 0.3 },
+	goat: { foes: ['goat'], risk: 0.4 },
+	guards: { foes: ['guard', 'guard', 'guard'], risk: 0.2 },
+	guests: { foes: ['guest', 'guest', 'guest', 'guest', 'guest'], risk: 0.2 },
+	fettuccini: { foes: ['fettuccini', 'mama'], risk: 0.2 },
+	fettuccini3: { foes: ['fettuccini', 'fettuccini', 'mama'], risk: 0.3 },
+	bats: { foes: ['bat', 'bat', 'bat', 'bat'], risk: 0.1 },
+	brawl: { foes: ['duck'], risk: 0.2, alone: true, brawl: true },
+	quiet: { foes: ['quiet'], risk: 0.4, alone: true, brawl: true },
+	compies: { foes: ['compy', 'compy', 'compy', 'compy', 'compy', 'compy'], risk: 0.2 },
+	raptors: { foes: ['raptor', 'raptor', 'raptor'], risk: 0.4 },
+	bounty: { foes: ['bounty'], risk: 0.2 },
+	xenomorph: { foes: ['xenomorph'], boss: true },
+	karen: { foes: ['karen'], boss: true },
+	terminator: { foes: ['terminator'], risk: 0.4 },
+	trump: { foes: ['trump', 'henchman', 'henchman', 'henchman', 'kar'], risk: 0.4 },
+	predator: { foes: ['predator'], risk: 0.4 },
+	dragon: { foes: ['dragon'], risk: 0.7 },
+};
+
+/** The two required bosses: 80%, 20 less for every side quest, never under 10. */
+export const bossRisk = (quests) => Math.max(0.1, 0.8 - 0.2 * quests);
+
+/** The dragon: 75%, 5 less for every side quest and optional boss beaten, never under 40. */
+export const dragonRisk = (deeds) => Math.max(0.4, 0.75 - 0.05 * deeds);

@@ -637,11 +637,23 @@ from the contents of the admin page and hidden the same way.
 | Page | Shows |
 |------|-------|
 | `admin-chicken-9-world.html` | every map (world, regions, places) as pictures or as terminal text |
+| `admin-chicken-9-rules.html` | classes, gear, spells, monsters, and the odds of dying, measured in the browser |
 
 The maps come from `src/lib/adventure/`: `world.js` (coasts, rivers, roads, places, landmarks, in
 km), `local-maps.js` (the plan of each town, mine and ruin), `pixels.js` (colors and little
 pictures), `maps.js` (turns them into a picture or into text). A new place needs an entry in
 `PLACES` and a plan with the same id in `LOCAL`.
+
+Fights: `rules.js` holds the tables, `combat.js` plays them (no DOM; a battle is plain data and
+can be saved in the middle). Nobody sets monster strength by hand: before a fight, `tune()` plays
+it a few hundred times and scales the enemies until the chance of dying matches the `risk` in
+`rules.js` (required bosses: `bossRisk`, the dragon: `dragonRisk`). After changing a number, run
+both scripts:
+
+```sh
+node scripts/adventure-test.mjs            # every action of every class, and the special rules
+node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, dragon, rounds)
+```
 
 ## Accessibility, motion, mobile and sound
 

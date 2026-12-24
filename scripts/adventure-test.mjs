@@ -1,0 +1,80 @@
+// Checks the adventure's fights: every action of every class, saving in the
+// middle, and the special rules. Run: node scripts/adventure-test.mjs
+import assert from 'node:assert/strict';
+import { act, actions, die, figures, matesOf, newHero, startBattle, yardstick } from '../src/lib/adventure/combat.js';
+import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
+
+// Fairness of the classes: the four normal ones have equally many points.
+for (const c of ['thief', 'cleric', 'wizard', 'paladin']) assert.equal(STATS.reduce((n, s) => n + CLASSES[c].stats[s], 0), 54, c);
+for (const f of [...Object.values(FIGHTS), ...AMBUSHES]) for (const x of f.foes) assert.ok(FOES[x], x);
+for (const c of Object.values(CLASSES)) assert.ok(WEAPONS[c.weapon] && ARMOR[c.armor] && SPELLS[c.skill]);
+const s = { seed: 3 };
+const seen = new Set(Array.from({ length: 2000 }, () => die(s, 20)));
+assert.equal(seen.size, 20);
+assert.equal(Math.max(...seen), 20);
+
+// Every action, everywhere, without anything odd in the numbers or the words.
+let fights = 0;
+for (const cls of Object.keys(CLASSES)) {
+	for (const fight of [...Object.keys(FIGHTS), ...AMBUSHES.map((a) => a.id)]) {
+		const hero = yardstick(cls, 4);
+		hero.spells = Object.keys(SPELLS);
+		hero.gear = Object.keys(GEAR);
+		hero.mp = 999;
+		for (const i of Object.keys(ITEMS)) hero.items[i] = 2;
+		const b = startBattle({ hero, fight, k: 1, seed: fights });
+		const pick = { seed: fights };
+		for (let t = 0; t < 60 && !b.over; t++) {
+			const list = actions(b).filter((a) => !a.off && a.id !== 'run');
+			const a = list[die(pick, list.length) - 1];
+			const kinds = Object.keys(a.kinds ?? { x: 1 });
+			const news = act(b, { id: a.id, target: b.them[die(pick, b.them.length) - 1].id, kind: kinds[die(pick, kinds.length) - 1] });
+			assert.ok(news.length, `${cls} ${fight} ${a.id}: no news`);
+			for (const n of news) assert.ok(!/undefined|NaN|null|\[object/.test(n.t), n.t);
+			for (const x of [...b.us, ...b.them]) assert.ok(Number.isInteger(x.hp) && x.hp >= 0 && x.hp <= x.maxHp && x.mp !== NaN && !(x.mp < 0), `${x.name} ${x.hp}/${x.maxHp} ${x.mp}`);
+		}
+		fights += 1;
+	}
+}
+
+// A battle saved in the middle goes on exactly the same.
+const one = startBattle({ hero: yardstick('wizard', 2), fight: 'bandits', seed: 5 });
+act(one, { id: 'attack' });
+const two = JSON.parse(JSON.stringify(one));
+assert.deepEqual(act(one, { id: 'spell:fireball' }), act(two, { id: 'spell:fireball' }));
+
+const start = (more, o = {}) => {
+	const hero = Object.assign(yardstick('paladin', 3), more);
+	return startBattle({ hero, k: 1, seed: 9, edge: { first: true }, ...o });
+};
+// The Holy Hand Grenade ends the rabbit at once.
+let b = start({ items: { grenade: 1 } }, { fight: 'rabbit' });
+act(b, { id: 'item:grenade' });
+assert.equal(b.over, 'won');
+// Donut halves the dragon.
+b = start({}, { fight: 'dragon', edge: { donut: true, first: true } });
+assert.ok(b.them[0].hp <= Math.round(b.them[0].maxHp / 2)); // less, if your companion was quicker than you
+// Thrown blood: 30% now, 50 after the round. Drunk: nothing hurts.
+b = start({ items: { vial: 1 } }, { fight: 'terminator' });
+const was = b.them[0].maxHp;
+act(b, { id: 'item:vial', kind: 'throw' });
+assert.ok(b.them[0].hp <= was - Math.round(was * 0.3) && b.them[0].state.acid);
+b = start({ items: { vial: 1 } }, { fight: 'terminator' });
+act(b, { id: 'item:vial', kind: 'drink' });
+for (let i = 0; i < 5 && !b.over; i++) act(b, { id: 'defend' });
+assert.equal(b.us[0].hp, b.us[0].maxHp);
+// Xenomorph armor lets a quarter through; lipstick is all the charm there is; Mango is fast.
+const h = Object.assign(newHero('A', 'thief', [1, 1, 1, 1, 1, 1]), { armor: { id: 'xeno', up: 0 }, gear: ['lipstick', 'mango'] });
+assert.equal(figures(h).takes, 0.25);
+assert.equal(figures(h).stats.charm, 20);
+assert.equal(figures(h).stats.speed, 12 + 2 + 4);
+// The Bard brings everybody, others bring one. No running from bosses. Trump leaves alive.
+assert.equal(matesOf('bard', 1).length, 4);
+assert.equal(matesOf('thief', 1).length, 1);
+assert.ok(actions(start({}, { fight: 'karen' })).find((a) => a.id === 'run')?.off);
+b = start({ items: { growler: 9 } }, { fight: 'trump', k: 0.4 });
+let words = '';
+for (let i = 0; i < 9 && !b.over; i++) words += act(b, { id: 'item:growler' }).map((n) => n.t).join(' ');
+assert.equal(b.over, 'won');
+assert.match(words, /golf cart/);
+console.log(`ok: ${fights} fights with every action, and the special rules`);

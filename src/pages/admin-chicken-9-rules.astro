@@ -1,0 +1,250 @@
+---
+// Admin: the adventure's rules (issue #48): classes, gear, monsters, and the
+// odds of dying, measured by playing the fights in this browser.
+import Keep from '../components/Keep.astro';
+import { figures, newHero } from '../lib/adventure/combat.js';
+import { AMBUSHES, ARMOR, bossRisk, CLASSES, dragonRisk, FIGHTS, FOES, GEAR, ICE, ITEMS, MATES, SPELLS, STATS, WEAPONS } from '../lib/adventure/rules.js';
+
+const d = ([n, s]: number[]) => `${n}d${s}`;
+const pc = (v: number) => `${Math.round(v * 100)}%`;
+const classes = Object.entries(CLASSES).map(([id, c]) => ({ ...c, id, f: figures(newHero('', id, [3, 4, 3, 4, 3, 4])) }));
+const foes = (list: string[]) =>
+	[...new Set(list)].map((x) => `${list.filter((y) => y === x).length > 1 ? `${list.filter((y) => y === x).length} × ` : ''}${FOES[x as keyof typeof FOES].name}`).join(', ');
+const risks = (id: string) => (id === 'xenomorph' || id === 'karen' ? [0, 1, 2, 3, 4].map((q) => pc(bossRisk(q))).join(' / ') : id === 'dragon' ? `${pc(dragonRisk(2))} to ${pc(dragonRisk(7))}` : '');
+const fights = [
+	...AMBUSHES.map((a) => ({ id: a.id, who: foes(a.foes), goal: pc(a.risk), where: a.where.join(', ') })),
+	...Object.entries(FIGHTS).map(([id, f]) => ({ id, who: foes(f.foes), goal: risks(id) || pc((f as { risk: number }).risk), where: 'quest or boss' })),
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<title>Admin: the rules</title>
+	</head>
+	<body>
+		<main>
+			<p><a href="/admin-chicken-9.html">Back to the admin page</a> · <a href="/admin-chicken-9-world.html">The world</a></p>
+			<h1>The adventure: rules and odds</h1>
+			<p>
+				Fights follow D&amp;D 5e: initiative is a d20 plus the speed bonus, a hit is a d20 plus your bonus against the enemy's armor class (20 always hits and doubles the dice, 1 always misses), then damage dice. A stat of 10
+				gives +0, and every 2 points give +1.
+			</p>
+
+			<h2>Classes</h2>
+			<p>The first four have 54 points each. Every stat gets a d6 on top, except for the Bard. Health and so on are for average dice, before any quest.</p>
+			<div class="scroll">
+				<table>
+					<thead><tr><th>Class</th>{STATS.map((s) => <th>{s}</th>)}<th>Health</th><th>Magic</th><th>Armor class</th><th>Skill</th><th>Companion</th></tr></thead>
+					<tbody>
+						{
+							classes.map((c) => (
+								<tr>
+									<th>{c.name}{'needs' in c ? ` (after ${c.needs})` : ''}</th>
+									{STATS.map((s) => <td>{c.stats[s]}</td>)}
+									<td>{c.f.maxHp}</td>
+									<td>{c.f.maxMp}</td>
+									<td>{c.f.ac}</td>
+									<td>{SPELLS[c.skill as keyof typeof SPELLS].name}</td>
+									<td>{c.mate === 'all' ? 'everybody, with low stats' : MATES[c.mate as keyof typeof MATES].full}</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<h2>How risky the fights are</h2>
+			<p>
+				The game plays each fight against itself before it starts, with an average character of your class, and makes the enemies as strong as the goal needs. So lucky dice, upgrades, potions and good choices make fights
+				easier than the goal. Ordinary fights meet your big prizes halfway; required bosses and the dragon take them fully into account. Required bosses: the five numbers are for 0, 1, 2, 3 and 4 or more side quests.
+			</p>
+			<p>
+				<label>Side quests and bosses done: <input id="level" type="number" min="0" max="12" value="3" /></label>
+				<button type="button" id="measure">Measure every fight here (200 each)</button> <span id="state" role="status"></span>
+			</p>
+			<div class="scroll">
+				<table id="odds">
+					<thead><tr><th>Fight</th><th>Against</th><th>Where</th><th>Goal</th>{classes.map((c) => <th>{c.name}</th>)}</tr></thead>
+					<tbody>
+						{
+							fights.map((f) => (
+								<tr data-fight={f.id}>
+									<th>{f.id}</th>
+									<td>{f.who}</td>
+									<td>{f.where}</td>
+									<td>{f.goal}</td>
+									{classes.map((c) => <td data-class={c.id}>-</td>)}
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<h2>Weapons</h2>
+			<div class="scroll">
+				<table>
+					<thead><tr><th>Weapon</th><th>Damage</th><th>For</th><th>Price</th><th>Note</th></tr></thead>
+					<tbody>
+						{
+							Object.values(WEAPONS).map((w: any) => (
+								<tr>
+									<th>{w.name}</th>
+									<td>{d(w.dice)}</td>
+									<td>{(w.for ?? ['everybody']).join(', ')}{w.for ? ', ventriloquist' : ''}</td>
+									<td>{w.price ? `${w.price} gold` : w.over ? 'Mastro’s vault' : 'not sold'}</td>
+									<td>{w.note}</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<h2>Armor</h2>
+			<div class="scroll">
+				<table>
+					<thead><tr><th>Armor</th><th>Class</th><th>Damage that gets through</th><th>Price</th><th>Note</th></tr></thead>
+					<tbody>
+						{
+							Object.values(ARMOR).map((a: any) => (
+								<tr>
+									<th>{a.name}</th>
+									<td>{a.ac}</td>
+									<td>{pc(a.takes)}</td>
+									<td>{a.price ? `${a.price} gold` : 'not sold'}</td>
+									<td>{a.note}</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+
+			<h2>Skills and spells</h2>
+			<ul>{Object.values(SPELLS).map((s) => <li><b>{s.name}</b> ({s.mana} magic): {s.note}</li>)}</ul>
+			<p>Ice can be: {Object.values(ICE).join('; ')}.</p>
+
+			<h2>Items and prizes</h2>
+			<ul>{[...Object.values(ITEMS), ...Object.values(GEAR)].map((i: any) => <li><b>{i.name}</b>{i.price ? ` (${i.price} gold)` : ''}: {i.note}</li>)}</ul>
+
+			<h2>Monsters</h2>
+			<p>Health and damage before the game adjusts them.</p>
+			<div class="scroll">
+				<table>
+					<thead><tr><th>Monster</th><th>Armor class</th><th>To hit</th><th>Health</th><th>Damage</th><th>Speed</th><th>Special</th></tr></thead>
+					<tbody>
+						{
+							Object.values(FOES).map((f: any) => (
+								<tr>
+									<th>{f.name}</th>
+									<td>{f.ac}</td>
+									<td>+{f.hit}</td>
+									<td>{f.health}</td>
+									<td>{f.hits > 1 ? `${f.hits} × ` : ''}{d(f.dice)}</td>
+									<td>{f.speed}</td>
+									<td>{[f.special && `${f.special.name} (${d(f.special.dice)}${f.special.all ? ' to everybody' : ''}, every ${f.special.every} turns)`, f.poison && 'poison', f.undead && 'undead', f.water && 'lives in water', f.unbeatable && 'cannot be beaten'].filter(Boolean).join(', ')}</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+		</main>
+	</body>
+</html>
+
+<style>
+	:root {
+		color-scheme: dark;
+	}
+	body {
+		margin: 0;
+		background: #222;
+		color: #fefefe;
+		font: 15px/1.5 'Fira Mono', 'Courier New', monospace;
+	}
+	main {
+		max-width: 1344px;
+		margin: 0 auto;
+		padding: 2rem 1rem 4rem;
+	}
+	main > p {
+		max-width: 80ch;
+	}
+	h1,
+	h2 {
+		color: #f5d300;
+	}
+	h2 {
+		margin-top: 3rem;
+	}
+	a {
+		color: #08f7fe;
+	}
+	button,
+	input {
+		min-height: 44px;
+		padding: 0 1rem;
+		border: 1px solid #08f7fe;
+		background: #111;
+		color: inherit;
+		font: inherit;
+	}
+	button {
+		cursor: pointer;
+	}
+	input {
+		width: 5rem;
+	}
+	.scroll {
+		overflow-x: auto;
+	}
+	table {
+		border-collapse: collapse;
+	}
+	th,
+	td {
+		padding: 0.3rem 0.8rem 0.3rem 0;
+		border-bottom: 1px solid #444;
+		text-align: left;
+		vertical-align: top;
+	}
+	thead th {
+		color: #09fbd3;
+	}
+	tbody th {
+		color: #f5d300;
+		font-weight: 400;
+	}
+</style>
+
+<script>
+	import { risk, yardstick } from '../lib/adventure/combat.js';
+
+	const button = document.getElementById('measure') as HTMLButtonElement;
+	const state = document.getElementById('state') as HTMLElement;
+	const level = document.getElementById('level') as HTMLInputElement;
+	button.addEventListener('click', async () => {
+		button.disabled = true;
+		const n = Math.min(12, Math.max(0, Math.round(Number(level.value)) || 0));
+		const cells = [...document.querySelectorAll<HTMLElement>('#odds [data-class]')];
+		for (const [i, cell] of cells.entries()) {
+			const fight = cell.closest('tr')?.dataset.fight ?? '';
+			const last = fight === 'dragon';
+			cell.textContent = `${Math.round(risk({ hero: yardstick(cell.dataset.class ?? '', n, last ? 2 : 0), fight, quests: n, n: 200, seed: 77, spend: last }) * 100)}%`;
+			if (i % 6 === 5) {
+				state.textContent = `${i + 1} of ${cells.length}`;
+				await new Promise((r) => setTimeout(r));
+			}
+		}
+		state.textContent = 'Done.';
+		button.disabled = false;
+	});
+</script>
