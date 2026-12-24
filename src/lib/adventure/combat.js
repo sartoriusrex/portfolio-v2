@@ -129,7 +129,7 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 		say(b, 'Donut steps forward. Two lasers leave her eyes. Half of the dragon’s health leaves the dragon. Donut hides behind you again.', 'good');
 	}
 	if (edge.held) b.them[0].state.stun = 1;
-	if (edge.grounded) b.them[0].ac -= 1;
+	if (edge.grounded) b.them[0].ac -= 2;
 	if (edge.tired) b.them[0].power *= 0.9;
 	// Initiative: d20 plus the speed bonus.
 	const count = (x) => die(b, 20) + bonus(x.speed) + (edge.first && x.side === 'us' ? 50 : 0) + (edge.surprised && x.side === 'them' ? 50 : 0);
@@ -424,7 +424,7 @@ function foeTurn(b, x) {
 		const other = pick(b, alive(b.them));
 		return void hurt(b, other, roll(b, x.dice) * Math.min(x.power, 1.5), { from: other === x ? `${x.name} hits itself:` : `${x.name} hits ${other.name}:` });
 	}
-	const half = m.dragon && !b.edge.grounded && x.hp <= x.maxHp / 2 ? 1 : 0;
+	const half = m.dragon && x.hp <= x.maxHp / 2 ? 1 : 0;
 	const s = m.special;
 	if (s && !b.edge.noSpecial && x.turns % s.every === 0) {
 		if (s.fire && x.turns <= (b.edge.noBreath ?? 0)) return say(b, `${x.name} opens her mouth, thinks of the egg, and closes it again.`, 'good');
