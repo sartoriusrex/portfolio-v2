@@ -8,6 +8,7 @@ import { figures } from '../combat.js';
 import { LOCAL } from '../local-maps.js';
 import { ARMOR, CLASSES, ITEMS, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
+import { parcel } from './jobs.js';
 
 const BASIC = ['potion', 'soda'];
 const TIER2 = ['sai', 'flail', 'wand', 'katana', 'brigandine'];
@@ -155,11 +156,11 @@ export const SPOTS = {
 		6: { look: 'A footprint you could take a bath in. There is water in it. The water trembles, in rings, regularly. Then it stops, and that is worse.' },
 	},
 	'black-mines': {
-		1: { look: 'SPEAK, FRIEND, says the door, AND WIPE YOUR FEET. The dwarves are camping outside, in the snow, with all their furniture. They are not ready to talk about why.', gossip: true, inn: 12, shop: BASIC },
+		1: { look: (g) => `SPEAK, FRIEND, says the door, AND WIPE YOUR FEET. ${g.bosses.xenomorph ? 'The dwarves have moved back in. It took them a week to carry the wardrobe down.' : 'The dwarves are camping outside, in the snow, with all their furniture.'}`, gossip: true, inn: 12, shop: BASIC },
 		2: { look: 'The main shaft. You drop a stone. You count to nine. Then something drops it back up.' },
 		3: { look: 'Eighty beds, all made. Dwarves always make their beds. One of them has a hole burned through it, and through the floor, and through the floor below.' },
 		4: { look: 'The air vents are wide enough for one person, on their stomach, who has made a number of bad decisions.' },
-		7: { look: 'The paymaster has locked himself in. “Is it gone?” It is not. “Then I am not here.” He pushes a purse under the door, so that you go away.', gold: 70 },
+		7: { look: (g) => (g.bosses.xenomorph ? 'The paymaster is still locked in. “Is it gone?” It is gone. “That is what it would say,” says the paymaster.' : 'The paymaster has locked himself in. “Is it gone?” It is not. “Then I am not here.” He pushes a purse under the door, so that you go away.'), gold: 70 },
 	},
 	'golden-mines': {
 		1: { look: 'The gate is gilded. “It is GOLD,” says the guard. You scratch it with a nail. You are asked to step away from the gate.', gossip: true },
@@ -222,6 +223,7 @@ scene('town', {
 	enter: (g) => (g.spot = null),
 	text: (g) => `${placeById[g.at].blurb}${night(g) ? '\n\nIt is dark, and most doors are closed. Somebody opens anyway, because of your face.' : ''}`,
 	options: (g) => [
+		parcel(g),
 		...LOCAL[g.at].spots.map(([, , , , , name], i) => ({ t: name, spot: i + 1, when: () => Boolean(SPOTS[g.at]?.[i + 1]) || VISITS.some((v) => v.at === g.at && v.spot === i + 1 && (!v.when || v.when(g))), do: () => (g.spot = i + 1), to: SCENES[lookId(g.at, i + 1)] ? lookId(g.at, i + 1) : 'spot' })),
 		{ t: placeById[g.at].inside ? 'Go back up' : 'Travel', do: () => placeById[g.at].inside && (g.at = placeById[g.at].inside), to: placeById[g.at].inside ? 'town' : 'travel', when: () => !['citadel', 'nublada'].includes(g.at) },
 		{ t: 'Rest here for a few hours', note: 'a third of your health and magic back', do: () => ((g.flags.restSpot = g.at), pass(g, 6), health(g, Math.round(figures(g.hero).maxHp / 3)), (g.hero.mp = Math.min(figures(g.hero).maxMp, g.hero.mp + Math.round(figures(g.hero).maxMp / 3)))), to: 'town' },
@@ -253,6 +255,7 @@ scene('spot', {
 			...(s.more ?? []).map((m) => ({ to: 'spot', ...m })),
 			{ t: 'Look at what is for sale', when: () => Boolean(s.shop), to: 'shop' },
 			{ t: 'Have your things improved', when: () => Boolean(s.smith), to: 'smith' },
+			{ t: 'Read the notice board', when: () => Boolean(s.gossip), to: 'board' },
 			{ t: 'Ask around', when: () => Boolean(s.gossip), to: 'gossip' },
 			{ t: bed ? 'Sleep here' : 'Sleep here, for free', when: () => s.inn !== undefined, cost: bed ? price(g, bed) : 0, do: (h) => sleep(h), to: 'slept' },
 			{ t: 'Leave', to: 'town' },

@@ -1,0 +1,7 @@
+// Loads the whole story. Import this one, not the parts.
+import './start.js';
+import './towns.js';
+import './quests.js';
+import './bosses.js';
+import './road.js';
+import './jobs.js';

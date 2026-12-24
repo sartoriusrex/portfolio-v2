@@ -1,8 +1,7 @@
 // The three openings, waking up after dying, and the road itself.
-import { begin, clue, ENCOUNTERS, finish, give, go, gold, health, is, mate, note, onward, pass, pick, scene } from '../game.js';
-import { AMBUSHES, FOES, MATES, CLASSES } from '../rules.js';
+import { clue, give, go, gold, health, mate, note, onward, pass, pick, scene } from '../game.js';
+import { AMBUSHES, CLASSES, MATES } from '../rules.js';
 import { placeById } from '../world.js';
-void begin, finish, ENCOUNTERS;
 
 const mateLine = (g) => (CLASSES[g.hero.cls].mate === 'all' ? 'Behind you stand Ferris, Brother Carlton, Willow and Dame Sarah. None of them is looking at the road. They are looking at your hair.' : `Next to you walks ${MATES[CLASSES[g.hero.cls].mate].full}, who ${{ thief: 'skipped guild school today and regrets nothing', cleric: 'blesses strangers by dancing at them', wizard: 'has read ahead and is already bored', paladin: 'sleeps with one eye open and does not trust anything with gears' }[CLASSES[g.hero.cls].mate]}.`);
 
@@ -255,7 +254,7 @@ Somewhere in the west, another roof is burning. That one is on you.`,
 
 // ---------------------------------------------------------------- the road
 
-scene('road.on', { title: 'On the road', enter: (g) => void onward(g), text: '', options: [] });
+scene('road.on', { title: 'On the road', enter: (g) => void (g.trip ? onward(g) : go(g, 'town')), text: '', options: [] });
 
 const LOOK = {
 	bandits: ['Three people step out from behind a rock. The rock has a flag on it. “Road tax,” says the one with the biggest hat.', 'A tree lies across the road. It was sawn, neatly, and somebody has swept up after. Bandits with standards.', '“Stand and deliver,” says a voice. “Your money or your life,” says another. “We talked about this, Adam,” says the first.'],
@@ -290,11 +289,12 @@ scene('road.ambush', {
 			{ t: `Talk to ${one ? 'it' : 'them'}`, roll: ['charm', one ? 17 : 14], to: 'road.talked', no: 'road.badtalk' },
 			{ t: 'Sneak past', note: (h) => (h.hero.gear.includes('cloak') ? 'the Cloak helps' : ''), roll: ['dexterity', g.hero.gear.includes('cloak') ? 10 : 15], to: 'road.snuck', no: 'road.caught' },
 			{ t: 'Pay them', when: () => ['bandits', 'robbers', 'goblins'].includes(a), cost: Math.max(15, Math.round(g.hero.gold * 0.15)), to: 'road.paid' },
+			{ t: 'Let the Sicilian handle it', when: (h) => h.flags.sicilian === true, do: (h) => (h.flags.sicilian = 'used'), to: 'road.wits' },
 			{ t: 'Outrun them', when: (h) => h.trip?.ride === 'horse', roll: ['speed', 12], to: 'road.outrun', no: 'road.caught' },
 		];
 	},
 });
-const after = [{ t: 'Go on', to: (g) => { const at = g.scene; onward(g); return g.scene === at ? 'town' : g.scene; } }];
+const after = [{ t: 'Go on', to: 'road.on' }];
 scene('road.won', {
 	title: 'On the road',
 	enter: (g) => {
@@ -349,6 +349,6 @@ scene('road.talked', {
 scene('road.badtalk', { title: 'On the road', text: 'You open with a joke. It is not the right joke. It is possible that there is no right joke.', options: (g) => [{ t: 'Fight', fight: g.ambush, to: 'road.won' }] });
 scene('road.snuck', { title: 'On the road', text: (g) => (g.hero.gear.includes('cloak') ? 'Two sets of footprints walk past them, all by themselves. One of them frowns at the footprints, and decides that he has not seen that.' : 'You go from tree to tree, on your toes, for what feels like a week. Nobody steps on a twig. It is a miracle that nobody will ever hear about.'), options: after });
 scene('road.caught', { title: 'On the road', text: (g) => pick(g, ['A twig. There is always a twig.', `${mate(g).name} sneezes.`, 'You are very quiet. Your bag, full of small bottles, is not.']), options: (g) => [{ t: 'Fight. They go first', fight: g.ambush, edge: { surprised: true }, to: 'road.won' }] });
+scene('road.wits', { title: 'On the road', text: 'The Sicilian steps out from behind you. You had forgotten that he was there. He had not.\n\nHe puts two cups on a flat stone. He talks for four minutes, without breathing in. He mentions Australia. At the end nobody knows any more which cup is whose, who started it, or why they are robbing people for a living.\n\nThey drink. They fall over.\n\n“INCONCEIVABLE!” says the Sicilian. “It WORKED!” He is so surprised that he has to go home and lie down.', options: after });
 scene('road.paid', { title: 'On the road', text: 'You pay. They give you a receipt. You are not sure whether that makes it better.', options: after });
 scene('road.outrun', { title: 'On the road', text: 'You lean forward, the horse understands, and for a while there is only wind. Behind you, somebody is using words that you will have to look up.', options: after });
-void FOES, is, go;

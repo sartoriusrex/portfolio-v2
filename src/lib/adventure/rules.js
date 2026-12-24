@@ -138,6 +138,7 @@ export const FOES = {
 	duck: { name: 'River Squad member', ac: 13, hit: 5, health: 80, dice: [2, 8], speed: 13 },
 	quiet: { name: 'The quiet one', ac: 16, hit: 8, health: 130, dice: [3, 8], speed: 17 },
 	librarian: { name: 'The librarian', ac: 25, hit: 15, health: 999, dice: [4, 12], speed: 20, unbeatable: true },
+	dwarf: { name: 'Golden Dwarf with knitting needles', ac: 15, hit: 5, health: 46, dice: [2, 6], speed: 7 },
 	bounty: { name: 'Bounty hunter', ac: 15, hit: 6, health: 90, dice: [2, 10], speed: 13 },
 	rabbit: { name: 'The rabbit', ac: 17, hit: 8, health: 90, dice: [3, 10], speed: 20 },
 	// Bosses
@@ -188,7 +189,9 @@ export const FIGHTS = {
 	karen: { foes: ['karen'], boss: true },
 	terminator: { foes: ['terminator'], risk: 0.4 },
 	trump: { foes: ['trump', 'henchman', 'henchman', 'henchman', 'kar'], risk: 0.4 },
+	trumpalone: { foes: ['trump', 'kar'], risk: 0.25 },
 	predator: { foes: ['predator'], risk: 0.4 },
+	dwarves: { foes: ['dwarf', 'dwarf', 'dwarf'], risk: 0.3 },
 	dragon: { foes: ['dragon'], risk: 0.7 },
 };
 
@@ -196,8 +199,9 @@ export const FIGHTS = {
 export const bossRisk = (quests) => Math.max(0.1, 0.8 - 0.2 * quests);
 
 /**
- * The dragon: 90% after two side quests, 5 less for every further side quest or
- * optional boss, never under 55. Most people should lose to her the first time;
- * what they used up in the attempt is gone.
+ * The dragon: 97% after two side quests, 4 less for every further side quest or
+ * optional boss, 3 less for every upgrade of weapon and armor, 1 less for every
+ * potion (up to 5), never under 50. She is measured against exactly who comes.
+ * Most people should lose to her the first time; what they used up is gone.
  */
-export const dragonRisk = (deeds) => Math.min(0.9, Math.max(0.55, 1 - 0.05 * deeds));
+export const dragonRisk = (deeds, upgrades = 0, potions = 0) => Math.min(0.97, Math.max(0.5, 1.05 - 0.04 * deeds - 0.03 * upgrades - 0.01 * Math.min(5, potions)));

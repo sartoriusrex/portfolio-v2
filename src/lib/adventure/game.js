@@ -30,7 +30,7 @@ export const scene = (id, def) => {
 	if (SCENES[id]) throw new Error(`Two scenes called ${id}`);
 	SCENES[id] = def;
 };
-/** What happens on the way: { id, where?: regions, when?, weight?, scene }. @type {any[]} */
+/** What happens on the way: { scene, where?: regions, rides?, when?, first: before the others, again: more than once }. @type {any[]} */
 export const ENCOUNTERS = [];
 /** Extra options in a town: { at: place, spot: number, t, to, when }. @type {any[]} */
 export const VISITS = [];
@@ -118,6 +118,10 @@ export function pass(g, hours) {
 		g.day += 1;
 		// Every ten days the dragon burns something in the west.
 		if (g.day % 10 === 0) burn(g);
+		if (g.day % 10 === 5 && g.quests.miri === 'open') {
+			g.flags.empty = (g.flags.empty ?? 0) + 1;
+			note(g, `News from Stars Hollow: ${g.flags.empty === 1 ? 'one more house is' : `${g.flags.empty} more houses are`} empty.`, 'bad');
+		}
 	}
 }
 const WEST = ['the granary at Bartertown', 'a lumber camp near Endor Hollow', 'the bridge west of Bartertown', 'half of the Tallest Stump', 'the goblin market', 'a dwarf caravan', 'the toll house', 'an entire field of prize pumpkins', 'the statue of the man who said she would never come'];
@@ -195,8 +199,13 @@ function stretch(g) {
 	while (t.left > 0) {
 		const step = Math.min(t.left, 45);
 		t.left -= step;
-		// Nobody walks through the night: camp.
-		let hours = step / r.speed;
+		// Nobody walks through the night: camp, and get some health and magic back.
+		let hours = step / (r.speed * (g.flags.wallDown ? 1.2 : 1));
+		if (step / r.speed > 4 && t.ride !== 'train') {
+			const f = figures(g.hero);
+			g.hero.hp = Math.min(f.maxHp, g.hero.hp + Math.round(f.maxHp * 0.3));
+			g.hero.mp = Math.min(f.maxMp, g.hero.mp + Math.round(f.maxMp * 0.3));
+		}
 		if (hours > 10) hours += 9;
 		pass(g, Math.max(1, Math.round(hours)));
 		if (t.ride === 'train') {
@@ -231,7 +240,7 @@ function encounter(g) {
 			return 'road.ambush';
 		}
 	}
-	const list = ENCOUNTERS.filter((e) => !g.seen[e.scene] && (!e.where || e.where.includes(region)) && (!e.rides || e.rides.includes(t.ride)) && (!e.when || e.when(g)));
+	const list = ENCOUNTERS.filter((e) => (e.again || !g.seen[e.scene]) && (!e.where || e.where.includes(region)) && (!e.rides || e.rides.includes(t.ride)) && (!e.when || e.when(g)));
 	if (!list.length) return null;
 	const first = list.filter((e) => e.first);
 	return pick(g, first.length ? first : list).scene;
@@ -353,8 +362,8 @@ function fightOn(g, n, more) {
 	if (b.over === 'lost') return void died(g, fight);
 	pass(g, 1);
 	if (b.over === 'ran') return void go(g, ran);
-	if (['xenomorph', 'karen', 'terminator', 'trump', 'predator'].includes(fight)) {
-		g.bosses[fight] = true;
+	if (['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'predator'].includes(fight)) {
+		g.bosses[fight === 'trumpalone' ? 'trump' : fight] = true;
 		grow(g, `${b.them[0].name} is beaten.`);
 		if (bard(g)) give(g, 'corn');
 	} else if (fight !== 'dragon') {
@@ -378,6 +387,8 @@ function died(g, fight) {
 	const f = figures(g.hero);
 	Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp });
 	g.trip = null;
+	// The sled takes you a long way down.
+	if (fight === 'dragon') Object.assign(g, { inn: 'hemingway' }, { flags: { ...g.flags, lostDragon: true, surprise: false } });
 	g.at = g.inn;
 	pass(g, fight === 'dragon' ? 72 : 24);
 	if (loss) gold(g, -loss);

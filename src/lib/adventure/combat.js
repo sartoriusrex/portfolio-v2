@@ -93,7 +93,7 @@ function fighter(h, id, player) {
 	const f = figures(h);
 	return {
 		id, name: h.name, side: 'us', player, cls: h.cls, hp: Math.min(h.hp, f.maxHp), maxHp: f.maxHp, mp: Math.min(h.mp, f.maxMp), maxMp: f.maxMp, ac: f.ac, hit: f.hit, plus: f.plus, dice: f.dice,
-		main: f.main, takes: f.takes, burn: f.burn, speed: f.speed, spells: [...h.spells], gear: [...h.gear], bursts: WEAPONS[h.weapon.id].bursts ?? 0, weapon: WEAPONS[h.weapon.id].name, weak: h.low ? 0.6 : 1, used: [], state: {},
+		main: f.main, dex: bonus(f.stats.dexterity), takes: f.takes, burn: f.burn, speed: f.speed, spells: [...h.spells], gear: [...h.gear], bursts: WEAPONS[h.weapon.id].bursts ?? 0, weapon: WEAPONS[h.weapon.id].name, weak: h.low ? 0.6 : 1, used: [], state: {},
 	};
 }
 /** k: how strong. More of it goes into the punches than into the health, so fights stay short. */
@@ -110,8 +110,8 @@ function monster(kind, n, k, many) {
 /**
  * @param {{ hero: Hero, mates?: Hero[], fight: string, quests?: number, deeds?: number, seed: number, k?: number, edge?: Record<string, any>, extras?: Record<string, any> }} o
  *   fight: an id from FIGHTS or AMBUSHES. edge: what earlier choices bring
- *   (first, surprised, health: 0.75, noSpecial, less: [kinds not there], donut, held;
- *   for the dragon: gentle: turns with weaker fire, grounded, tired).
+ *   (first, surprised, health: 0.75, noSpecial, less: [kinds not there], donut, held, charge: your friends
+ *   hit better; for the dragon: grudge: she goes for you, gentle: turns with weaker fire, grounded, tired).
  */
 export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight, quests = 0, deeds = quests, seed, k, edge = {} }) {
 	const f = FIGHTS[fight] ?? AMBUSHES.find((a) => a.id === fight);
@@ -131,6 +131,8 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 	if (edge.held) b.them[0].state.stun = 1;
 	if (edge.grounded) b.them[0].ac -= 2;
 	if (edge.tired) b.them[0].power *= 0.93;
+	if (edge.charge) b.us.forEach((x) => !x.player && (x.hit += 2));
+	if (FOES[b.them[0].kind].dragon && !edge.grounded) b.them[0].state.air = true;
 	// Initiative: d20 plus the speed bonus.
 	const count = (x) => die(b, 20) + bonus(x.speed) + (edge.first && x.side === 'us' ? 50 : 0) + (edge.surprised && x.side === 'them' ? 50 : 0);
 	const starts = [...b.us, ...b.them].map((x) => [count(x), x.id, x.name]).sort((x, y) => y[0] - x[0]);
@@ -197,6 +199,13 @@ function strike(b, x, target, { extra = null, label = '', undead = false } = {})
 	hurt(b, target, Math.max(1, n * x.weak), { from: `${doing}: ${r.crit ? 'CRITICAL HIT, ' : 'a hit,'}` });
 }
 
+/** The dragon has to fight on the ground: easier to hit. */
+function land(b, x) {
+	if (!x.state.air) return;
+	x.state.air = false;
+	x.ac -= 2;
+}
+
 /** What comes along with every attack: Mango, the shoulder laser. */
 function sidekicks(b, x) {
 	const next = () => alive(b.them)[0];
@@ -226,6 +235,7 @@ export function actions(b) {
 		if (!n || !ITEMS[i] || b.brawl) continue;
 		list.push({ id: `item:${i}`, label: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, aim: i === 'vial', kinds: i === 'vial' ? { drink: 'Drink it', throw: 'Throw it at an enemy' } : undefined });
 	}
+	if (b.them[0].state.air && b.them[0].hp > 0) list.push({ id: 'jump', label: 'Wait for her to dive, and jump on', note: `dexterity: d20${you.dex < 0 ? '' : '+'}${you.dex} against 17. Forces her down: easier to hit, and she loses a turn.` });
 	list.push({ id: 'defend', label: 'Defend', note: 'Half damage until your next turn, and a little magic back.' });
 	const stuck = b.them.some((x) => FOES[x.kind].boss) ? 'not from this one' : undefined;
 	list.push({ id: 'run', label: 'Run', note: 'd20 + speed against theirs.', off: stuck });
@@ -252,6 +262,13 @@ export function act(b, a) {
 		you.state.guard = true;
 		you.mp = Math.min(you.maxMp, you.mp + 4);
 		say(b, 'You raise your guard and catch your breath.');
+	} else if (what === 'jump' && b.them[0].state.air) {
+		const d = die(b, 20);
+		if (d === 20 || d + you.dex >= 17) {
+			land(b, b.them[0]);
+			b.them[0].state.stun = 1;
+			say(b, `You roll ${d}+${you.dex}. She dives, you jump, and suddenly you are riding a dragon. She does not like it. You both come down.`, 'big');
+		} else hurt(b, you, roll(b, [2, 8]), { from: `You roll ${d}+${you.dex}. She dives, you jump, and there is no dragon there. The mountain costs` });
 	} else if (what === 'run') {
 		const fast = Math.max(...alive(b.them).map((x) => bonus(x.speed)));
 		const d = die(b, 20);
@@ -425,6 +442,11 @@ function foeTurn(b, x) {
 		return void hurt(b, other, roll(b, x.dice) * Math.min(x.power, 1.5), { from: other === x ? `${x.name} hits itself:` : `${x.name} hits ${other.name}:` });
 	}
 	const half = m.dragon && x.hp <= x.maxHp / 2 ? 1 : 0;
+	if (half && !x.state.angry) {
+		x.state.angry = true;
+		if (x.state.air) x.state.air = false;
+		say(b, 'She comes down on the ice, and the mountain moves. She is bleeding. She is faster now.', 'bad');
+	}
 	const s = m.special;
 	if (s && !b.edge.noSpecial && x.turns % s.every === 0) {
 		const gentle = s.fire && x.turns <= (b.edge.gentle ?? 0) ? 0.7 : 1;
@@ -456,7 +478,7 @@ function aim(b) {
 	const list = alive(b.us);
 	const shield = list.filter((x) => x.id.startsWith('delta'));
 	if (shield.length) return pick(b, shield);
-	return random(b) < 0.25 ? list[0] : pick(b, list);
+	return random(b) < (b.edge.grudge ? 0.8 : 0.25) ? list[0] : pick(b, list);
 }
 
 // ---------------------------------------------------------------- a sensible player, for the tuning
@@ -546,7 +568,7 @@ export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests } = {}
 	const f = FIGHTS[fight] ?? AMBUSHES.find((a) => a.id === fight);
 	if (FOES[f.foes[0]].unbeatable) return 1;
 	const last = fight === 'dragon';
-	const goal = last ? dragonRisk(deeds) : f.boss ? bossRisk(quests) : f.risk;
+	const goal = last ? dragonRisk(deeds, hero.weapon.up + hero.armor.up, hero.items.potion ?? 0) : f.boss ? bossRisk(quests) : f.risk;
 	const search = (me, extra) => {
 		const key = JSON.stringify([me.cls, me.level, me.weapon, me.armor, me.gear, me.spells, me.items, extra, fight, goal]);
 		const known = tuned.get(key);
@@ -554,7 +576,7 @@ export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests } = {}
 		let [low, high] = [0.05, 60];
 		for (let i = 0; i < 10; i++) {
 			const mid = Math.sqrt(low * high);
-			if (risk({ hero: me, fight, k: mid, n: 160, seed: 11, spend: last, edge: extra }) > goal) high = mid;
+			if (risk({ hero: me, fight, k: mid, n: last ? 400 : 160, seed: 11, spend: last, edge: extra }) > goal) high = mid;
 			else low = mid;
 		}
 		const k = Math.sqrt(low * high);
@@ -562,7 +584,9 @@ export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests } = {}
 		return k;
 	};
 	// Donut and Miri are counted in. What you did about her reasons is not: that is a real advantage.
-	if (last) return search(decorated(hero, 2, true), { ...(edge.donut && { donut: true }), ...(edge.held && { held: true }) });
+	// She has read about you: measured against the hero as they stand there, only rested.
+	const f2 = figures(hero);
+	if (last) return search({ ...hero, hp: f2.maxHp, mp: f2.maxMp }, { ...(edge.donut && { donut: true }), ...(edge.held && { held: true }) });
 	const own = search(decorated(hero, 0, false), {});
 	return f.boss ? own : Math.sqrt(own * search(yardstick(hero.cls, hero.level), {}));
 }
