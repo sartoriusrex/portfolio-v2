@@ -183,6 +183,7 @@ export const FIGHTS = {
 	compies: { foes: ['compy', 'compy', 'compy', 'compy', 'compy', 'compy'], risk: 0.2 },
 	raptors: { foes: ['raptor', 'raptor', 'raptor'], risk: 0.4 },
 	bounty: { foes: ['bounty'], risk: 0.2 },
+	librarian0: { foes: ['librarian'], risk: 1 },
 	xenomorph: { foes: ['xenomorph'], boss: true },
 	karen: { foes: ['karen'], boss: true },
 	terminator: { foes: ['terminator'], risk: 0.4 },
