@@ -56,10 +56,10 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<p class="roll-sr-only" id="sol-live" aria-live="polite"></p>
 
 		<section class="sol-scores" aria-labelledby="sol-scores-heading">
-			<h2 id="sol-scores-heading">Best scores</h2>
-			<p class="sol-note">Fastest wins first.</p>
+			<h2 id="sol-scores-heading">Your games</h2>
+			<p class="sol-note">Fastest wins first, then the games you left, by cards on the four piles.</p>
 			<ol id="sol-score-list"></ol>
-			<p class="sol-empty" id="sol-score-empty">No wins yet. The cards are waiting.</p>
+			<p class="sol-empty" id="sol-score-empty">No games yet. The cards are waiting.</p>
 			<p class="sol-note">Times stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
@@ -69,7 +69,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 	.sol {
 		width: min(100%, 940px);
 		margin: 0 auto;
-		padding: 16px 16px 76px;
+		padding: 16px 16px calc(76px + env(safe-area-inset-bottom, 0px));
 		color: #fefefe;
 		font-family: 'VT323', monospace;
 		font-size: 1.3rem;

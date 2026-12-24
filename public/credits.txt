@@ -1,0 +1,30 @@
+Art and sounds by other people on dennismai.dev
+===============================================
+
+Licenses
+  CC BY 4.0      https://creativecommons.org/licenses/by/4.0/
+  CC BY-SA 3.0   https://creativecommons.org/licenses/by-sa/3.0/
+  CC BY-SA 4.0   https://creativecommons.org/licenses/by-sa/4.0/
+
+The car ("wedontneedroads")
+  "DeLorean DMC-12 Classic-Days 2022 IMG 7215" by Alexander Migl, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:DeLorean_DMC-12_Classic-Days_2022_IMG_7215.jpg
+  Changes: the car alone, traced as small pixel art in a few flat colors.
+  The pixel art is under CC BY-SA 4.0, too.
+
+The creatures ("ichooseyou")
+  Front sprites from Tuxemon, https://www.tuxemon.org/
+  Changes: none to the sprites; they are moved and stretched, with effects
+  (snores, fire, sparks, bubbles, lightning) drawn around or over them.
+  Konuit      by Catch Challenger              CC BY-SA 3.0   https://wiki.tuxemon.org/Konuit
+  Devidra     by Georg Eckert and HippasusTwo  CC BY-SA 3.0   https://wiki.tuxemon.org/Devidra
+  Joulraton   by Spalding004                   CC BY 4.0      https://wiki.tuxemon.org/Joulraton
+  Possessun   by Spalding004                   CC BY-SA 4.0   https://wiki.tuxemon.org/Possessun
+  Spycozeus   by Catch Challenger              CC BY-SA 4.0   https://wiki.tuxemon.org/Spycozeus
+  Elowind     by Catch Challenger              CC BY-SA 3.0   https://wiki.tuxemon.org/Elowind
+  Altie       by Hugop                         CC BY-SA 3.0   https://wiki.tuxemon.org/Altie
+
+The fart (poop almanac, Nyquist, terminal)
+  "Flatulence" by JohnSumisu, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Flatulence.wav
+  Changes: trimmed, cleaned up and made louder. Same license.

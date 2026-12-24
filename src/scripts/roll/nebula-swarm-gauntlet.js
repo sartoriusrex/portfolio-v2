@@ -4,6 +4,9 @@ import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { invulnerable } from '../../lib/shield.js';
+import { lifeLost, takeExtraLife } from '../../lib/lives.js';
+import { toast } from '../secrets/fx.js';
 import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
@@ -590,6 +593,10 @@ function start() {
 	startWave();
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
+	if (lifeLost()) {
+		s.lives -= 1;
+		toast('You start one life down.', 2600, '#ff8a8a');
+	}
 	announce(
 		'Wave 1. Move with the arrow keys, hold Space to fire.' +
 			(s.deus ? ' Deus Mode active: rapid fire, and you never run out of ships.' : '') +
@@ -756,14 +763,18 @@ function killPlayer() {
 	const pl = s.player;
 	if (!pl.alive || pl.invuln > 0) return;
 	pl.alive = false;
-	const free = deusActive();
+	const free = invulnerable();
 	if (!free) s.lives -= 1;
+	if (!free && s.lives <= 0 && takeExtraLife()) {
+		s.lives = 1;
+		toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
+	}
 	burst(pl.x, PLAYER_Y + 4, [C.cyan, C.pink, C.white, C.yellow], 40, 90, 1.1);
 	sfx.bigBoom();
 	if (free) {
-		// Deus Mode: the ship comes back and no life is lost.
+		// Deus Mode or the shield: the ship comes back and no life is lost.
 		s.respawnAt = s.t + RESPAWN_DELAY;
-		announce('Ship destroyed. Deus Mode: no ship lost.');
+		announce('Ship destroyed. You are protected: no ship lost.');
 	} else if (s.lives <= 0) {
 		s.overAt = s.t + 1.4;
 		announce('Ship destroyed. No ships left.');
@@ -792,7 +803,7 @@ function hitAlien(a) {
 
 function update(dt) {
 	s.t += dt;
-	if (deusActive()) s.deus = true;
+	if (invulnerable()) s.deus = true; // the shield counts as divine help too
 	const k = bulletTimeActive() ? SLOW : 1;
 	if (k !== 1) s.slow = true;
 	const edt = dt * k; // the swarm's step

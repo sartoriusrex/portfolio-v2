@@ -3,6 +3,7 @@ import { playClock } from "./goat-time.js";
 import { holdQuiet, releaseQuiet } from "../secrets/fx.js";
 import { shareScore } from "./share.js";
 import { deusActive, onDeusChange } from "../../lib/deus.js";
+import { invulnerable, shieldActive } from "../../lib/shield.js";
 import { noteGameWon } from "../../lib/achievements.js";
 
 /*
@@ -569,7 +570,8 @@ function start() {
   ensureAudio();
   confettiEl.replaceChildren();
   slotEls.forEach((s) => s.replaceChildren());
-  g = { totals: [0, 0, 0, 0], history: [], handNo: 0 };
+  recordUnfinished();
+  g = { totals: [0, 0, 0, 0], history: [], handNo: 0, id: Date.now() };
   youWon = false;
   clock.reset();
   busy(true);
@@ -705,8 +707,10 @@ async function playHand(token) {
   }
 
   const r = scoreHand(h.taken, deusActive());
+  // The shield: no points against you, whatever you took.
+  if (shieldActive()) r.pts[0] = 0;
   // Any hand played under Zeus marks the whole game (⚡ in the best list).
-  if (deusActive()) g.deus = true;
+  if (invulnerable()) g.deus = true;
   g.history.push({
     dir: h.dir,
     pts: r.pts,
@@ -777,11 +781,12 @@ function gameOver() {
   const you = g.totals[0];
   let prevBest = null;
   if (youWon) {
-    prevBest = loadScores()[0]?.score ?? null;
-    recordScore(you, Boolean(g.deus));
+    prevBest = loadScores().find((e) => !e.lost)?.score ?? null;
+    recordScore(you, { deus: Boolean(g.deus) });
     // The Goat may come 4.5 s later; Zeus (if this unlocks him) waits for it.
     noteGameWon("queen-spade-heartbreak", { zeusAfter: 5500 });
   }
+  if (!youWon) recordScore(you, { deus: Boolean(g.deus), lost: true });
   const title = $("qh-over-title");
   const result = $("qh-result");
   if (youWon) {
@@ -1173,7 +1178,10 @@ shareBtn.addEventListener("click", () => {
 
 onDeusChange(() => renderZeus());
 
-// ---------- best scores (wins only; lower is better) ----------
+// ---------- best scores (lower is better; wins first, then the other games) ----------
+// { score, at, id, deus?, lost?, quit? }: lost = somebody else won; quit = left
+// after at least one hand (lost is set too). id: one entry per game.
+const byRank = (a, b) => Number(Boolean(a.lost)) - Number(Boolean(b.lost)) || Number(Boolean(a.quit)) - Number(Boolean(b.quit)) || a.score - b.score;
 
 let scores = loadScores();
 
@@ -1196,7 +1204,7 @@ function loadScores() {
         typeof e.at === "number" &&
         e.at <= now + 60000,
     )
-    .sort((a, b) => a.score - b.score)
+    .sort(byRank)
     .slice(0, SCORES_KEPT);
   if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
   return fresh;
@@ -1211,14 +1219,25 @@ function save(list) {
   }
 }
 
-function recordScore(score, deus = false) {
-  scores = loadScores();
-  scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
-  scores.sort((a, b) => a.score - b.score);
+function recordScore(score, { deus = false, lost = false, quit = false } = {}) {
+  scores = loadScores().filter((e) => !g.id || e.id !== g.id);
+  const e = { score, at: Date.now(), id: g.id };
+  if (deus) e.deus = true;
+  if (lost) e.lost = true;
+  if (quit) e.quit = true;
+  scores.push(e);
+  scores.sort(byRank);
   scores = scores.slice(0, SCORES_KEPT);
   save(scores);
   renderScores();
 }
+
+/** Leaving in the middle of a game: it still counts as played, with the score so far. */
+function recordUnfinished() {
+  if (!g.id || state === "over" || !g.history.length) return;
+  recordScore(g.totals[0], { deus: Boolean(g.deus), lost: true, quit: true });
+}
+addEventListener("pagehide", recordUnfinished);
 
 function when(at) {
   const days = Math.floor((Date.now() - at) / 86400000);
@@ -1231,7 +1250,7 @@ function renderScores() {
   scoreList.replaceChildren(
     ...scores.slice(0, SCORES_SHOWN).map((e) => {
       const li = document.createElement("li");
-      li.textContent = `Won with ${e.score} point${e.score === 1 ? "" : "s"}, ${when(e.at)}`;
+      li.textContent = `${e.quit ? "Stopped at" : e.lost ? "Lost with" : "Won with"} ${e.score} point${e.score === 1 ? "" : "s"}, ${when(e.at)}`;
       if (e.deus) {
         const mark = document.createElement("span");
         mark.textContent = " ⚡";

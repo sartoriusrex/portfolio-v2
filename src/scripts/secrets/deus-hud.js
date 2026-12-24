@@ -1,7 +1,8 @@
 // Timer badges: while Deus Mode is on (src/lib/deus.js), every page shows a
 // small gold "⚡ DEUS m:ss" badge counting down the minutes of godhood; while
 // Bullet Time is on (src/lib/bullet-time.js), a green "⏱ BULLET m:ss" one.
-// When both are on they stack in one corner. Clicking a badge lists what it
+// The prize for all the pocket creatures (src/lib/shield.js) shows a pink "SAFE m:ss".
+// When several are on they stack in one corner. Clicking a badge lists what it
 // does for a few seconds. Each vanishes when its time runs out.
 
 import { deusActive, deusPowers, deusRemainingMs, hiddenDeusPowers, onDeusChange } from '../../lib/deus.js';
@@ -13,6 +14,7 @@ import {
 	hiddenBulletTimeEffects,
 	onBulletTimeChange,
 } from '../../lib/bullet-time.js';
+import { onShieldChange, shieldActive, shieldRemainingMs } from '../../lib/shield.js';
 
 let styled = false;
 function injectStyles() {
@@ -52,6 +54,10 @@ html:not(.motion-off) .deus-hud__btn { animation: deus-hud-glow 2.4s ease-in-out
 html:not(.motion-off) .deus-hud__item--bullet .deus-hud__btn { animation-name: bullet-hud-glow; animation-duration: 4s; }
 @keyframes bullet-hud-glow { to { box-shadow: 0 0 14px rgba(57, 255, 20, 0.8), inset 0 0 8px rgba(57, 255, 20, 0.35); } }
 .deus-hud__item--bullet .deus-hud__bolt { text-shadow: 0 0 6px #39ff14; }
+.deus-hud__item--shield .deus-hud__btn { color: #ff9be8; border-color: #ff3cf0;
+	box-shadow: 0 0 8px rgba(255, 60, 240, 0.5), inset 0 0 6px rgba(255, 60, 240, 0.2); text-shadow: none; }
+html:not(.motion-off) .deus-hud__item--shield .deus-hud__btn { animation: none; }
+.deus-hud__pop--shield { border-color: #ff3cf0; box-shadow: 0 0 14px rgba(255, 60, 240, 0.4); }
 .deus-hud__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .deus-hud__pop { position: absolute; z-index: 1; width: max-content; max-width: calc(100vw - 32px);
 	margin: 0; padding: 8px 12px; list-style: none; color: #fefefe; background: #05050c; border: 1px solid #f5d300;
@@ -110,6 +116,16 @@ const BADGES = [
 			if (bulletTimePaused()) items.push('<li>On hold: the clock is stopped for now.</li>');
 			return `<li class="head">Bullet time</li>${items.join('')}`;
 		},
+	},
+	{
+		id: 'shield',
+		icon: '✦',
+		name: 'SAFE',
+		sr: ' from everything, time left:',
+		label: 'Invulnerability time left',
+		active: shieldActive,
+		left: shieldRemainingMs,
+		pop: () => '<li class="head">Nothing can hurt you</li><li>No lives lost and no points against you, in any game.</li>',
 	},
 ];
 
@@ -277,6 +293,7 @@ function sync() {
 
 onDeusChange(sync);
 onBulletTimeChange(sync);
+onShieldChange(sync);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync, { once: true });
 else sync();
 // Pages settle after load (fonts, games): look again then.

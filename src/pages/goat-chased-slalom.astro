@@ -95,7 +95,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 	.gcs {
 		width: min(100%, 560px);
 		margin: 0 auto;
-		padding: 16px 16px 72px;
+		padding: 16px 16px calc(72px + env(safe-area-inset-bottom, 0px));
 		color: #fefefe;
 		font-family: 'VT323', monospace;
 		font-size: 1.35rem;

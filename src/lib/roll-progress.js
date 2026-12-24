@@ -35,9 +35,3 @@ export function markSeen(slug) {
 	if (!p.first) p.first = new Date().toISOString();
 	return writeProgress(p);
 }
-
-export function resetProgress() {
-	try {
-		localStorage.removeItem(KEY);
-	} catch {}
-}

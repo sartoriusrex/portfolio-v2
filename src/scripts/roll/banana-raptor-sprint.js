@@ -3,6 +3,9 @@ import { playClock } from './goat-time.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { invulnerable } from '../../lib/shield.js';
+import { lifeLost, takeExtraLife } from '../../lib/lives.js';
+import { toast } from '../secrets/fx.js';
 import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
@@ -681,6 +684,10 @@ function start() {
 	bringIntoView(game);
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
+	if (lifeLost()) {
+		s.health = 1;
+		toast('You start one life down.', 2600, '#ff8a8a');
+	}
 	announce(
 		'Go! Jump with Space, Arrow Up, a click or a tap.' +
 			(s.deus ? ' Deus Mode active: nothing hurts you, and you can jump three times.' : '') +
@@ -772,7 +779,7 @@ function runnerBox() {
 
 function update(dt) {
 	s.t += dt;
-	if (deusActive()) s.deus = true;
+	if (invulnerable()) s.deus = true; // the shield counts as divine help too
 	const k = bulletTimeActive() ? SLOW : 1;
 	if (k !== 1) s.slow = true;
 	s.wt += dt * k;
@@ -858,8 +865,8 @@ function update(dt) {
 			const hb = { x: o.x + inset, y: o.y + inset, w: o.w - inset * 2, h: o.h - inset };
 			if (overlaps(box, hb)) {
 				o.hit = true;
-				if (deusActive()) {
-					// Deus Mode: nothing hurts.
+				if (invulnerable()) {
+					// Deus Mode or the shield: nothing hurts.
 					popup('-0', r.x, r.y - 22, DEUS_GOLD);
 					continue;
 				}
@@ -867,6 +874,10 @@ function update(dt) {
 				s.hurt = 0.45;
 				if (def.dmg >= 30) s.shake = 0.3;
 				popup(`-${def.dmg}`, r.x, r.y - 22, C.red);
+				if (s.health <= 0 && takeExtraLife()) {
+					s.health = MAX_HEALTH;
+					toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
+				}
 				if (s.health <= 0) {
 					gameOver();
 					return;

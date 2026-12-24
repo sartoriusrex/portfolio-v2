@@ -4,6 +4,7 @@ import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { invulnerable, onShieldChange } from '../../lib/shield.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
 /*
@@ -284,6 +285,8 @@ function deusMark() {
 // board onto the other. (Never in the headless test harness.)
 let sim = false; // true while the headless harness (?debug) runs
 const deusOn = () => !sim && deusActive();
+// The shield lets the noodle through walls too, or it couldn't survive one.
+const ghost = () => !sim && invulnerable();
 
 // ---------- sound (synthesized) ----------
 
@@ -485,7 +488,7 @@ function spawnFood(run) {
 	const onBody = new Set(run.body.map((b) => b.y * COLS + b.x));
 	const head = run.body[0];
 	// In Deus Mode every open cell is reachable (walls don't stop the noodle).
-	const cells = deusOn() ? openCells(run.maze) : reachable(run);
+	const cells = ghost() ? openCells(run.maze) : reachable(run);
 	const free = cells.filter((c) => !onBody.has(c.y * COLS + c.x));
 	// Not right under its nose, if there's room.
 	const roomy = free.filter((c) => Math.abs(c.x - head.x) + Math.abs(c.y - head.y) >= 4);
@@ -503,7 +506,7 @@ function spawnFood(run) {
 
 function update(dt) {
 	s.t += dt;
-	if (deusOn()) s.deus = true;
+	if (ghost()) s.deus = true;
 	s.flash = Math.max(0, s.flash - dt);
 	if (s.banner > 0) {
 		s.banner -= dt;
@@ -523,8 +526,8 @@ function step() {
 	}
 	const d = DIRS[s.dir];
 	const head = s.body[0];
-	const deus = deusOn();
-	// Deus Mode: off one edge, back in on the other.
+	const deus = ghost();
+	// Deus Mode or the shield: off one edge, back in on the other.
 	const nx = deus ? (head.x + d.x + COLS) % COLS : head.x + d.x;
 	const ny = deus ? (head.y + d.y + ROWS) % ROWS : head.y + d.y;
 	const eating = s.food && s.food.x === nx && s.food.y === ny;
@@ -971,7 +974,8 @@ function renderScores() {
 }
 
 // Deus Mode switched on or off (here, by its timer, or in another tab).
-onDeusChange((on) => {
+const onGhostChange = (name) => () => {
+	const on = ghost(); // the other one may still be running
 	if (state === 'running' || state === 'paused') {
 		if (on) s.deus = true;
 		// Back to normal: a snack that only a ghost noodle could reach moves somewhere reachable.
@@ -983,10 +987,12 @@ onDeusChange((on) => {
 				return;
 			}
 		}
-		announce(on ? 'Deus Mode active: you pass through walls, yourself, and the edges.' : 'Deus Mode is over. Walls are walls again.');
+		announce(on ? 'You pass through walls, yourself, and the edges.' : `${name} is over. Walls are walls again.`);
 	}
 	if (state === 'paused' || state === 'idle') render();
-});
+};
+onDeusChange(onGhostChange('Deus Mode'));
+onShieldChange(onGhostChange('Invulnerability'));
 
 // ---------- boot: one still frame ----------
 

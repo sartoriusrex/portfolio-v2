@@ -19,4 +19,8 @@ export const SECRET_INFO = {
 	'dialup-666': 'Dial-up: the counter lands on 666666 (every 3rd spin).',
 	'clackers-name': 'Keyboard: type "dennis".',
 	'about-eyes': 'About: click the red eyes in the forest behind the wizard (hint to the Roll page).',
+	'almanac-egg': 'Poop almanac: swat flies 4 times, then click the egg (the alien Hunter; costs a life).',
+	'clackers-flag': 'Keyboard: type an I or a P, then click the flag.',
+	'404-noose': '404: click the noose under the last 4 (it swings, "somebody knew too much...").',
+	'alert-ring': 'System alert: open ring.exe on the desktop (Nub takes it: "Mine! Mine! Mine!").',
 };

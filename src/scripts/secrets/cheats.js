@@ -6,7 +6,7 @@
 // (The arrow-key code lives in ../konami.js.)
 
 import { noteCheat } from '../../lib/cheat-log.js';
-import { summonGoat } from '../roll/goat.js';
+import { goatStaysAway, summonGoat } from '../roll/goat.js';
 import { scare } from './ambient.js';
 import { togglePaperclip } from './paperclip.js';
 import { deusCheat, pixelCar, revealSecrets, rollMap } from './classics.js';
@@ -14,6 +14,15 @@ import { kombat } from './kombat.js';
 import { kaioken, playAGame } from './showtime.js';
 import { bulletTimeCheat } from './bullet.js';
 import { glurp } from './glurp.js';
+import { armbar } from './scenes/armbar.js';
+import { chooseYou } from './scenes/creatures.js';
+import { timecar } from './scenes/timecar.js';
+import { bridge } from './scenes/bridge.js';
+import { uziJesus } from './scenes/jesus.js';
+import { maga } from './scenes/maga.js';
+import { papers } from './scenes/papers.js';
+import { doll } from './scenes/doll.js';
+import { eye } from './scenes/eye.js';
 import { enterTerminal, resumeTerminal } from './terminal-mode.js';
 import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
 
@@ -29,7 +38,11 @@ const CODES = {
 	motherlode: coins,
 	showmethemoney: coins,
 	xyzzy,
-	goat: () => Boolean(summonGoat()),
+	goat: () => {
+		if (!goatStaysAway()) return Boolean(summonGoat());
+		toast('Not even the Goat goes near that pile.');
+		return true;
+	},
 	boo: () => scare() !== false,
 	hesoyam,
 	// These claim the same cheat lock themselves (and hold data-quiet).
@@ -45,10 +58,22 @@ const CODES = {
 	glurpglurp: glurp,
 	whiterabbit: terminal,
 	dejavu: terminal,
+	// Pixel-art scenes (scenes/), all on the shared stage.
+	heyzoos: uziJesus,
+	iwkym: doll,
+	iwillkillyourmother: doll,
+	ichooseyou: chooseYou,
+	wedontneedroads: timecar,
+	youshallnotpass: bridge,
+	youcannotpass: bridge,
+	epsteindidntkillhimself: papers,
+	oss: armbar,
+	maga,
+	myprecious: () => eye(),
 };
 
 // Codes that share one badge slot.
-const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus', whiterabbit: 'terminal', dejavu: 'terminal' };
+const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus', whiterabbit: 'terminal', dejavu: 'terminal', iwillkillyourmother: 'iwkym', youcannotpass: 'youshallnotpass' };
 
 // One cheat effect at a time, shared with classics.js and kombat.js (see
 // fx.js claimCheat). Ambient events don't block cheats; cheats do hold off

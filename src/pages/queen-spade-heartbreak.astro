@@ -127,10 +127,10 @@ const opponents = [
 		</section>
 
 		<section class="qh-scores" aria-labelledby="qh-scores-heading">
-			<h2 id="qh-scores-heading">Best wins</h2>
-			<p class="qh-note">Lower is better.</p>
+			<h2 id="qh-scores-heading">Your games</h2>
+			<p class="qh-note">Wins first, then the others. Lower is better.</p>
 			<ol id="qh-score-list"></ol>
-			<p class="qh-note" id="qh-score-empty">No wins yet. The Goat is waiting.</p>
+			<p class="qh-note" id="qh-score-empty">No games yet. The Goat is waiting.</p>
 			<p class="qh-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 		</section>
 	</main>
@@ -142,7 +142,7 @@ const opponents = [
 		--qh-tc: clamp(40px, 11vw, 60px);
 		width: min(100%, 960px);
 		margin: 0 auto;
-		padding: 16px 16px 80px;
+		padding: 16px 16px calc(80px + env(safe-area-inset-bottom, 0px));
 		color: #fefefe;
 		font-family: 'VT323', monospace;
 		font-size: 1.3rem;

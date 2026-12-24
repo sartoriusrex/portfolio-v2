@@ -15,10 +15,26 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	<main class="desk" id="desk">
 		<h1 class="roll-sr-only">System alert</h1>
 		<ul class="desk__icons">
-			<li aria-hidden="true"><span class="desk__item"><span class="desk__icon desk__icon--pc"></span>My Computer</span></li>
-			<li aria-hidden="true"><span class="desk__item"><span class="desk__icon desk__icon--folder"></span>totally_normal_folder</span></li>
-			<li aria-hidden="true"><span class="desk__item"><span class="desk__icon desk__icon--bin"></span>Recycle Bin</span></li>
-			<li aria-hidden="true"><span class="desk__item"><span class="desk__icon desk__icon--doc"></span>passwords.txt</span></li>
+			<li>
+				<button type="button" class="desk__item" data-file="computer">
+					<span class="desk__icon desk__icon--pc"></span>My Computer
+				</button>
+			</li>
+			<li>
+				<button type="button" class="desk__item" data-file="folder">
+					<span class="desk__icon desk__icon--folder"></span>totally_normal_folder
+				</button>
+			</li>
+			<li>
+				<button type="button" class="desk__item" data-file="bin">
+					<span class="desk__icon desk__icon--bin"></span>Recycle Bin
+				</button>
+			</li>
+			<li>
+				<button type="button" class="desk__item" data-file="passwords">
+					<span class="desk__icon desk__icon--doc"></span>passwords.txt
+				</button>
+			</li>
 			<li>
 				<a class="desk__item" href="/roll.html?from=enormous-butter-seal" aria-label="roll.exe: roll again, go to another random page">
 					<span class="desk__icon desk__icon--die"><Fragment set:html={d20} /></span>roll.exe
@@ -37,6 +53,11 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 			<li>
 				<button type="button" class="desk__item" data-file="secrets" data-reveal="hint" data-reveal-label="secrets.txt">
 					<span class="desk__icon desk__icon--doc"></span>secrets.txt
+				</button>
+			</li>
+			<li>
+				<button type="button" class="desk__item desk__item--ring" id="ring" data-secret="the ring" aria-label="ring.exe: a plain golden ring">
+					<span class="desk__icon desk__icon--ring" aria-hidden="true"></span>ring.exe
 				</button>
 			</li>
 		</ul>
@@ -67,6 +88,9 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 <script>
 	import { goFullscreen } from '../scripts/roll/fullscreen.js';
 	import { cheatsFile, filesUnlocked, secretsFile } from '../lib/desktop-files.js';
+	import { binFile, CAT, FINGER } from '../lib/desktop-junk.js';
+	import { ringThief } from '../scripts/secrets/scenes/ringthief.js';
+	import { noteSecret } from '../lib/achievements.js';
 	import { FINAL, JOKES, VIRUS } from '../lib/prank-lines.js';
 
 	let tookOver = false;
@@ -163,11 +187,19 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		return { box, ok, x, text };
 	}
 
-	/** cheats.txt and secrets.txt: an error, or (unlocked) the file itself. */
-	function openFile(name: string, opener: HTMLElement) {
-		const open = filesUnlocked();
-		const { box, ok, x, text } = build(
-			open
+	/** What a desktop icon opens. cheats.txt and secrets.txt: an error, or (unlocked) the file itself. */
+	function contents(name: string): Win {
+		if (name === 'computer') return { kind: 'file', title: 'My Computer', text: FINGER };
+		if (name === 'folder') return { kind: 'file', title: 'totally_normal_folder', text: '' };
+		if (name === 'bin') return { kind: 'file', title: 'Recycle Bin', text: binFile() };
+		if (name === 'passwords')
+			return {
+				kind: 'locked',
+				title: 'Cannot open passwords.txt',
+				text: 'Access denied. You do not have permission to open this file. Nice try, though.',
+				icon: 'error',
+			};
+		return filesUnlocked()
 				? { kind: 'file', title: `${name}.txt`, text: name === 'cheats' ? cheatsFile() : secretsFile() }
 				: {
 						kind: 'locked',
@@ -177,9 +209,22 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 								? 'Access denied. There is too much fog of war around this file. Lift it and try again.'
 								: 'Access denied. This file is lost somewhere in the dungeon. Bring a map and try again.',
 						icon: 'error',
-					},
-			'desk-file',
-		);
+					};
+	}
+
+	function openFile(name: string, opener: HTMLElement) {
+		const win = contents(name);
+		const open = !win.icon;
+		const { box, ok, x, text } = build(win, 'desk-file');
+		box.classList.add(`dlg--${name}`);
+		if (name === 'computer') {
+			text.setAttribute('role', 'img');
+			text.setAttribute('aria-label', 'A hand made of text characters, giving you the middle finger');
+		} else if (name === 'folder') {
+			text.setAttribute('role', 'img');
+			text.setAttribute('aria-label', 'A completely blurred picture. Something orange, with pointy ears?');
+			text.innerHTML = CAT;
+		}
 		const close = () => {
 			box.remove();
 			desk.inert = false;
@@ -315,6 +360,12 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		}, 10000);
 	}
 
+	const ring = document.getElementById('ring');
+	ring?.addEventListener('click', () => {
+		noteSecret('alert-ring', { zeusAfter: 8000 });
+		ringThief(ring);
+	});
+
 	// Nothing happens until somebody presses Start. They always do.
 	document.getElementById('start')?.addEventListener('click', () => index === 0 && next());
 </script>
@@ -403,6 +454,22 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	.desk__icon--doc {
 		width: 26px;
 		background: repeating-linear-gradient(#fefefe 0 4px, #acacac 4px 5px);
+	}
+
+	.desk__icon--ring {
+		width: 30px;
+		height: 30px;
+		border: 5px solid #f0b400;
+		border-radius: 50%;
+		box-shadow:
+			inset 1px 1px 0 #8a5f00,
+			1px 1px 0 #fff2a8 inset,
+			2px 2px 0 #000;
+	}
+
+	.desk__item--ring.lit .desk__icon--ring {
+		border-color: #ffe27a;
+		box-shadow: 0 0 16px 6px rgba(255, 190, 0, 0.8);
 	}
 
 	.desk__icon--die,
@@ -545,6 +612,43 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		background: #fefefe;
 		border: 2px solid;
 		border-color: #404040 #fefefe #fefefe #404040;
+	}
+
+	.dlg--computer,
+	.dlg--folder {
+		width: min(360px, calc(100vw - 32px));
+	}
+
+	.dlg--computer .dlg__file {
+		display: grid;
+		place-content: center;
+		white-space: pre;
+		font-weight: 700;
+		line-height: 1.15;
+	}
+
+	.dlg--bin .dlg__file {
+		white-space: pre;
+	}
+
+	/* Blurred for good: no hover, no click, nothing sharpens it. */
+	.dlg--folder .dlg__file {
+		padding: 0;
+		overflow: hidden;
+	}
+
+	.dlg--folder svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		filter: blur(17px);
+		transform: scale(1.2);
+	}
+
+	@media (max-width: 480px) {
+		.dlg--bin .dlg__file {
+			font-size: 11px;
+		}
 	}
 
 	.dlg--behind .dlg__bar {

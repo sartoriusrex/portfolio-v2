@@ -53,3 +53,40 @@
         @include card($neon-green, $neon-pink);
     }
 }
+
+// The road sign at the very bottom (a cheat-code hint).
+.container--change-log .roadsign {
+    display: block;
+    flex-shrink: 0;
+    align-self: center;
+    width: 3.5rem;
+    margin: 1rem auto 2rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    * {
+        margin: 0;
+    }
+
+    svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+    }
+}
+
+.roadsign__post { fill: #6d7482; }
+.roadsign__edge { fill: #111; }
+.roadsign__plate { fill: #a88a12; }
+.roadsign__road { fill: none; stroke: #111; stroke-width: 4; }
+.roadsign__tip { fill: #111; }
+
+.roadsign.on,
+.roadsign:hover {
+    filter: drop-shadow(0 0 6px #ffd319);
+
+    .roadsign__plate { fill: #ffd319; }
+}

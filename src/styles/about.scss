@@ -63,6 +63,29 @@ main:has(> .about-me) {
         text-underline-offset: .2em;
     }
 
+    // Words that are secretly buttons (cheat-code hints).
+    .in-text {
+        display: inline;
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-align: inherit;
+        cursor: pointer;
+
+        svg {
+            display: inline-block;
+            width: 1.75em;
+            height: 1em;
+            margin: 0;
+            vertical-align: -.12em;
+        }
+    }
+
     em {
         padding: 0;
         color: $neon-blue;

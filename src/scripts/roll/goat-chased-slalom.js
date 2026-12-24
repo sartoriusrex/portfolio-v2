@@ -4,6 +4,9 @@ import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { deusActive, onDeusChange } from '../../lib/deus.js';
+import { invulnerable } from '../../lib/shield.js';
+import { lifeLost, takeExtraLife } from '../../lib/lives.js';
+import { toast } from '../secrets/fx.js';
 import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
@@ -642,6 +645,10 @@ function start() {
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
+	if (lifeLost()) {
+		s.crashes = 1;
+		toast('You start one life down.', 2600, '#ff8a8a');
+	}
 	announce(
 		'Go! Steer with the arrow keys, Space jumps, Down tucks.' +
 			(s.deus ? ' Deus Mode active: crashes do not count, you jump over trees, and the Goat cannot catch you.' : '') +
@@ -802,21 +809,32 @@ function spawnGap() {
 	return Math.max(13, 34 - m / 90) * rand(0.6, 1.4);
 }
 
+/** The Goat would have you, but there is a spare life. */
+function savedByMushroom() {
+	if (!takeExtraLife()) return false;
+	toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
+	return true;
+}
+
 function crash(why) {
 	if (s.down > 0 || s.safe > 0) return;
-	if (deusActive()) {
-		// Deus Mode: you still go down (briefly), but it doesn't count.
+	if (invulnerable()) {
+		// Deus Mode or the shield: you still go down (briefly), but it doesn't count.
 		s.down = DEUS_DOWN_TIME;
 		s.speed = 0;
 		s.air = 0;
 		s.heading = 3;
 		sfx.crash();
 		s.popups.push({ str: 'OUCH', x: s.x, y: s.y - 20, until: s.t + 0.9, color: DEUS_GOLD });
-		announce(`Crashed into ${why}. Deus Mode: it does not count.`);
+		announce(`Crashed into ${why}. You are protected: it does not count.`);
 		updateText(true);
 		return;
 	}
 	s.crashes++;
+	if (s.crashes >= CRASHES && takeExtraLife()) {
+		s.crashes = CRASHES - 1;
+		toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
+	}
 	s.down = DOWN_TIME;
 	s.speed = 0;
 	s.air = 0;
@@ -825,7 +843,7 @@ function crash(why) {
 	s.popups.push({ str: 'OUCH', x: s.x, y: s.y - 20, until: s.t + 0.9, color: C.pink });
 	if (s.crashes >= CRASHES) {
 		s.overAt = s.t + 1.2;
-		announce(`Crashed into ${why}. That was your third crash.`);
+		announce(`Crashed into ${why}. That was your last crash.`);
 	} else {
 		const left = CRASHES - s.crashes;
 		announce(`Crashed into ${why}. ${left} ${left === 1 ? 'crash' : 'crashes'} left.`);
@@ -844,7 +862,7 @@ function addStyle(n, label) {
 
 function update(dt) {
 	s.t += dt;
-	if (deusActive()) s.deus = true;
+	if (invulnerable()) s.deus = true; // the shield counts as divine help too
 
 	// steering repeat while a turn key is held
 	if (turnHeld && s.down <= 0) {
@@ -988,14 +1006,14 @@ function update(dt) {
 			s.goatWarned = true;
 			bleat(0.35);
 		}
-		if (gap <= 4 && Math.abs(g.x - s.x) < 12 && deusActive()) {
-			// Deus Mode: he bounces off you, stunned, and has to start over from further back.
+		if (gap <= 4 && Math.abs(g.x - s.x) < 12 && (invulnerable() || savedByMushroom())) {
+			// Protected: he bounces off you, stunned, and has to start over from further back.
 			g.y = s.y - 120;
 			g.speed = Math.max(GOAT_SPEED, g.speed * 0.75);
 			s.goatWarned = false;
 			bleat(0.3);
 			s.popups.push({ str: 'BOING', x: s.x, y: s.y - 30, until: s.t + 1, color: DEUS_GOLD });
-			announce('The Goat bounced off you. Deus Mode.');
+			announce('The Goat bounced off you.');
 		} else if (gap <= 4 && Math.abs(g.x - s.x) < 12) {
 			s.caught = true;
 			s.speed = 0;

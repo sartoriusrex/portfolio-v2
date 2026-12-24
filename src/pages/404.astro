@@ -12,10 +12,20 @@ import '../styles/404.scss';
 	description="The requested page under the domain for Dennis Mai does not exist. Visit the links on the home page instead."
 >
 	<section class="container--404">
+		<div class="digits">
 		<div class="container--404svg" data-secret="click the digits" role="img" aria-label="404 text, describing page that does not exist">
 			<Fragment set:html={decorative(four)} />
 			<Fragment set:html={decorative(zero)} />
 			<Fragment set:html={decorative(four)} />
+		</div>
+		<!-- Hangs from the last 4 (and moves with it, see animations.js). -->
+		<button type="button" class="noose" data-secret="the noose" aria-label="A noose hangs from the last 4">
+			<svg viewBox="0 0 15 38" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+				<path fill="none" stroke="#c9a062" stroke-width="2" d="M7 0v18M5 23v2H3v2H1v6h2v2h2v2h5v-2h2v-2h2v-6h-2v-2h-2v-2"></path>
+				<path fill="#c9a062" d="M4 12h7v11H4z"></path>
+				<path stroke="#7d5c2e" d="M4 13.5h7M4 15.5h7M4 17.5h7M4 19.5h7M4 21.5h7M7.5 2v1M7.5 5v1M7.5 8v1"></path>
+			</svg>
+		</button>
 		</div>
 		<div class="container--404shadow" role="img" aria-label="Image of shadow for 404 image above it.">
 			<Fragment set:html={decorative(shadow)} />
@@ -36,8 +46,37 @@ import '../styles/404.scss';
 	import '../scripts/burger-menu';
 	import { animate404, fourZeroFour, playNum } from '../scripts/animations';
 	import { noteSecret } from '../lib/achievements.js';
+	import { toast } from '../scripts/secrets/fx.js';
 
 	animate404();
+
+	// Click it and it swings, like a cord.
+	const noose = document.querySelector<HTMLElement>('.noose');
+	noose?.addEventListener('click', () => {
+		noteSecret('404-noose');
+		toast('somebody knew too much...', 3600);
+		if (document.documentElement.classList.contains('motion-off')) return;
+		noose.firstElementChild?.animate(
+			[0, 16, -13, 10, -7, 4, -2, 0].map((deg) => ({ transform: `rotate(${deg}deg)`, easing: 'ease-in-out' })),
+			{ duration: 2600 },
+		);
+	});
+
+	// The rope starts at the very bottom of the last 4: the foot of its stem. Measured without the spin and the bobbing.
+	const digits = document.querySelector<HTMLElement>('.digits');
+	const lastFour = fourZeroFour[2] as SVGSVGElement;
+	const hang = () => {
+		if (!noose || !digits) return;
+		const moving = lastFour.style.transform;
+		lastFour.style.transform = 'none';
+		const [, , stem] = [...lastFour.querySelectorAll('path')].map((p) => p.getBoundingClientRect());
+		const box = digits.getBoundingClientRect();
+		lastFour.style.transform = moving;
+		noose.style.left = `${stem.left + stem.width / 2 - box.left}px`;
+		noose.style.top = `${stem.bottom - box.top}px`;
+	};
+	hang();
+	if (digits) new ResizeObserver(hang).observe(digits);
 
 	fourZeroFour.forEach((num, i) => {
 		num.addEventListener('click', () => {

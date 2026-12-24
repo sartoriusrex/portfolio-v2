@@ -64,9 +64,32 @@ import '../styles/changelog.scss';
                     books.</p>
             </li>
         </ul>
+        <!-- A road sign. Lights up for a moment every 5 to 10 seconds. -->
+        <button type="button" class="roadsign" data-reveal-label="a road sign" data-cheat-hint="Roads? Where we're going..." data-hint-top aria-label="A small yellow road sign: winding road ahead">
+            <svg viewBox="0 0 48 64" aria-hidden="true" focusable="false">
+                <path class="roadsign__post" d="M22 44h4v20h-4z"></path>
+                <path class="roadsign__edge" d="M24 1 47 24 24 47 1 24z"></path>
+                <path class="roadsign__plate" d="M24 4.5 43.500 24 24 43.500 4.500 24z"></path>
+                <path class="roadsign__road" d="M24 36v-5c0-4-6-3.500-6-7.500s6-3.500 6-7.500v-1"></path>
+                <path class="roadsign__tip" d="M24 9l5 7H19z"></path>
+            </svg>
+        </button>
     </section>
 </Base>
 
 <script>
 	import '../scripts/burger-menu';
+	import { catchHint } from '../scripts/secrets/console-hints.js';
+
+	catchHint();
+
+	const sign = document.querySelector('.roadsign');
+	const spark = () => {
+		if (!document.documentElement.classList.contains('motion-off')) {
+			sign?.classList.add('on');
+			setTimeout(() => sign?.classList.remove('on'), 1100);
+		}
+		setTimeout(spark, 5000 + Math.random() * 5000);
+	};
+	setTimeout(spark, 3000);
 </script>

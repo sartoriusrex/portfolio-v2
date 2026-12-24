@@ -32,6 +32,8 @@ const EXTRA: Record<string, string[]> = {
 		'ASCII poop pile (googly eyes, stink lines, two buzzing flies), h1 "Oh sh*t!", and a Poop-a-Day tear-off calendar.',
 		'The calendar starts at today\'s date; each tear moves one day ahead. Fact = day of the year mod 30 (30 facts).',
 		'SECRET: click (or Tab + Enter) either fly }o{ → loud fart (/sounds/fart.mp3), the pile wobbles, the fly spins away.',
+		'SECRET: after 4 swats a leathery ASCII egg shows in the pile, and the pile goes dim. Click it → the Hunter (an all-black alien: long smooth head swept back, ribbed sides, no eyes, two arms, sharp tail, and a dripping black tongue right before it bites) runs out of the dark into a cone of light, stops, turns to you and attacks; blood runs down the screen. Costs a life (see Lives below). Test with ?alien (also costs a life; no sound until you click). Code: src/scripts/secrets/scenes/hunter.js.',
+		'The Goat never shows up here: the goat code only says so, and the random goat-skull scare becomes the chomper.',
 		'Facts to double-check: sloths\' "most dangerous thing they do all week", the dung-beetle "six double-decker buses" comparison, and the scarab/Khepri line.',
 	],
 	'crayon-static-easel': [
@@ -92,6 +94,7 @@ const EXTRA: Record<string, string[]> = {
 	'strider-pixel-ranger': [
 		'Original 64 × 80 pixel art (no film stills). The campfire flickers.',
 		'SECRET: click the moon → the sky bursts into pixel fire, the moon turns blood red, a black pixel dragon flaps across with a roar; the night returns after ~11 s. (Animations paused: still burning sky, click the moon again to restore.)',
+		'HINT (myprecious): once the moon was clicked, a red dot glows on a faint mountain on the right. Click it → the burning eye, the same as the code (costs a life, does not count as using the code).',
 	],
 	'outraged-velvet-pasha': [
 		'ASCII art of Donut: a light brown and black Persian cat in black sunglasses and a pink tiara, sitting, tail wrapped around her feet, in front of a dungeon wall. Built at build time by src/lib/outrage-scene.js from src/scripts/roll/outraged-velvet-pasha-art.js; the font size scales the whole picture to the screen.',
@@ -99,6 +102,7 @@ const EXTRA: Record<string, string[]> = {
 		'SECRET: poke her (tooltip "Do not touch the cat") → loud meow + hiss, she shakes, and a speech bubble shows one of "This is an outrage!", "I AM NOT YELLING", "You know how I feel about tattoos!", "MONGO IS APPALLED!" for 1.5 s (random, never the same one twice in a row; read out politely; motion off: no shake, no fade).',
 		'3rd poke: Mongo, a neon blue ASCII velociraptor head with pink feathers and a big blood-red eye with a slit pupil, makes the Goat\'s entrance, chirps like a bird, and the d20 rolls out below him ("MONGO IS APPALLED! Roll the die."). Esc or "no thanks, I\'ll stay" closes him. Not a Goat sighting. Code: src/scripts/roll/mongo.js.',
 		'HINT (glurpglurp): the little pixel TV with antennae on the crate; it shivers for a second on hover and keyboard focus. See Cheat-code hints.',
+		'HINT (iwkym): an ornate ASCII door hidden above the TV (shows on hover). HINT (heyzoos): a trading card in the console.',
 	],
 	'paddle-fury-twentyone': [
 		'Neon paddle duel against the computer; you are the left (cyan) paddle; first to 21 wins.',
@@ -152,6 +156,7 @@ const EXTRA: Record<string, string[]> = {
 	'split-ortho-clackers': [
 		'Typing lights the matching keys; tapping keys works too.',
 		'SECRET: type "dennis" for a random loud goose, goat, meow or fart (the keyboard shakes). Sounds in /sounds/, credited on the page.',
+		'SECRET: type (or tap) an I or a P → an Israeli flag waves in the top right corner for 10 s, once a minute at most (the I in "dennis" does not count). Click it → it turns upside down for a moment, then back up; a Palestinian flag goes up top left and the message "Free Palestine" shows at the top. Both come down after 10 s.',
 		'Link to the Nyquist at Keebio.',
 	],
 	'velvet-deck-patience': [
@@ -178,6 +183,8 @@ const EXTRA: Record<string, string[]> = {
 		'The fake taskbar clock reads 4:20 PM.',
 		'Desktop icons: roll.exe is the d20 and say.exe is the T box (both are hidden in the corner here, and return after the crash).',
 		'cheats.txt and secrets.txt: "Access denied" until Deus Mode is on, or blacksheepwall or iddt was used once. Then they list all the cheat codes (except the Deus ones, a coffee stain until Deus Mode is known) and all the page secrets, ticked when done. blacksheepwall marks both icons as hints.',
+		'My Computer: an ASCII middle finger. totally_normal_folder: a picture blurred for good (an orange tabby). Recycle Bin: a list of silly, racy file names (PG-13). passwords.txt: always "Access denied". Not secrets, they do not count. Texts: src/lib/desktop-junk.js.',
+		'HINT (myprecious): ring.exe, a golden ring. Click it → it lights up and Nub, a pale cave creature, crawls across the screen and reaches for it ("Mine! Mine! Mine!").',
 	],
 };
 
@@ -273,6 +280,27 @@ const CHEATS: [string, string][] = [
 	['glurpglurp', 'Dungeon Crawler Carl: the screen dims, an orange pixel hamster scurries in to the middle of the bottom of the screen, stops, looks back, and a giant bare right foot (white man\'s, turned 45 degrees, on a leg that shows up to the knee on wide screens, up to loose white boxers with red hearts on upright ones, a gold ring on the second toe and a white one on the little toe) stomps it flat in a bloody splatter ("Hnnnnnnnggggggghhh!"). Then the foot lifts off the flattened hamster and it all fades. Squeaks, thud and squelch are synthesized. ~6.4 s; Esc or a click ends it; motion off: a still of the foot in the splatter for 3.4 s. Works on every page with cheats; its hint is only on "This is an outrage". Code: src/scripts/secrets/glurp.js.'],
 	['whosyourdaddy / poweroverwhelming', 'Deus Mode for 1 minute, with Zeus ("Zeus grants you 1 minute of godhood."). Then a 15-minute cooldown from when it was used ("The gods need a break. Try again in 12 min."). Never shortens a longer Deus Mode already on. Both count as one cheat. localStorage "secrets.deusCheat".'],
 	['whiterabbit / dejavu', 'Terminal mode: the page breaks into pixels, turns to green letters and rains away (Esc or a click skips it; motion off: no show), and the whole website is a Linux terminal: a prompt and a cursor. / holds only home; the home page\'s text is in files there, every other page is a directory, the 20 Roll pages are under roll/. Texts and pictures are read from the real pages, so they stay up to date. Programs (names ending in *) are text versions of what a page does: paint, piano, lava, dos.com, calendar, keyboard, poke the cats… The 7 games have a play program that offers to leave for the normal website. help and man explain everything, exit goes back. sudo, chmod, rm and friends only joke; nothing can be changed. This page is not in there, on purpose: not in ls -a, not in help. Page secrets done in the terminal count toward Olympus; its rooms do not count as found, and DOS progress is not saved. Phones: names are tappable, plus a key bar. Survives a reload and moving between pages in the same tab until exit (sessionStorage "secrets.terminal" = folder and history). Also works typed into the C:\\> page. Both count as one cheat. Every command and what it does: see Terminal commands. Code: src/scripts/secrets/terminal-mode.js and src/scripts/terminal/.'],
+	['heyzoos', 'Golden light from above, and pixel Jesus floats down with a gold halo and an Uzi in each hand: "I am the way, motherf*ckers". Two seconds later he points both at you and sprays bullets forward, out and around for 1.5 s: "AHhhh!!!" (text only). 8 s.'],
+	['iwkym / iwillkillyourmother', 'Samantha, the head of an old porcelain doll (long silvery-white pigtails, pink ribbons, blue eyes, runny eye shadow, small fangs, cracks), rolls in, smiles, flies away. No text. Both count as one cheat. 6 s.'],
+	['ichooseyou', 'One of six creatures from the open-source game Tuxemon fades in with its sound: Konuit (snoring koala), Devidra (fire-breathing dragon), Joulraton (jumping electric mouse), Possessun (ghost), Spycozeus (small and green, tiny steps), Elowind (thunder bird). The ones not met yet come first (localStorage "secrets.creatures"). After all six comes the seventh, Altie: silent, floating, and 15 minutes of invulnerability: no lives lost and no points against you in any game (pink "SAFE m:ss" badge, localStorage "secrets.shield", src/lib/shield.js; such scores get a ⚡). Then the collection starts over. The artist is credited at the top when it ends (all credits: /credits.txt). Words use the device\'s own voice, so they differ everywhere, or are silent.'],
+	['wedontneedroads', 'A silver DeLorean (pixel art made from a photo of a real one) rolls to a stop, speeds up to 88 MPH (big counter), vanishes in a flash, and leaves two lines of fire. The photographer is credited at the top when it ends. 8 s.'],
+	['youshallnotpass / youcannotpass', 'The star-hatted wizard of the About and duel pages, on a stone bridge, against a red demon with ram\'s horns. He slams his staff down ("You cannot pass!"), white light fills the screen and fades to the page. Both count as one cheat. 7 s.'],
+	['epsteindidntkillhimself', 'An open desk drawer with a thick, redacted file; four small words are readable (Trump, hotel, girls, knowingly). It slams shut ("TOP SECRET"), the drawer closes: "Release the damn files!" 10 s.'],
+	['oss', 'Two people spar on black and red mats; the one in white armbars the one in blue, who taps. 8 s.'],
+	['maga', 'White page, golden light from above, and six Bible quotes scroll by, dark on white. ON PURPOSE it can\'t be ended: no Esc, no click (browser shortcuts still work). It ends by itself a few seconds after the last quote reaches the middle, about 45 s. Animations paused: all quotes at once for 30 s.'],
+	['myprecious', 'The Ember Watcher: a huge bloodshot eye in violet and orange fire; its lids part sideways, its pupil is a slit. The whole ball turns to look around, then at you. Costs a life. 7 s.'],
+];
+// The animations that need no cheat code (those are under Cheat codes):
+// [what, how to start it, kind]. "Secret" counts toward Olympus; "Luck" and
+// "Extra" count toward nothing.
+const ANIMATIONS: [string, string, string][] = [
+	['The Hunter (black alien)', 'Poop page: swat flies 4 times, then click the egg (/steaming-brown-almanac.html?alien brings it right away)', 'Secret'],
+	['The flag that turns upside down', 'Nyquist page: type an I or a P, then click the flag', 'Secret'],
+	['The noose', '404: click it', 'Secret'],
+	['Nub, the ring thief', 'System alert: open ring.exe', 'Secret'],
+	['Green mushroom', 'Any page, by chance; ?oneup always brings it', 'Luck'],
+	['Starship, Gruyèrebert, jump scare', 'Roll pages: a click now and then', 'Luck'],
+	['Desktop files (cat folder, Recycle Bin, passwords...)', 'System alert: open the icons', 'Extra'],
 ];
 const CHEAT_NOTES = [
 	'Not on the roll screen, the Critical Hit page or this page; not in text boxes. They also fire while playing the Nyquist and alphabet orchestra pages, on purpose.',
@@ -298,6 +326,16 @@ const HINTS: [string, string, string, string][] = [
 	['Nebula Swarm', 'The Paused screen (Esc or P mid-game)', 'Gray line under Resume: "No god mode in here. Doom players brought their own."', 'iddqd'],
 	['Noodle Maze', 'Developer console (the page\'s own note)', '"Wish you could see the whole map at once? StarCraft players could. Baahhh!"', 'blacksheepwall'],
 	['This is an outrage', 'Left of Donut: a little pixel TV with antennae on a crate, a brownish-green boar with a human-like face on its screen', 'Button (data-cheat-hint), shivers for a second on hover and focus → "Tune in to watch the latest Death Watch Extreme Dungeon Mayhem. Special guests incoming!" (the title in italics: *asterisks* in a hint text).', 'glurpglurp'],
+	['This is an outrage', 'Developer console', 'A trading card in ASCII: only "Uzi Jesus", the tagline (half censored) and "Level 140" are readable.', 'heyzoos'],
+	['This is an outrage', 'In the wall above the TV: an ornate ASCII door, invisible until the pointer (or Tab) is on it', 'Button (data-cheat-hint) → "Psamathe?"', 'iwkym'],
+	['Changelog', 'Developer console', 'One line: "Gotta catch\'em all!". Code: src/scripts/secrets/console-hints.js.', 'ichooseyou'],
+	['Changelog', 'The very bottom of the page', 'A small yellow US road sign that lights up for a second every 5 to 10 s. Button → "Roads? Where we\'re going..." at the top.', 'wedontneedroads'],
+	['About and The duel', 'The wizard\'s staff', 'Button (data-hint-top: the text shows at the top of the page) → "Go back to the shadow!"', 'youshallnotpass'],
+	['404', 'A small pixel noose under the foot of the last 4', 'Button: it swings when clicked → "somebody knew too much..." at the top.', 'epsteindidntkillhimself'],
+	['About', '"Brown Belt" in the second paragraph', 'Button that looks like plain text (data-hint-wobble: the T shakes) → "Oss!" at the top', 'oss'],
+	['About', 'A small American flag after "Kansas"', 'Button, the T shakes → "Make America..." at the top', 'maga'],
+	['Strider', 'A red dot on the mountain, once the moon was clicked', 'Button → plays the burning eye itself.', 'myprecious'],
+	['System alert (virus prank)', 'ring.exe on the desktop', 'Button → a cave creature crawls in and reaches for it.', 'myprecious'],
 ];
 const HINT_NOTES = [
 	'Hint buttons (data-cheat-hint, src/scripts/secrets/hints.js; not plain data-hint, which the Pixel Smudge paint page uses for its tool tips; not the four-star ball or the Contact tape, which have their own scripts) open the same card as the Roll hints, without a link. The card never mentions the T box, on purpose: visitors find it themselves.',
@@ -328,6 +366,8 @@ function pageOf(id: string): { title: string; href: string } {
 
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
+	'Lives (src/lib/lives.js, localStorage "secrets.lives"): one number from -1 to +1. The green mushroom adds one, the alien Hunter and the burning eye take one; they cancel out and never add up. A lost life comes back after an hour (nothing shows the time). One life down: Raptor starts with 1 health, Paddle Fury with the computer at 20, Nebula Swarm with one ship less, Slalom with one crash used. A spare life is used the moment a run would end ("Extra life! The mushroom saves you."). No effect in Noodle Maze, Hearts and Solitaire. While invulnerable, the monsters take nothing.',
+	'Green mushroom (src/scripts/secrets/mushroom.js): one page load in ten, 4 to 20 s in, rolls left to right a little faster than the black cat; never while a spare life is waiting. Click → bling, "Yummy!", a spare life. ?oneup in the address always brings it (?mushroom too). Not a page secret (it is luck).',
 	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
 	'The Goat (summonGoat): screen dims, an ASCII goat head descends (two thick ridged horns rising side by side from the crown and curling down into spirals beside the head, a glowing inverted pentagram on the forehead, flaming eyes, small flat ears, a goat muzzle with Y-shaped nostrils, a curled beard), screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Rare on purpose: after a game only if that game took more than 5 minutes of actual play, and at the end of most secrets one time in three. Only the goat code always brings him. (Except the outraged cat\'s, where Mongo makes the same entrance every time.)',
@@ -340,7 +380,9 @@ const SITEWIDE = [
 
 // Only on the 20 Roll pages.
 const ROLL_ONLY = [
-	'Random surprises: each click or tap has a 1 in 10 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (1 in 8 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
+	'Reset on the Critical Hit page (src/lib/reset.js): choose pages, game scores, secrets (with Deus Mode) or used cheat codes; only pages is ticked at first. Then it goes to the home page.',
+	'Hearts and Solitaire keep games that were lost or left, too ({ lost: true } in "<page>.scores"), below the wins. The Critical Hit page shows them only when there is no win.',
+	'Random surprises: each click or tap has a 1 in 25 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (about 1 in 3 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
 	'Games set <html data-quiet> while running (the paint page while drawing), so surprises wait.',
 	'Full screen on click: rickroll (play), liquid neon (first click), virus prank (first OK), cat saver (stage or Start). Esc leaves.',
 	'The d20 (bottom left) rolls again; the hidden Home link (bottom right) lights up after 30 s without input. On phones and touch screens both sit 16 px in from the edges, plus the safe-area insets (viewport-fit=cover), so rounded screen corners and the iPhone home bar don\'t hide them.',
@@ -568,6 +610,69 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				font-size: 1.1rem;
 				color: #f5d300;
 			}
+		
+			/* Everything folds: sections, and what is in them. */
+			summary {
+				padding: 0.25rem 0;
+				cursor: pointer;
+			}
+			summary:hover {
+				background: #2c2c2c;
+			}
+			summary:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 2px;
+			}
+			summary h2,
+			summary h3 {
+				display: inline;
+				margin: 0;
+			}
+			summary::marker {
+				color: #f5d300;
+			}
+			details.section {
+				border-top: 1px solid #444;
+				padding: 0.35rem 0;
+			}
+			details:not(.section) {
+				margin-left: 1.1rem;
+			}
+			details[id] {
+				scroll-margin-top: 1rem;
+			}
+			.name {
+				color: #fefefe;
+			}
+			.text {
+				margin: 0.1rem 0 0.6rem 1.1rem;
+				color: #acacac;
+				font-size: 0.85em;
+			}
+			ul.pages {
+				padding-left: 0;
+				border-left: 0;
+			}
+			ul.pages > li {
+				margin: 0;
+			}
+			.pages .go {
+				float: right;
+				padding: 0.25rem 0 0.25rem 0.75rem;
+			}
+			.folds button {
+				font: inherit;
+				padding: 0.35rem 0.8rem;
+				cursor: pointer;
+			}
+			@media (pointer: coarse) {
+				summary {
+					padding: 0.5rem 0;
+				}
+				.pages .go {
+					padding: 0.5rem 0 0.5rem 1rem;
+				}
+			}
 		</style>
 	</head>
 	<body>
@@ -590,6 +695,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 							}
 						</ul>
 					</li>
+					<li><a href="#animations">Animations</a></li>
 					<li><a href="#cheats">Cheat codes</a></li>
 					<li><a href="#terminal">Terminal commands</a></li>
 					<li><a href="#hints">Cheat-code hints</a></li>
@@ -599,133 +705,215 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				</ol>
 			</nav>
 			<a class="to-top" href="#toc-h">↑ Contents</a>
-			<section class="controls" aria-labelledby="controls-h">
-				<h2 id="controls-h">Admin controls</h2>
+			<p class="folds">
+				<button type="button" data-fold="open">Open everything</button>
+				<button type="button" data-fold="close">Close everything</button>
+			</p>
+
+			<details class="section controls" id="controls-h">
+				<summary><h2>Admin controls</h2></summary>
 				<p>
 					<button type="button" id="deus-toggle" aria-pressed="false">Deus Mode (no timer)</button>
 					<span id="deus-state" aria-live="polite"></span>
 				</p>
 				<p class="note">On until you switch it off. Only in this browser; visitors are not affected.</p>
-			</section>
-			<h2 id="pages">Pages</h2>
-			<ul>
+			</details>
+
+			<details class="section" id="pages">
+				<summary><h2>Pages</h2></summary>
+				<ul class="pages">
+					{
+						tree.map((item) => (
+							<li>
+								{!item.folder && <a class="go" href={item.href} aria-label={`Go to ${item.label}`}>go →</a>}
+								<details id={anchor(item.href)}>
+									<summary>
+										<span class="name">{item.label}</span> <span class="path">{item.href}</span>
+									</summary>
+									<span class="note">{item.note}</span>
+									{item.console && (
+										<span class="console">
+											<b>Console:</b> {item.console}
+										</span>
+									)}
+									{item.details && (
+										<ul class="details">
+											{item.details.map((d) => (
+												<li>{d}</li>
+											))}
+										</ul>
+									)}
+									{item.children && (
+										<ul class="pages">
+											{item.children.map((c) => (
+												<li>
+													<a class="go" href={c.href} aria-label={`Go to ${c.label}`}>go →</a>
+													<details id={anchor(c.href)}>
+														<summary>
+															<span class="name">{c.label}</span> <span class="path">{c.href}</span>
+														</summary>
+														{c.note && <span class="note">{c.note}</span>}
+														{c.console && (
+															<span class="console">
+																<b>Console:</b> {c.console}
+															</span>
+														)}
+														{c.details && (
+															<ul class="details">
+																{c.details.map((d) => (
+																	<li>{d}</li>
+																))}
+															</ul>
+														)}
+													</details>
+												</li>
+											))}
+										</ul>
+									)}
+								</details>
+							</li>
+						))
+					}
+				</ul>
+			</details>
+
+			<details class="section" id="animations">
+				<summary><h2>Animations without a code</h2></summary>
 				{
-					tree.map((item) => (
-						<li id={anchor(item.href)}>
-							{item.folder ? <span class="folder">{item.label}</span> : <a href={item.href}>{item.label}</a>}{' '}
-							<span class="path">{item.href}</span>
-							<span class="note">{item.note}</span>
-							{item.console && (
-								<span class="console">
-									<b>Console:</b> {item.console}
-								</span>
-							)}
-							{item.details && (
-								<ul class="details">
-									{item.details.map((d) => (
-										<li>{d}</li>
-									))}
-								</ul>
-							)}
-							{item.children && (
-								<ul>
-									{item.children.map((c) => (
-										<li id={anchor(c.href)}>
-											<a href={c.href}>{c.label}</a> <span class="path">{c.href}</span>
-											{c.note && <span class="note">{c.note}</span>}
-											{c.console && (
-												<span class="console">
-													<b>Console:</b> {c.console}
-												</span>
-											)}
-											{c.details && (
-												<ul class="details">
-													{c.details.map((d) => (
-														<li>{d}</li>
-													))}
-												</ul>
-											)}
-										</li>
-									))}
-								</ul>
-							)}
-						</li>
+					['Secret', 'Luck', 'Extra'].map((kind) => (
+						<details>
+							<summary>
+								<h3>{{ Secret: 'Page secrets (count toward Olympus)', Luck: 'By chance (count toward nothing)', Extra: 'Extras (count toward nothing)' }[kind]}</h3>
+							</summary>
+							<ul class="details">
+								{ANIMATIONS.filter((a) => a[2] === kind).map(([what, how]) => (
+									<li>
+										{what}: {how}
+									</li>
+								))}
+							</ul>
+						</details>
 					))
 				}
-			</ul>
+			</details>
 
-			<h2 id="cheats">Cheat codes</h2>
-			<ul class="details cheats">
+			<details class="section" id="cheats">
+				<summary><h2>Cheat codes</h2></summary>
 				{
 					CHEATS.map(([code, what]) => (
-						<li>
-							<code>{code}</code> {what}
-						</li>
+						<details class="cheats">
+							<summary>
+								<code>{code}</code>
+							</summary>
+							<p class="text">{what}</p>
+						</details>
 					))
 				}
-			</ul>
-			<ul class="details">
-				{CHEAT_NOTES.map((d) => <li>{d}</li>)}
-			</ul>
+				<details>
+					<summary>Notes</summary>
+					<ul class="details">
+						{CHEAT_NOTES.map((d) => <li>{d}</li>)}
+					</ul>
+				</details>
+			</details>
 
-			<h2 id="terminal">Terminal commands</h2>
-			<p class="note">Everything that works in terminal mode (whiterabbit / dejavu), and what comes out.</p>
-			{
-				TERMINAL_GUIDE.map((group) => (
-					<>
-						<h3>{group.title}</h3>
-						<ul class="details cheats commands">
-							{group.rows.map(([what, result]) => (
-								<li>
-									<code>{what}</code>
-									<span>{result}</span>
-								</li>
-							))}
-						</ul>
-					</>
-				))
-			}
+			<details class="section" id="terminal">
+				<summary><h2>Terminal commands</h2></summary>
+				<p class="note">Everything that works in terminal mode (whiterabbit / dejavu), and what comes out.</p>
+				{
+					TERMINAL_GUIDE.map((group) => (
+						<details>
+							<summary>
+								<h3>{group.title}</h3>
+							</summary>
+							<ul class="details cheats commands">
+								{group.rows.map(([what, result]) => (
+									<li>
+										<code>{what}</code>
+										<span>{result}</span>
+									</li>
+								))}
+							</ul>
+						</details>
+					))
+				}
+			</details>
 
-			<h2 id="hints">Cheat-code hints</h2>
-			<ul class="details cheats">
+			<details class="section" id="hints">
+				<summary><h2>Cheat-code hints</h2></summary>
 				{
 					HINTS.map(([page, where, how, code]) => (
-						<li>
-							<code>{code}</code> <b>{page}</b>: {where}. {how}
-						</li>
+						<details class="cheats">
+							<summary>
+								<code>{code}</code> {page}
+							</summary>
+							<p class="text">
+								{where}. {how}
+							</p>
+						</details>
 					))
 				}
-			</ul>
-			<ul class="details">
-				{HINT_NOTES.map((d) => <li>{d}</li>)}
-			</ul>
+				<details>
+					<summary>Notes</summary>
+					<ul class="details">
+						{HINT_NOTES.map((d) => <li>{d}</li>)}
+					</ul>
+				</details>
+			</details>
 
-			<h2 id="olympus">Deus Mode: what Olympus wants</h2>
-			<ul class="details">
-				{OLYMPUS.map((d) => <li>{d}</li>)}
-			</ul>
-			<ul class="details cheats">
-				{
-					SECRETS.map((id) => (
-						<li>
-							<code>{id}</code> <a href={pageOf(id).href}>{pageOf(id).title}</a>: {SECRET_INFO[id] ?? ''}
-						</li>
-					))
-				}
-			</ul>
+			<details class="section" id="olympus">
+				<summary><h2>Deus Mode: what Olympus wants</h2></summary>
+				<details>
+					<summary><h3>The rules</h3></summary>
+					<ul class="details">
+						{OLYMPUS.map((d) => <li>{d}</li>)}
+					</ul>
+				</details>
+				<details>
+					<summary><h3>The {SECRETS.length} page secrets</h3></summary>
+					<ul class="details cheats">
+						{
+							SECRETS.map((id) => (
+								<li>
+									<code>{id}</code> <a href={pageOf(id).href}>{pageOf(id).title}</a>: {SECRET_INFO[id] ?? ''}
+								</li>
+							))
+						}
+					</ul>
+				</details>
+			</details>
 
-			<h2 id="everywhere">Everywhere</h2>
-			<ul class="details">
-				{SITEWIDE.map((d) => <li>{d}</li>)}
-			</ul>
+			<details class="section" id="everywhere">
+				<summary><h2>Everywhere</h2></summary>
+				<ul class="details">
+					{SITEWIDE.map((d) => <li>{d}</li>)}
+				</ul>
+			</details>
 
-			<h2 id="roll-only">Roll pages only</h2>
-			<ul class="details">
-				{ROLL_ONLY.map((d) => <li>{d}</li>)}
-			</ul>
+			<details class="section" id="roll-only">
+				<summary><h2>Roll pages only</h2></summary>
+				<ul class="details">
+					{ROLL_ONLY.map((d) => <li>{d}</li>)}
+				</ul>
+			</details>
 		</main>
 		<script>
 			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
+
+			// A link to a folded part opens it, and everything around it.
+			const all = [...document.querySelectorAll('details')];
+			const reveal = () => {
+				const target = document.getElementById(location.hash.slice(1));
+				for (let el = target?.closest('details'); el; el = el.parentElement?.closest('details') ?? null) el.open = true;
+				target?.scrollIntoView();
+			};
+			addEventListener('hashchange', reveal);
+			// The same link again (the hash doesn't change), after folding it.
+			document.querySelector('.toc')?.addEventListener('click', () => setTimeout(reveal));
+			if (location.hash) reveal();
+			document.querySelectorAll<HTMLElement>('[data-fold]').forEach((b) =>
+				b.addEventListener('click', () => all.forEach((d) => (d.open = b.dataset.fold === 'open'))),
+			);
 
 			const btn = document.getElementById('deus-toggle') as HTMLButtonElement;
 			const state = document.getElementById('deus-state') as HTMLElement;
