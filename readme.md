@@ -388,7 +388,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Game | Win on hard | Impossible after 60 s |
 |------|-------------|-----------------------|
 | Banana Raptor Sprint | survive 5 minutes | a wall of xenomorphs |
-| Paddle Fury | the match (best of 5) | the ball takes off, your paddle melts |
+| Paddle Fury | the match (best of 3, to 9) | the ball takes off, your paddle melts |
 | Nebula Swarm | clear wave 8 | walls of bullets |
 | Goat Slalom | 2,500 m | a Goat nobody outruns |
 | Noodle Maze | 100 snacks | the noodle never stops growing |
@@ -397,6 +397,9 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 
 - **Impossible**: a single mistake ends the game. Games ask for help (Deus Mode, Bullet
   Time, shield, lives) through `helpFor(() => level)`, which says no on impossible.
+- **Switching halfway** pauses the game and asks first; yes starts a new game on the new
+  level (`levelPicker` in `levels.js`). Every pause screen can restart, too. A dropped run
+  keeps its score, except in Paddle Fury.
 - **Scores** keep the best 10 per level in one list, with a `[Hard]` tag (`levelMark`);
   the Hall of Fame shows it too.
 - **Prize** (`prize.js`, `secrets.prize`): more than 5 minutes on hard in one game (runs

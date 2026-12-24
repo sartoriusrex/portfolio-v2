@@ -24,8 +24,9 @@ const opponents = [
 		<h1 class="qh-title">Hearts</h1>
 		<p class="qh-rules" id="qh-rules">Dodge the hearts (1 point each) and the Queen of spades (13). At 100 (easy: 50), the lowest score wins.</p>
 		<p class="qh-controls">
-			Play: click or tap a card, or <kbd>←</kbd>/<kbd>→</kbd> and <kbd>Enter</kbd>.
+			Play: click or tap a card, or <kbd>←</kbd>/<kbd>→</kbd> and <kbd>Enter</kbd>. Pause: <kbd>Esc</kbd>.
 			<button type="button" class="qh-small" id="qh-sound" aria-pressed="true">Sound: on</button>
+				<button type="button" class="qh-small" id="qh-pause" hidden>Pause</button>
 		</p>
 		<DesktopNote accent="#fe53bb" />
 		<LevelPicker
@@ -89,6 +90,11 @@ const opponents = [
 				<p class="qh-big" id="qh-between-title">Hand done</p>
 				<p class="qh-result" id="qh-between-body"></p>
 				<button type="button" class="qh-button" id="qh-next-button">Next hand</button>
+			</div>
+			<div class="qh-overlay" id="qh-paused" hidden>
+				<p class="qh-big">Paused</p>
+				<button type="button" class="qh-button" id="qh-resume-button">Resume</button>
+				<button type="button" class="qh-button qh-share" id="qh-restart-button">Restart</button>
 			</div>
 			<div class="qh-overlay" id="qh-over" hidden>
 				<p class="qh-big" id="qh-over-title">Game over</p>
@@ -591,6 +597,12 @@ const opponents = [
 		justify-content: center;
 		min-height: 0;
 		margin: 0.6em 0 0;
+	}
+
+	.qh-is-paused .qh-hand,
+	.qh-is-paused .qh-actions,
+	.qh-small[hidden] {
+		visibility: hidden;
 	}
 
 	/* ---------- overlays and buttons ---------- */

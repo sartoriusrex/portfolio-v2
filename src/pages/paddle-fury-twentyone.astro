@@ -10,13 +10,13 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="paddle-fury-twentyone"
 	description="Paddle Fury: a neon paddle duel against a computer that gets angrier every time you score. Table tennis rules, best of 3 or 5. Good luck."
-	about="Paddle Fury: a neon paddle duel. You are the cyan paddle on the left, the computer is the pink one on the right. Press Start (or Enter), then move with the mouse, a finger on the game, W and S, or the arrow keys. Table tennis rules: a game goes to 11, but you have to win by 2, and serves change every 2 points (every point from 10-10). A match is best of 3 games; on hard and impossible, best of 5. On impossible the first point you lose ends it, and no help works. Every game is harder than the one before, and every point you score makes the computer a bit nastier: the ball gets faster, its paddle gets quicker, bigger and smarter, yours shrinks, and later on its returns curve. Points it scores only nudge things a little. Hit the ball near the end of your paddle for a steep angle; swing while you hit for a bit of extra speed. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
+	about="Paddle Fury: a neon paddle duel. You are the cyan paddle on the left, the computer is the pink one on the right. Press Start (or Enter), then move with the mouse, a finger on the game, W and S, or the arrow keys. Table tennis rules: a game goes to 7 on easy and medium, 9 on hard and 11 on impossible, but you have to win by 2, and serves change every 2 points (every point once it is tied near the end). A match is best of 3 games; on impossible, best of 5. The ball gets faster with every point played. On impossible the first point you lose ends it, and no help works. Every game is harder than the one before, and every point you score makes the computer a bit nastier: the ball gets faster, its paddle gets quicker, bigger and smarter, yours shrinks, and later on its returns curve. Points it scores only nudge things a little. Hit the ball near the end of your paddle for a steep angle; swing while you hit for a bit of extra speed. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
 	<main class="pf">
 		<h1 class="pf-title">Paddle Fury</h1>
-		<p class="pf-rules" id="pf-rules">First to 11, by 2. Best of 3 games, each harder than the last (hard: best of 5).</p>
+		<p class="pf-rules" id="pf-rules">Win by 2. Every point makes the ball faster, and every game is harder than the last.</p>
 		<p class="pf-controls">
 			Move: mouse, finger, <kbd>W</kbd>/<kbd>S</kbd> or <kbd>↑</kbd>/<kbd>↓</kbd>. Pause: <kbd>Esc</kbd> or <kbd>P</kbd>.
 			<button type="button" class="pf-sound" id="pf-sound" aria-pressed="true">Sound: on</button>
@@ -25,10 +25,10 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<LevelPicker
 			accent="#08f7fe"
 			notes={{
-				easy: 'Best of 3 games. The computer takes its time.',
-				medium: 'Best of 3 games. Each one is harder than the last.',
-				hard: 'Best of 5 games, against a computer that starts out angry.',
-				impossible: 'The computer does not miss. The first point you lose is the last.',
+				easy: 'Best of 3 games to 7. The computer takes its time.',
+				medium: 'Best of 3 games to 7. Each one is harder than the last.',
+				hard: 'Best of 3 games to 9, against a computer that starts out angry.',
+				impossible: 'Best of 5 games to 11, on paper. The computer does not miss. The first point you lose is the last.',
 			}}
 		/>
 
@@ -49,6 +49,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<div class="pf-overlay" id="pf-paused" hidden>
 				<p class="pf-big">Paused</p>
 				<button type="button" class="pf-button" id="pf-resume-button">Resume</button>
+				<button type="button" class="pf-button pf-share" id="pf-restart-button">Restart</button>
 			</div>
 
 			<div class="pf-overlay" id="pf-over" hidden>

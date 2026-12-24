@@ -1,7 +1,7 @@
 import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
-import { hidePrize, runEnded } from './prize.js';
+import { hidePrize, runDropped, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -17,8 +17,8 @@ const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeCh
 /*
 	Paddle Fury: a neon paddle duel on a 320x180 canvas that CSS scales up with
 	chunky pixels. You are the left paddle, the computer is the right one. Table
-	tennis rules: a game goes to 11, by 2; serves change every 2 points; a match is
-	best of 3 (hard and impossible: best of 5). Every game is harder than the last,
+	tennis rules: a game goes to 7 (hard: 9, impossible: 11), by 2; serves change
+	every 2 points; a match is best of 3 (impossible: best of 5). Every game is harder than the last,
 	and every point YOU score makes the computer a little nastier.
 
 	- Fixed 240 Hz simulation step, so speed doesn't depend on the monitor and the
@@ -30,7 +30,6 @@ const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeCh
 const W = 320;
 const H = 180;
 const STEP = 1 / 240;
-const GAME_TO = 11;
 const GAME_PAUSE = 2.4; // seconds between two games
 
 const BALL = 4;
@@ -67,15 +66,17 @@ const C = {
 /*
 	The levels. Every game of a match is a step up: `from` is where each game
 	starts on the difficulty curve below (0-20), `per` how far each of your points
-	pushes it further. A match is best of 3, or best of 5 on hard and impossible.
+	pushes it further. `to` is what a game goes to, `quick` how much faster the ball
+	gets with every point played in a game, whoever scored it (px/s).
 	On impossible the computer doesn't miss, and one lost point ends the match.
 */
 const LEVEL = {
-	easy: { from: [0, 2, 4.5], per: 0.3 },
-	medium: { from: [2, 6, 10], per: 0.5 },
-	hard: { from: [5, 8, 10.5, 12.5, 14], per: 0.5 },
-	impossible: { from: [6, 6, 6, 6, 6], per: 0 }, // and up to 16 in a minute, see heat()
+	easy: { to: 7, from: [0, 2, 4], per: 0.5, quick: 11 },
+	medium: { to: 7, from: [2, 5.5, 9], per: 0.7, quick: 14 },
+	hard: { to: 9, from: [4, 6, 8], per: 0.6, quick: 15 },
+	impossible: { to: 11, from: [6, 6, 6, 6, 6], per: 0, quick: 10 }, // and up to 16 in a minute, see heat()
 };
+const gameTo = () => LEVEL[level].to;
 const bestOf = () => LEVEL[level].from.length;
 const gamesNeeded = () => Math.ceil(bestOf() / 2);
 
@@ -88,9 +89,9 @@ const heat = (p, game) => (level === 'impossible' ? Math.min(DOOM_AT, s?.t ?? 0)
 function defaultLevel(p, c, game = 1) {
 	const h = heat(p, game);
 	const L = {
-		ballBase: 150 + 8 * h + 1.5 * c, // serve-ish speed, px/s
-		hitGain: 1.045 + 0.002 * h, // every paddle hit speeds the ball up...
-		speedCap: 1.7, // ...up to this multiple of ballBase
+		ballBase: 165 + 8 * h + LEVEL[level].quick * (p + c), // serve-ish speed, px/s
+		hitGain: 1.09 + 0.002 * h, // every paddle hit speeds the ball up...
+		speedCap: 2.1, // ...up to this multiple of ballBase
 		aiSpeed: 105 + 11 * h + 2 * c, // computer paddle top speed, px/s
 		reactX: W * Math.max(0.3, 0.64 - 0.016 * h - 0.002 * c), // computer starts reading the ball here
 		reactDelay: Math.max(0.03, 0.2 - 0.009 * h), // seconds before it moves after reading
@@ -118,6 +119,7 @@ const overOverlay = document.getElementById('pf-over');
 const overTitle = document.getElementById('pf-over-title');
 const startButton = document.getElementById('pf-start-button');
 const resumeButton = document.getElementById('pf-resume-button');
+const restartButton = document.getElementById('pf-restart-button');
 const againButton = document.getElementById('pf-again-button');
 const shareButton = document.getElementById('pf-share-button');
 const soundButton = document.getElementById('pf-sound');
@@ -245,13 +247,18 @@ soundButton.addEventListener('click', () => {
 
 let state = 'idle'; // idle | running | paused | over
 
-// Picked before a match; a match keeps its level.
+// Picked before a match; another one halfway means a new match.
 const picker = levelPicker('paddle-fury-twentyone', (l) => {
 	level = l;
 	if (state !== 'idle') return;
 	s = newMatch();
 	render();
 	updateText();
+}, {
+	playing: () => state === 'running' || state === 'paused',
+	pause: () => state === 'running' && pause(),
+	restart,
+	resumeButton,
 });
 level = picker.level;
 
@@ -409,16 +416,16 @@ function bounceOff(paddleY, paddleH, dir) {
 	b.vy = Math.sin(angle) * speed;
 }
 
-/** Has a taken the game? First to 11, but by at least 2. */
-const takesGame = (a, b) => a >= GAME_TO && a - b >= 2;
+/** Has a taken the game? First to 7, 9 or 11, but by at least 2. */
+const takesGame = (a, b) => a >= gameTo() && a - b >= 2;
 
 /**
  * Who serves, by the table tennis rules: two serves each in turn, one each from
- * 10-10 on. The computer serves first in the first game, you in the second, and so on.
+ * a point before the end on (6-6 in a game to 7). The computer serves first in the first game, you in the second, and so on.
  */
 function server() {
 	const n = s.p + s.c;
-	const turn = s.p >= GAME_TO - 1 && s.c >= GAME_TO - 1 ? n : Math.floor(n / 2);
+	const turn = s.p >= gameTo() - 1 && s.c >= gameTo() - 1 ? n : Math.floor(n / 2);
 	return (turn + s.game) % 2 ? 'cpu' : 'you';
 }
 
@@ -500,7 +507,7 @@ function update(dt) {
 	s.banner = Math.max(0, s.banner - dt);
 	if (level === 'impossible') {
 		// Harder by the second; after a minute the ball takes off and your paddle melts.
-		if (s.t < DOOM_AT) s.L = levelFor(0, 0, 1);
+		if (s.t < DOOM_AT) s.L = levelFor(s.p, s.c, s.game);
 		else {
 			s.L.ballBase = Math.min(3000, s.L.ballBase + 350 * dt);
 			s.L.speedCap = 1;
@@ -654,6 +661,7 @@ window.addEventListener('blur', () => {
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+restartButton.addEventListener('click', restart);
 wireTouchPause(document.getElementById('pf-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const text = s.won
@@ -679,7 +687,6 @@ function show(overlay) {
 // Time played in this game: the Goat only comes after a long one.
 const clock = playClock();
 function busy(on) {
-	picker.lock(state === 'running' || state === 'paused');
 	clock.run(on);
 	if (on) holdQuiet('paddle-fury-twentyone');
 	else releaseQuiet('paddle-fury-twentyone');
@@ -713,7 +720,7 @@ function start() {
 	s.player.h = playerTargetH();
 	nextServe(1.4);
 	announce(
-		`Go! Best of ${bestOf()} games to 11. ` +
+		`Go! Best of ${bestOf()} games to ${gameTo()}. ` +
 			'Move with the mouse, a finger, W and S, or the arrow keys.' +
 			(s.deus ? ' Deus Mode active: a giant paddle, and your misses do not count.' : '') +
 			(s.slow ? ' Bullet time: the ball and the computer move in slow motion.' : ''),
@@ -733,6 +740,12 @@ function pause() {
 	}
 	announce('Paused.');
 	render();
+}
+
+/** Drop this run and start a new one, on the level picked. */
+function restart() {
+	runDropped(level, clock.ms());
+	start();
 }
 
 function resume() {
@@ -1070,6 +1083,7 @@ updateText();
 if (new URLSearchParams(location.search).has('debug')) {
 	// Test hook, only with ?debug in the URL.
 	window.pfDebug = {
+		LEVEL,
 		get state() {
 			return state;
 		},

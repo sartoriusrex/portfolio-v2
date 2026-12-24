@@ -1,7 +1,7 @@
 import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
-import { hidePrize, runEnded } from './prize.js';
+import { hidePrize, runDropped, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -323,6 +323,7 @@ const overOverlay = document.getElementById('nm-over');
 const overTitle = document.getElementById('nm-over-title');
 const startButton = document.getElementById('nm-start-button');
 const resumeButton = document.getElementById('nm-resume-button');
+const restartButton = document.getElementById('nm-restart-button');
 const againButton = document.getElementById('nm-again-button');
 const shareButton = document.getElementById('nm-share-button');
 const soundButton = document.getElementById('nm-sound');
@@ -579,13 +580,18 @@ const SNACK_KINDS = Object.keys(SNACKS);
 let state = 'idle'; // idle | running | paused | over
 let s;
 
-// Picked before a run; a run keeps its level.
+// Picked before a run; another one halfway means a new run.
 const picker = levelPicker('labyrinth-noodle-crawl', (l) => {
 	level = l;
 	if (state !== 'idle') return;
 	s = newRun();
 	render();
 	updateText();
+}, {
+	playing: () => state === 'running' || state === 'paused',
+	pause: () => state === 'running' && pause(),
+	restart,
+	resumeButton,
 });
 level = picker.level;
 s = newRun();
@@ -825,6 +831,7 @@ for (const button of pad.querySelectorAll('button[data-dir]')) {
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+restartButton.addEventListener('click', restart);
 wireTouchPause(document.getElementById('nm-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const text = s.capped
@@ -850,7 +857,6 @@ function show(overlay) {
 // Time played in this game: the Goat only comes after a long one.
 const clock = playClock();
 function busy(on) {
-	picker.lock(state === 'running' || state === 'paused');
 	clock.run(on);
 	if (on) holdQuiet('labyrinth-noodle-crawl');
 	else releaseQuiet('labyrinth-noodle-crawl');
@@ -889,6 +895,17 @@ function pause() {
 	}
 	announce('Paused.');
 	render();
+}
+
+/** Drop this run and start a new one, on the level picked. */
+function restart() {
+	// What was reached so far still counts.
+	if (s.score > 0) {
+		scores = loadScores();
+		recordScore(s.score, s.deus);
+	}
+	runDropped(level, clock.ms());
+	start();
 }
 
 function resume() {

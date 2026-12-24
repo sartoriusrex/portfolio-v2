@@ -1,7 +1,7 @@
 import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
-import { hidePrize, runEnded } from './prize.js';
+import { hidePrize, runDropped, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { toast } from '../secrets/fx.js';
@@ -87,6 +87,7 @@ const pausedOverlay = document.getElementById('brs-paused');
 const overOverlay = document.getElementById('brs-over');
 const startButton = document.getElementById('brs-start-button');
 const resumeButton = document.getElementById('brs-resume-button');
+const restartButton = document.getElementById('brs-restart-button');
 const againButton = document.getElementById('brs-again-button');
 const overTitle = document.getElementById('brs-over-title');
 const resultEl = document.getElementById('brs-result');
@@ -578,19 +579,23 @@ let state = 'idle'; // idle | running | paused | over
 const clock = playClock(); // time played in this run
 function quiet() {
 	clock.run(state === 'running');
-	picker.lock(state === 'running' || state === 'paused');
 	if (state === 'running') holdQuiet('banana-raptor-sprint');
 	else releaseQuiet('banana-raptor-sprint');
 }
 let s; // the current run
 
-// Picked before a run; a run keeps its level.
+// Picked before a run; another one halfway means a new run.
 const picker = levelPicker('banana-raptor-sprint', (l) => {
 	level = l;
 	if (state !== 'idle') return;
 	s = newRun();
 	render();
 	updateText(true);
+}, {
+	playing: () => state === 'running' || state === 'paused',
+	pause: () => state === 'running' && pause(),
+	restart,
+	resumeButton,
 });
 level = picker.level;
 
@@ -779,6 +784,7 @@ shareButton?.addEventListener('click', async () => {
 });
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+restartButton.addEventListener('click', restart);
 wireTouchPause(document.getElementById('brs-pause'), () => state === 'running', pause);
 
 document.addEventListener('visibilitychange', () => {
@@ -833,6 +839,17 @@ function pause() {
 	}
 	announce('Paused.');
 	render();
+}
+
+/** Drop this run and start a new one, on the level picked. */
+function restart() {
+	// What was reached so far still counts.
+	if (s.t >= 1) {
+		scores = loadScores();
+		recordScore(Math.round(s.t * 10) / 10, s.deus, s.slow);
+	}
+	runDropped(level, clock.ms());
+	start();
 }
 
 function resume() {

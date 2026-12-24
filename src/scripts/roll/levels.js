@@ -7,6 +7,7 @@ import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { invulnerable, onShieldChange, shieldActive } from '../../lib/shield.js';
 import { hasExtraLife, lifeLost, takeExtraLife } from '../../lib/lives.js';
 import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 
 export const LEVELS = ['easy', 'medium', 'hard', 'impossible'];
 export const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard', impossible: 'Impossible' };
@@ -19,35 +20,63 @@ export const DOOM_AT = 60;
 export const levelOf = (e) => (LEVELS.includes(e.level) ? e.level : 'medium');
 
 /**
- * The picker. lock(true) while a game is on: a level is for a whole game.
- * @param {string} slug @param {(level: string) => void} [onChange]
+ * The picker. A level is for a whole game: picking another one halfway pauses the
+ * game and asks first, and yes means a new game.
+ * @param {string} slug
+ * @param {(level: string) => void} onChange another level, with no game going on
+ * @param {{ playing: () => boolean, pause: () => void, restart: () => void, resumeButton: HTMLElement }} game
+ *   restart() must read picker.level
  */
-export function levelPicker(slug, onChange = () => {}) {
+export function levelPicker(slug, onChange, game) {
 	const box = /** @type {HTMLFieldSetElement} */ (document.getElementById('roll-levels'));
 	const note = document.getElementById('roll-level-note');
+	const dialog = /** @type {HTMLDialogElement} */ (document.getElementById('roll-switch'));
 	const inputs = /** @type {HTMLInputElement[]} */ ([...box.querySelectorAll('input')]);
 	const key = `${slug}.level`;
-	const current = () => inputs.find((i) => i.checked) ?? inputs[1];
-	const describe = () => (note.textContent = current().dataset.note);
+	let level = 'medium';
+	let wanted = level;
+	const check = () => {
+		for (const i of inputs) i.checked = i.value === level;
+		note.textContent = inputs.find((i) => i.checked).dataset.note;
+	};
+	const set = (l) => {
+		level = l;
+		check();
+		try {
+			localStorage.setItem(key, l);
+		} catch {}
+	};
 	try {
 		const saved = localStorage.getItem(key);
-		for (const i of inputs) i.checked = i.value === (LEVELS.includes(saved) ? saved : 'medium');
+		if (LEVELS.includes(saved)) level = saved;
 	} catch {}
-	describe();
-	box.addEventListener('change', () => {
-		describe();
-		try {
-			localStorage.setItem(key, current().value);
-		} catch {}
-		onChange(current().value);
+	check();
+	box.addEventListener('change', (e) => {
+		wanted = /** @type {HTMLInputElement} */ (e.target).value;
+		if (!game.playing()) {
+			set(wanted);
+			onChange(level);
+			return;
+		}
+		check(); // the old level stays until the answer
+		game.pause();
+		document.getElementById('roll-switch-text').textContent = `Switching to ${LEVEL_NAMES[wanted]} starts a new game. Your ${LEVEL_NAMES[level]} game ends here.`;
+		dialog.returnValue = '';
+		holdQuiet('level-switch');
+		dialog.showModal();
+	});
+	// The game behind it must not see these keys (Esc, Enter, P).
+	dialog.addEventListener('keydown', (e) => e.stopPropagation());
+	dialog.addEventListener('close', () => {
+		releaseQuiet('level-switch');
+		if (dialog.returnValue === 'yes') {
+			set(wanted);
+			game.restart();
+		} else game.resumeButton.focus();
 	});
 	return {
 		get level() {
-			return current().value;
-		},
-		/** @param {boolean} on */
-		lock(on) {
-			box.disabled = on;
+			return level;
 		},
 	};
 }

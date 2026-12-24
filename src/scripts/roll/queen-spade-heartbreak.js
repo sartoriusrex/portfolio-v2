@@ -9,7 +9,7 @@ import {
   levelPicker,
   toShow,
 } from "./levels.js";
-import { hidePrize, runEnded } from "./prize.js";
+import { hidePrize, runDropped, runEnded } from "./prize.js";
 import { holdQuiet, releaseQuiet } from "../secrets/fx.js";
 import { shareScore } from "./share.js";
 import { noteGameWon } from "../../lib/achievements.js";
@@ -444,6 +444,10 @@ const betweenOverlay = $("qh-between");
 const overOverlay = $("qh-over");
 const startBtn = $("qh-start-button");
 const nextBtn = $("qh-next-button");
+const pausedOverlay = $("qh-paused");
+const pauseBtn = $("qh-pause");
+const resumeBtn = $("qh-resume-button");
+const restartBtn = $("qh-restart-button");
 const againBtn = $("qh-again-button");
 const shareBtn = $("qh-share-button");
 const soundBtn = $("qh-sound");
@@ -632,12 +636,16 @@ const AI_MS = 650;
 const VIEW_MS = 1000;
 const CANCEL = Symbol("cancel");
 
+let paused = false;
+let resumers = []; // what waits for the end of a pause
+
 const check = (token) => {
   if (token !== gen) throw CANCEL;
 };
 const sleep = async (ms, token) => {
   if (speed > 0) await new Promise((r) => setTimeout(r, ms * speed));
   else await Promise.resolve();
+  while (paused) await new Promise((r) => resumers.push(r));
   check(token);
 };
 
@@ -658,14 +666,18 @@ function resolvePending(kind, value) {
 // Time played in this game, for the prize and for impossible.
 let doomTimer = 0;
 const clock = playClock();
-// Picked before a game; a game keeps its level.
-const picker = levelPicker("queen-spade-heartbreak", (l) => {
-  if (state === "idle") level = l;
-});
+const playing = () => state !== "idle" && state !== "over";
+// Picked before a game; another one halfway means a new game.
+const picker = levelPicker(
+  "queen-spade-heartbreak",
+  (l) => {
+    if (state === "idle") level = l;
+  },
+  { playing, pause, restart, resumeButton: resumeBtn },
+);
 level = picker.level;
 
 function busy(on) {
-  picker.lock(on);
   clearInterval(doomTimer);
   if (on && level === "impossible")
     doomTimer = setInterval(() => {
@@ -677,8 +689,43 @@ function busy(on) {
 }
 
 function show(overlay) {
-  for (const o of [startOverlay, betweenOverlay, overOverlay])
+  for (const o of [startOverlay, betweenOverlay, overOverlay, pausedOverlay])
     o.hidden = o !== overlay;
+}
+
+/** Everybody waits, the clock too, and your cards are hidden. */
+function pause() {
+  if (paused || !playing()) return;
+  paused = true;
+  busy(false);
+  main.classList.add("qh-is-paused");
+  handEl.inert = passBtn.inert = true;
+  show(pausedOverlay);
+  resumeBtn.focus({ preventScroll: true });
+  announce("Paused.");
+}
+
+function unpause() {
+  paused = false;
+  main.classList.remove("qh-is-paused");
+  handEl.inert = passBtn.inert = false;
+  for (const r of resumers.splice(0)) r();
+}
+
+function resume() {
+  if (!paused) return;
+  unpause();
+  busy(true);
+  show(state === "between" ? betweenOverlay : null);
+  if (state === "between") nextBtn.focus({ preventScroll: true });
+  else handEl.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
+  announce("Back to it.");
+}
+
+/** Drop this game and start a new one, on the level picked. */
+function restart() {
+  runDropped(level, clock.ms());
+  start();
 }
 
 const dirText = (dir) =>
@@ -693,6 +740,7 @@ function start() {
   gen++;
   if (pending) pending.rej(CANCEL);
   pending = null;
+  unpause();
   clearTimeout(goatTimer);
   ensureAudio();
   confettiEl.replaceChildren();
@@ -847,7 +895,7 @@ async function playHand(token) {
         if (winner > 0) quip(winner, PLAYERS[winner].queen);
       }
       await collect(winner);
-      check(token);
+      await sleep(0, token); // also waits out a pause
       announce(
         `${winner === 0 ? "You take" : `${PLAYERS[winner].name} takes`} the trick${pts ? `, with ${pts} point${pts === 1 ? "" : "s"}` : ""}.`,
       );
@@ -1120,6 +1168,7 @@ function render() {
   renderHand();
   renderPass();
   renderZeus();
+  pauseBtn.hidden = !playing();
 }
 
 function renderSeats() {
@@ -1336,6 +1385,15 @@ passBtn.addEventListener("click", () => {
 });
 
 startBtn.addEventListener("click", start);
+pauseBtn.addEventListener("click", pause);
+resumeBtn.addEventListener("click", resume);
+restartBtn.addEventListener("click", restart);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !playing() || e.defaultPrevented) return;
+  if (e.target.closest?.("input, textarea") || document.querySelector(".goat-layer")) return;
+  if (paused) resume();
+  else pause();
+});
 againBtn.addEventListener("click", start);
 nextBtn.addEventListener("click", () => resolvePending("next"));
 shareBtn.addEventListener("click", () => {

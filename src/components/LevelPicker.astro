@@ -1,5 +1,6 @@
 ---
-// The four difficulty levels, chosen before a game starts (src/scripts/roll/levels.js),
+// The four difficulty levels (src/scripts/roll/levels.js), the question whether to
+// drop the current game when somebody picks another one halfway,
 // and the box where the prize for playing on hard shows up (src/scripts/roll/prize.js).
 interface Props {
 	accent: string;
@@ -27,6 +28,16 @@ const levels = [
 </fieldset>
 <p class="levels__note" id="roll-level-note" aria-live="polite">{notes.medium}</p>
 <div class="prize" id="roll-prize" role="status" hidden></div>
+<dialog class="switch" id="roll-switch" aria-labelledby="roll-switch-title" aria-describedby="roll-switch-text" style={`--accent:${accent}`}>
+	<form method="dialog">
+		<p class="switch__title" id="roll-switch-title">Are you sure?</p>
+		<p class="switch__text" id="roll-switch-text"></p>
+		<div class="switch__buttons">
+			<button value="no" autofocus>Keep playing</button>
+			<button value="yes" class="switch__yes">Start a new game</button>
+		</div>
+	</form>
+</dialog>
 
 <style>
 	.levels {
@@ -86,12 +97,60 @@ const levels = [
 		outline-offset: 2px;
 	}
 
-	.levels:disabled .levels__one input {
-		cursor: not-allowed;
+	.switch {
+		max-width: min(26em, calc(100vw - 32px));
+		padding: 1em 1.2em 1.2em;
+		border: 3px solid var(--accent);
+		background: #05050c;
+		color: #fefefe;
+		font: inherit;
+		text-align: center;
 	}
 
-	.levels:disabled .levels__one input:not(:checked) + span {
-		color: #8c8c9c;
+	.switch::backdrop {
+		background: rgba(5, 5, 12, 0.75);
+	}
+
+	.switch__title {
+		margin: 0;
+		font-size: 1.7em;
+		line-height: 1;
+		color: #fff700;
+	}
+
+	.switch__text {
+		margin: 0.5em 0 0.9em;
+	}
+
+	.switch__buttons {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.6em;
+	}
+
+	.switch button {
+		min-height: 44px;
+		padding: 0 0.9em;
+		border: 2px solid var(--accent);
+		background: #05050c;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.switch .switch__yes {
+		background: var(--accent);
+		color: #05050c;
+	}
+
+	.switch button:hover {
+		text-decoration: underline;
+	}
+
+	.switch button:focus-visible {
+		outline: 3px solid #fefefe;
+		outline-offset: 2px;
 	}
 
 	.levels__note {

@@ -63,6 +63,7 @@ const pauseBtn = /** @type {HTMLButtonElement} */ ($('sol-pause'));
 const hintBtn = $('sol-hint');
 const pausedEl = $('sol-paused');
 const resumeBtn = $('sol-resume');
+const restartBtn = $('sol-restart');
 const winEl = $('sol-win');
 const winTitle = $('sol-win-title');
 const winResult = $('sol-win-result');
@@ -946,7 +947,6 @@ function startTicker() {
 
 function updateStatus() {
 	const { draw, rounds } = LEVEL[level];
-	picker.lock(started && !won && !lost);
 	timeEl.textContent = clockText();
 	movesEl.textContent = String(g.moves);
 	undoBtn.disabled = level === 'impossible' || !history.length || won || lost || autoRunning || paused;
@@ -994,6 +994,7 @@ document.addEventListener('visibilitychange', () => {
 
 pauseBtn.addEventListener('click', () => (paused ? resume() : pause()));
 resumeBtn.addEventListener('click', resume);
+restartBtn.addEventListener('click', restart);
 undoBtn.addEventListener('click', undo);
 newBtn.addEventListener('click', () => newGame());
 againBtn.addEventListener('click', () => newGame());
@@ -1115,6 +1116,12 @@ function lose(why) {
 	updateStatus();
 	againBtn.focus();
 	announce(`Game over. ${winResult.textContent}`);
+}
+
+/** From the pause screen, or for another level. */
+function restart() {
+	newGame();
+	focusPile('stock');
 }
 
 function newGame(s) {
@@ -1298,10 +1305,14 @@ function renderScores() {
 
 // ---------- boot ----------
 
-// Picked before the first move; a game keeps its level.
-const picker = levelPicker(SLUG, () => {
-	if (!started) newGame();
-});
+// Picked before the first move; another one halfway means a new game.
+const picker = levelPicker(
+	SLUG,
+	() => {
+		if (!started) newGame();
+	},
+	{ playing: () => started && !won && !lost, pause, restart, resumeButton: resumeBtn },
+);
 level = picker.level;
 
 measure();

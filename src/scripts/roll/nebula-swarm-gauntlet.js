@@ -1,7 +1,7 @@
 import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
-import { hidePrize, runEnded } from './prize.js';
+import { hidePrize, runDropped, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -121,6 +121,7 @@ const pausedOverlay = document.getElementById('nsg-paused');
 const overOverlay = document.getElementById('nsg-over');
 const startButton = document.getElementById('nsg-start-button');
 const resumeButton = document.getElementById('nsg-resume-button');
+const restartButton = document.getElementById('nsg-restart-button');
 const againButton = document.getElementById('nsg-again-button');
 const shareButton = document.getElementById('nsg-share-button');
 const soundButton = document.getElementById('nsg-sound');
@@ -389,12 +390,17 @@ const sfx = {
 let state = 'idle'; // idle | running | paused | over
 let s = null;
 
-// Picked before a run; a run keeps its level.
+// Picked before a run; another one halfway means a new run.
 const picker = levelPicker('nebula-swarm-gauntlet', (l) => {
 	level = l;
 	if (state !== 'idle') return;
 	render();
 	updateText(true);
+}, {
+	playing: () => state === 'running' || state === 'paused',
+	pause: () => state === 'running' && pause(),
+	restart,
+	resumeButton,
 });
 level = picker.level;
 let goatTimer = 0;
@@ -606,6 +612,7 @@ canvas.addEventListener('pointercancel', release);
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+restartButton.addEventListener('click', restart);
 wireTouchPause(document.getElementById('nsg-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const how = s && s.capped ? 'broke the scoreboard' : `scored ${fmt(lastScore)} points`;
@@ -632,7 +639,6 @@ let acc = 0;
 // Time played in this game: the Goat only comes after a long one.
 const clock = playClock();
 function setQuiet(on) {
-	picker.lock(state === 'running' || state === 'paused');
 	clock.run(on);
 	if (on) holdQuiet('nebula-swarm-gauntlet');
 	else releaseQuiet('nebula-swarm-gauntlet');
@@ -683,6 +689,17 @@ function pause() {
 	}
 	announce('Paused.');
 	render();
+}
+
+/** Drop this run and start a new one, on the level picked. */
+function restart() {
+	// What was reached so far still counts.
+	if (s.score > 0) {
+		scores = loadScores();
+		recordScore(s.score, s.deus, s.slow);
+	}
+	runDropped(level, clock.ms());
+	start();
 }
 
 function resume() {

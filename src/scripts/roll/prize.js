@@ -58,6 +58,11 @@ export function hidePrize() {
 	if (box) box.hidden = true;
 }
 
+/** A run was dropped for a new one: its minutes count, the prize waits for the next end. */
+export function runDropped(level, playedMs) {
+	if (level === 'hard') ms += playedMs;
+}
+
 /**
  * A run just ended.
  * @param {string} level @param {number} playedMs time played in it, pauses left out

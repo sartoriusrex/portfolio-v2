@@ -1,7 +1,7 @@
 import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
-import { hidePrize, runEnded } from './prize.js';
+import { hidePrize, runDropped, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -110,6 +110,7 @@ const pausedOverlay = document.getElementById('gcs-paused');
 const overOverlay = document.getElementById('gcs-over');
 const startButton = document.getElementById('gcs-start-button');
 const resumeButton = document.getElementById('gcs-resume-button');
+const restartButton = document.getElementById('gcs-restart-button');
 const againButton = document.getElementById('gcs-again-button');
 const shareButton = document.getElementById('gcs-share-button');
 const soundButton = document.getElementById('gcs-sound');
@@ -425,12 +426,17 @@ const sfx = {
 let state = 'idle'; // idle | running | paused | over
 let s = null;
 
-// Picked before a run; a run keeps its level.
+// Picked before a run; another one halfway means a new run.
 const picker = levelPicker('goat-chased-slalom', (l) => {
 	level = l;
 	if (state !== 'idle') return;
 	render();
 	updateText(true);
+}, {
+	playing: () => state === 'running' || state === 'paused',
+	pause: () => state === 'running' && pause(),
+	restart,
+	resumeButton,
 });
 level = picker.level;
 const goatAt = () => LEVEL[level].goat[0];
@@ -619,6 +625,7 @@ for (const b of pad.querySelectorAll('button')) {
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+restartButton.addEventListener('click', restart);
 wireTouchPause(document.getElementById('gcs-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const how = lastCaught
@@ -647,7 +654,6 @@ let acc = 0;
 // Time played in this game: the Goat only comes after a long one.
 const clock = playClock();
 function setQuiet(on) {
-	picker.lock(state === 'running' || state === 'paused');
 	clock.run(on);
 	if (on) holdQuiet('goat-chased-slalom');
 	else releaseQuiet('goat-chased-slalom');
@@ -698,6 +704,17 @@ function pause() {
 	}
 	announce('Paused.');
 	render();
+}
+
+/** Drop this run and start a new one, on the level picked. */
+function restart() {
+	// What was reached so far still counts.
+	if (score() > 0) {
+		scores = loadScores();
+		recordScore(Math.min(score(), SCORE_CAP), s.deus, s.slow);
+	}
+	runDropped(level, clock.ms());
+	start();
 }
 
 function resume() {
