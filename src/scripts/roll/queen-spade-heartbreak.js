@@ -1,10 +1,24 @@
 import { summonGoat } from "./goat.js";
-import { playClock } from "./goat-time.js";
+import { goatComes, playClock } from "./goat-time.js";
+import {
+  DOOM_AT,
+  bestOn,
+  helpFor,
+  keepPerLevel,
+  levelMark,
+  levelPicker,
+  toShow,
+} from "./levels.js";
+import { hidePrize, runEnded } from "./prize.js";
 import { holdQuiet, releaseQuiet } from "../secrets/fx.js";
 import { shareScore } from "./share.js";
-import { deusActive, onDeusChange } from "../../lib/deus.js";
-import { invulnerable, shieldActive } from "../../lib/shield.js";
 import { noteGameWon } from "../../lib/achievements.js";
+
+let level = "medium";
+// Every kind of help, but never on impossible.
+const { deusActive, onDeusChange, invulnerable, shieldActive } = helpFor(
+  () => level,
+);
 
 /*
 	Hearts: you (South) against Wizzle the wizard (West), Tiny Arms the raptor
@@ -17,6 +31,8 @@ import { noteGameWon } from "../../lib/achievements.js";
 	- Each heart is 1 point, the Queen of spades 13. Take all 26 ("shoot the
 	  moon") and everyone else gets 26 instead.
 	- When someone reaches 100, the lowest total wins.
+	- Two known variants: on easy the Jack of diamonds takes 10 points off, on
+	  hard the 10 of clubs doubles what its taker got in that hand.
 
 	Cards are numbers 0-51: suit = floor(c / 13) in the order clubs, diamonds,
 	spades, hearts; rank = c % 13 + 2 (2-14, 14 = ace). So 0 is the 2 of clubs.
@@ -34,7 +50,22 @@ const SUITS = ["clubs", "diamonds", "spades", "hearts"];
 const SUIT_SYM = ["♣", "♦", "♠", "♥"];
 const TWO_CLUBS = 0;
 const QS = SPADES * 13 + 10; // Queen of spades
-const GAME_TO = 100;
+const JD = 13 + 9; // Jack of diamonds
+const TEN = 8; // 10 of clubs
+
+/*
+  The levels. to: the total that ends the game. jack, ten: see scoreHand().
+  play: how the computers pick a card (computerPlay). pace: how long they take.
+  On impossible all three play against you, and they see your cards. One point
+  and you lose; after a minute (DOOM_AT) you get the Queen no matter what.
+  Medium is the game as it was before there were levels.
+*/
+const LEVEL = {
+  easy: { to: 50, jack: true, play: "careless", pace: 1 },
+  medium: { to: 100, play: "normal", pace: 1 },
+  hard: { to: 100, ten: true, play: "sharp", pace: 1 },
+  impossible: { to: 100, play: "together", pace: 0.6 },
+};
 const MOON_CHANCE = 0.6; // how often a computer with a moon-worthy hand goes for it
 
 const SCORE_KEY = "queen-spade-heartbreak.scores";
@@ -199,8 +230,11 @@ function exchange(h, passes) {
   return got;
 }
 
-/** Points per seat for a finished hand. Zeus (Deus Mode) makes the Queen worth 0 for you. */
-function scoreHand(taken, zeus = false) {
+/**
+ * Points per seat for a finished hand. Zeus (Deus Mode) makes the Queen worth 0
+ * for you. jack: the Jack of diamonds is worth -10. ten: the 10 of clubs doubles.
+ */
+function scoreHand(taken, zeus = false, { jack = false, ten = false } = {}) {
   const raw = taken.map(handPts);
   const moon = raw.findIndex((p) => p === 26);
   if (moon >= 0)
@@ -212,6 +246,8 @@ function scoreHand(taken, zeus = false) {
   const pts = [...raw];
   const zeusSaved = zeus && taken[0].includes(QS);
   if (zeusSaved) pts[0] -= 13;
+  if (ten) pts[taken.findIndex((t) => t.includes(TEN))] *= 2;
+  if (jack) pts[taken.findIndex((t) => t.includes(JD))] -= 10;
   return { pts, moon: -1, zeusSaved };
 }
 
@@ -315,6 +351,84 @@ function aiPlay(seat, h) {
     },
     true,
   );
+}
+
+// The better computers try every card they may play: the rest of the hand is
+// played out with aiPlay in all four seats, and the best ending wins.
+
+/** A copy of the hand to try things on. hands: other cards for some seats. */
+const copyHand = (hh, hands = hh.hands) => ({
+  ...hh,
+  hands: hands.map((x) => [...x]),
+  taken: hh.taken.map((x) => [...x]),
+  trick: [...hh.trick],
+  played: new Set(hh.played),
+  shoot: [...hh.shoot],
+});
+
+/** Plays `card`, then the rest of the hand. until: stop early once this is true. */
+function playOut(t, seat, card, until = () => false) {
+  let next = card;
+  for (;;) {
+    const w = applyPlay(t, t.turn, next);
+    if (w >= 0) {
+      finishTrick(t, w);
+      if (t.trickNo >= 13 || until(t)) return t;
+    }
+    next = aiPlay(t.turn, t);
+  }
+}
+
+/** The cards `seat` can't see, dealt at random to the others. */
+function guessHands(seat, hh) {
+  const unseen = hh.hands.flatMap((x, s) => (s === seat ? [] : x));
+  for (let i = unseen.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [unseen[i], unseen[j]] = [unseen[j], unseen[i]];
+  }
+  return hh.hands.map((x, s) =>
+    s === seat ? x : unseen.splice(0, x.length).sort((a, b) => a - b),
+  );
+}
+
+const GUESSES = 10;
+/** Hard: the card that costs `seat` the least, over a few guesses of who has what. */
+function sharpPlay(seat, hh) {
+  const legal = legalCards(hh.hands[seat], hh);
+  if (legal.length === 1 || hh.shoot[seat]) return aiPlay(seat, hh);
+  const cost = legal.map(() => 0);
+  for (let n = 0; n < GUESSES; n++) {
+    const hands = guessHands(seat, hh);
+    legal.forEach((c, i) => {
+      const end = playOut(copyHand(hh, hands), seat, c);
+      cost[i] += scoreHand(end.taken, false, LEVEL.hard).pts[seat];
+    });
+  }
+  return legal[cost.indexOf(Math.min(...cost))];
+}
+
+/** Impossible: the card that gives you a point the soonest. They see your hand. */
+function togetherPlay(seat, hh) {
+  const legal = legalCards(hh.hands[seat], hh);
+  if (legal.length === 1) return legal[0];
+  const caught = (t) => handPts(t.taken[0]) > 0;
+  const soon = legal.map((c) => {
+    const end = playOut(copyHand(hh), seat, c, caught);
+    return caught(end) ? end.trickNo : 99;
+  });
+  const best = Math.min(...soon);
+  return best === 99 ? aiPlay(seat, hh) : legal[soon.indexOf(best)];
+}
+
+function computerPlay(seat, hh) {
+  const { play } = LEVEL[level];
+  if (play === "sharp") return sharpPlay(seat, hh);
+  if (play === "together") return togetherPlay(seat, hh);
+  if (play === "careless" && Math.random() < 0.35) {
+    const legal = legalCards(hh.hands[seat], hh);
+    return legal[Math.floor(Math.random() * legal.length)];
+  }
+  return aiPlay(seat, hh);
 }
 
 // ---------- DOM ----------
@@ -541,9 +655,22 @@ function resolvePending(kind, value) {
   return true;
 }
 
-// Time played in this game: the Goat only comes after a long one.
+// Time played in this game, for the prize and for impossible.
+let doomTimer = 0;
 const clock = playClock();
+// Picked before a game; a game keeps its level.
+const picker = levelPicker("queen-spade-heartbreak", (l) => {
+  if (state === "idle") level = l;
+});
+level = picker.level;
+
 function busy(on) {
+  picker.lock(on);
+  clearInterval(doomTimer);
+  if (on && level === "impossible")
+    doomTimer = setInterval(() => {
+      if (clock.ms() >= DOOM_AT * 1000) doom();
+    }, 250);
   clock.run(on);
   if (on) holdQuiet("queen-spade-heartbreak");
   else releaseQuiet("queen-spade-heartbreak");
@@ -571,6 +698,8 @@ function start() {
   confettiEl.replaceChildren();
   slotEls.forEach((s) => s.replaceChildren());
   recordUnfinished();
+  hidePrize();
+  level = picker.level;
   g = { totals: [0, 0, 0, 0], history: [], handNo: 0, id: Date.now() };
   youWon = false;
   clock.reset();
@@ -591,14 +720,34 @@ function start() {
   }
 }
 
+/** Impossible, after a minute: Wizzle has seen enough. */
+function doom() {
+  if (!h || state === "over") return;
+  gen++; // stops the hand
+  const p = pending;
+  pending = null;
+  p?.rej(CANCEL);
+  quip(1, "Hocus pocus.");
+  caught("Wizzle waves his wand, and the Queen of spades is on your pile.", 13);
+}
+
+/** Impossible: a point, so it's over. */
+function caught(how, pts) {
+  g.caught = how;
+  g.tricks = g.handNo * 13 + h.trickNo;
+  g.totals = [g.totals[0] + pts, ...g.totals.slice(1)];
+  renderBoard();
+  gameOver();
+}
+
 async function runGame(token) {
   try {
     for (;;) {
       await playHand(token);
-      // Over at 100, but only once someone is lowest alone: a tie for the
+      // Over at 100 (easy: 50), but only once someone is lowest alone: a tie for the
       // lowest total plays another hand, as in standard Hearts.
       const low = Math.min(...g.totals);
-      if (Math.max(...g.totals) >= GAME_TO && g.totals.filter((t) => t === low).length === 1) {
+      if (Math.max(...g.totals) >= LEVEL[level].to && g.totals.filter((t) => t === low).length === 1) {
         gameOver();
         return;
       }
@@ -621,7 +770,7 @@ async function playHand(token) {
   slotEls.forEach((s) => s.replaceChildren());
   const n = g.handNo + 1;
   const intent = [0, 1, 2, 3].map(
-    (s) => s > 0 && moonish(h.hands[s]) && Math.random() < MOON_CHANCE,
+    (s) => s > 0 && level !== "impossible" && moonish(h.hands[s]) && Math.random() < MOON_CHANCE,
   );
   sfx.shuffle();
 
@@ -666,8 +815,8 @@ async function playHand(token) {
       check(token);
     } else {
       if (seat !== 0) setMsg(`${PLAYERS[seat].name} is thinking…`);
-      await sleep(AI_MS, token);
-      card = aiPlay(seat, h);
+      await sleep(AI_MS * LEVEL[level].pace, token);
+      card = seat === 0 ? aiPlay(0, h) : computerPlay(seat, h);
       fromRect = (
         seat === 0
           ? handEl.querySelector(`[data-card="${card}"]`)
@@ -688,7 +837,7 @@ async function playHand(token) {
     await showPlay(seat, card, fromRect);
     check(token);
     if (winner >= 0) {
-      await sleep(VIEW_MS, token);
+      await sleep(VIEW_MS * LEVEL[level].pace, token);
       const cards = h.trick.map((p) => p.card);
       const pts = handPts(cards);
       finishTrick(h, winner);
@@ -703,10 +852,14 @@ async function playHand(token) {
         `${winner === 0 ? "You take" : `${PLAYERS[winner].name} takes`} the trick${pts ? `, with ${pts} point${pts === 1 ? "" : "s"}` : ""}.`,
       );
       render();
+      if (level === "impossible" && winner === 0 && pts > 0) {
+        caught(`You took ${pts} point${pts === 1 ? "" : "s"}.`, pts);
+        throw CANCEL;
+      }
     }
   }
 
-  const r = scoreHand(h.taken, deusActive());
+  const r = scoreHand(h.taken, deusActive(), LEVEL[level]);
   // The shield: no points against you, whatever you took.
   if (shieldActive()) r.pts[0] = 0;
   // Any hand played under Zeus marks the whole game (⚡ in the best list).
@@ -754,12 +907,20 @@ function showBetween() {
   if (r.moon === 0) line = "You shot the moon! Everyone else takes 26.";
   else if (r.moon > 0)
     line = `${PLAYERS[r.moon].name} shot the moon. Everyone else takes 26. Ouch.`;
-  else if (r.pts[0] === 0)
+  else if (handPts(h.taken[0]) === 0 || r.pts[0] === 0)
     line = r.zeusSaved
       ? "Zeus zapped the Queen: 0 points for you."
       : "Clean hand: 0 points for you!";
   else
-    line = `You took ${r.pts[0]} point${r.pts[0] === 1 ? "" : "s"}${r.zeusSaved ? " (Zeus zapped the Queen)" : ""}.`;
+    line = `That is ${r.pts[0]} point${r.pts[0] === 1 ? "" : "s"} for you${r.zeusSaved ? " (Zeus zapped the Queen)" : ""}.`;
+  const who = (card) => {
+    const s = h.taken.findIndex((t) => t.includes(card));
+    return s ? PLAYERS[s].name : "You";
+  };
+  if (r.moon < 0 && LEVEL[level].jack)
+    line += ` ${who(JD)} got the Jack of diamonds: 10 points off.`;
+  if (r.moon < 0 && LEVEL[level].ten)
+    line += ` ${who(TEN)} got the 10 of clubs: double points.`;
   $("qh-between-body").textContent = line;
   const next = passDir(g.handNo + 1);
   nextBtn.textContent =
@@ -776,17 +937,22 @@ function gameOver() {
   state = "over";
   busy(false);
   const best = Math.min(...g.totals);
-  youWon = g.totals[0] === best;
+  youWon = !g.caught && g.totals[0] === best;
   const leader = g.totals.indexOf(best);
   const you = g.totals[0];
   let prevBest = null;
   if (youWon) {
-    prevBest = loadScores().find((e) => !e.lost)?.score ?? null;
+    prevBest =
+      bestOn(
+        loadScores().filter((e) => !e.lost),
+        level,
+      )?.score ?? null;
     recordScore(you, { deus: Boolean(g.deus) });
     // The Goat may come 4.5 s later; Zeus (if this unlocks him) waits for it.
     noteGameWon("queen-spade-heartbreak", { zeusAfter: 5500 });
   }
   if (!youWon) recordScore(you, { deus: Boolean(g.deus), lost: true });
+  runEnded(level, clock.ms());
   const title = $("qh-over-title");
   const result = $("qh-result");
   if (youWon) {
@@ -798,6 +964,11 @@ function gameOver() {
     announce(
       `You win with ${you} points! Lower is better, and nobody went lower.`,
     );
+  } else if (g.caught) {
+    title.textContent = "Game over";
+    result.textContent = `${g.caught} You lasted ${g.tricks} trick${g.tricks === 1 ? "" : "s"}.`;
+    sfx.lose();
+    announce(`Game over. ${result.textContent}`);
   } else {
     title.textContent = `${PLAYERS[leader].name} wins`;
     result.textContent = `${PLAYERS[leader].name} ${best}, you ${you}. ${PLAYERS[leader].gloat}`;
@@ -810,7 +981,8 @@ function gameOver() {
   show(overOverlay);
   againBtn.focus({ preventScroll: true });
   render();
-  if (!clock.long()) return;
+  // The Goat only comes for a win on hard.
+  if (!goatComes(level, youWon)) return;
   goatTimer = setTimeout(
     () => {
       if (state !== "over") return;
@@ -1170,18 +1342,21 @@ shareBtn.addEventListener("click", () => {
   const you = g.totals[0];
   const best = Math.min(...g.totals);
   const leader = g.totals.indexOf(best);
-  const text = youWon
-    ? `I won at Hearts with just ${you} point${you === 1 ? "" : "s"} ♥ (lower is better). The Queen of spades never stood a chance.`
-    : `I lost at Hearts to ${PLAYERS[leader].name}, ${PLAYERS[leader].what}, ${best} to my ${you} ♠ Can you do better?`;
+  const text = g.caught
+    ? `I lasted ${g.tricks} trick${g.tricks === 1 ? "" : "s"} in Hearts on impossible ♠ Can you do better?`
+    : youWon
+    ? `I won at Hearts on ${level} with just ${you} point${you === 1 ? "" : "s"} ♥ (lower is better). The Queen of spades never stood a chance.`
+    : `I lost at Hearts on ${level} to ${PLAYERS[leader].name}, ${PLAYERS[leader].what}, ${best} to my ${you} ♠ Can you do better?`;
   shareScore(shareBtn, text);
 });
 
 onDeusChange(() => renderZeus());
 
 // ---------- best scores (lower is better; wins first, then the other games) ----------
-// { score, at, id, deus?, lost?, quit? }: lost = somebody else won; quit = left
+// { score, at, id, level, tricks?, deus?, lost?, quit? }: tricks = how many you
+// lasted on impossible; lost = somebody else won; quit = left
 // after at least one hand (lost is set too). id: one entry per game.
-const byRank = (a, b) => Number(Boolean(a.lost)) - Number(Boolean(b.lost)) || Number(Boolean(a.quit)) - Number(Boolean(b.quit)) || a.score - b.score;
+const byRank = (a, b) => Number(Boolean(a.lost)) - Number(Boolean(b.lost)) || Number(Boolean(a.quit)) - Number(Boolean(b.quit)) || (b.tricks ?? 0) - (a.tricks ?? 0) || a.score - b.score;
 
 let scores = loadScores();
 
@@ -1196,16 +1371,18 @@ function loadScores() {
     list = [];
   }
   const now = Date.now();
-  const fresh = list
-    .filter(
-      (e) =>
-        e &&
-        typeof e.score === "number" &&
-        typeof e.at === "number" &&
-        e.at <= now + 60000,
-    )
-    .sort(byRank)
-    .slice(0, SCORES_KEPT);
+  const fresh = keepPerLevel(
+    list
+      .filter(
+        (e) =>
+          e &&
+          typeof e.score === "number" &&
+          typeof e.at === "number" &&
+          e.at <= now + 60000,
+      )
+      .sort(byRank),
+    SCORES_KEPT,
+  );
   if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
   return fresh;
 }
@@ -1221,13 +1398,14 @@ function save(list) {
 
 function recordScore(score, { deus = false, lost = false, quit = false } = {}) {
   scores = loadScores().filter((e) => !g.id || e.id !== g.id);
-  const e = { score, at: Date.now(), id: g.id };
+  const e = { score, at: Date.now(), id: g.id, level };
+  if (g.caught) e.tricks = g.tricks;
   if (deus) e.deus = true;
   if (lost) e.lost = true;
   if (quit) e.quit = true;
   scores.push(e);
   scores.sort(byRank);
-  scores = scores.slice(0, SCORES_KEPT);
+  scores = keepPerLevel(scores, SCORES_KEPT);
   save(scores);
   renderScores();
 }
@@ -1248,9 +1426,11 @@ function when(at) {
 
 function renderScores() {
   scoreList.replaceChildren(
-    ...scores.slice(0, SCORES_SHOWN).map((e) => {
+    ...toShow(scores, SCORES_SHOWN).map((e) => {
       const li = document.createElement("li");
-      li.textContent = `${e.quit ? "Stopped at" : e.lost ? "Lost with" : "Won with"} ${e.score} point${e.score === 1 ? "" : "s"}, ${when(e.at)}`;
+      if (e.tricks !== undefined) li.textContent = `Lasted ${e.tricks} trick${e.tricks === 1 ? "" : "s"}, ${when(e.at)}`;
+      else li.textContent = `${e.quit ? "Stopped at" : e.lost ? "Lost with" : "Won with"} ${e.score} point${e.score === 1 ? "" : "s"}, ${when(e.at)}`;
+      li.append(levelMark(e));
       if (e.deus) {
         const mark = document.createElement("span");
         mark.textContent = " ⚡";
@@ -1279,6 +1459,15 @@ if (new URLSearchParams(location.search).has("debug")) {
     get state() {
       return state;
     },
+    get level() {
+      return level;
+    },
+    set level(l) {
+      level = l;
+    },
+    LEVEL,
+    computerPlay,
+    handPts,
     get hand() {
       return h;
     },
