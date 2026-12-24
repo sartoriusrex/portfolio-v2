@@ -1,15 +1,18 @@
 import { summonGoat } from './goat.js';
-import { playClock } from './goat-time.js';
+import { goatComes, playClock } from './goat-time.js';
+import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
+import { hidePrize, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
-import { deusActive, onDeusChange } from '../../lib/deus.js';
-import { invulnerable } from '../../lib/shield.js';
-import { lifeLost, takeExtraLife } from '../../lib/lives.js';
 import { toast } from '../secrets/fx.js';
-import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
+
+// The level of this run (between runs: the one picked). On impossible, no help works.
+let level = 'medium';
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife } = helpFor(() => level);
 
 /*
 	Goat Slalom: a top-down downhill ski game on a 240x320 canvas that CSS scales up
@@ -18,7 +21,7 @@ import { noteGamePlayed } from '../../lib/achievements.js';
 	- Steer like a ski: each left/right press turns one notch (7 headings). Straight
 	  down is fastest, sideways is almost a stop.
 	- Fixed 60 Hz simulation step, so speed doesn't depend on the monitor's refresh rate.
-	- At GOAT_AT meters the Goat starts chasing you down the hill. He only gets faster.
+	- At a set distance (LEVEL) the Goat starts chasing you down the hill. He only gets faster.
 	- Best scores live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro), nowhere else.
 */
 
@@ -41,21 +44,32 @@ const HOP_TIME = 0.62; // seconds in the air from Space
 const RAMP_TIME = 1.25; // seconds in the air off a ramp
 const DOWN_TIME = 1.3; // seconds on your back after a crash
 const SAFE_TIME = 1.1; // blinking grace after getting up
-const CRASHES = 3;
+/*
+	The levels. gap: distance between obstacles, ×. goat: [the meters at which he
+	comes, his speed (px/s), px/s faster every second]. moguls: how many, ×.
+	Hard and impossible are at night: you see little more than what is near you.
+	On hard the other skiers wear headlamps; on impossible they don't.
+	Medium is the game as it was before there were levels.
+*/
+const LEVEL = {
+	easy: { crashes: 5, gap: 1.35, goat: [3000, 160, 2], moguls: 1 },
+	medium: { crashes: 3, gap: 1, goat: [2000, 175, 3], moguls: 1 },
+	hard: { crashes: 3, gap: 1, goat: [2000, 175, 3], moguls: 1, night: true, lamps: true },
+	impossible: { crashes: 1, gap: 0.62, goat: [2000, 175, 3], moguls: 7, night: true },
+};
+const WIN_AT = 2500; // meters on hard that count as a win: the last 500 with the Goat behind you
 // Deus Mode: crashes don't count, you're back up sooner, jumps go higher and
 // last longer (high enough to clear trees), and the Goat can't catch you.
 const DEUS_AIR = 1.8; // air time multiplier
 const DEUS_LIFT = 2; // jump height multiplier
 const DEUS_DOWN_TIME = 0.5;
 
-const GOAT_AT = 2000; // meters
 const GOAT_START_GAP = 360; // px behind you when he appears
-const GOAT_SPEED = 175; // px/s when he appears (your straight tuck there is ~250, a real run averages ~180)
-const GOAT_GAIN = 3; // px/s faster every second
+// When he appears on medium your straight tuck is ~250 px/s, and a real run averages ~180.
 const SCORE_CAP = 99999; // impossibly large: the Goat comes early
 
 const SCORE_KEY = 'goat-chased-slalom.scores';
-const SCORES_KEPT = 10;
+const SCORES_KEPT = 10; // per level
 const SCORES_SHOWN = 5;
 
 const C = {
@@ -410,6 +424,17 @@ const sfx = {
 
 let state = 'idle'; // idle | running | paused | over
 let s = null;
+
+// Picked before a run; a run keeps its level.
+const picker = levelPicker('goat-chased-slalom', (l) => {
+	level = l;
+	if (state !== 'idle') return;
+	render();
+	updateText(true);
+});
+level = picker.level;
+const goatAt = () => LEVEL[level].goat[0];
+const crashesAllowed = () => LEVEL[level].crashes;
 let goatTimer = 0;
 let lastScore = 0;
 let lastDist = 0;
@@ -441,6 +466,7 @@ function newRun() {
 		goatWarned: false,
 		overAt: 0,
 		caught: false,
+		won: false, // reached WIN_AT on hard
 		capped: false,
 		banner: null,
 		lastSpeedText: '',
@@ -621,6 +647,7 @@ let acc = 0;
 // Time played in this game: the Goat only comes after a long one.
 const clock = playClock();
 function setQuiet(on) {
+	picker.lock(state === 'running' || state === 'paused');
 	clock.run(on);
 	if (on) holdQuiet('goat-chased-slalom');
 	else releaseQuiet('goat-chased-slalom');
@@ -635,6 +662,8 @@ function start() {
 	noteGamePlayed('goat-chased-slalom');
 	ensureAudio();
 	audio?.resume?.();
+	hidePrize();
+	level = picker.level;
 	s = newRun();
 	clock.reset();
 	releaseAll();
@@ -691,11 +720,12 @@ function gameOver() {
 	lastDist = meters();
 	lastCaught = s.caught;
 	scores = loadScores();
-	const prevBest = scores.length ? scores[0].score : 0;
+	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(pts, s.deus, s.slow);
-	const best = scores[0].score;
+	runEnded(level, clock.ms());
+	const best = bestOn(scores, level).score;
 	const isBest = pts >= best && pts > prevBest;
-	overTitle.textContent = s.capped ? 'Too good' : s.caught ? 'The Goat got you' : 'Wipeout';
+	overTitle.textContent = s.won ? 'You win!' : s.capped ? 'Too good' : s.caught ? 'The Goat got you' : 'Wipeout';
 	resultEl.textContent =
 		`${fmt(pts)} points (${fmt(lastDist)} m + ${fmt(s.style)} style). ` + (isBest ? 'New best!' : `Best: ${fmt(best)}`);
 	show(overOverlay);
@@ -706,8 +736,8 @@ function gameOver() {
 			(isBest ? ' That is your best yet!' : ` Your best: ${fmt(best)}.`),
 	);
 	render();
-	// The Goat only comes after more than 5 minutes of play.
-	if (!clock.long()) return;
+	// The Goat (the big one, not the one on the slope) only comes for a win on hard.
+	if (!goatComes(level, s.won)) return;
 	const summon = () => {
 		if (state === 'over')
 			summonGoat({
@@ -774,7 +804,7 @@ function spawnRow() {
 		['tree', 46],
 		['rock', 14],
 		['stump', 9],
-		['mogul', 12],
+		['mogul', 12 * LEVEL[level].moguls],
 		['ramp', m > 150 ? 5 : 0],
 		['skier', m > 250 ? 6 : 0],
 		['boarder', m > 500 ? 5 : 0],
@@ -806,7 +836,7 @@ function spawnRow() {
 
 function spawnGap() {
 	const m = s.y / PX_PER_M;
-	return Math.max(13, 34 - m / 90) * rand(0.6, 1.4);
+	return Math.max(13, 34 - m / 90) * rand(0.6, 1.4) * LEVEL[level].gap;
 }
 
 /** The Goat would have you, but there is a spare life. */
@@ -831,8 +861,8 @@ function crash(why) {
 		return;
 	}
 	s.crashes++;
-	if (s.crashes >= CRASHES && takeExtraLife()) {
-		s.crashes = CRASHES - 1;
+	if (s.crashes >= crashesAllowed() && takeExtraLife()) {
+		s.crashes = crashesAllowed() - 1;
 		toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
 	}
 	s.down = DOWN_TIME;
@@ -841,11 +871,11 @@ function crash(why) {
 	s.heading = 3;
 	sfx.crash();
 	s.popups.push({ str: 'OUCH', x: s.x, y: s.y - 20, until: s.t + 0.9, color: C.pink });
-	if (s.crashes >= CRASHES) {
+	if (s.crashes >= crashesAllowed()) {
 		s.overAt = s.t + 1.2;
 		announce(`Crashed into ${why}. That was your last crash.`);
 	} else {
-		const left = CRASHES - s.crashes;
+		const left = crashesAllowed() - s.crashes;
 		announce(`Crashed into ${why}. ${left} ${left === 1 ? 'crash' : 'crashes'} left.`);
 	}
 	updateText(true);
@@ -988,8 +1018,16 @@ function update(dt) {
 	}
 
 	// the Goat
-	if (!s.goat && m >= GOAT_AT) {
-		s.goat = { y: s.y - GOAT_START_GAP, x: W / 2, speed: GOAT_SPEED, born: s.t };
+	if (level === 'hard' && !s.won && m >= WIN_AT) {
+		s.won = true;
+		toast(`${fmt(WIN_AT)} m on hard: you win! Now see how far you get.`, 4000, '#39ff14');
+		announce(`${fmt(WIN_AT)} meters on hard: you win! The run goes on.`);
+	}
+	// Impossible: he comes after a minute at the latest, and nobody outruns this one.
+	const doom = level === 'impossible' && s.t >= DOOM_AT;
+	const [, goatSpeed, goatGain] = LEVEL[level].goat;
+	if (!s.goat && (m >= goatAt() || doom)) {
+		s.goat = { y: s.y - GOAT_START_GAP, x: W / 2, speed: goatSpeed, born: s.t };
 		s.banner = { str: 'THE GOAT IS COMING', until: s.t + 2.5 };
 		bleat(0.3);
 		announce('The Goat is chasing you down the hill. Go straight and tuck to outrun him.');
@@ -998,9 +1036,10 @@ function update(dt) {
 	if (s.goat && !s.caught) {
 		const g = s.goat;
 		const gdt = slow ? dt * GOAT_SLOW : dt; // the Goat's own clock
-		g.speed += GOAT_GAIN * gdt;
+		g.speed = doom ? Math.max(420, g.speed) : g.speed + goatGain * gdt;
 		g.y += g.speed * gdt;
-		g.x += clamp(s.x - g.x, -70 * gdt, 70 * gdt);
+		const swerve = doom ? 500 : 70;
+		g.x += clamp(s.x - g.x, -swerve * gdt, swerve * gdt);
 		const gap = s.y - g.y;
 		if (!s.goatWarned && gap < SKIER_Y) {
 			s.goatWarned = true;
@@ -1009,7 +1048,7 @@ function update(dt) {
 		if (gap <= 4 && Math.abs(g.x - s.x) < 12 && (invulnerable() || savedByMushroom())) {
 			// Protected: he bounces off you, stunned, and has to start over from further back.
 			g.y = s.y - 120;
-			g.speed = Math.max(GOAT_SPEED, g.speed * 0.75);
+			g.speed = Math.max(goatSpeed, g.speed * 0.75);
 			s.goatWarned = false;
 			bleat(0.3);
 			s.popups.push({ str: 'BOING', x: s.x, y: s.y - 30, until: s.t + 1, color: DEUS_GOLD });
@@ -1163,6 +1202,58 @@ function drawGoatAt(x, y, t) {
 	}
 }
 
+// Night: everything goes dark, except a small pool of light around you, in four
+// rough steps. The cone of an oncoming headlamp is drawn on top (drawLamp).
+const dark = document.createElement('canvas');
+dark.width = W * 2;
+dark.height = H * 2;
+{
+	const d = /** @type {CanvasRenderingContext2D} */ (dark.getContext('2d'));
+	const img = d.createImageData(W * 2, H * 2);
+	for (let y = 0; y < H * 2; y++) {
+		for (let x = 0; x < W * 2; x++) {
+			// Longer ahead of you (down) than behind.
+			const dy = y - H;
+			const r = Math.hypot(x - W, dy > 0 ? dy * 0.72 : dy * 1.3) + ((x + y) % 2) * 3;
+			const a = r < 26 ? 0.3 : r < 40 ? 0.55 : r < 54 ? 0.78 : 0.94;
+			img.data.set([8, 10, 38, Math.round(a * 255)], (y * W * 2 + x) * 4);
+		}
+	}
+	d.putImageData(img, 0, 0);
+}
+function drawNight(x, y) {
+	ctx.drawImage(dark, Math.round(x) - W, Math.round(y) - H);
+}
+
+/** Another skier's headlamp: a cone down the slope, and the skier in its glow. */
+function drawLamp(o) {
+	const y = Math.round(sy(o.y));
+	if (y < -30 || y > H + 30) return;
+	const x = Math.round(o.x);
+	const lean = o.vx < 0 ? -1 : 1;
+	for (let i = 0; i < 26; i += 2) {
+		ctx.fillStyle = `rgba(255, 247, 178, ${0.5 - i * 0.017})`;
+		ctx.fillRect(Math.round(x + lean * i * 0.6 - 2 - i * 0.35), y - 6 + i, Math.round(5 + i * 0.7), 2);
+	}
+	ctx.globalAlpha = 0.6;
+	drawObject(o);
+	ctx.globalAlpha = 1;
+	rect(x - 1, y - (o.kind === 'boarder' ? 6 : 8), 2, 2, '#FFFFFF');
+}
+
+/** The Goat needs no headlamp. */
+function drawEyes(g) {
+	const y = Math.round(sy(g.y));
+	if (y < 0) return;
+	const f = Math.floor(s.t * 5) % 2;
+	for (const ex of [Math.round(g.x) - 8, Math.round(g.x) + 4]) {
+		rect(ex, y - 18, 4, 3, C.red);
+		rect(ex, y - 20, 4, 2, C.orange);
+		rect(ex + (f ? 0 : 2), y - 22, 2, 2, C.yellow);
+		rect(ex + (f ? 2 : 0), y - 25, 2, 3, C.orange);
+	}
+}
+
 function drawHud() {
 	rect(0, 0, W, 10, C.black);
 	text(`${fmt(meters())}M`, 3, 3, C.cyan, 1, null);
@@ -1174,7 +1265,7 @@ function drawHud() {
 		drawDeusBadge(4, 14);
 	}
 	if (bulletTimeActive()) drawSlowBadge(ctx, W - 3 - slowBadgeWidth(), 14);
-	for (let i = 0; i < CRASHES && !deusActive(); i++) {
+	for (let i = 0; i < crashesAllowed() && !deusActive(); i++) {
 		const used = i < s.crashes;
 		const cx = W - 8 - i * 8;
 		rect(cx, 3, 5, 5, used ? C.dark : C.pink);
@@ -1187,9 +1278,9 @@ function drawHud() {
 		const gap = Math.max(0, Math.round((s.y - s.goat.y) / PX_PER_M));
 		rect(0, H - 10, W, 10, C.black);
 		text(`GOAT ${gap}M BEHIND`, 3, H - 7, C.red, 1, null);
-	} else if (meters() > GOAT_AT - 300) {
+	} else if (meters() > goatAt() - 300) {
 		rect(0, H - 10, W, 10, C.black);
-		text(`GOAT IN ${GOAT_AT - meters()}M`, 3, H - 7, C.orange, 1, null);
+		text(`GOAT IN ${goatAt() - meters()}M`, 3, H - 7, C.orange, 1, null);
 	}
 }
 
@@ -1212,6 +1303,11 @@ function render() {
 	}
 	if (!drewPlayer) drawPlayer();
 	drawGoat();
+	if (LEVEL[level].night) {
+		drawNight(s.x, SKIER_Y);
+		if (LEVEL[level].lamps) for (const o of s.objects) if (o.kind === 'skier' || o.kind === 'boarder') drawLamp(o);
+		if (s.goat) drawEyes(s.goat);
+	}
 	for (const p of s.popups) text(p.str, clamp(p.x - textWidth(p.str) / 2, 2, W - 2 - textWidth(p.str)), sy(p.y) - 8, p.color, 1, C.white);
 	drawHud();
 	if (s.banner && s.t < s.banner.until) {
@@ -1221,7 +1317,6 @@ function render() {
 }
 
 function drawIdle() {
-	centerText('GOAT SLALOM', 38, C.indigo, 2, C.pink);
 	sprite(TREE, TREE_COLORS, 30, 70);
 	sprite(TREE, TREE_COLORS, 190, 84);
 	sprite(TREE, TREE_COLORS, 205, 60);
@@ -1232,7 +1327,9 @@ function drawIdle() {
 	drawSkis(W / 2, 120, 4);
 	sprite(BODY, BODY_COLORS, W / 2 - 4 + 1, 120 - BODY.length + 1);
 	drawGoatAt(W / 2, 282, 0);
-	centerText(`AT ${GOAT_AT}M HE COMES`, 296, C.red, 1, null);
+	if (LEVEL[level].night) drawNight(W / 2, 120);
+	centerText('GOAT SLALOM', 38, C.indigo, 2, C.pink);
+	centerText(`AT ${goatAt()}M HE COMES`, 296, C.red, 1, null);
 }
 
 // ---------- text mirror ----------
@@ -1244,8 +1341,8 @@ function updateText(force = false) {
 	lastText = now;
 	scoreEl.textContent = fmt(s ? score() : 0);
 	distEl.textContent = `${fmt(s ? meters() : 0)} m`;
-	crashEl.textContent = `${s ? s.crashes : 0} / ${CRASHES}` + (s && deusActive() ? ' (Deus Mode: crashes do not count)' : '');
-	if (!s || !s.goat) goatEl.textContent = s ? `in ${fmt(Math.max(0, GOAT_AT - meters()))} m` : `at ${fmt(GOAT_AT)} m`;
+	crashEl.textContent = `${s ? s.crashes : 0} / ${crashesAllowed()}` + (s && deusActive() ? ' (Deus Mode: crashes do not count)' : '');
+	if (!s || !s.goat) goatEl.textContent = s ? `in ${fmt(Math.max(0, goatAt() - meters()))} m` : `at ${fmt(goatAt())} m`;
 	else goatEl.textContent = `${fmt(Math.max(0, (s.y - s.goat.y) / PX_PER_M))} m behind you`;
 }
 
@@ -1271,10 +1368,12 @@ function loadScores() {
 		list = [];
 	}
 	const now = Date.now();
-	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
-		.sort((a, b) => b.score - a.score)
-		.slice(0, SCORES_KEPT);
+	const fresh = keepPerLevel(
+		list
+			.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
+			.sort((a, b) => b.score - a.score),
+		SCORES_KEPT,
+	);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
 	return fresh;
 }
@@ -1290,9 +1389,9 @@ function save(list) {
 
 function recordScore(pts, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score: pts, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
+	scores.push({ score: pts, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }) });
 	scores.sort((a, b) => b.score - a.score);
-	scores = scores.slice(0, SCORES_KEPT);
+	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
 	renderScores();
 }
@@ -1306,9 +1405,10 @@ function when(at) {
 
 function renderScores() {
 	scoreList.replaceChildren(
-		...scores.slice(0, SCORES_SHOWN).map((e) => {
+		...toShow(scores, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} points (${when(e.at)})`;
+			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
 			return li;
@@ -1325,7 +1425,7 @@ onDeusChange((on) => {
 		announce(
 			on
 				? 'Deus Mode active: crashes do not count, you jump over trees, and the Goat cannot catch you.'
-				: `Deus Mode is over. ${CRASHES - s.crashes} ${CRASHES - s.crashes === 1 ? 'crash' : 'crashes'} left.`,
+				: `Deus Mode is over. ${crashesAllowed() - s.crashes} ${crashesAllowed() - s.crashes === 1 ? 'crash' : 'crashes'} left.`,
 		);
 	}
 	if (state === 'paused') render();
@@ -1360,5 +1460,12 @@ if (new URLSearchParams(location.search).has('debug')) {
 		jump,
 		turn,
 		addStyle,
+		update,
+		get level() {
+			return level;
+		},
+		KINDS,
+		HEADINGS,
+		HEADING_SPEED,
 	};
 }
