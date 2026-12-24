@@ -129,6 +129,12 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		white-space: pre;
 		transform-origin: 50% 100%;
 		text-shadow: 0 0 10px rgba(255, 149, 0, 0.15);
+		transition: filter 1s;
+	}
+
+	/* The egg is out: everything else goes dim. */
+	.pile-wrap:has(.egg:not([hidden])) :is(.pile, .stink) {
+		filter: brightness(0.3);
 	}
 
 	.pile.wobble {
@@ -627,6 +633,9 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			swats = 0;
 			noteSecret('almanac-egg', { zeusAfter: 9000 });
 		});
+
+		// ?alien brings it right away, for testing (no secret, but it does cost a life).
+		if (new URLSearchParams(location.search).has('alien')) setTimeout(hunter, 600);
 
 		// The first secret: swat a fly, the pile lets one rip and wobbles.
 		const fart = new Audio('/sounds/fart.mp3');

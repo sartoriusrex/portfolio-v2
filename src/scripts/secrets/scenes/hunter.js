@@ -1,6 +1,6 @@
 // The egg on the poop page: the Hunter, an all-black alien with a long, smooth,
-// eyeless head that sweeps back, two arms and a sharp tail. It runs across the screen with its
-// tail flailing, stops in the middle, turns to you, and comes, a long black
+// eyeless head that sweeps back, two arms and a sharp tail. It runs out of the dark with its
+// tail flailing, stops under a hanging lamp, turns to you, and comes, a long black
 // tongue dripping. It costs a life.
 import { noise, rand, tone } from '../fx.js';
 import { bite, cover, ease, lerp, line, oval, play, poly, rect, span } from './stage.js';
@@ -67,9 +67,11 @@ function side(g, s, t, run) {
 	}
 	line(g, EDGE, 1, shine);
 	line(g, '#b9bdcc', 1, shine.slice(8, 20));
-	poly(g, '#2b0610', [38, -46, 55, -48, 53, -41, 40, -40]);
-	poly(g, HIDE, [34, -43, 40, -40, 53, -40, 50, -36, 38, -36]);
-	for (let x = 40; x < 54; x += 3) {
+	poly(g, '#2b0610', [38, -47, 55, -48, 53, -40, 40, -39]);
+	// The jaw: a thick cheek down from the skull, then forward under the teeth.
+	poly(g, HIDE, [22, -58, 41, -52, 41, -43, 44, -40, 53, -41, 53, -37, 49, -34, 38, -34, 30, -40, 25, -49]);
+	line(g, EDGE, 1, [33, -47, 36, -41, 41, -37, 49, -37]);
+	for (let x = 43; x < 54; x += 3) {
 		rect(g, '#f0f2f6', x, -47, 1, 3);
 		if (x < 51) rect(g, '#f0f2f6', x + 1, -42, 1, 2);
 	}
@@ -106,6 +108,25 @@ function front(g, z, t, gape) {
 	if (gape > 0.2) tongue(g, 0, -40 * z, gape * 31 * z, 0.25, t, z);
 }
 
+/** A lamp on a cord from the ceiling, its cone of light, and the pool on the floor. */
+function lamp(g, H, floor) {
+	const a = g.globalAlpha;
+	const top = -56;
+	// Brightest in the middle, fading into shadow at the edges.
+	for (let i = 0; i < 6; i++) {
+		const w = 62 - i * 8;
+		g.globalAlpha = a * 0.13;
+		poly(g, '#ffdf8a', [-9 + i, top + 8, 9 - i, top + 8, w, floor, -w, floor]);
+		oval(g, '#ffdf8a', 0, floor, w, 9 - i);
+	}
+	g.globalAlpha = a;
+	line(g, '#3a3a40', 1, [0, -H / 2, 0, top]);
+	rect(g, '#55555e', -2, top - 3, 5, 3);
+	poly(g, '#3f5a48', [-4, top, 5, top, 13, top + 8, -12, top + 8]);
+	line(g, '#6d8f78', 1, [-4, top + 1, -10, top + 7]);
+	oval(g, '#fff8dc', 0, top + 9, 4, 2);
+}
+
 const RED = ['#7a0008', '#a4000c', '#c80010', '#e01a1a'];
 
 export function hunter(opts = {}) {
@@ -113,28 +134,25 @@ export function hunter(opts = {}) {
 	const blobs = Array.from({ length: 85 }, (_, i) => ({ x: rand(-0.5, 0.5), y: rand(-0.55, 0.5), r: rand(2, i < 15 ? 25 : 9), drip: rand(0, 30), c: RED[i % 4], d: rand(0, 0.16) }));
 	return play({
 		w: 138,
-		h: 106,
+		h: 124,
 		dur: 8,
 		still: 3.4,
-		say: 'An all-black alien with a long, smooth, eyeless head and a sharp tail runs across the screen, stops, turns to you with a dripping black tongue, and attacks. Blood splatters over the screen.',
+		say: 'An all-black alien with a long, smooth, eyeless head and a sharp tail runs out of the dark into the light of a hanging lamp, stops, turns to you with a dripping black tongue, and attacks. Blood splatters over the screen.',
 		onStill: bite,
 		onEnd: opts.onEnd,
 		draw(g, t, api) {
 			const { W, H } = api;
 			const fade = Math.min(ease(span(t, 0, 0.4)), 1 - ease(span(t, 7.2, 8)));
-			cover(g, api, 0.8 * fade, '10,12,8');
+			const floor = 42;
+			// A dark room, with one lamp over the middle.
+			cover(g, api, 0.95 * fade, '3,3,4');
 			g.globalAlpha = fade;
-			const floor = 38;
-			// A sickly light behind it, so the black shows.
-			for (let i = 4; i > 0; i--) {
-				g.globalAlpha = fade * 0.24;
-				oval(g, '#9cc05e', 0, -4, i * 21, i * 13);
-			}
+			lamp(g, H, floor);
 			g.globalAlpha = fade;
 			g.save();
 			if (t < TURN) {
 				const run = 1 - span(t, STOP - 0.2, STOP);
-				g.translate(Math.round(lerp(-W / 2 - 55, 0, 1 - (1 - span(t, 0.3, STOP)) ** 1.4)), Math.round(floor - Math.abs(Math.sin(t * 10)) * 4 * run));
+				g.translate(Math.round(lerp(-W / 2 - 55, -16, 1 - (1 - span(t, 0.3, STOP)) ** 1.4)), Math.round(floor - Math.abs(Math.sin(t * 10)) * 4 * run));
 				side(g, t * 20, t, run);
 			} else if (t < HIT) {
 				const run = span(t, CHARGE, HIT) ** 2;

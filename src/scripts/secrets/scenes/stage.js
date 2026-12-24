@@ -46,7 +46,7 @@ export function play({ w, h, dur, still, stillMs = 4000, say, credit, draw, onSt
 		voice.remove();
 		hush();
 		hideToast();
-		if (credit) toast(credit, 6000, '#cfe4ff');
+		if (credit) toast(credit, 4500, '#cfe4ff');
 		release();
 		onEnd?.();
 	};
