@@ -1,5 +1,5 @@
-// The egg on the poop page: the Hunter, an all-black alien with a round, smooth,
-// eyeless head, two arms and a sharp tail. It runs across the screen with its
+// The egg on the poop page: the Hunter, an all-black alien with a long, smooth,
+// eyeless head that sweeps back, two arms and a sharp tail. It runs across the screen with its
 // tail flailing, stops in the middle, turns to you, and comes, a long black
 // tongue dripping. It costs a life.
 import { noise, rand, tone } from '../fx.js';
@@ -49,14 +49,24 @@ function side(g, s, t, run) {
 	leg(Math.PI, true);
 	arm(14, -39, 1, true);
 	line(g, HIDE, 9, [-14, -29, 2, -36, 14, -42]);
-	line(g, HIDE, 7, [14, -42, 22, -48]);
+	line(g, HIDE, 8, [14, -42, 23, -48, 32, -57]);
 	leg(0, false);
 	arm(12, -37, 4, false);
-	// The head: a big round dome over the jaws.
-	oval(g, HIDE, 32, -55, 17, 14);
-	oval(g, HIDE, 41, -47, 12, 9);
-	line(g, EDGE, 1, [18, -61, 23, -66, 31, -68, 39, -67]);
-	line(g, '#b9bdcc', 1, [24, -65, 31, -67]);
+	// The head: a long, smooth skull that sweeps back over the shoulders.
+	const skull = (k) => [46 - k * 58, -50 - Math.sin(k * 2) * 18, 8.5 + Math.sin(k * 3) * 1.5 - k * 3];
+	for (let i = 0; i <= 24; i++) oval(g, HIDE, ...skull(i / 24));
+	// Ribs along its side, and a shine along the top.
+	for (let i = 4; i <= 20; i += 2) {
+		const [x, y, r] = skull(i / 24);
+		line(g, EDGE, 1, [x, y + r * 0.35, x - 2, y + r * 0.85]);
+	}
+	const shine = [];
+	for (let i = 3; i <= 21; i++) {
+		const [x, y, r] = skull(i / 24);
+		shine.push(x, y - r * 0.7);
+	}
+	line(g, EDGE, 1, shine);
+	line(g, '#b9bdcc', 1, shine.slice(8, 20));
 	poly(g, '#2b0610', [38, -46, 55, -48, 53, -41, 40, -40]);
 	poly(g, HIDE, [34, -43, 40, -40, 53, -40, 50, -36, 38, -36]);
 	for (let x = 40; x < 54; x += 3) {
@@ -78,11 +88,13 @@ function front(g, z, t, gape) {
 		for (const d of [-3, 0, 3]) line(g, EDGE, Math.max(1, z), p(s * 28, -52, s * 28 + d * 1.4, -60));
 	}
 	poly(g, HIDE, p(-13, -37, 13, -37, 8, -14, -8, -14));
-	// Head on: the same round dome, smooth and shiny.
-	oval(g, HIDE, 0, -57 * z, 17 * z, 14 * z);
-	oval(g, HIDE, 0, -46 * z, 12 * z, 10 * z);
-	line(g, EDGE, Math.max(1, z), p(-14, -61, -11, -66, -5, -69));
-	line(g, '#b9bdcc', Math.max(1, z), p(-11, -64, -8, -67));
+	// Head on: the same skull, foreshortened, its far end rising behind the face.
+	oval(g, FAR, 0, -69 * z, 8 * z, 10 * z);
+	oval(g, HIDE, 0, -58 * z, 11 * z, 15 * z);
+	oval(g, HIDE, 0, -45 * z, 9 * z, 9 * z);
+	for (const s of [-1, 1]) for (let i = 0; i < 4; i++) line(g, EDGE, Math.max(1, z), p(s * 10, -64 + i * 4, s * 7, -62 + i * 4));
+	line(g, EDGE, Math.max(1, z), p(-5, -76, -2, -78, 3, -77));
+	line(g, '#b9bdcc', Math.max(1, z), p(-5, -69, -6, -62));
 	const m = 1.5 + gape * 7;
 	oval(g, '#2b0610', 0, -41 * z, 6 * z, m * z);
 	for (let x = -4; x <= 4; x += 2) {
@@ -104,7 +116,7 @@ export function hunter(opts = {}) {
 		h: 106,
 		dur: 8,
 		still: 3.4,
-		say: 'An all-black alien with a smooth, round, eyeless head and a sharp tail runs across the screen, stops, turns to you with a dripping black tongue, and attacks. Blood splatters over the screen.',
+		say: 'An all-black alien with a long, smooth, eyeless head and a sharp tail runs across the screen, stops, turns to you with a dripping black tongue, and attacks. Blood splatters over the screen.',
 		onStill: bite,
 		onEnd: opts.onEnd,
 		draw(g, t, api) {
