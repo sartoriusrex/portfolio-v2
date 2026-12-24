@@ -629,6 +629,20 @@ features and Roll-page-only features. It also has the "Deus Mode (no timer)" swi
 | `OLYMPUS`, `SECRET_INFO` | hand-written |
 | `SITEWIDE`, `ROLL_ONLY` | hand-written |
 
+### The adventure's admin pages
+
+The D&D adventure (#48) is too big for one section, so it gets its own admin pages, linked
+from the contents of the admin page and hidden the same way.
+
+| Page | Shows |
+|------|-------|
+| `admin-chicken-9-world.html` | every map (world, regions, places) as pictures or as terminal text |
+
+The maps come from `src/lib/adventure/`: `world.js` (coasts, rivers, roads, places, landmarks, in
+km), `local-maps.js` (the plan of each town, mine and ruin), `pixels.js` (colors and little
+pictures), `maps.js` (turns them into a picture or into text). A new place needs an entry in
+`PLACES` and a plan with the same id in `LOCAL`.
+
 ## Accessibility, motion, mobile and sound
 
 - **Motion.** `<html class="motion-off">` is decided inline in the `<head>` before

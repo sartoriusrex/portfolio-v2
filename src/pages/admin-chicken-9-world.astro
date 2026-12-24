@@ -1,0 +1,172 @@
+---
+// Admin: the adventure's world (issue #48). Every map, with who and what is
+// where. Not linked from any visitor page and kept out of search engines.
+import Keep from '../components/Keep.astro';
+import { PLACES, REGIONS } from '../lib/adventure/world.js';
+import { placeLegend } from '../lib/adventure/maps.js';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<title>Admin: the world</title>
+	</head>
+	<body>
+		<main>
+			<p><a href="/admin-chicken-9.html">Back to the admin page</a></p>
+			<h1>The adventure: the world</h1>
+			<p>The peninsula is about 420 km wide. All maps are drawn from the same geography, in the browser, and are the same in every game. Quests and ambushes move around on them.</p>
+			<p><button type="button" id="mode" aria-pressed="false">Show as text (terminal mode)</button></p>
+			<div class="map" data-map="world" tabindex="0" role="region" aria-label="World map"></div>
+			{
+				REGIONS.map((r) => (
+					<section id={r.id}>
+						<h2>{r.name}</h2>
+						<p>{r.blurb}</p>
+						<div class="map" data-map={`region:${r.id}`} tabindex="0" role="region" aria-label={`Map of ${r.name}`} />
+						{PLACES.filter((p) => p.region === r.id || (r.id === 'horns' && p.region === 'sky')).map((p) => (
+							<details id={p.id}>
+								<summary>
+									{p.name} <span>{p.blurb}</span>
+								</summary>
+								<div class="map" data-map={`place:${p.id}`} tabindex="0" role="region" aria-label={`Map of ${p.name}`} />
+								<ol>
+									{placeLegend(p.id).map((s) => (
+										<li>
+											<b>{s.name}.</b> {s.note}
+										</li>
+									))}
+								</ol>
+							</details>
+						))}
+					</section>
+				))
+			}
+		</main>
+	</body>
+</html>
+
+<style>
+	@font-face {
+		font-family: 'VT323';
+		src: url('../fonts/VT323/VT323-Regular.woff2') format('woff2');
+	}
+	:root {
+		color-scheme: dark;
+	}
+	body {
+		margin: 0;
+		background: #222;
+		color: #fefefe;
+		font: 15px/1.5 'Fira Mono', 'Courier New', monospace;
+	}
+	main {
+		max-width: 1344px;
+		margin: 0 auto;
+		padding: 2rem 1rem 4rem;
+	}
+	h1,
+	h2 {
+		color: #f5d300;
+	}
+	h2 {
+		margin: 3rem 0 0;
+	}
+	a {
+		color: #08f7fe;
+	}
+	button {
+		min-height: 44px;
+		padding: 0 1rem;
+		border: 1px solid #08f7fe;
+		background: #111;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	.map {
+		overflow-x: auto;
+	}
+	.map :global(canvas) {
+		display: block;
+		width: 100%;
+		min-width: 640px;
+		max-width: max-content;
+		image-rendering: pixelated;
+	}
+	.map :global(pre) {
+		margin: 0;
+		padding: 0.5rem;
+		background: #000;
+		line-height: 1.15;
+		width: max-content;
+	}
+	details {
+		margin-top: 0.75rem;
+		border: 1px solid #555;
+	}
+	summary {
+		padding: 0.6rem 0.8rem;
+		cursor: pointer;
+		color: #f5d300;
+	}
+	summary span {
+		color: #acacac;
+	}
+	ol {
+		padding: 0 1rem 1rem 2.5rem;
+	}
+</style>
+
+<script>
+	import { paint, placePicture, regionPicture, textMap, textPlace, worldPicture } from '../lib/adventure/maps.js';
+
+	const button = document.getElementById('mode') as HTMLButtonElement;
+	let text = false;
+
+	function draw(box: HTMLElement) {
+		const [kind, id] = (box.dataset.map ?? '').split(':');
+		if (text) {
+			const pre = document.createElement('pre');
+			const { rows, list } = kind === 'place' ? { rows: textPlace(id), list: [] } : textMap(id);
+			for (const row of rows) {
+				for (const { t, c } of row) {
+					const s = document.createElement('span');
+					s.textContent = t;
+					s.style.color = c;
+					pre.append(s);
+				}
+				pre.append('\n');
+			}
+			list.forEach((l, i) => pre.append(`${l.n} ${l.name}`.padEnd(32), i % 3 === 2 ? '\n' : ''));
+			return box.replaceChildren(pre);
+		}
+		const canvas = document.createElement('canvas');
+		const picture = kind === 'world' ? worldPicture() : kind === 'region' ? regionPicture(id) : placePicture(id);
+		paint(canvas, picture, { names: kind !== 'place' });
+		box.replaceChildren(canvas);
+	}
+	// Each map is drawn when it comes into view.
+	const seen = new IntersectionObserver(
+		(entries) => {
+			for (const e of entries) {
+				if (!e.isIntersecting) continue;
+				seen.unobserve(e.target);
+				draw(e.target as HTMLElement);
+			}
+		},
+		{ rootMargin: '400px' },
+	);
+	const boxes = [...document.querySelectorAll<HTMLElement>('.map')];
+	document.fonts.load("20px 'VT323'").finally(() => boxes.forEach((b) => seen.observe(b)));
+	button.addEventListener('click', () => {
+		text = !text;
+		button.setAttribute('aria-pressed', String(text));
+		boxes.forEach((b) => (b.replaceChildren(), seen.unobserve(b), seen.observe(b)));
+	});
+</script>
