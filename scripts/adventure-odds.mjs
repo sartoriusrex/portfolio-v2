@@ -31,7 +31,7 @@ if (on('dragon')) {
 		['Mango', 3, { gear: ['mango'] }],
 		['Donut', 3, { edge: { donut: true } }],
 		['all of it', 10, { over: true, gear: ['cloak', 'mango', 'laser'], items: { vial: 1, delta: 1, elixir: 1 }, edge: { donut: true } }],
-		...[['egg back (no fire at first)', { noBreath: 3 }], ['hoard back (she lands)', { grounded: true }], ['tunnel closed (tired)', { tired: true }], ['surprise', { first: true }]].flatMap(([t, plus]) => [
+		...[['egg back (gentler fire)', { gentle: 9 }], ['hoard back (she lands)', { grounded: true }], ['tunnel closed (tired)', { tired: true }], ['surprise', { first: true }]].flatMap(([t, plus]) => [
 			[`2 quests, ${t}`, 2, { plus }],
 			[`all, ${t}`, 10, { over: true, gear: ['cloak', 'mango', 'laser'], items: { vial: 1, delta: 1, elixir: 1 }, edge: { donut: true, held: true }, plus }],
 		]),

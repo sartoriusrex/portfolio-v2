@@ -10,7 +10,7 @@ const pc = (v: number) => `${Math.round(v * 100)}%`;
 const classes = Object.entries(CLASSES).map(([id, c]) => ({ ...c, id, f: figures(newHero('', id, [3, 4, 3, 4, 3, 4])) }));
 const foes = (list: string[]) =>
 	[...new Set(list)].map((x) => `${list.filter((y) => y === x).length > 1 ? `${list.filter((y) => y === x).length} × ` : ''}${FOES[x as keyof typeof FOES].name}`).join(', ');
-const risks = (id: string) => (id === 'xenomorph' || id === 'karen' ? [0, 1, 2, 3, 4].map((q) => pc(bossRisk(q))).join(' / ') : id === 'dragon' ? `${pc(dragonRisk(2))} to ${pc(dragonRisk(7))}` : '');
+const risks = (id: string) => (id === 'xenomorph' || id === 'karen' ? [0, 1, 2, 3, 4].map((q) => pc(bossRisk(q))).join(' / ') : id === 'dragon' ? `${pc(dragonRisk(2))} to ${pc(dragonRisk(10))}` : '');
 const fights = [
 	...AMBUSHES.map((a) => ({ id: a.id, who: foes(a.foes), goal: pc(a.risk), where: a.where.join(', ') })),
 	...Object.entries(FIGHTS).map(([id, f]) => ({ id, who: foes(f.foes), goal: risks(id) || pc((f as { risk: number }).risk), where: 'quest or boss' })),

@@ -1,0 +1,396 @@
+// Runs the adventure (issue #48): where you are, what time it is, what you have,
+// and which scene is on the screen. No DOM in here: the terminal page and the
+// terminal mode both draw what view() returns and call choose(). A game is plain
+// data, so saving it is JSON.stringify.
+//
+//   const g = newGame({ name, cls, rolls, seed });
+//   view(g)              { title, place, text, options, battle }
+//   choose(g, number)    picks an option (its number in view().options)
+//
+// The story is in story/*.js. A scene:
+//   scene('miri.door', {
+//     text: 'words' | (g) => 'words',
+//     enter: (g) => {},                      once, when you get there
+//     options: [ ... ] | (g) => [ ... ],
+//   });
+// An option: { t: 'label', to: 'scene' | (g) => 'scene' } and, if wanted,
+//   when: (g) => bool    only then on the list      cost: gold it costs
+//   do: (g) => {}        what it changes            roll: ['charm', 14], no: 'scene if you fail'
+//   fight: 'bandits', edge: {} | (g) => {}, ran: 'scene if you run'   (to: the scene if you win)
+
+import { act, actions, die, figures, matesOf, newHero, random, startBattle } from './combat.js';
+import { AMBUSHES, ARMOR, bonus, CLASSES, FIGHTS, GEAR, ITEMS, WEAPONS } from './rules.js';
+import { placeById, PLACES, ROADS } from './world.js';
+
+/** @typedef {any} Game */
+export const VERSION = 1;
+/** @type {Record<string, any>} */
+export const SCENES = {};
+export const scene = (id, def) => {
+	if (SCENES[id]) throw new Error(`Two scenes called ${id}`);
+	SCENES[id] = def;
+};
+/** What happens on the way: { id, where?: regions, when?, weight?, scene }. @type {any[]} */
+export const ENCOUNTERS = [];
+/** Extra options in a town: { at: place, spot: number, t, to, when }. @type {any[]} */
+export const VISITS = [];
+
+export const QUESTS = {
+	fire: 'The fire in Port Nakatomi', donut: 'Find Donut', miri: 'The vampire of Stars Hollow', wedding: 'Sing for Prince Mastro',
+	gang: 'Mikey’s missing friends', willy: 'Two-Eyed Willy’s treasure', mango: 'The island',
+};
+export const BOSSES = { xenomorph: 'The Mines of the Black Dwarves', karen: 'Bayside harbor', terminator: 'The large man', trump: 'The Wall', predator: 'Three red dots' };
+export const MOTIVES = ['egg', 'hoard', 'tunnel'];
+
+// ---------------------------------------------------------------- a new game
+
+export function newGame({ name, cls, rolls, seed }) {
+	/** @type {Game} */
+	const g = { v: VERSION, seed: seed | 0, hero: newHero(name, cls, rolls), day: 1, hour: 8, at: '', scene: '', quests: {}, bosses: {}, clues: [], flags: {}, seen: {}, news: [], battle: null, after: null, back: '', inn: '', deaths: 0, burned: [], steps: 0, won: 0 };
+	g.start = pick(g, ['hemingway', 'santa-casper', 'kapa']);
+	g.motive = pick(g, MOTIVES);
+	g.at = g.inn = g.start;
+	g.roadLuck = 0;
+	go(g, `start.${g.start}`);
+	return g;
+}
+export const pick = (g, list) => list[Math.floor(random(g) * list.length)];
+
+// ---------------------------------------------------------------- helpers the story uses
+
+export const has = (g, thing) => (g.hero.items[thing] ?? 0) > 0 || g.hero.gear.includes(thing) || g.hero.weapon.id === thing || g.hero.armor.id === thing;
+export const is = (g, ...cls) => cls.includes(g.hero.cls);
+export const bard = (g) => g.hero.cls === 'bard';
+export const mate = (g) => matesOf(g.hero.cls, 0)[0];
+export const note = (g, t, c) => void g.news.push({ t, c });
+export const done = (g) => Object.values(g.quests).filter((q) => q === 'done').length;
+export const deeds = (g) => done(g) + ['terminator', 'trump', 'predator'].filter((b) => g.bosses[b]).length;
+export const keys = (g) => ['xenomorph', 'karen'].filter((b) => g.bosses[b]).length;
+
+export function gold(g, n) {
+	g.hero.gold = Math.max(0, g.hero.gold + n);
+	note(g, n >= 0 ? `+${n} gold.` : `${n} gold.`, n >= 0 ? 'good' : 'bad');
+}
+/** Gives a thing: item, gear, weapon, armor or spell. The old weapon or armor is sold. */
+export function give(g, id, n = 1) {
+	const h = g.hero;
+	if (ITEMS[id]) h.items[id] = (h.items[id] ?? 0) + n;
+	else if (GEAR[id]) h.gear.includes(id) || h.gear.push(id);
+	else if (WEAPONS[id]) h.weapon = { id, up: h.weapon.up };
+	else if (ARMOR[id]) h.armor = { id, up: h.armor.up };
+	else h.spells.includes(id) || h.spells.push(id);
+	const thing = ITEMS[id] ?? GEAR[id] ?? WEAPONS[id] ?? ARMOR[id];
+	if (thing) note(g, `You have: ${thing.name}${n > 1 ? ` (${n})` : ''}.${thing.note ? ` ${thing.note}` : ''}`, 'good');
+}
+export const take = (g, id, n = 1) => void (g.hero.items[id] = Math.max(0, (g.hero.items[id] ?? 0) - n));
+export function health(g, n) {
+	const f = figures(g.hero);
+	const was = g.hero.hp;
+	g.hero.hp = Math.max(1, Math.min(f.maxHp, g.hero.hp + n));
+	if (g.hero.hp !== was) note(g, `${g.hero.hp > was ? '+' : ''}${g.hero.hp - was} health.`, n > 0 ? 'good' : 'bad');
+}
+/** A side quest is done, or a boss is beaten: you grow. */
+export function finish(g, quest) {
+	if (g.quests[quest] === 'done') return;
+	g.quests[quest] = 'done';
+	grow(g, `Quest done: ${QUESTS[quest]}.`);
+}
+function grow(g, t) {
+	const was = figures(g.hero).maxHp;
+	g.hero.level += 1;
+	g.hero.hp += figures(g.hero).maxHp - was;
+	note(g, `${t} You feel stronger (level ${g.hero.level}).`, 'big');
+}
+export const begin = (g, quest) => void (g.quests[quest] ??= 'open');
+export function clue(g, id, text) {
+	if (g.clues.some((c) => c.id === id)) return;
+	g.clues.push({ id, text });
+	note(g, 'A clue for your journal.', 'good');
+}
+
+// ---------------------------------------------------------------- time
+
+export const night = (g) => g.hour >= 21 || g.hour < 6;
+export function pass(g, hours) {
+	g.hour += hours;
+	while (g.hour >= 24) {
+		g.hour -= 24;
+		g.day += 1;
+		// Every ten days the dragon burns something in the west.
+		if (g.day % 10 === 0) burn(g);
+	}
+}
+const WEST = ['the granary at Bartertown', 'a lumber camp near Endor Hollow', 'the bridge west of Bartertown', 'half of the Tallest Stump', 'the goblin market', 'a dwarf caravan', 'the toll house', 'an entire field of prize pumpkins', 'the statue of the man who said she would never come'];
+export function burn(g) {
+	const what = WEST[g.burned.length % WEST.length];
+	g.burned.push(what);
+	note(g, `News from the west: the dragon has burned ${what}.`, 'bad');
+}
+/** Prices rise while she burns things. Charm helps. */
+export const price = (g, n) => Math.max(1, Math.round((n * (1 + Math.min(8, g.burned.length) * 0.04) * (1 - Math.max(0, bonus(figures(g.hero).stats.charm)) * 0.03)) / 5) * 5);
+
+// ---------------------------------------------------------------- travel
+
+const near = ([x, y], p) => Math.hypot(x - p.x, y - p.y);
+/** Roads as a net of points: which places are how far apart. */
+const NET = (() => {
+	/** @type {Record<string, Record<string, number>>} */
+	const net = {};
+	const link = (a, b, d) => ((net[a] ??= {})[b] = Math.min(net[a][b] ?? 1e9, d), ((net[b] ??= {})[a] = Math.min(net[b][a] ?? 1e9, d)));
+	const points = ROADS.flat();
+	const id = (p) => `${p[0]},${p[1]}`;
+	for (const r of ROADS) for (let i = 1; i < r.length; i++) link(id(r[i - 1]), id(r[i]), Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]) * 1.15);
+	for (const p of PLACES) {
+		if (p.inside || ['citadel', 'nublada'].includes(p.id)) continue;
+		// The two nearest road points; off the road is slower going.
+		for (const q of [...points].sort((a, b) => near(a, p) - near(b, p)).slice(0, 2)) link(p.id, id(q), near(q, p) * (near(q, p) > 8 ? 2 : 1.2));
+	}
+	return net;
+})();
+/** Kilometers by road from a place to every other one. @returns {Record<string, number>} */
+export function distances(from) {
+	const d = { [from]: 0 };
+	const open = new Set([from]);
+	while (open.size) {
+		const a = [...open].reduce((x, y) => (d[x] <= d[y] ? x : y));
+		open.delete(a);
+		for (const [b, w] of Object.entries(NET[a] ?? {})) if (d[a] + w < (d[b] ?? 1e9)) (d[b] = d[a] + w), open.add(b);
+	}
+	return Object.fromEntries(PLACES.filter((p) => p.id in d && p.id !== from).map((p) => [p.id, Math.round(d[p.id])]));
+}
+const PORTS = ['zissou', 'goondock', 'bayside', 'nakatomi', 'kapa'];
+const STATIONS = ['bartertown', 'bayside'];
+export const RIDES = {
+	walk: { t: 'On foot', speed: 4.5, risk: 1, about: 'Free. Slow. You see everything, and everything sees you.' },
+	horse: { t: 'By horse', speed: 9, risk: 0.7, per: 0.35, about: 'Rented, unless you own one.' },
+	carriage: { t: 'By carriage', speed: 11, risk: 0.35, per: 0.9, about: 'Guarded, cramped, full of gossip.' },
+	train: { t: 'By steam engine', speed: 45, risk: 0.1, per: 0.6, about: 'The fastest way there is. When it works.' },
+	boat: { t: 'By boat', speed: 14, risk: 0.5, per: 0.5, about: 'North and east coasts only.' },
+};
+/** Where you can go from here. @returns {{ id: string, km: number, rides: string[] }[]} */
+export function destinations(g) {
+	if (placeById[g.at]?.inside) return [];
+	if (g.at === 'citadel') return [];
+	const d = distances(g.at);
+	const open = (id) => !(id === 'boathouse' && !g.flags.duck) && !(id === 'crom' && !g.flags.gate && keys(g) < 1) && !(id === 'labyrinth' && !g.flags.labyrinth) && !(id === 'crescent' && !g.flags.crescent);
+	return Object.entries(d)
+		.filter(([id]) => open(id))
+		.map(([id, km]) => ({ id, km, rides: ['walk', 'horse', ...(['swamp', 'crom', 'labyrinth'].includes(id) ? [] : ['carriage']), ...(STATIONS.includes(id) && STATIONS.includes(g.at) ? ['train'] : []), ...(PORTS.includes(id) && PORTS.includes(g.at) ? ['boat'] : [])] }))
+		.sort((a, b) => a.km - b.km);
+}
+export const fare = (g, km, ride) => (ride === 'walk' || (ride === 'horse' && g.flags.horse) ? 0 : price(g, Math.max(5, km * RIDES[ride].per)));
+
+/** Sets off. The way is cut into stretches of about 45 km; things happen on them. */
+export function travel(g, to, ride) {
+	const km = distances(g.at)[to];
+	const cost = fare(g, km, ride);
+	if (cost > g.hero.gold) return note(g, 'You cannot pay for that.', 'bad');
+	if (cost) gold(g, -cost);
+	g.trip = { from: g.at, to, ride, km, left: km };
+	stretch(g);
+}
+function stretch(g) {
+	const t = g.trip;
+	const r = RIDES[t.ride];
+	while (t.left > 0) {
+		const step = Math.min(t.left, 45);
+		t.left -= step;
+		// Nobody walks through the night: camp.
+		let hours = step / r.speed;
+		if (hours > 10) hours += 9;
+		pass(g, Math.max(1, Math.round(hours)));
+		if (t.ride === 'train') {
+			const d = die(g, 20);
+			if (d <= 5) {
+				note(g, `The engine rolls a ${d}. It does not stop at the station. It stops in a field, sideways.`, 'bad');
+				health(g, -Math.round(figures(g.hero).maxHp * 0.2));
+			} else if (d <= 10) note(g, `The engine rolls a ${d} and stops in the middle of nowhere. Everybody gets out and pushes.`, 'bad'), pass(g, 6);
+			else note(g, `The engine rolls a ${d}. It simply works. The passengers applaud.`, 'good');
+		}
+		const meet = random(g) < (t.ride === 'train' ? 0.15 : 0.62) ? encounter(g) : null;
+		if (meet) return go(g, meet);
+	}
+	const to = t.to;
+	g.trip = null;
+	arrive(g, to);
+}
+/** Goes on after something happened on the way. */
+export const onward = (g) => (g.trip ? (stretch(g), g.scene) : 'town');
+/** What happens on this stretch: a fight, or somebody to meet. */
+function encounter(g) {
+	const t = g.trip;
+	const [a, b] = [placeById[t.from], placeById[t.to]];
+	const f = 1 - t.left / t.km;
+	const [x, y] = [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f];
+	const region = [...PLACES].sort((p, q) => near([x, y], p) - near([x, y], q))[0].region;
+	g.region = region;
+	if (random(g) < 0.5 * RIDES[t.ride].risk) {
+		const list = AMBUSHES.filter((m) => m.where.includes(region) && (m.id !== 'rabbit' || !g.flags.rabbit) && m.id !== g.lastFight);
+		if (list.length) {
+			g.lastFight = g.ambush = pick(g, list).id;
+			return 'road.ambush';
+		}
+	}
+	const list = ENCOUNTERS.filter((e) => !g.seen[e.scene] && (!e.where || e.where.includes(region)) && (!e.rides || e.rides.includes(t.ride)) && (!e.when || e.when(g)));
+	if (!list.length) return null;
+	const first = list.filter((e) => e.first);
+	return pick(g, first.length ? first : list).scene;
+}
+export function arrive(g, id) {
+	g.at = id;
+	go(g, SCENES[`arrive.${id}`] && !g.seen[`arrive.${id}`] ? `arrive.${id}` : 'town');
+}
+
+// ---------------------------------------------------------------- scenes
+
+export function go(g, id) {
+	if (!SCENES[id]) throw new Error(`No scene called ${id}`);
+	g.scene = id;
+	const s = SCENES[id];
+	const first = !g.seen[id];
+	g.seen[id] = (g.seen[id] ?? 0) + 1;
+	s.enter?.(g, first);
+}
+const value = (v, g) => (typeof v === 'function' ? v(g) : v);
+
+/** The options on the screen now, with why some are off. */
+function options(g) {
+	const s = SCENES[g.scene];
+	return (value(s.options, g) ?? [])
+		.filter((o) => o && (!o.when || o.when(g)))
+		.map((o) => {
+			const cost = value(o.cost, g);
+			return { ...o, t: value(o.t, g), cost, off: value(o.off, g) || (cost > g.hero.gold ? 'not enough gold' : '') };
+		});
+}
+/** The chance to make a roll, for the label. */
+export function check(g, [stat, dc]) {
+	const plus = bonus(figures(g.hero).stats[stat]) + (g.flags.spirits ? 1 : 0) + (g.flags.luck ?? 0);
+	if (stat === 'charm' && g.hero.gear.includes('lipstick')) return { plus, dc, sure: true };
+	return { plus, dc, sure: false };
+}
+const signed = (n) => (n < 0 ? `${n}` : `+${n}`);
+
+/** Everything a screen needs. */
+export function view(g) {
+	const s = SCENES[g.scene];
+	const f = figures(g.hero);
+	const status = { name: g.hero.name, cls: CLASSES[g.hero.cls].name, hp: g.hero.hp, maxHp: f.maxHp, mp: g.hero.mp, maxMp: f.maxMp, gold: g.hero.gold, day: g.day, hour: g.hour, level: g.hero.level };
+	if (g.battle) {
+		const b = g.battle;
+		const you = b.us[0];
+		return {
+			title: 'A fight', place: g.at, news: g.news, text: '', status: { ...status, hp: you.hp, mp: you.mp }, fighters: { us: b.us, them: b.them }, round: b.round,
+			options: b.over ? [{ t: b.over === 'lost' ? 'Everything goes dark' : 'Go on' }] : actions(b).map((a) => ({ t: a.label, note: a.note, off: a.off, id: a.id, aim: a.aim && b.them.filter((x) => x.hp > 0).length > 1, kinds: a.kinds })),
+		};
+	}
+	return {
+		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: value(s.text, g) ?? '', status, ending: s.ending,
+		options: options(g).map((o) => ({ t: o.t, note: [o.roll && (check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined })),
+	};
+}
+
+/**
+ * Picks option n (from 0). In a fight: more = { target, kind }.
+ * @param {Game} g @param {number} n @param {{ target?: string, kind?: string }} [more]
+ */
+export function choose(g, n, more = {}) {
+	g.steps += 1;
+	if (g.battle) return fightOn(g, n, more);
+	const o = options(g)[n];
+	if (!o || o.off) return;
+	g.news = [];
+	if (o.cost) gold(g, -o.cost);
+	let to = o.to;
+	if (o.roll) {
+		const c = check(g, o.roll);
+		const d = die(g, 20);
+		let ok = c.sure ? true : d === 20 || (d !== 1 && d + c.plus >= c.dc);
+		if (!ok && g.hero.gear.includes('coin') && d <= 10) {
+			const again = die(g, 20);
+			g.hero.gear = g.hero.gear.filter((x) => x !== 'coin');
+			note(g, `You roll a ${d}. The lucky d20 rolls over by itself: ${again}. Then it is just a die.`);
+			ok = again + c.plus >= c.dc;
+		} else note(g, c.sure ? 'You smile. It is over before it began.' : `You roll ${d}${signed(c.plus)} against ${c.dc}: ${ok ? (d === 20 ? 'a natural 20!' : 'you make it.') : d === 1 ? 'a natural 1. Oh no.' : 'you fail.'}`, ok ? 'good' : 'bad');
+		if (!ok) {
+			o.fail?.(g);
+			return void go(g, value(o.no, g) ?? g.scene);
+		}
+	}
+	o.do?.(g);
+	if (o.fight) return begun(g, value(o.fight, g), value(o.edge, g) ?? {}, value(to, g), value(o.ran, g));
+	to = value(to, g);
+	if (to) go(g, to);
+}
+
+// ---------------------------------------------------------------- fights
+
+function begun(g, fight, edge, won, ran) {
+	g.after = { won, ran: ran ?? 'road.on', fight };
+	const luck = { ...edge };
+	if (g.flags.spirits) delete g.flags.spirits;
+	g.battle = startBattle({ hero: g.hero, fight, quests: done(g), deeds: deeds(g), seed: Math.floor(random(g) * 2 ** 31), edge: luck });
+	g.news.push(...g.battle.news);
+	g.battle.news = [];
+}
+function fightOn(g, n, more) {
+	const b = g.battle;
+	if (!b.over) {
+		const a = actions(b)[n];
+		if (!a || a.off) return;
+		g.news = [...act(b, { id: a.id, ...more })];
+		b.news = [];
+		if (b.over === 'lost' && g.useExtraLife?.()) return;
+		return;
+	}
+	g.news = [];
+	const you = b.us[0];
+	Object.assign(g.hero, { hp: Math.max(1, you.hp), mp: you.mp });
+	g.hero.items = b.items;
+	g.battle = null;
+	const { won, ran, fight } = g.after;
+	g.after = null;
+	if (b.over === 'lost') return void died(g, fight);
+	pass(g, 1);
+	if (b.over === 'ran') return void go(g, ran);
+	if (['xenomorph', 'karen', 'terminator', 'trump', 'predator'].includes(fight)) {
+		g.bosses[fight] = true;
+		grow(g, `${b.them[0].name} is beaten.`);
+		if (bard(g)) give(g, 'corn');
+	} else if (fight !== 'dragon') {
+		const f = FIGHTS[fight] ?? AMBUSHES.find((x) => x.id === fight);
+		gold(g, Math.round((14 + g.hero.level * 4) * (f.risk ?? 0.2) * 5 * (0.7 + random(g) * 0.6)));
+	}
+	go(g, won);
+}
+/** The green mushroom's extra life: back on your feet in the same fight. */
+export function revive(g) {
+	const b = g.battle;
+	if (!b || b.over !== 'lost') return;
+	b.over = '';
+	b.us[0].hp = Math.round(b.us[0].maxHp * 0.6);
+	note(g, 'A green mushroom rolls out of your pocket. 1UP. You stand up again.', 'big');
+}
+/** You wake somewhere safe, poorer. The dragon costs more: she burns another place, and what you used is gone. */
+function died(g, fight) {
+	g.deaths += 1;
+	const loss = Math.round(g.hero.gold * (fight === 'dragon' ? 0.25 : 0.1));
+	const f = figures(g.hero);
+	Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp });
+	g.trip = null;
+	g.at = g.inn;
+	pass(g, fight === 'dragon' ? 72 : 24);
+	if (loss) gold(g, -loss);
+	if (fight === 'dragon') burn(g);
+	g.lostTo = fight;
+	go(g, fight === 'dragon' ? 'died.dragon' : 'died');
+}
+
+/** A night in a bed. */
+export function sleep(g) {
+	const f = figures(g.hero);
+	Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp });
+	pass(g, ((8 - g.hour + 24) % 24) || 24);
+	g.inn = placeById[g.at]?.inside ?? g.at;
+	note(g, 'You sleep. Health and magic are full. If you die, you wake up here.', 'good');
+}

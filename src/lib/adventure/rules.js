@@ -194,5 +194,9 @@ export const FIGHTS = {
 /** The two required bosses: 80%, 20 less for every side quest, never under 10. */
 export const bossRisk = (quests) => Math.max(0.1, 0.8 - 0.2 * quests);
 
-/** The dragon: 75%, 5 less for every side quest and optional boss beaten, never under 40. */
-export const dragonRisk = (deeds) => Math.max(0.4, 0.75 - 0.05 * deeds);
+/**
+ * The dragon: 90% after two side quests, 5 less for every further side quest or
+ * optional boss, never under 55. Most people should lose to her the first time;
+ * what they used up in the attempt is gone.
+ */
+export const dragonRisk = (deeds) => Math.min(0.9, Math.max(0.55, 1 - 0.05 * deeds));

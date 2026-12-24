@@ -111,7 +111,7 @@ function monster(kind, n, k, many) {
  * @param {{ hero: Hero, mates?: Hero[], fight: string, quests?: number, deeds?: number, seed: number, k?: number, edge?: Record<string, any>, extras?: Record<string, any> }} o
  *   fight: an id from FIGHTS or AMBUSHES. edge: what earlier choices bring
  *   (first, surprised, health: 0.75, noSpecial, less: [kinds not there], donut, held;
- *   for the dragon: noBreath: turns, grounded, tired).
+ *   for the dragon: gentle: turns with weaker fire, grounded, tired).
  */
 export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight, quests = 0, deeds = quests, seed, k, edge = {} }) {
 	const f = FIGHTS[fight] ?? AMBUSHES.find((a) => a.id === fight);
@@ -130,7 +130,7 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 	}
 	if (edge.held) b.them[0].state.stun = 1;
 	if (edge.grounded) b.them[0].ac -= 2;
-	if (edge.tired) b.them[0].power *= 0.9;
+	if (edge.tired) b.them[0].power *= 0.93;
 	// Initiative: d20 plus the speed bonus.
 	const count = (x) => die(b, 20) + bonus(x.speed) + (edge.first && x.side === 'us' ? 50 : 0) + (edge.surprised && x.side === 'them' ? 50 : 0);
 	const starts = [...b.us, ...b.them].map((x) => [count(x), x.id, x.name]).sort((x, y) => y[0] - x[0]);
@@ -427,13 +427,14 @@ function foeTurn(b, x) {
 	const half = m.dragon && x.hp <= x.maxHp / 2 ? 1 : 0;
 	const s = m.special;
 	if (s && !b.edge.noSpecial && x.turns % s.every === 0) {
-		if (s.fire && x.turns <= (b.edge.noBreath ?? 0)) return say(b, `${x.name} opens her mouth, thinks of the egg, and closes it again.`, 'good');
+		const gentle = s.fire && x.turns <= (b.edge.gentle ?? 0) ? 0.7 : 1;
+		if (gentle < 1) say(b, 'She looks at you, thinks of the egg, and holds some of it back.', 'good');
 		say(b, `${x.name}: ${s.name}!`, 'big');
 		const targets = s.all ? alive(b.us) : [aim(b)];
 		for (const t of targets) {
 			const d = die(b, 20);
 			const saved = d + bonus(t.speed) >= 14;
-			hurt(b, t, roll(b, s.dice) * x.power * (saved ? 0.5 : 1), { fire: s.fire, from: saved ? `${t.name} ducks (${d}):` : `${t.name}:` });
+			hurt(b, t, roll(b, s.dice) * x.power * gentle * (saved ? 0.5 : 1), { fire: s.fire, from: saved ? `${t.name} ducks (${d}):` : `${t.name}:` });
 		}
 		return;
 	}
