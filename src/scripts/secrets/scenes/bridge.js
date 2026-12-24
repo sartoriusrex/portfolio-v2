@@ -1,6 +1,6 @@
 // youshallnotpass: the star-hatted wizard of the About and duel pages holds a
-// stone bridge against the Furnace, a four-armed demon of rock and fire. He
-// slams his staff down, and white light fills the screen.
+// stone bridge against a huge red demon with ram's horns. He slams his
+// staff down, and white light fills the screen. When it fades, they are gone.
 import { noise, toast, tone } from '../fx.js';
 import { cover, ease, lerp, line, oval, play, poly, rect, span } from './stage.js';
 
@@ -30,38 +30,64 @@ function wizard(g, t, lift) {
 	oval(g, '#eaffdf', 21, -59 + y, 2);
 }
 
-function furnace(g, t) {
-	const [ROCK, LIGHT] = ['#2b1a38', '#46305a'];
-	const hot = ['#ff3d6e', '#ff8a1f', '#ffe05a'];
-	const breath = Math.sin(t * 2.4) * 1.5;
-	// Two thick legs, four arms, a body like a kiln.
-	for (const x of [-17, 9]) poly(g, ROCK, [x - 3, -26, x + 11, -26, x + 14, 0, x - 5, 0]);
+function demon(g, t) {
+	const [RED, LIT, DEEP] = ['#c41a1a', '#ee4a2c', '#74090f'];
+	const fire = ['#ff5a1c', '#ffa62e', '#ffe884'];
+	const b = Math.sin(t * 2.4) * 1.5;
+	const flame = (x, y, w, h) => {
+		for (let i = -w; i <= w; i += 2) {
+			const top = h * (1 - Math.abs(i) / (w + 2)) * (0.6 + Math.abs(Math.sin(t * 9 + i * 1.9 + x)) * 0.5);
+			for (let k = 0; k < 3; k++) rect(g, fire[k], x + i, y - top * (1 - k * 0.32), 2, top * (1 - k * 0.32));
+		}
+	};
+	// A tail with a barbed tip.
+	const tail = [];
+	for (let i = 0; i <= 9; i++) tail.push(12 + i * 4, -20 - i * 2.4 + Math.sin(i * 0.7 - t * 3) * i * 0.7);
+	line(g, DEEP, 3, tail);
+	const [tx, ty] = tail.slice(-2);
+	poly(g, DEEP, [tx - 2, ty - 7, tx + 10, ty - 3, tx - 1, ty + 5]);
+	// Goat legs on black hooves.
+	for (const s of [-1, 1]) {
+		line(g, DEEP, 11, [s * 9, -30, s * 18, -20]);
+		line(g, DEEP, 7, [s * 18, -20, s * 12, -10, s * 15, -3]);
+		poly(g, '#160608', [s * 15 - 6, -5, s * 15 + 6, -5, s * 15 + 8, 0, s * 15 - 8, 0]);
+	}
+	// A broad chest, and arms full of fire.
+	poly(g, RED, [-27, -68 + b, 27, -68 + b, 18, -40, 12, -26, -12, -26, -18, -40]);
+	poly(g, LIT, [-20, -65 + b, -2, -65 + b, -3, -53 + b, -15, -53 + b]);
+	poly(g, LIT, [2, -65 + b, 20, -65 + b, 15, -53 + b, 3, -53 + b]);
+	for (const y of [-48, -42, -36]) line(g, DEEP, 1, [-9, y, 0, y + 1, 9, y]);
+	line(g, DEEP, 1, [0, -64 + b, 0, -30]);
 	for (const s of [-1, 1]) {
 		const a = Math.sin(t * 2 + s) * 3;
-		line(g, ROCK, 9, [s * 20, -58, s * 38, -66 + a, s * 44, -84 + a]);
-		line(g, LIGHT, 7, [s * 20, -44, s * 38, -36 - a, s * 34, -20 - a]);
-		for (const d of [-4, 0, 4]) {
-			line(g, hot[1], 2, [s * 44 + d, -86 + a, s * 45 + d * 1.6, -93 + a]);
-			line(g, hot[1], 2, [s * 34 + d, -18 - a, s * 33 + d * 1.6, -11 - a]);
-		}
+		oval(g, RED, s * 27, -65 + b, 9, 8);
+		line(g, RED, 9, [s * 29, -64 + b, s * 41, -48 + a, s * 45, -66 + a]);
+		line(g, LIT, 2, [s * 31, -66 + b, s * 40, -52 + a]);
+		flame(s * 46, -68 + a, 7, 19);
+		oval(g, DEEP, s * 45, -68 + a, 5, 4);
+		for (const d of [-4, 0, 4]) line(g, '#160608', 1, [s * 45 + d, -70 + a, s * 45 + d * 1.5, -76 + a]);
 	}
-	poly(g, ROCK, [-26, -66 + breath, 26, -66 + breath, 30, -44, 20, -20, -20, -20, -30, -44]);
-	poly(g, LIGHT, [-24, -64 + breath, -4, -66 + breath, -14, -46, -27, -46]);
-	// The furnace door in its belly.
-	oval(g, hot[0], 0, -38, 15, 12);
-	oval(g, hot[1], 0, -37, 12, 9);
-	oval(g, hot[2], Math.sin(t * 9) * 2, -35, 7, 5);
-	for (let x = -12; x <= 12; x += 6) rect(g, '#120a18', x, -50, 2, 24);
-	// A flat head, three eyes, and a crown of burning antlers.
-	poly(g, ROCK, [-13, -66 + breath, 13, -66 + breath, 16, -80 + breath, 8, -87 + breath, -8, -87 + breath, -16, -80 + breath]);
-	for (const x of [-9, 0, 9]) oval(g, hot[2], x, -79 + breath, 2);
-	line(g, hot[1], 2, [-9, -71 + breath, -4, -69 + breath, 0, -71 + breath, 4, -69 + breath, 9, -71 + breath]);
-	for (const s of [-1, 1])
-		for (let i = 0; i < 9; i++) {
-			const [x, y] = [s * (9 + i * 2), -87 + breath - i * 2];
-			rect(g, hot[(i + Math.floor(t * 9)) % 3], x, y - 6 - Math.abs(Math.sin(t * 8 + i * 2)) * 6, 2, 12);
+	// Head: heavy brow, two black eyes, fangs, a pointed beard.
+	line(g, RED, 13, [0, -68 + b, 0, -74 + b]);
+	oval(g, RED, 0, -82 + b, 13, 12);
+	poly(g, RED, [-11, -78 + b, 11, -78 + b, 5, -66 + b, -5, -66 + b]);
+	poly(g, DEEP, [-4, -68 + b, 4, -68 + b, 0, -57 + b]);
+	for (const s of [-1, 1]) {
+		poly(g, RED, [s * 11, -84 + b, s * 23, -88 + b, s * 12, -77 + b]);
+		oval(g, '#000000', s * 5.5, -82 + b, 3.4, 3);
+		line(g, DEEP, 2, [s * 1, -84 + b, s * 11, -89 + b]);
+		// Ram's horns: out, back and around.
+		const horn = [];
+		for (let i = 0; i <= 12; i++) {
+			const q = i / 12;
+			const w = -1.9 + q * 4.3;
+			horn.push(s * (17 + Math.cos(w) * (13 - q * 6)), -92 + b + Math.sin(w) * (11 - q * 5));
 		}
-	for (const [x, y] of [[-22, -56], [18, -58], [-14, -12], [15, -14]]) line(g, hot[0], 1, [x, y, x + 3, y + 4, x + 1, y + 8]);
+		for (let i = 0; i < 12; i++) line(g, i % 3 ? '#e6d3a8' : '#a88f5e', Math.max(2, 7 - i * 0.45), horn.slice(i * 2, i * 2 + 4));
+	}
+	oval(g, '#2a0205', 0, -72 + b, 6, 3);
+	for (const x of [-5, 4]) rect(g, '#ffffff', x, -75 + b, 2, 4);
+	for (const x of [-2, 1]) rect(g, '#ffffff', x, -71 + b, 1, 2);
 }
 
 export function bridge() {
@@ -69,17 +95,19 @@ export function bridge() {
 	const words = () => toast('You cannot pass!', 2800, '#ffffff');
 	return play({
 		w: 156,
-		h: 124,
-		dur: 7.4,
+		h: 132,
+		dur: 6.8,
 		still: 3.2,
-		say: 'A wizard in a star-covered hat stands on a narrow stone bridge, before a huge four-armed demon of rock and fire. He slams his staff down: You cannot pass! White light fills the screen.',
+		say: 'A wizard in a star-covered hat stands on a narrow stone bridge, before a huge red demon with horns. He slams his staff down: You cannot pass! White light fills the screen.',
 		onStill: words,
 		draw(g, t, api) {
 			const { W, H } = api;
-			const fade = Math.min(ease(span(t, 0, 0.6)), 1 - ease(span(t, 6.6, 7.4)));
+			// All white: from here on there is only the light, and it fades.
+			if (t > SLAM + 0.9) return cover(g, api, 1 - ease(span(t, SLAM + 1.3, 6.8)), '255,255,255');
+			const fade = ease(span(t, 0, 0.6));
 			cover(g, api, fade, '7,4,14');
 			g.globalAlpha = fade;
-			const floor = 42;
+			const floor = 48;
 			for (let i = 6; i > 0; i--) {
 				g.globalAlpha = fade * 0.09;
 				oval(g, '#ff5a2a', 38, 4, i * 11, i * 10);
@@ -94,7 +122,7 @@ export function bridge() {
 			g.save();
 			const step = ease(span(t, 0.6, 2.6));
 			g.translate(Math.round(lerp(W / 2 + 40, 38, step)), floor + (step < 1 ? Math.round(Math.abs(Math.sin(t * 6)) * -2) : 0));
-			furnace(g, t);
+			demon(g, t);
 			g.restore();
 			g.save();
 			g.translate(-46, floor);

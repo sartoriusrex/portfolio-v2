@@ -1,7 +1,8 @@
-// A golden chanterelle rolls across the page, left to right, a little faster than
+// A green mushroom rolls across the page, left to right, a little faster than
 // the black cat. Click it: "bling", an extra life (src/lib/lives.js), "Yummy!".
 // One page load in ten, on any page, at most once per load, and never while a
-// spare life is already waiting. Test with ?mushroom.
+// spare life is already waiting. ?oneup in the address
+// always brings it, spare life or not (?mushroom does the same).
 
 import { gainLife, hasExtraLife } from '../../lib/lives.js';
 import { effects, loop, motionOff, screenBusy, sprite, toast, tone } from './fx.js';
@@ -10,22 +11,23 @@ const CHANCE = 1 / 10;
 const SCALE = 3;
 const ART = sprite(
 	[
-		'.kk..........kk.',
-		'kookk......kkook',
-		'koyoykkkkkkyoyok',
-		'.koyoyoyoyoyoyk.',
-		'..koyoyoyoyoyk..',
-		'...koyoyoyoyk...',
-		'....koyoyoyk....',
-		'....kpyypyyk....',
-		'.....kypyyk.....',
-		'.....kyypyk.....',
-		'.....kpyyyk.....',
-		'....kyypyyk.....',
-		'....kyyyypyk....',
-		'.....kkkkkk.....',
+		'......kkkk......',
+		'....kkggggkk....',
+		'...kgghhggggk...',
+		'..kgghhgggggdk..',
+		'..kghhggggggdk..',
+		'.kgggggggggggdk.',
+		'.kgggggggggggdk.',
+		'.kdggggggggggdk.',
+		'..kkddddddddkk..',
+		'....kklllskk....',
+		'.....kllsk......',
+		'.....kllsk......',
+		'....kllllsk.....',
+		'....kllllsk.....',
+		'.....kkkkk......',
 	],
-	{ k: '#3a1a00', o: '#f08a1c', y: '#ffc94d', p: '#ff7fb0' },
+	{ k: '#06240c', g: '#22b33a', h: '#6fe07a', d: '#157a28', l: '#f1ead2', s: '#c9bd98' },
 );
 
 function roll() {
@@ -34,8 +36,8 @@ function roll() {
 	const b = document.createElement('button');
 	b.type = 'button';
 	b.dataset.reveal = 'hint';
-	b.dataset.revealLabel = 'a golden chanterelle';
-	b.setAttribute('aria-label', 'A golden chanterelle rolls by. Eat it?');
+	b.dataset.revealLabel = 'a green mushroom';
+	b.setAttribute('aria-label', 'A green mushroom rolls by. Eat it?');
 	b.style.cssText =
 		`all:initial;position:fixed;left:0;bottom:calc(8px + env(safe-area-inset-bottom, 0px));z-index:2147483310;` +
 		`box-sizing:content-box;width:${w}px;height:${h}px;padding:6px;cursor:pointer;touch-action:manipulation;` +
@@ -88,13 +90,15 @@ function roll() {
 	});
 }
 
+const query = new URLSearchParams(location.search);
+const force = query.has('oneup') || query.has('mushroom');
+
 function soon(ms) {
 	setTimeout(() => {
-		if (hasExtraLife()) return;
+		if (hasExtraLife() && !force) return;
 		if (document.hidden || screenBusy() || effects.running) soon(4000);
 		else roll();
 	}, ms);
 }
 
-const force = new URLSearchParams(location.search).has('mushroom');
 if (force || Math.random() < CHANCE) soon(force ? 500 : 4000 + Math.random() * 16000);

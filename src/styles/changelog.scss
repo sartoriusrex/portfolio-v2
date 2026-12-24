@@ -55,29 +55,38 @@
 }
 
 // The road sign at the very bottom (a cheat-code hint).
-.container--change-log .noroad {
+.container--change-log .roadsign {
     display: block;
     flex-shrink: 0;
     align-self: center;
-    width: 3rem;
-    height: 3.75rem;
+    width: 3.5rem;
     margin: 1rem auto 2rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
 
     * {
         margin: 0;
     }
+
+    svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+    }
 }
 
-.noroad__post { fill: #6d7482; }
-.noroad__plate { fill: #5a4a12; stroke: #222; }
-.noroad__road { fill: #2a2a2a; }
-.noroad__line { stroke: #999; stroke-width: 2; stroke-dasharray: 4 3; }
-.noroad__cross { stroke: #8a2430; stroke-width: 4; transform: rotate(-40deg); transform-origin: 24px 24px; }
+.roadsign__post { fill: #6d7482; }
+.roadsign__edge { fill: #111; }
+.roadsign__plate { fill: #a88a12; }
+.roadsign__road { fill: none; stroke: #111; stroke-width: 4; }
+.roadsign__tip { fill: #111; }
 
-.noroad.on {
+.roadsign.on,
+.roadsign:hover {
     filter: drop-shadow(0 0 6px #ffd319);
 
-    .noroad__plate { fill: #ffd319; }
-    .noroad__line { stroke: #fff; }
-    .noroad__cross { stroke: #ff2a45; }
+    .roadsign__plate { fill: #ffd319; }
 }

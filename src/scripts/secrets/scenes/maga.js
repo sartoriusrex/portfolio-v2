@@ -12,7 +12,7 @@ const QUOTES = [
 	['love your enemies and pray for those who persecute you', 'Matthew 5:44'],
 	['Do not be overcome by evil, but overcome evil with good', 'Romans 12:21'],
 ];
-const SPEED = 46; // px a second: slow enough to read
+const SPEED = 53; // px a second: slow enough to read
 const HOLD = 4;
 const FADE = 2;
 
@@ -82,15 +82,34 @@ export function maga() {
 		if (back instanceof HTMLElement) back.focus({ preventScroll: true });
 		release();
 	};
-	const chord = (freqs) => freqs.forEach((freq, i) => tone({ freq, type: 'sine', at: i * 0.2, dur: 6, vol: 0.06 }));
-	chord([262, 330, 392, 523]);
+	// Slow chords that wander off and come home; each is rolled a little differently.
+	const CHORDS = [
+		[262, 330, 392, 523],
+		[220, 262, 330, 494],
+		[175, 262, 349, 440],
+		[196, 294, 392, 587],
+		[165, 247, 330, 392],
+		[147, 220, 349, 523],
+		[208, 311, 392, 523],
+		[196, 262, 349, 440],
+	];
+	let played = 0;
+	const chord = () => {
+		const n = played++;
+		const freqs = [...CHORDS[n % CHORDS.length]];
+		if (n % 3 === 1) freqs.reverse();
+		freqs.forEach((freq, i) => tone({ freq, type: i === 0 && n % 2 ? 'triangle' : 'sine', at: i * (0.14 + (n % 3) * 0.1), dur: 5.5, vol: 0.055 }));
+		// Now and then a small bell on top.
+		if (n % 2) tone({ freq: freqs[n % 4] * 2, type: 'sine', at: 1.9, dur: 3, vol: 0.03 });
+	};
+	chord();
 	if (still) {
 		layer.style.opacity = '1';
 		setTimeout(finish, 30000);
 		return true;
 	}
 	const last = /** @type {HTMLElement} */ (text.lastElementChild);
-	let next = 8;
+	let next = 5.5;
 	let arrived = 0;
 	loop((dt, t) => {
 		// Measured live, so turning a phone doesn't break it.
@@ -102,8 +121,8 @@ export function maga() {
 		const gone = arrived ? span(t, arrived + HOLD, arrived + HOLD + FADE) : 0;
 		layer.style.opacity = String(clamp(ease(span(t, 0, 1.2)) * (1 - ease(gone))));
 		if (t > next && !arrived) {
-			next += 8;
-			chord(next % 16 ? [220, 262, 330, 440] : [262, 330, 392, 523]);
+			next += 5.5;
+			chord();
 		}
 		if (gone >= 1) {
 			finish();

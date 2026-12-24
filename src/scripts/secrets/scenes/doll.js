@@ -4,54 +4,62 @@ import { noise, tone } from '../fx.js';
 import { cover, ease, lerp, line, oval, play, poly, rect, span } from './stage.js';
 
 function head(g, t, grin) {
-	const [HAIR, SHINE, SKIN] = ['#e8c25a', '#fae79a', '#f7e6dc'];
-	// Pigtails: two fat ringlets, tied with green ribbons.
+	const [HAIR, SHINE, SKIN, SHADE] = ['#e8c25a', '#fae79a', '#fffaf5', '#ead9d2'];
+	// Pigtails: two short ringlets, tied with red ribbons.
 	for (const s of [-1, 1]) {
 		for (let i = 0; i < 4; i++) {
-			oval(g, HAIR, s * (31 + (i % 2) * 2), -8 + i * 7, 7 - i, 5);
-			line(g, SHINE, 1, [s * 28, -10 + i * 7, s * 34, -8 + i * 7]);
+			oval(g, HAIR, s * (26 + (i % 2) * 2), -12 + i * 6, 6 - i, 4);
+			line(g, SHINE, 1, [s * 24, -14 + i * 6, s * 29, -12 + i * 6]);
 		}
-		poly(g, '#2e9e5b', [s * 25, -14, s * 34, -22, s * 34, -10]);
-		poly(g, '#2e9e5b', [s * 25, -14, s * 18, -23, s * 17, -12]);
 	}
-	oval(g, HAIR, 0, -9, 27, 23);
-	oval(g, SKIN, 0, 2, 23, 24);
-	// A straight fringe.
-	for (let x = -21; x <= 20; x += 3) rect(g, x % 2 ? HAIR : '#d6ac44', x, -23, 3, 12 + (Math.abs(x) % 4));
-	line(g, SHINE, 1, [-14, -25, 0, -28, 14, -25]);
+	oval(g, HAIR, 0, -14, 21, 19);
+	// A grown-up face: long, high cheekbones, a narrow chin.
+	poly(g, SKIN, [-17, -20, 17, -20, 18, -2, 14, 10, 6, 24, -6, 24, -14, 10, -18, -2]);
+	poly(g, SHADE, [-18, 1, -11, 7, -8, 18, -14, 10]);
+	poly(g, SHADE, [18, 1, 11, 7, 8, 18, 14, 10]);
+	// Hair parted in the middle.
+	poly(g, HAIR, [0, -31, -19, -23, -19, -6, -14, -13, -3, -21]);
+	poly(g, HAIR, [0, -31, 19, -23, 19, -6, 14, -13, 3, -21]);
+	line(g, SHINE, 1, [-15, -20, -6, -27]);
+	line(g, SHINE, 1, [15, -20, 6, -27]);
+	line(g, '#b98f35', 1, [0, -32, 0, -23]);
+	// Red bows where the pigtails start.
 	for (const s of [-1, 1]) {
-		oval(g, '#f3a3a0', s * 15, 8, 4, 3);
-		for (const [x, y] of [[13, 7], [16, 6], [17, 9]]) rect(g, '#b9655c', s * x, y);
-		oval(g, '#ffffff', s * 9, -2, 6, 5);
-		oval(g, '#2f86d8', s * 9, -2, 3.4);
-		oval(g, '#06121f', s * 9, -2, 1.4);
-		rect(g, '#ffffff', s * 9 - 2, -4, 1, 1);
-		// Glass eyes that shut like a doll's, now and then one at a time.
-		if (Math.sin(t * 3 + (s > 0 ? 2 : 0)) > 0.93) oval(g, '#e6cdbf', s * 9, -2, 6, 5);
-		line(g, '#5d4216', 1, [s * 3, -8 + grin * 2, s * 15, -11]);
-		for (const d of [3, 6]) rect(g, '#2a1a12', s * (9 + d), -8, 1, 2);
+		poly(g, '#d3122e', [s * 22, -17, s * 31, -25, s * 32, -12]);
+		poly(g, '#d3122e', [s * 22, -17, s * 15, -26, s * 12, -14]);
+		oval(g, '#8f0b1e', s * 22, -17, 2);
 	}
+	for (const s of [-1, 1]) {
+		// Narrow eyes, dark liner with a wing, thin arched brows.
+		oval(g, '#ffffff', s * 8, -4, 5, 2.6);
+		oval(g, '#2f86d8', s * 8, -4, 2.4);
+		rect(g, '#06121f', s * 8 - 0.5, -5, 2, 3);
+		if (Math.sin(t * 3 + (s > 0 ? 2 : 0)) > 0.93) oval(g, SHADE, s * 8, -4, 5, 2.6);
+		line(g, '#1c1216', 1, [s * 3, -5, s * 6, -7, s * 11, -7, s * 15, -10]);
+		line(g, '#8a6420', 1, [s * 3, -10 + grin * 2, s * 9, -14, s * 15, -12]);
+	}
+	line(g, SHADE, 1, [1, -4, 2, 5, -1, 6]);
 	// Porcelain cracks, and a seam where the neck was.
-	line(g, '#a58d84', 1, [-19, -8, -14, -4, -16, 2, -11, 7]);
-	line(g, '#a58d84', 1, [-14, -4, -9, -7]);
-	rect(g, '#c9a99a', -7, 25, 15, 3);
-	for (let x = -6; x < 8; x += 3) rect(g, '#6b4a3e', x, 24, 1, 5);
+	line(g, '#a58d84', 1, [-16, -10, -12, -6, -14, 0, -10, 5]);
+	line(g, '#a58d84', 1, [-12, -6, -8, -9]);
+	rect(g, '#d8c2b8', -5, 24, 11, 4);
+	for (let x = -5; x < 6; x += 3) rect(g, '#6b4a3e', x, 23, 1, 6);
 	// Painted lips that open into far too wide a smile.
-	const w = 5 + grin * 9;
+	const w = 4 + grin * 8;
 	const lips = [];
-	for (let i = -6; i <= 6; i++) lips.push((i / 6) * w, 15 - (i / 6) ** 2 * grin * 6);
+	for (let i = -6; i <= 6; i++) lips.push((i / 6) * w, 14 - (i / 6) ** 2 * grin * 6);
 	line(g, '#d3122e', 3, lips);
 	if (grin > 0.3) {
-		for (let i = -5; i <= 5; i++) rect(g, '#ffffff', (i / 6) * w - 1, 14 - (i / 6) ** 2 * grin * 6, 2, 2);
+		for (let i = -5; i <= 5; i++) rect(g, '#ffffff', (i / 6) * w - 1, 13 - (i / 6) ** 2 * grin * 6, 2, 2);
 		line(g, '#8f0b1e', 1, lips.map((v, i) => (i % 2 ? v + 3 : v)));
-	} else oval(g, '#d3122e', 0, 15, 4, 2);
+	} else oval(g, '#d3122e', 0, 14, 3, 2);
 }
 
 let face;
 export function doll() {
 	return play({
-		w: 92,
-		h: 84,
+		w: 150,
+		h: 132,
 		dur: 6,
 		still: 3.4,
 		say: "The head of an old porcelain doll with blonde pigtails, blue eyes and red lipstick rolls in, gives you a sinister smile, and flies away.",

@@ -119,11 +119,14 @@ function deal(s = randomSeed()) {
 	}
 	piles.stock = deck.slice(k);
 	g = { piles, up, draw: drawMode, moves: 0 };
+	runId = Date.now();
 	resetRun();
 }
 
 // True once a Divine hint was shown this game (⚡ in the best list).
 let hinted = false;
+// Tells one game's entry in the score list from the next.
+let runId = 0;
 
 function resetRun() {
 	hinted = false;
@@ -1006,7 +1009,7 @@ function win() {
 	const secs = Math.max(1, Math.round(elapsed / 1000));
 	lastWin = { secs, moves: g.moves };
 	const before = loadScores();
-	const prevBest = before.length ? before[0].score : Infinity;
+	const prevBest = before.find((e) => !e.lost)?.score ?? Infinity;
 	recordScore(secs);
 	// The Goat may come 6.5 s later; Zeus (if this unlocks him) waits for it.
 	noteGameWon(SLUG, { zeusAfter: 7500 });
@@ -1042,6 +1045,7 @@ function newGame(s) {
 	clearTimeout(goatTimer);
 	clearHint();
 	stopCascade(true);
+	recordUnfinished();
 	deal(s);
 	busy(false);
 	winEl.hidden = true;
@@ -1127,6 +1131,9 @@ function stopCascade(now = false) {
 }
 
 // ---------- scores (seconds; lower is better) ----------
+// Wins first, fastest on top; then unfinished games ({ lost: true, cards }), most
+// cards on the four piles on top. id: one entry per game.
+const byRank = (a, b) => Number(Boolean(a.lost)) - Number(Boolean(b.lost)) || (a.lost ? (b.cards ?? 0) - (a.cards ?? 0) : a.score - b.score);
 
 let scores = loadScores();
 
@@ -1143,7 +1150,7 @@ function loadScores() {
 	const now = Date.now();
 	const fresh = list
 		.filter((e) => e && typeof e.score === 'number' && e.score > 0 && typeof e.at === 'number' && e.at <= now + 60000)
-		.sort((a, b) => a.score - b.score)
+		.sort(byRank)
 		.slice(0, SCORES_KEPT);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
 	return fresh;
@@ -1158,16 +1165,25 @@ function save(list) {
 	}
 }
 
-function recordScore(score) {
-	scores = loadScores();
-	const e = { score, at: Date.now(), draw: g.draw };
+function recordScore(score, cards = null) {
+	scores = loadScores().filter((e) => e.id !== runId);
+	const e = { score, at: Date.now(), draw: g.draw, id: runId };
 	if (hinted) e.deus = true;
+	if (cards !== null) Object.assign(e, { lost: true, cards });
 	scores.push(e);
-	scores.sort((a, b) => a.score - b.score);
+	scores.sort(byRank);
 	scores = scores.slice(0, SCORES_KEPT);
 	save(scores);
 	renderScores();
 }
+
+/** Giving up (a new deal, or leaving the page): it still counts as played. */
+function recordUnfinished() {
+	if (!started || won) return;
+	const cards = PILES.filter((k) => k[0] === 'f').reduce((n, k) => n + g.piles[k].length, 0);
+	recordScore(Math.max(1, Math.round(elapsedNow() / 1000)), cards);
+}
+addEventListener('pagehide', recordUnfinished);
 
 function when(at) {
 	const days = Math.floor((Date.now() - at) / 86400000);
@@ -1180,7 +1196,7 @@ function renderScores() {
 	scoreList.replaceChildren(
 		...scores.slice(0, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
-			li.textContent = `${fmt(e.score)}${e.draw === 3 ? ' (draw 3)' : ''}, ${when(e.at)}`;
+			li.textContent = `${e.lost ? `${e.cards ?? 0} of 52 cards, not finished` : fmt(e.score)}${e.draw === 3 ? ' (draw 3)' : ''}, ${when(e.at)}`;
 			if (e.deus) {
 				const mark = document.createElement('span');
 				mark.title = 'Won with a Divine hint';

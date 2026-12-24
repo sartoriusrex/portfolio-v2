@@ -1,11 +1,11 @@
-// The egg on the poop page: the Hunter, a black alien with a long, eyeless,
-// pike-like head, four arms, a sharp tail and a dripping black tongue. It runs
-// across the screen with its tail flailing, stops in the middle, turns to you,
-// and comes. It costs a life.
+// The egg on the poop page: the Hunter, an all-black alien with a smooth,
+// eyeless head like an eggplant, two long arms and two stubby ones, and a sharp
+// tail. It runs across the screen with its tail flailing, stops in the middle,
+// turns to you, and comes, a long black tongue dripping. It costs a life.
 import { noise, rand, tone } from '../fx.js';
 import { bite, cover, ease, lerp, line, oval, play, poly, rect, span } from './stage.js';
 
-const [HIDE, EDGE, FAR, INK] = ['#2a2140', '#6a55a0', '#1a1330', '#050309'];
+const [HIDE, EDGE, FAR, INK] = ['#08080b', '#4a4d5c', '#000000', '#000000'];
 
 /** Long, black, wet, and dripping: from (x, y), len pixels, in direction dx. */
 function tongue(g, x, y, len, dx, t, z = 1) {
@@ -15,13 +15,13 @@ function tongue(g, x, y, len, dx, t, z = 1) {
 		const k = i / n;
 		p.push(x + (dx * Math.sin(k * 1.6) * len * 0.45 + Math.sin(k * 5 - t * 7) * k * 4 * z), y + k * len);
 	}
-	line(g, '#8d80ad', 4 * z, p);
+	line(g, '#5c6070', 4 * z, p);
 	line(g, INK, 3 * z, p);
 	const [ex, ey] = p.slice(-2);
 	for (let i = 0; i < 3; i++) {
 		const f = (t * 1.4 + i / 3) % 1;
 		const at = 12 + i * 6;
-		rect(g, '#8d80ad', i === 2 ? ex : p[at], (i === 2 ? ey : p[at + 1]) + f * f * 16 * z, z, 2 * z);
+		rect(g, '#5c6070', i === 2 ? ex : p[at], (i === 2 ? ey : p[at + 1]) + f * f * 16 * z, z, 2 * z);
 	}
 }
 
@@ -33,7 +33,7 @@ function side(g, s, t, run) {
 	line(g, HIDE, 3, tail.slice(18));
 	const [tx, ty] = tail.slice(-2);
 	poly(g, EDGE, [tx + 3, ty - 4, tx - 22, ty - 1, tx + 3, ty + 4]);
-	line(g, '#cfc4ee', 1, [tx, ty - 1, tx - 20, ty - 1]);
+	line(g, '#9a9eb0', 1, [tx, ty - 1, tx - 20, ty - 1]);
 	const leg = (p, far) => {
 		const a = Math.sin(s + p) * 13 * run;
 		const up = Math.max(0, Math.cos(s + p)) * 6 * run;
@@ -41,28 +41,29 @@ function side(g, s, t, run) {
 		line(g, far ? FAR : EDGE, 1, [-9 + a, -1 - up, -3 + a, 0 - up]);
 	};
 	// Four arms, two on each side.
-	const arm = (x, y, p, far) => {
-		const a = Math.sin(s + p) * 7 * run;
-		const [hx, hy] = [x + 17 + a, y + 17 - a * 0.4];
-		line(g, far ? FAR : HIDE, 3, [x, y, x + 5 + a * 0.6, y + 11, hx, hy]);
-		for (const d of [-2, 1, 4]) line(g, far ? FAR : EDGE, 1, [hx, hy, hx + 5, hy + d]);
+	const arm = (x, y, p, far, size = 1) => {
+		const a = Math.sin(s + p) * 7 * run * size;
+		const [hx, hy] = [x + 17 * size + a, y + 17 * size - a * 0.4];
+		line(g, far ? FAR : HIDE, 3, [x, y, x + 5 * size + a * 0.6, y + 11 * size, hx, hy]);
+		for (const d of [-2, 1, 4]) line(g, far ? FAR : EDGE, 1, [hx, hy, hx + 5 * size, hy + d * size]);
 	};
 	leg(Math.PI, true);
 	arm(14, -39, 1, true);
-	arm(5, -34, 2.6, true);
+	arm(6, -32, 2.6, true, 0.4);
 	line(g, HIDE, 9, [-14, -29, 2, -36, 14, -42]);
 	line(g, HIDE, 7, [14, -42, 22, -48]);
 	leg(0, false);
 	arm(12, -37, 4, false);
-	arm(3, -32, 5.6, false);
-	// The head: long and narrow like a pike's, plates on top, no eyes.
-	tongue(g, 52, -40, 27, 0.5, t);
-	poly(g, HIDE, [14, -52, 22, -59, 34, -57, 50, -50, 64, -45, 64, -42, 42, -43, 20, -42]);
-	poly(g, FAR, [22, -42, 42, -40, 59, -38, 58, -35, 38, -35, 22, -38]);
-	for (let i = 0; i < 6; i++) poly(g, EDGE, [19 + i * 7, -57 + i * 1.7, 21 + i * 7, -63 + i * 2.1, 26 + i * 7, -55 + i * 1.7]);
-	for (let x = 38; x < 63; x += 3) {
-		rect(g, '#f0ffe8', x, -43, 1, 3);
-		if (x < 57) rect(g, '#f0ffe8', x + 1, -40, 1, 2);
+	arm(5, -29, 5.6, false, 0.4);
+	// The head: an eggplant lying down, narrow at the neck and fat at the mouth.
+	for (let i = 0; i <= 14; i++) oval(g, HIDE, 18 + i * 2.6, -51 + i * 0.25, 5 + i * 0.52, 4.5 + i * 0.5);
+	line(g, EDGE, 1, [20, -55, 32, -57, 46, -59, 56, -57]);
+	line(g, '#b9bdcc', 1, [44, -57, 52, -57]);
+	poly(g, '#2b0610', [48, -44, 66, -46, 63, -40, 50, -39]);
+	poly(g, HIDE, [44, -42, 50, -39, 63, -39, 60, -35, 48, -35]);
+	for (let x = 50; x < 65; x += 3) {
+		rect(g, '#f0f2f6', x, -46, 1, 3);
+		if (x < 62) rect(g, '#f0f2f6', x + 1, -41, 1, 2);
 	}
 }
 
@@ -77,24 +78,25 @@ function front(g, z, t, gape) {
 		line(g, FAR, 5 * z, p(s * 6, -18, s * 12, -9, s * 9, 0));
 		// Upper arms raised, lower arms low.
 		line(g, HIDE, 4 * z, p(s * 10, -35, s * 24, -38, s * 28, -52));
-		line(g, HIDE, 4 * z, p(s * 9, -27, s * 22, -22, s * 21, -8));
+		line(g, HIDE, 3 * z, p(s * 9, -26, s * 15, -23, s * 15, -18));
 		for (const d of [-3, 0, 3]) {
 			line(g, EDGE, Math.max(1, z), p(s * 28, -52, s * 28 + d * 1.4, -60));
-			line(g, EDGE, Math.max(1, z), p(s * 21, -8, s * 21 + d * 1.4, -1));
+			line(g, EDGE, Math.max(1, z * 0.7), p(s * 15, -18, s * 15 + d * 0.7, -15));
 		}
 	}
 	poly(g, HIDE, p(-13, -37, 13, -37, 8, -14, -8, -14));
-	// Head on: tall and narrow, one ridge of plates, still no eyes.
-	poly(g, HIDE, p(0, -80, 6, -74, 11, -56, 9, -42, 5, -34, -5, -34, -9, -42, -11, -56, -6, -74));
-	for (let i = 0; i < 6; i++) poly(g, EDGE, p(-3, -52 - i * 4, 0, -57 - i * 4, 3, -52 - i * 4));
-	for (const s of [-1, 1]) line(g, '#40335f', Math.max(1, z), p(s * 8, -47, s * 8, -58, s * 5, -71));
+	// Head on: the same eggplant, standing up, smooth and shiny.
+	for (let i = 0; i <= 16; i++) oval(g, HIDE, 0, (-73 + i * 1.8) * z, (8 + 5.5 * Math.sin(((i / 16) * Math.PI) / 2) ** 2) * z, 8 * z);
+	line(g, EDGE, Math.max(1, z), p(-4, -78, -7, -72, -8, -62, -11, -52));
+	line(g, '#b9bdcc', Math.max(1, z), p(-5, -70, -7, -62));
 	const m = 1.5 + gape * 7;
-	oval(g, '#3f0b2e', 0, -41 * z, 7 * z, m * z);
+	oval(g, '#2b0610', 0, -41 * z, 7 * z, m * z);
 	for (let x = -5; x <= 5; x += 2) {
 		const e = m * Math.sqrt(1 - (x / 7.4) ** 2);
 		rect(g, '#f0ffe8', x * z, (-41 - e) * z, Math.max(1, z), 2.6 * z);
 		rect(g, '#f0ffe8', x * z, (-41 + e - 2) * z, Math.max(1, z), 2.6 * z);
 	}
+	// Only now, right before it bites.
 	if (gape > 0.2) tongue(g, 0, -40 * z, gape * 31 * z, 0.25, t, z);
 }
 
@@ -108,7 +110,7 @@ export function hunter(opts = {}) {
 		h: 106,
 		dur: 8,
 		still: 3.4,
-		say: 'A black alien with a long, eyeless head, four arms, a sharp tail and a dripping black tongue runs across the screen, stops, turns to you, and attacks. Blood splatters over the screen.',
+		say: 'An all-black alien with a smooth, eyeless, eggplant-shaped head and a sharp tail runs across the screen, stops, turns to you with a dripping black tongue, and attacks. Blood splatters over the screen.',
 		onStill: bite,
 		onEnd: opts.onEnd,
 		draw(g, t, api) {
@@ -119,8 +121,8 @@ export function hunter(opts = {}) {
 			const floor = 38;
 			// A sickly light behind it, so the black shows.
 			for (let i = 4; i > 0; i--) {
-				g.globalAlpha = fade * 0.13;
-				oval(g, '#8fae5a', 0, 0, i * 18, i * 12);
+				g.globalAlpha = fade * 0.24;
+				oval(g, '#9cc05e', 0, -4, i * 21, i * 13);
 			}
 			g.globalAlpha = fade;
 			g.save();

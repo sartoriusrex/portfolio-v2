@@ -5,9 +5,21 @@ import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 import { CAT, SCENE, TV_AT, donutHtml, donutOutline, tvSvg, wallHtml } from '../lib/outrage-scene.js';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
-const LIPS = String.raw` _.-._.-._
-(=-------=)
- '-.___.-'`;
+// Not on the wall until somebody's pointer (or Tab) finds it.
+const DOOR = String.raw`
+    _.-'''-._
+  .'  _.*._  '.
+ / .-'\\ | //'-. \
+|_/_.--\\|//--._\_|
+||~ .---. .---. ~||
+|| | /^\ | /^\ | ||
+|| | \_/ | \_/ | ||
+||{|-----|-----|}||
+|| | .-. | .-. |o||
+|| | | | | | | | ||
+|| | '-' | '-' | ||
+||_|_____|_____|_||
+[=================]`.slice(1);
 const place = [
 	`--cols: ${SCENE.cols}; --rows: ${SCENE.rows}`,
 	`--cat-col: ${CAT.col}; --cat-row: ${CAT.row}; --cat-cols: ${CAT.cols}; --cat-rows: ${CAT.rows}`,
@@ -36,11 +48,11 @@ const place = [
 			/>
 			<button
 				type="button"
-				class="lips"
+				class="door"
 				data-cheat-hint="Psamathe?"
-				data-reveal-label="red lips"
-				aria-label="A pair of bright red lips on the wall"
-			><pre aria-hidden="true">{LIPS}</pre></button>
+				data-reveal-label="a hidden door"
+				aria-label="An ornate little door, hidden in the wall"
+			><pre aria-hidden="true">{DOOR}</pre></button>
 			<button
 				type="button"
 				class="donut"
@@ -173,7 +185,7 @@ const place = [
 	}
 
 	.donut,
-	.lips,
+	.door,
 	.outrage-tv {
 		margin: 0;
 		padding: 0;
@@ -239,24 +251,22 @@ const place = [
 		height: auto;
 	}
 
-	/* Red lips on the bricks, above the TV. They move when you get close. */
-	.lips {
+	/* An ornate door in the bricks above the TV. Invisible until it is found. */
+	.door {
 		position: absolute;
-		left: calc(12 * 1ch);
-		top: calc(7 * var(--lh));
-		color: #ff1f3d;
-		text-shadow: 0 0 0.5em rgba(255, 31, 61, 0.5);
+		left: calc(8 * 1ch);
+		top: calc(5 * var(--lh));
+		background: #120d1c;
+		color: #d9a441;
+		text-shadow: 0 0 0.6em rgba(255, 190, 80, 0.55);
+		opacity: 0;
+		transition: opacity 500ms;
 	}
 
-	html:not(.motion-off) .lips:hover pre,
-	html:not(.motion-off) .lips:focus-visible pre {
-		animation: lips 420ms steps(3) 3 alternate;
-	}
-
-	@keyframes lips {
-		to {
-			transform: scale(0.88, 1.35);
-		}
+	.door:hover,
+	.door:focus-visible,
+	html:has(.bsw-layer) .door {
+		opacity: 1;
 	}
 
 	/* A one-second shiver, once per hover. */

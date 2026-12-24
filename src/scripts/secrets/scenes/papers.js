@@ -3,7 +3,35 @@
 import { noise, toast, tone } from '../fx.js';
 import { cover, ease, letters, line, picture, play, poly, rect, span } from './stage.js';
 
-/** The open file: beige folder, a thick stack, one name nobody blacked out. */
+// Small print, 5 pixels tall.
+const TINY = {
+	E: '111 100 110 100 111',
+	G: '111 100 101 101 111',
+	H: '101 101 111 101 101',
+	I: '1 1 1 1 1',
+	K: '101 101 110 101 101',
+	L: '100 100 100 100 111',
+	M: '10001 11011 10101 10001 10001',
+	N: '1001 1101 1011 1001 1001',
+	O: '111 101 101 101 111',
+	P: '111 101 111 100 100',
+	R: '110 101 110 101 101',
+	S: '111 100 111 001 111',
+	T: '111 010 010 010 010',
+	U: '101 101 101 101 111',
+	W: '10001 10001 10101 11011 10001',
+	Y: '101 101 010 010 010',
+};
+function tiny(g, color, word, x, y) {
+	for (const ch of word) {
+		const rows = TINY[ch].split(' ');
+		rows.forEach((row, dy) => [...row].forEach((bit, dx) => bit === '1' && rect(g, color, x + dx, y + dy)));
+		x += rows[0].length + 1;
+	}
+	return x;
+}
+
+/** The open file: beige folder, a thick stack, a few words nobody blacked out. */
 const file = () =>
 	picture(116, 86, (g) => {
 		poly(g, '#b98f55', [-54, -36, -30, -36, -27, -40, -6, -40, -3, -36, 54, -36, 54, 40, -54, 40]);
@@ -15,31 +43,26 @@ const file = () =>
 		rect(g, '#f8f5ea', -47, -31, 92, 65);
 		rect(g, '#3a3a40', -42, -27, 34, 2);
 		rect(g, '#3a3a40', -42, -23, 22, 1);
-		// Lines of text, nearly all of them censored.
-		const bars = [
+		// Lines of text, nearly all of them censored. A number is a black bar.
+		const rows = [
 			[82],
-			[30, 46],
-			[34],
-			[0],
-			[52, 24],
+			[30, 'TRUMP', 28],
+			[56, 22],
+			[12, 'HOTEL', 42],
 			[82],
-			[20, 56],
-			[70],
+			[40, 'GIRLS', 18],
+			[24, 50],
+			['KNOWINGLY', 44],
+			[66],
 		];
-		bars.forEach((row, i) => {
-			const y = -18 + i * 6;
-			if (!row[0]) {
-				rect(g, '#0a0a0c', -42, y - 1, 20, 6);
-				letters(g, '#16161c', 'TRUMP', -19, y - 2);
-				rect(g, '#0a0a0c', 13, y - 1, 27, 6);
-				return;
-			}
+		rows.forEach((row, i) => {
+			const y = -19 + i * 6;
 			let x = -42;
-			for (const w of row) {
-				rect(g, '#0a0a0c', x, y, w, 4);
-				x += w + 2;
-				rect(g, '#77777c', x, y + 2, 3, 1);
-				x += 4;
+			for (const bit of row) {
+				if (typeof bit === 'number') {
+					rect(g, '#0a0a0c', x, y, bit, 4);
+					x += bit + 3;
+				} else x = tiny(g, '#101014', bit, x, y) + 2;
 			}
 		});
 	});
@@ -76,7 +99,7 @@ export function papers() {
 		dur: 10,
 		still: 3,
 		stillMs: 5000,
-		say: 'A thick, mostly redacted file lies in an open desk drawer. One name is readable: Trump. The file slams shut, stamped Top Secret, and the drawer closes.',
+		say: 'A thick, mostly redacted file lies in an open desk drawer. A few words are readable: Trump, hotel, girls, knowingly. The file slams shut, stamped Top Secret, and the drawer closes.',
 		onStill: line_,
 		draw(g, t, api) {
 			const { W, H } = api;

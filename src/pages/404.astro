@@ -61,19 +61,18 @@ import '../styles/404.scss';
 		);
 	});
 
-	// The rope starts under the step of the last 4: halfway between its left
-	// edge and the stem. Measured without the spin and the bobbing.
+	// The rope starts at the very bottom of the last 4: the foot of its stem. Measured without the spin and the bobbing.
 	const digits = document.querySelector<HTMLElement>('.digits');
 	const lastFour = fourZeroFour[2] as SVGSVGElement;
 	const hang = () => {
 		if (!noose || !digits) return;
 		const moving = lastFour.style.transform;
 		lastFour.style.transform = 'none';
-		const [arm, , stem] = [...lastFour.querySelectorAll('path')].map((p) => p.getBoundingClientRect());
+		const [, , stem] = [...lastFour.querySelectorAll('path')].map((p) => p.getBoundingClientRect());
 		const box = digits.getBoundingClientRect();
 		lastFour.style.transform = moving;
-		noose.style.left = `${(arm.left + stem.left) / 2 - box.left}px`;
-		noose.style.top = `${arm.bottom - box.top}px`;
+		noose.style.left = `${stem.left + stem.width / 2 - box.left}px`;
+		noose.style.top = `${stem.bottom - box.top}px`;
 	};
 	hang();
 	if (digits) new ResizeObserver(hang).observe(digits);

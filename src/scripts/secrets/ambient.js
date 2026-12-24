@@ -5,7 +5,7 @@
 //   - starship: a little pixel starship zooms across the screen;
 //   - chomper: Gruyèrebert, a hungry cheese wedge, chomps a row of crumbs
 //     along the bottom of the screen;
-//   - scare (about 1 in 8): a screaming goat skull with burning eyes fills the
+//   - scare (about 1 in 3 of them): a screaming goat skull with burning eyes fills the
 //     screen for a moment. LOUD.
 // Everything is click-through.
 // With animations paused, the starship and the chomper stay home and the scare
@@ -295,6 +295,7 @@ export function scare() {
 export const EVENTS = { starship, chomper, scare };
 
 export function pick() {
-	if (Math.random() < 1 / 8) return 'scare';
+	// The scare stays as likely as it was; the other two got rarer.
+	if (Math.random() < 5 / 16) return 'scare';
 	return Math.random() < 0.5 ? 'starship' : 'chomper';
 }

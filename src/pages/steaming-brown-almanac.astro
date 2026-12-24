@@ -108,7 +108,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	.almanac {
 		min-height: 100vh;
 		min-height: 100dvh;
-		padding: 24px 16px 72px;
+		padding: 24px 16px calc(72px + env(safe-area-inset-bottom, 0px));
 		display: flex;
 		flex-direction: column;
 		align-items: center;

@@ -7,9 +7,9 @@ import { EVENTS, pick } from './ambient.js';
 import { effects, screenBusy } from './fx.js';
 
 // Surprises only happen as a reaction to the visitor doing something: each
-// click or tap (not one that follows a link away) has a 1 in 10 chance, with
+// click or tap (not one that follows a link away) has a 1 in 25 chance, with
 // at least 30 s between surprises. Nothing ever fires on its own.
-const CHANCE = 1 / 10;
+const CHANCE = 1 / 25;
 const COOLDOWN = 30_000;
 let last = -Infinity;
 // ?ambient=starship|chomper|scare: that one fires on the next click (testing).

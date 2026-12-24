@@ -85,6 +85,20 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				<a href="/">Home</a> · <a href="/roll.html">Roll again</a> ·
 				<button id="reset" type="button">Reset my progress</button>
 			</p>
+			<dialog id="reset-dialog" class="reset" aria-labelledby="reset-h">
+				<form id="reset-form">
+					<h2 id="reset-h">What should be forgotten?</h2>
+					<label><input type="checkbox" value="pages" checked /> <span>Pages found, rolls and this certificate</span></label>
+					<label><input type="checkbox" value="scores" /> <span>Game scores</span></label>
+					<label><input type="checkbox" value="secrets" /> <span>Secrets found, and Deus Mode with them</span></label>
+					<label><input type="checkbox" value="cheats" /> <span>Cheat codes used</span></label>
+					<p class="fine">There is no undo. Afterwards you start again on the home page.</p>
+					<p class="reset__buttons">
+						<button type="button" id="reset-cancel">Cancel</button>
+						<button type="submit" id="reset-go">Forget it</button>
+					</p>
+				</form>
+			</dialog>
 			<p class="fine">Your progress lives only in this browser. Nothing is sent anywhere.</p>
 		</main>
 
@@ -92,7 +106,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			window.__ROLL_PAGES__ = pages;
 		</script>
 		<script>
-			import { readProgress, resetProgress } from '../lib/roll-progress.js';
+			import { readProgress } from '../lib/roll-progress.js';
+			import { forget } from '../lib/reset.js';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
@@ -145,7 +160,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 
 			// Hall of Fame: the best score from each game's own list.
 			// low: true where a lower score is better (time to win, points taken).
-			const GAMES: { slug: string; name: string; show: (n: number) => string; low?: boolean }[] = [
+			// lost: how a game that wasn't won reads (only when there is no win to show).
+			type Run = { score: number; at: number; deus?: boolean; slow?: boolean; lost?: boolean; quit?: boolean; cards?: number };
+			const GAMES: { slug: string; name: string; show: (n: number) => string; low?: boolean; lost?: (e: Run) => string }[] = [
 				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n.toFixed(1)} s` },
 				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n) => (n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
 				{ slug: 'labyrinth-noodle-crawl', name: 'Noodle Maze', show: (n) => `${n} snacks` },
@@ -156,10 +173,11 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					name: 'Solitaire',
 					show: (n) => `won in ${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`,
 					low: true,
+					lost: (e) => `not won yet, ${e.cards ?? 0} of 52 cards`,
 				},
-				{ slug: 'queen-spade-heartbreak', name: 'Hearts', show: (n) => `won with ${n} pts`, low: true },
+				{ slug: 'queen-spade-heartbreak', name: 'Hearts', show: (n) => `won with ${n} pts`, low: true, lost: (e) => `${e.quit ? 'stopped at' : 'lost with'} ${e.score} pts` },
 			];
-			const best = (slug: string, low = false) => {
+			const best = (slug: string, low = false): Run | null => {
 				try {
 					const list = JSON.parse(localStorage.getItem(`${slug}.scores`) || '[]');
 					if (!Array.isArray(list)) return null;
@@ -167,7 +185,13 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					return (
 						list
 							.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
-							.sort((a, b) => (low ? a.score - b.score : b.score - a.score))[0] ?? null
+							.sort(
+								(a, b) =>
+									Number(Boolean(a.lost)) - Number(Boolean(b.lost)) ||
+									Number(Boolean(a.quit)) - Number(Boolean(b.quit)) ||
+									(b.cards ?? 0) - (a.cards ?? 0) ||
+									(low ? a.score - b.score : b.score - a.score),
+							)[0] ?? null
 					);
 				} catch {
 					return null;
@@ -192,7 +216,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				}
 				const score = document.createElement('td');
 				// ⚡ = made in Deus Mode, with a little divine help; ⏱ = in Bullet Time.
-				score.textContent = top ? g.show(top.score) + (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') : '–';
+				score.textContent = top ? (top.lost && g.lost ? g.lost(top) : g.show(top.score)) + (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') : '–';
 				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time'].filter(Boolean);
 				if (helps.length) score.title = `Made in ${helps.join(' and ')}`;
 				const when = document.createElement('td');
@@ -222,10 +246,22 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				list.append(li);
 			}
 
+			// Pick what to forget; then home, where it all starts.
+			const dialog = $('reset-dialog') as HTMLDialogElement;
+			const form = $('reset-form') as HTMLFormElement;
+			const parts = () => [...form.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value);
+			const sync = () => (($('reset-go') as HTMLButtonElement).disabled = parts().length === 0);
 			$('reset').addEventListener('click', () => {
-				if (!confirm('Forget every page you found and start over?')) return;
-				resetProgress();
-				location.reload();
+				form.reset();
+				sync();
+				dialog.showModal();
+			});
+			form.addEventListener('change', sync);
+			$('reset-cancel').addEventListener('click', () => dialog.close());
+			form.addEventListener('submit', (e) => {
+				e.preventDefault();
+				forget(parts());
+				location.href = '/';
 			});
 
 			// Confetti, once, for people who earned it and haven't paused animations.
@@ -446,6 +482,46 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			}
 			a:visited {
 				color: #fe53bb;
+			}
+			.reset {
+				box-sizing: border-box;
+				width: min(26rem, calc(100vw - 2rem));
+				padding: 1.25rem;
+				border: 2px solid #f5d300;
+				border-radius: 0.5rem;
+				background: #0c0618;
+				color: #fefefe;
+				text-align: left;
+			}
+			.reset::backdrop {
+				background: rgba(5, 5, 12, 0.8);
+			}
+			.reset h2 {
+				margin-top: 0;
+			}
+			.reset label {
+				display: flex;
+				gap: 0.6rem;
+				align-items: baseline;
+				padding: 0.4rem 0;
+				cursor: pointer;
+			}
+			.reset input {
+				accent-color: #f5d300;
+			}
+			.reset__buttons {
+				display: flex;
+				justify-content: flex-end;
+				gap: 0.75rem;
+				margin: 1rem 0 0;
+			}
+			#reset-go {
+				border-color: #fe53bb;
+				color: #fe53bb;
+			}
+			button:disabled {
+				opacity: 0.4;
+				cursor: default;
 			}
 			.actions {
 				margin-top: 2rem;
