@@ -5,3 +5,4 @@ import './quests.js';
 import './bosses.js';
 import './road.js';
 import './jobs.js';
+import './karl.js';

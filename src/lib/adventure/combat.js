@@ -105,13 +105,22 @@ function monster(kind, n, k, many) {
 	};
 }
 
+/** They have been through a few floors since you saw them. Together about as strong as you: the fight lasts long enough for Karl's plan about half of the time. */
+function karlAndDonut(level) {
+	const base = { ...fighter(mateFor('paladin', level), 'karl', false), spells: [], gear: [], weak: 1 };
+	return [
+		{ ...base, name: 'Karl', hp: 190, maxHp: 190, ac: 17, hit: 9, dice: [2, 6], plus: 3, weapon: 'bare feet', speed: 14 },
+		{ ...base, id: 'donut', name: 'Princess Donut', hp: 90, maxHp: 90, ac: 19, hit: 9, dice: [3, 6], plus: 0, weapon: 'two lasers', speed: 18, state: {} },
+	];
+}
+
 // ---------------------------------------------------------------- a battle
 
 /**
  * @param {{ hero: Hero, mates?: Hero[], fight: string, quests?: number, deeds?: number, seed: number, k?: number, edge?: Record<string, any>, extras?: Record<string, any> }} o
  *   fight: an id from FIGHTS or AMBUSHES. edge: what earlier choices bring
  *   (first, surprised, health: 0.75, noSpecial, less: [kinds not there], donut, held, charge: your friends
- *   hit better; for the dragon: grudge: she goes for you, gentle: turns with weaker fire, grounded, tired).
+ *   hit better; for the dragon: karl: he and Donut fall in, grudge: she goes for you, gentle: turns with weaker fire, grounded, tired).
  */
 export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight, quests = 0, deeds = quests, seed, k, edge = {} }) {
 	const f = FIGHTS[fight] ?? AMBUSHES.find((a) => a.id === fight);
@@ -121,12 +130,16 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 		fight, seed, round: 1, over: '', turn: 0, order: /** @type {string[]} */ ([]), edge,
 		us: [fighter(hero, 'you', true), ...(f.alone ? [] : mates).map((m, i) => fighter(m, `mate${i}`, false))],
 		them: kinds.map((x, i) => monster(x, i, scale, kinds.filter((y) => y === x).length > 1 ? kinds.slice(0, i + 1).filter((y) => y === x).length : 0)),
-		items: { ...hero.items }, brawl: Boolean(f.brawl), news: /** @type {News[]} */ ([]), start: '',
+		items: { ...hero.items }, brawl: Boolean(f.brawl), news: /** @type {News[]} */ ([]), start: '', tamed: false,
 	};
 	if (edge.health) b.them[0].hp = Math.round(b.them[0].hp * edge.health);
 	if (edge.donut) {
 		b.them[0].hp = Math.round(b.them[0].hp / 2);
 		say(b, 'Donut steps forward. Two lasers leave her eyes. Half of the dragon’s health leaves the dragon. Donut hides behind you again.', 'good');
+	}
+	if (edge.karl) {
+		b.us.push(...karlAndDonut(hero.level));
+		say(b, 'A door opens in the empty air, and a flight of stairs, and down the stairs, on his back, comes a large man with no shoes. A white cat is riding on his chest. “I TOLD you that they glowed,” says Karl. “You,” says Princess Donut to you. “Still adequate, I see. Is that a DRAGON?”', 'big');
 	}
 	if (edge.held) b.them[0].state.stun = 1;
 	if (edge.grounded) b.them[0].ac -= 2;
@@ -406,9 +419,25 @@ function endRound(b) {
 	finish(b);
 }
 
+/** Karl's plan: when the hero is nearly dead, or would be. It always works. */
+function karlsPlan(b) {
+	const [you] = b.us;
+	const she = b.them[0];
+	you.hp = Math.max(1, you.hp);
+	land(b, she);
+	b.over = 'won';
+	b.tamed = true;
+	say(b, '“I HAVE A PLAN!” screams Karl. He thinks. “A FEW, ACTUALLY!”', 'big');
+	say(b, 'He straps a long curved basket to his arm. It is a xistera. Nobody asks. Out of his bag he takes a jug with a label on it: KRA(CKED-OUT) KAREN’S METH JUICE. MAY CONTAIN KAREN. He takes three steps, and turns, and throws.');
+	say(b, 'The jug goes into the dragon’s mouth at two hundred kilometers an hour. She swallows. Every one of her pupils changes size, and there are only two. She comes down on the ice like a dropped piano, and lies there, high as a kite, and looks at her own foot. “I have so many TOES,” says the dragon.', 'good');
+	say(b, '“NOW, Donut!” The cat runs up the long black nose with something pink in her teeth. “I found this one under the counter,” she says, “and I was SAVING it.” She shoves the biscuit in, up to the shoulder.');
+	say(b, 'The dragon chews. It gets very quiet. Then, slowly, the end of her tail begins to wag, and takes a piece of the mountain with it.', 'big');
+}
+
 function finish(b) {
 	if (b.over) return;
 	const boss = b.them[0];
+	if (b.edge.karl && boss.hp > 0 && b.us[0].hp <= b.us[0].maxHp * 0.25) return karlsPlan(b);
 	if (FOES[boss.kind].leaves && boss.hp > 0 && boss.hp <= boss.maxHp * FOES[boss.kind].leaves) {
 		say(b, '“We won. Everybody is saying it. Big win.” He gets into a golf cart and leaves. His people run after it.', 'big');
 		b.them.forEach((t) => (t.hp = 0));
@@ -478,7 +507,7 @@ function aim(b) {
 	const list = alive(b.us);
 	const shield = list.filter((x) => x.id.startsWith('delta'));
 	if (shield.length) return pick(b, shield);
-	return random(b) < (b.edge.grudge ? 0.8 : 0.25) ? list[0] : pick(b, list);
+	return random(b) < (b.edge.grudge || b.edge.karl ? 0.8 : 0.25) ? list[0] : pick(b, list);
 }
 
 // ---------------------------------------------------------------- a sensible player, for the tuning

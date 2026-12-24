@@ -247,6 +247,8 @@ function encounter(g) {
 }
 export function arrive(g, id) {
 	g.at = id;
+	// Other towns seen with Donut in the bag: Karl turns up in the second (story/karl.js).
+	if (g.flags.donut && id !== 'nakatomi' && ['town', 'city', 'village', 'inn'].includes(placeById[id].kind)) g.flags.catTowns = [...new Set([...(g.flags.catTowns ?? []), id])];
 	go(g, SCENES[`arrive.${id}`] && !g.seen[`arrive.${id}`] ? `arrive.${id}` : 'town');
 }
 
@@ -361,6 +363,7 @@ function fightOn(g, n, more) {
 	if (b.over === 'lost') return void died(g, fight);
 	pass(g, 1);
 	if (b.over === 'ran') return void go(g, ran);
+	if (b.tamed) g.flags.tamed = true;
 	if (['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'predator'].includes(fight)) {
 		g.bosses[fight === 'trumpalone' ? 'trump' : fight] = true;
 		grow(g, `${b.them[0].name} is beaten.`);

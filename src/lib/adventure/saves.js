@@ -10,30 +10,22 @@
 
 import { SCENES, VERSION, view } from './game.js';
 import { CLASSES } from './rules.js';
+import { AT, cleanWins, KEEP_DAYS, KEY, stored } from './wins.js';
 
-const KEY = 'adventure.saves';
-const AT = 'adventure.at';
+export { KEEP_DAYS };
 export const SLOTS = 3;
-export const KEEP_DAYS = 90;
 const KIND = 'dennismai.dev adventure';
 
 /** @typedef {{ v: number, slots: (any|null)[], wins: Record<string, number> }} Saves */
 
 /** @returns {Saves} */
 export function readSaves() {
-	const empty = { v: VERSION, slots: Array(SLOTS).fill(null), wins: {} };
-	try {
-		if (Date.now() - Number(localStorage.getItem(AT)) > KEEP_DAYS * 864e5) return empty;
-		const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-		if (!s || typeof s !== 'object') return empty;
-		return {
-			v: VERSION,
-			slots: empty.slots.map((_, i) => (works(s.slots?.[i]) ? s.slots[i] : null)),
-			wins: Object.fromEntries(Object.entries(s.wins ?? {}).filter(([c, n]) => CLASSES[c] && Number(n) > 0)),
-		};
-	} catch {
-		return empty;
-	}
+	const s = stored();
+	return {
+		v: VERSION,
+		slots: Array.from({ length: SLOTS }, (_, i) => (works(s?.slots?.[i]) ? s.slots[i] : null)),
+		wins: cleanWins(s?.wins),
+	};
 }
 /** @param {Saves} s @returns {boolean} false if this browser does not allow it */
 export function writeSaves(s) {
@@ -70,7 +62,7 @@ export function fromFile(text) {
 	try {
 		const f = JSON.parse(text);
 		if (f?.kind !== KIND || !works(f.game)) return null;
-		return { game: f.game, wins: Object.fromEntries(Object.entries(f.wins ?? {}).filter(([c, n]) => CLASSES[c] && Number(n) > 0)) };
+		return { game: f.game, wins: cleanWins(f.wins) };
 	} catch {
 		return null;
 	}

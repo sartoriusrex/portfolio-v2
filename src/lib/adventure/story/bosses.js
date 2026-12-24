@@ -425,6 +425,7 @@ In the morning the snow is pink.`,
 const knows = (g) => (g.motive === 'egg' && g.flags.egg === 'have') || (g.motive === 'hoard' && g.flags.hoard === 'returned') || (g.motive === 'tunnel' && g.flags.tunnel === 'closed');
 const edges = (g, more = {}) => ({
 	...(g.flags.donut && { donut: true }),
+	...(g.flags.karl === 'given' && { karl: true }),
 	...(g.flags.miri === 'saved' && { held: true }),
 	...(g.flags.surprise && { first: true }),
 	...(g.flags.egg === 'sold' && { surprised: true, first: false }),
@@ -489,6 +490,27 @@ scene('peak.scale', { title: 'The peak', text: 'You see it! There, on the left s
 
 // ================================================================ the ending
 
+/** Karl's plan worked: she ate the pink biscuit. */
+const tamed = (g) => `Nobody moves.
+
+The dragon gets up, all of her. She comes across the ice, and bends down until her chin is in the snow in front of you, and looks at you with one yellow eye, and the eye is wet.
+
+“Oh,” says the dragon. “It is YOU.” She sniffs you from your boots to your hair. “I love you,” she says. “I love everybody. Why did nobody ever tell me about SNACKS?”
+
+${{ egg: g.flags.egg === 'have' ? 'Behind her something goes “crack”, and a small voice says: “Mew?” She pushes him over to you with her nose, blanket and hat and all. “His name is Reginald,” she whispers. “You are his uncle now. All of you. Even the one with the feet.”' : '“They took my egg,” she says after a while, in a small voice, for a dragon. “Will you help me to look?” You will. The dwarves open the vault before you have knocked. You would, too.', hoard: '“They took my gold,” she says. “I was so angry about it.” She thinks. “It was mostly cups.”', tunnel: 'Far below, the train goes through. She puts up her ears. “Is that a BIRD?” says the dragon.' }[g.motive]}
+
+“So,” says Karl. He is lying on his back in the snow with a cat on his face. “That was plan C.”
+
+“What were A and B?” you ask.
+
+“A and B were running.”
+
+“I did most of it,” says Donut.
+
+Then the sun comes over the edge of the world, all at once, and hits you from behind. You raise your fist. ${bard(g) ? 'Your friends raise theirs' : `${name(g)} raises one too`}. Karl raises one. Next to you, very carefully, so that nobody falls off the mountain, a dragon raises one as well. Somewhere, a power chord.
+
+The picture stops.`;
+
 scene('won', {
 	title: 'The Black Dragon',
 	enter: (g) => {
@@ -496,7 +518,7 @@ scene('won', {
 		g.card = 0;
 		g.trip = null;
 	},
-	text: (g) => `She falls for a long time. Then there is snow in the air, and it does not come down, it just hangs there, and shines.
+	text: (g) => (g.flags.tamed ? tamed(g) : `She falls for a long time. Then there is snow in the air, and it does not come down, it just hangs there, and shines.
 
 She is lying on her side. Her eye finds you. It is not angry any more. It is a very old eye.
 
@@ -506,14 +528,17 @@ Then the sun comes over the edge of the world, all at once, and hits you from be
 
 You raise your fist. ${bard(g) ? 'Your friends raise theirs' : `${name(g)} raises one too`}. Somewhere, a power chord.
 
-The picture stops.`,
+The picture stops.`),
 	options: [{ t: 'Whatever became of everybody?', to: 'cards' }],
 });
 const CARDS = [
+	(g) => (g.flags.tamed ? ['The Black Dragon', 'came home with you. She sleeps behind the bar, in what used to be the next village. The west was built up again in one summer, because it is quick when somebody can lift a barn. She pays for everything she burned, a little every month. She is very good with children, and terrible with postmen.'] : null),
+	(g) => (g.flags.karl === 'given' ? ['Karl and Donut', 'found more stairs behind the cave, and went down them, arguing. There are eighteen floors, she had heard, and somebody at the bottom who owes her an apology. He still has no shoes. Every year you get a card with a paw on it. It says: ADEQUATE.'] : g.flags.karl === 'kept' ? ['Karl', 'went down some stairs that nobody else could see. He would have liked some company.'] : null),
+	(g) => (g.flags.karl ? ['Britney', 'left the third-tier bard after two weeks. There had been a twelfth verse.'] : null),
 	(g) => (g.flags.miri === 'saved' ? ['Miri', 'taught painting in Stars Hollow for the rest of her life, in the daytime, next to the window. She still drinks a lot of tomato soup. You check every time.'] : g.flags.miri === 'killed' ? ['Stars Hollow', 'sleeps well. Nobody there can say why the last house in the village still has a candle in the window every night. There is nobody in it. It smells of goat.'] : ['Miri', 'was never found out. Stars Hollow gave up on nights, and now does everything in the morning. She feels terrible about it.']),
 	(g) => (g.flags.miri ? ['The Goat', g.flags.miri === 'saved' ? 'went back to normal after eleven weeks. He sits for her on Sundays. He has asked to be painted from his good side. He is red on the other one.' : 'has fourteen children. They are all learning to write. It is only one word so far, and it is your name.'] : null),
 	(g) => (g.quests.fire === 'done' ? ['Port Nakatomi', 'was built up again, in stone. The guard with no shoes got new shoes. He was thrown a party, in a tall building. He did not go.'] : ['Port Nakatomi', 'is still burning a little. People come from far away to see it.']),
-	(g) => (g.flags.donut ? ['Donut', 'went back to the inn as a legend, and told everybody that she had done it alone. Nobody dared to ask about the clean shirt.'] : g.flags.soap ? ['Donut', 'has not forgotten the biscuit. Every year, on that day, you find something in your left shoe.'] : g.quests.donut === 'done' ? ['Donut', 'is Queen of the sewers, and of most of the street. The rats pay taxes. She calls them “the interns”.'] : ['The rats', 'have a mayor now. He is doing quite well. The buses are on time.']),
+	(g) => (g.flags.karl === 'given' ? null : g.flags.donut ? ['Donut', 'went back to the inn as a legend, and told everybody that she had done it alone. Nobody dared to ask about the clean shirt.'] : g.flags.soap ? ['Donut', 'has not forgotten the biscuit. Every year, on that day, you find something in your left shoe.'] : g.quests.donut === 'done' ? ['Donut', 'is Queen of the sewers, and of most of the street. The rats pay taxes. She calls them “the interns”.'] : ['The rats', 'have a mayor now. He is doing quite well. The buses are on time.']),
 	(g) => (g.quests.wedding === 'done' ? ['Prince Mastro', bard(g) ? 'became a better man, on account of your hair. He opened a home for pigs. He lives in it.' : 'got married again, and again. He still sings your song at every one of them. He knows only the part with his name in it.'] : null),
 	(g) => (g.quests.gang === 'done' ? ['Mikey, Dusty, Luke and Bill', 'still play every Thursday. In their game there is a hero called ' + g.hero.name + '. Level ' + g.hero.level + '. There is a fifth chair, and nobody is allowed to put a coat on it.'] : g.quests.gang ? ['Mikey', 'played on alone for a long time. One day he moved the screen away, and looked at the three empty chairs, and went out to look for them himself. That is another story. It is longer than yours.'] : null),
 	(g) => (g.flags.play || g.seen['gang.play'] ? ['Kevin the elf', 'reached level four, and is believed to have opened a bakery.'] : null),

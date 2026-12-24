@@ -9,6 +9,7 @@ import { LOCAL } from '../local-maps.js';
 import { ARMOR, CLASSES, ITEMS, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
 import { parcel } from './jobs.js';
+import { karlIsHere } from './karl.js';
 
 const BASIC = ['potion', 'soda'];
 const TIER2 = ['sai', 'flail', 'wand', 'katana', 'brigandine'];
@@ -224,7 +225,7 @@ scene('town', {
 	text: (g) => `${placeById[g.at].blurb}${night(g) ? '\n\nIt is dark, and most doors are closed. Somebody opens anyway, because of your face.' : ''}`,
 	options: (g) => [
 		parcel(g),
-		...LOCAL[g.at].spots.map(([, , , , , name], i) => ({ t: name, spot: i + 1, when: () => Boolean(SPOTS[g.at]?.[i + 1]) || VISITS.some((v) => v.at === g.at && v.spot === i + 1 && (!v.when || v.when(g))), do: () => (g.spot = i + 1), to: SCENES[lookId(g.at, i + 1)] ? lookId(g.at, i + 1) : 'spot' })),
+		...LOCAL[g.at].spots.map(([, , , , , name], i) => ({ t: name, spot: i + 1, when: () => Boolean(SPOTS[g.at]?.[i + 1]) || VISITS.some((v) => v.at === g.at && v.spot === i + 1 && (!v.when || v.when(g))), do: () => (g.spot = i + 1), to: karlIsHere(g, SPOTS[g.at]?.[i + 1]) ? 'karl.meet' : SCENES[lookId(g.at, i + 1)] ? lookId(g.at, i + 1) : 'spot' })),
 		{ t: placeById[g.at].inside ? 'Go back up' : 'Travel', do: () => placeById[g.at].inside && (g.at = placeById[g.at].inside), to: placeById[g.at].inside ? 'town' : 'travel', when: () => !['citadel', 'nublada'].includes(g.at) },
 		{ t: 'Rest here for a few hours', note: 'a third of your health and magic back', do: () => ((g.flags.restSpot = g.at), pass(g, 6), health(g, Math.round(figures(g.hero).maxHp / 3)), (g.hero.mp = Math.min(figures(g.hero).maxMp, g.hero.mp + Math.round(figures(g.hero).maxMp / 3)))), to: 'town' },
 	],
