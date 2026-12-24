@@ -68,12 +68,13 @@ const C = {
 	starts on the difficulty curve below (0-20), `per` how far each of your points
 	pushes it further. `to` is what a game goes to, `quick` how much faster the ball
 	gets with every point played in a game, whoever scored it (px/s).
+	`steady` (0-1): how many of its mistakes the computer leaves out.
 	On impossible the computer doesn't miss, and one lost point ends the match.
 */
 const LEVEL = {
 	easy: { to: 7, from: [0, 2, 4], per: 0.5, quick: 11 },
 	medium: { to: 7, from: [2, 5.5, 9], per: 0.7, quick: 14 },
-	hard: { to: 9, from: [4, 6, 8], per: 0.6, quick: 15 },
+	hard: { to: 9, from: [4, 6, 8], per: 0.6, quick: 15, steady: 0.3 },
 	impossible: { to: 11, from: [6, 6, 6, 6, 6], per: 0, quick: 10 }, // and up to 16 in a minute, see heat()
 };
 const gameTo = () => LEVEL[level].to;
@@ -102,6 +103,11 @@ function defaultLevel(p, c, game = 1) {
 		aiH: 30 + 0.4 * h, // its paddle grows
 		curve: h >= 8 ? (h - 7) * 26 : 0, // its returns curve (px/s²) from here on
 	};
+	// A steadier computer: closer reads, a quicker start and quicker feet.
+	const { steady = 0 } = LEVEL[level];
+	L.err *= 1 - steady;
+	L.reactDelay *= 1 - steady;
+	L.aiSpeed *= 1 + steady;
 	if (level === 'impossible') Object.assign(L, { aiSpeed: 3000, reactX: 0, reactDelay: 0, err: 0, readsCurve: true, aiH: 40 });
 	return L;
 }
