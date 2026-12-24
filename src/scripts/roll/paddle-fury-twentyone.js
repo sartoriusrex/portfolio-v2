@@ -1,32 +1,37 @@
 import { summonGoat } from './goat.js';
-import { playClock } from './goat-time.js';
+import { goatComes, playClock } from './goat-time.js';
+import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
+import { hidePrize, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
-import { deusActive, onDeusChange } from '../../lib/deus.js';
-import { invulnerable } from '../../lib/shield.js';
-import { lifeLost, takeExtraLife } from '../../lib/lives.js';
 import { toast } from '../secrets/fx.js';
-import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
+// The level of this run (between runs: the one picked). On impossible, no help works.
+let level = 'medium';
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife } = helpFor(() => level);
+
 /*
 	Paddle Fury: a neon paddle duel on a 320x180 canvas that CSS scales up with
-	chunky pixels. You are the left paddle, the computer is the right one. First to
-	21 wins, and every point YOU score makes the computer nastier (the computer
-	scoring only nudges things a little).
+	chunky pixels. You are the left paddle, the computer is the right one. Table
+	tennis rules: a game goes to 11, by 2; serves change every 2 points; a match is
+	best of 3 (hard and impossible: best of 5). Every game is harder than the last,
+	and every point YOU score makes the computer a little nastier.
 
 	- Fixed 240 Hz simulation step, so speed doesn't depend on the monitor and the
 	  fast ball can't tunnel through a paddle.
-	- All difficulty lives in levelFor(p, c), p = your points, c = computer points.
-	- Best scores (points you scored, 21 = a win) live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro).
+	- All difficulty lives in LEVEL and levelFor(p, c, game).
+	- Best scores (games and points) live in localStorage (the site forgets everything 30 days after the last visit, see src/components/Keep.astro).
 */
 
 const W = 320;
 const H = 180;
 const STEP = 1 / 240;
-const WIN_AT = 21;
+const GAME_TO = 11;
+const GAME_PAUSE = 2.4; // seconds between two games
 
 const BALL = 4;
 const PAD_W = 4;
@@ -41,7 +46,7 @@ const DEUS_PAD_H = 64;
 const DEUS_PAD_W = 8;
 
 const SCORE_KEY = 'paddle-fury-twentyone.scores';
-const SCORES_KEPT = 10;
+const SCORES_KEPT = 10; // per level
 const SCORES_SHOWN = 5;
 
 const C = {
@@ -60,24 +65,44 @@ const C = {
 };
 
 /*
-	The difficulty curve. p = your points (0-20), c = computer points (0-20).
-	Your points do most of the work; the computer's points add a pinch.
+	The levels. Every game of a match is a step up: `from` is where each game
+	starts on the difficulty curve below (0-20), `per` how far each of your points
+	pushes it further. A match is best of 3, or best of 5 on hard and impossible.
+	On impossible the computer doesn't miss, and one lost point ends the match.
 */
-function defaultLevel(p, c) {
-	return {
-		ballBase: 150 + 8 * p + 1.5 * c, // serve-ish speed, px/s
-		hitGain: 1.045 + 0.002 * p, // every paddle hit speeds the ball up...
+const LEVEL = {
+	easy: { from: [0, 2, 4.5], per: 0.3 },
+	medium: { from: [2, 6, 10], per: 0.5 },
+	hard: { from: [5, 8, 10.5, 12.5, 14], per: 0.5 },
+	impossible: { from: [6, 6, 6, 6, 6], per: 0 }, // and up to 16 in a minute, see heat()
+};
+const bestOf = () => LEVEL[level].from.length;
+const gamesNeeded = () => Math.ceil(bestOf() / 2);
+
+/** How far up the curve: game = 1, 2, 3..., p = your points in it. */
+const heat = (p, game) => (level === 'impossible' ? Math.min(DOOM_AT, s?.t ?? 0) / 6 : 0) + LEVEL[level].from[Math.min(game, bestOf()) - 1] + LEVEL[level].per * p;
+
+/*
+	The difficulty curve. h = heat, c = the computer's points (they add a pinch).
+*/
+function defaultLevel(p, c, game = 1) {
+	const h = heat(p, game);
+	const L = {
+		ballBase: 150 + 8 * h + 1.5 * c, // serve-ish speed, px/s
+		hitGain: 1.045 + 0.002 * h, // every paddle hit speeds the ball up...
 		speedCap: 1.7, // ...up to this multiple of ballBase
-		aiSpeed: 105 + 11 * p + 2 * c, // computer paddle top speed, px/s
-		reactX: W * Math.max(0.3, 0.64 - 0.016 * p - 0.002 * c), // computer starts reading the ball here
-		reactDelay: Math.max(0.03, 0.2 - 0.009 * p), // seconds before it moves after reading
-		err: Math.max(5, 17 - 0.7 * p - 0.1 * c), // how far off its read can be, px
-		aim: Math.min(1, p / 14), // 0 = returns to the middle, 1 = aims away from you
-		readsCurve: p >= 15, // later on it even accounts for curveballs
-		playerH: Math.max(19, 36 - 0.85 * p), // your paddle shrinks
-		aiH: 30 + 0.4 * p, // its paddle grows
-		curve: p >= 8 ? (p - 7) * 26 : 0, // its returns curve (px/s²) from your 8th point on
+		aiSpeed: 105 + 11 * h + 2 * c, // computer paddle top speed, px/s
+		reactX: W * Math.max(0.3, 0.64 - 0.016 * h - 0.002 * c), // computer starts reading the ball here
+		reactDelay: Math.max(0.03, 0.2 - 0.009 * h), // seconds before it moves after reading
+		err: Math.max(5, 17 - 0.7 * h - 0.1 * c), // how far off its read can be, px
+		aim: Math.min(1, h / 14), // 0 = returns to the middle, 1 = aims away from you
+		readsCurve: h >= 15, // later on it even accounts for curveballs
+		playerH: Math.max(19, 36 - 0.85 * h), // your paddle shrinks
+		aiH: 30 + 0.4 * h, // its paddle grows
+		curve: h >= 8 ? (h - 7) * 26 : 0, // its returns curve (px/s²) from here on
 	};
+	if (level === 'impossible') Object.assign(L, { aiSpeed: 3000, reactX: 0, reactDelay: 0, err: 0, readsCurve: true, aiH: 40 });
+	return L;
 }
 
 let levelFor = defaultLevel; // the ?debug tuning hook can swap this
@@ -99,6 +124,7 @@ const soundButton = document.getElementById('pf-sound');
 const resultEl = document.getElementById('pf-result');
 const youEl = document.getElementById('pf-you');
 const cpuEl = document.getElementById('pf-cpu');
+const gamesEl = document.getElementById('pf-games');
 const moodEl = document.getElementById('pf-mood');
 const liveEl = document.getElementById('pf-live');
 const scoreList = document.getElementById('pf-score-list');
@@ -218,7 +244,19 @@ soundButton.addEventListener('click', () => {
 // ---------- state ----------
 
 let state = 'idle'; // idle | running | paused | over
-let s = newMatch();
+
+// Picked before a match; a match keeps its level.
+const picker = levelPicker('paddle-fury-twentyone', (l) => {
+	level = l;
+	if (state !== 'idle') return;
+	s = newMatch();
+	render();
+	updateText();
+});
+level = picker.level;
+
+let s;
+s = newMatch();
 let goatTimer = 0;
 let celebrateRaf = 0;
 let lastScore = 0;
@@ -228,6 +266,13 @@ function newMatch() {
 		t: 0,
 		p: 0,
 		c: 0,
+		game: 1,
+		gp: 0, // games won
+		gc: 0,
+		points: 0, // all your points in this match
+		games: [], // '11–7' for each game played
+		banner: 0, // seconds left of the "GAME 2" sign
+		over: false,
 		player: { y: H / 2 - 18, h: 36, v: 0 },
 		ai: { y: H / 2 - 15, h: 30, v: 0, target: H / 2, locked: false, wait: 0, lazy: 0 },
 		ball: { x: W / 2 - BALL / 2, y: H / 2 - BALL / 2, vx: 0, vy: 0, curve: 0, speed: 0 },
@@ -242,7 +287,7 @@ function newMatch() {
 		deus: false, // Deus Mode was on at some point in this match
 		slow: false, // Bullet Time was on at some point in this match
 	};
-	m.L = levelFor(0, 0);
+	m.L = levelFor(0, 0, 1);
 	m.player.h = m.L.playerH;
 	m.ai.h = m.L.aiH;
 	return m;
@@ -253,11 +298,19 @@ const input = { target: null, up: false, down: false };
 
 // ---------- simulation ----------
 
+/** The ball waits at the server's paddle. */
+function serveSpot() {
+	const mine = s.serveDir > 0;
+	const pad = mine ? s.player : s.ai;
+	return { x: mine ? PLAYER_X + playerW() + 1 : AI_X - BALL - 1, y: clamp(pad.y + pad.h / 2 - BALL / 2, 0, H - BALL) };
+}
+
 function serve() {
 	const L = s.L;
 	const a = rand(-0.42, 0.42);
 	const speed = L.ballBase * 0.85;
-	s.ball = { x: W / 2 - BALL / 2, y: rand(H * 0.3, H * 0.7), vx: Math.cos(a) * speed * s.serveDir, vy: Math.sin(a) * speed, curve: 0, speed };
+	const at = serveSpot();
+	s.ball = { ...at, vx: Math.cos(a) * speed * s.serveDir, vy: Math.sin(a) * speed, curve: 0, speed };
 	s.hits = 0;
 	s.ai.locked = false;
 }
@@ -332,6 +385,8 @@ function moveAi(dt, k = 1) {
 	const want = ai.target - ai.h / 2;
 	const max = speed * dt * k;
 	ai.y = clamp(ai.y + clamp(want - ai.y, -max, max), 0, H - ai.h);
+	// Impossible: whatever happens, it gets there.
+	if (level === 'impossible' && b.vx > 0 && b.x > AI_X - 70) ai.y = clamp(ai.y, Math.max(0, b.y + BALL - ai.h), Math.min(H - ai.h, b.y));
 	ai.v = (ai.y - before) / dt;
 }
 
@@ -354,45 +409,85 @@ function bounceOff(paddleY, paddleH, dir) {
 	b.vy = Math.sin(angle) * speed;
 }
 
+/** Has a taken the game? First to 11, but by at least 2. */
+const takesGame = (a, b) => a >= GAME_TO && a - b >= 2;
+
+/**
+ * Who serves, by the table tennis rules: two serves each in turn, one each from
+ * 10-10 on. The computer serves first in the first game, you in the second, and so on.
+ */
+function server() {
+	const n = s.p + s.c;
+	const turn = s.p >= GAME_TO - 1 && s.c >= GAME_TO - 1 ? n : Math.floor(n / 2);
+	return (turn + s.game) % 2 ? 'cpu' : 'you';
+}
+
+function nextServe(wait = SERVE_PAUSE) {
+	s.serveIn = wait;
+	s.serveDir = server() === 'you' ? 1 : -1;
+	s.ai.locked = false;
+	s.ball.vx = 0;
+	s.ball.vy = 0;
+	s.ball.curve = 0;
+	s.trail = [];
+}
+
 function point(who) {
 	const safe = who === 'cpu' && !sim && invulnerable();
-	const spared = who === 'cpu' && !sim && !safe && s.c + 1 >= WIN_AT && takeExtraLife();
+	const last = takesGame(s.c + 1, s.p) && s.gc + 1 >= gamesNeeded(); // this one would lose you the match
+	const spared = who === 'cpu' && !sim && !safe && last && takeExtraLife();
 	if (spared) toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
 	if (safe || spared) {
 		if (safe) s.deus = true;
-		// Deus Mode, the shield or a spare life: your misses don't count. No point for the computer, the ball comes back to you.
+		// Deus Mode, the shield or a spare life: your misses don't count. No point for the computer.
 		s.lastPoint = '';
-		s.serveIn = SERVE_PAUSE;
-		s.serveDir = -1;
-		s.ai.locked = false;
-		s.ball.vx = 0;
-		s.ball.vy = 0;
-		s.trail = [];
+		nextServe();
 		sfx.wall();
 		announce(`Missed, but it does not count. You ${s.p}, computer ${s.c}.`);
 		return false;
 	}
-	if (who === 'you') s.p++;
-	else s.c++;
+	const before = heat(s.p, s.game);
+	if (who === 'you') {
+		s.p++;
+		s.points++;
+	} else s.c++;
 	s.lastPoint = who;
 	s.flash = 0.6;
-	s.serveIn = SERVE_PAUSE;
-	s.serveDir = who === 'you' ? 1 : -1; // the one who conceded receives
-	s.L = levelFor(s.p, s.c);
-	s.ai.locked = false;
-	s.ball.vx = 0;
-	s.ball.vy = 0;
-	s.trail = [];
+	const youTook = takesGame(s.p, s.c);
+	const cpuTook = takesGame(s.c, s.p) || (level === 'impossible' && who === 'cpu');
 	if (!sim) {
 		if (who === 'you') sfx.youScore();
 		else sfx.cpuScore();
-		announce(`${who === 'you' ? 'You score' : 'Computer scores'}. You ${s.p}, computer ${s.c}.${who === 'you' && s.p < WIN_AT ? ' ' + taunt(s.p) : ''}`);
-		updateText();
 	}
-	if (s.p >= WIN_AT || s.c >= WIN_AT) {
-		s.won = s.p >= WIN_AT;
-		if (!sim) gameOver();
-		return true;
+	if (youTook || cpuTook) {
+		if (youTook) s.gp++;
+		else s.gc++;
+		s.games.push(`${s.p}–${s.c}`);
+		if (s.gp >= gamesNeeded() || s.gc >= gamesNeeded() || level === 'impossible') {
+			s.won = youTook && s.gp >= gamesNeeded();
+			s.over = true;
+			s.banner = 0;
+			nextServe();
+			if (!sim) gameOver();
+			return true;
+		}
+		const line = `${youTook ? 'You take' : 'The computer takes'} game ${s.game}, ${s.p} to ${s.c}.`;
+		s.game++;
+		s.p = s.c = 0;
+		s.banner = GAME_PAUSE;
+		s.L = levelFor(0, 0, s.game);
+		nextServe(GAME_PAUSE);
+		if (!sim) {
+			announce(`${line} Games: you ${s.gp}, computer ${s.gc}. Game ${s.game} is harder. ${s.serveDir > 0 ? 'You serve' : 'The computer serves'}.`);
+			updateText();
+		}
+		return false;
+	}
+	s.L = levelFor(s.p, s.c, s.game);
+	nextServe();
+	if (!sim) {
+		announce(`${who === 'you' ? 'You score' : 'Computer scores'}. You ${s.p}, computer ${s.c}. ${s.serveDir > 0 ? 'Your serve' : 'Its serve'}.${who === 'you' ? ' ' + taunt(before, heat(s.p, s.game)) : ''}`);
+		updateText();
 	}
 	return false;
 }
@@ -402,6 +497,23 @@ let sim = false; // true while the tuning harness runs matches headless
 function update(dt) {
 	s.t += dt;
 	s.flash = Math.max(0, s.flash - dt);
+	s.banner = Math.max(0, s.banner - dt);
+	if (level === 'impossible') {
+		// Harder by the second; after a minute the ball takes off and your paddle melts.
+		if (s.t < DOOM_AT) s.L = levelFor(0, 0, 1);
+		else {
+			s.L.ballBase = Math.min(3000, s.L.ballBase + 350 * dt);
+			s.L.speedCap = 1;
+			const b = s.ball;
+			const v = Math.hypot(b.vx, b.vy);
+			if (v && v < s.L.ballBase) {
+				b.vx *= s.L.ballBase / v;
+				b.vy *= s.L.ballBase / v;
+				b.speed = s.L.ballBase;
+			}
+			s.L.playerH = Math.max(3, s.L.playerH - 4 * dt);
+		}
+	}
 	// Paddle sizes ease toward their level size so a shrink isn't a jump.
 	if (deusOn()) s.deus = true;
 	const k = slowOn() ? SLOW : 1;
@@ -442,7 +554,8 @@ function update(dt) {
 		if (!sim) sfx.paddle();
 	}
 	const ai = s.ai;
-	if (b.vx > 0 && b.x + BALL >= AI_X && b.x <= AI_X + PAD_W && b.y + BALL >= ai.y && b.y <= ai.y + ai.h) {
+	const never = level === 'impossible' && b.vx > 0 && b.x + BALL >= AI_X; // it never misses
+	if (never || (b.vx > 0 && b.x + BALL >= AI_X && b.x <= AI_X + PAD_W && b.y + BALL >= ai.y && b.y <= ai.y + ai.h)) {
 		b.x = AI_X - BALL;
 		bounceOff(ai.y, ai.h, -1);
 		ai.locked = false;
@@ -469,9 +582,9 @@ const TAUNTS = [
 	'It reads curveballs now, too.',
 	'Nobody gets this far. Nobody.',
 ];
-function taunt(p) {
-	if (p === 8) return TAUNTS[5];
-	if (p === 15) return TAUNTS[7];
+function taunt(was, p) {
+	if (was < 8 && p >= 8) return TAUNTS[5];
+	if (was < 15 && p >= 15) return TAUNTS[7];
 	if (p >= 18) return TAUNTS[8];
 	return TAUNTS[Math.min(TAUNTS.length - 1, Math.floor(p / 3))];
 }
@@ -544,8 +657,8 @@ resumeButton.addEventListener('click', resume);
 wireTouchPause(document.getElementById('pf-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const text = s.won
-		? `I beat the computer 21–${s.c} at Paddle Fury 🏓🔥 (they said it was impossible)`
-		: `I scored ${lastScore} of 21 against the computer in Paddle Fury 🏓 Can you do better?`;
+		? `I beat the computer ${s.gp}–${s.gc} at Paddle Fury on ${level} 🏓🔥`
+		: `I scored ${lastScore} point${lastScore === 1 ? '' : 's'} against the computer in Paddle Fury on ${level} 🏓 Can you do better?`;
 	shareScore(shareButton, text);
 });
 
@@ -566,6 +679,7 @@ function show(overlay) {
 // Time played in this game: the Goat only comes after a long one.
 const clock = playClock();
 function busy(on) {
+	picker.lock(state === 'running' || state === 'paused');
 	clock.run(on);
 	if (on) holdQuiet('paddle-fury-twentyone');
 	else releaseQuiet('paddle-fury-twentyone');
@@ -577,6 +691,8 @@ function start() {
 	cancelAnimationFrame(celebrateRaf);
 	ensureAudio();
 	audio?.resume?.();
+	hidePrize();
+	level = picker.level;
 	s = newMatch();
 	clock.reset();
 	input.target = null;
@@ -589,14 +705,16 @@ function start() {
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
 	if (lifeLost()) {
-		// One point and it's over.
-		s.c = WIN_AT - 1;
-		s.L = levelFor(s.p, s.c);
-		toast('You start one life down.', 2600, '#ff8a8a');
+		s.gc = 1;
+		s.game = 2;
+		s.L = levelFor(0, 0, s.game);
+		toast('You start one life down: the first game is lost.', 2600, '#ff8a8a');
 	}
 	s.player.h = playerTargetH();
+	nextServe(1.4);
 	announce(
-		'Go! First to 21. Move with the mouse, a finger, W and S, or the arrow keys.' +
+		`Go! Best of ${bestOf()} games to 11. ` +
+			'Move with the mouse, a finger, W and S, or the arrow keys.' +
 			(s.deus ? ' Deus Mode active: a giant paddle, and your misses do not count.' : '') +
 			(s.slow ? ' Bullet time: the ball and the computer move in slow motion.' : ''),
 	);
@@ -630,33 +748,31 @@ function gameOver() {
 	state = 'over';
 	busy(false);
 	cancelAnimationFrame(raf);
-	lastScore = s.p;
+	lastScore = s.points;
 	scores = loadScores();
-	const prevBest = scores.length ? scores[0].score : 0;
-	recordScore(s.p, s.deus, s.slow);
-	const best = scores[0].score;
-	const isBest = s.p >= best && s.p > prevBest;
+	const prevBest = bestOn(scores, level);
+	const now = recordScore(s.deus, s.slow);
+	runEnded(level, clock.ms());
+	const isBest = !prevBest || byRank(now, prevBest) < 0;
+	const tally = level === 'impossible' ? `${s.points} point${s.points === 1 ? '' : 's'}, ${s.t.toFixed(0)} s.` : `Games ${s.gp}–${s.gc} (${s.games.join(', ')}).`;
 	if (s.won) {
 		overTitle.textContent = 'YOU WIN!';
-		resultEl.textContent = `21–${s.c}. The computer is speechless.`;
+		resultEl.textContent = `${tally} The computer is speechless.`;
 		sfx.win();
-		announce(`You win, 21 to ${s.c}! Almost nobody does that.`);
+		announce(`You win the match, ${s.gp} games to ${s.gc}!`);
 	} else {
 		overTitle.textContent = 'Game over';
-		resultEl.textContent = `You ${s.p}, computer 21.` + (isBest ? ' New best!' : ` Best: ${best}`);
+		resultEl.textContent = tally + (isBest ? ' New best!' : '');
 		sfx.lose();
-		announce(
-			`Game over. You scored ${s.p}, the computer reached 21.` +
-				(isBest ? ' That is your best yet!' : ` Your best: ${best}.`),
-		);
+		announce(`Game over. ${tally}` + (isBest ? ' That is your best yet!' : ''));
 	}
 	show(overOverlay);
 	againButton.focus({ preventScroll: true });
 	updateText();
 	render();
 	if (s.won) celebrate();
-	if (!clock.long()) return;
-	// The Goat comes for everyone who plays for more than 5 minutes. A winner gets a longer party first.
+	// The Goat only comes for a win on hard, after the party.
+	if (!goatComes(level, s.won)) return;
 	goatTimer = setTimeout(
 		() => {
 			if (state !== 'over') return;
@@ -733,6 +849,11 @@ const DIGITS = {
 	7: ['111', '001', '010', '010', '010'],
 	8: ['111', '101', '111', '101', '111'],
 	9: ['111', '101', '111', '001', '111'],
+	G: ['011', '100', '101', '101', '011'],
+	A: ['010', '101', '111', '101', '101'],
+	M: ['101', '111', '111', '101', '101'],
+	E: ['111', '100', '110', '100', '111'],
+	' ': ['000', '000', '000', '000', '000'],
 };
 
 function digits(str, x, y, scale, color) {
@@ -769,6 +890,18 @@ function render() {
 	digits(ps, W / 2 - 14 - digitsWidth(ps, 5), 10, 5, flashOn && s.lastPoint === 'you' ? C.white : C.cyan);
 	digits(cs, W / 2 + 14, 10, 5, flashOn && s.lastPoint === 'cpu' ? C.white : C.pink);
 
+	// games won: a row of little lamps under each score
+	for (let i = 0; i < gamesNeeded(); i++) {
+		ctx.fillStyle = i < s.gp ? C.cyan : '#25224A';
+		ctx.fillRect(W / 2 - 18 - i * 7, 40, 4, 4);
+		ctx.fillStyle = i < s.gc ? C.pink : '#25224A';
+		ctx.fillRect(W / 2 + 14 + i * 7, 40, 4, 4);
+	}
+	if (s.banner > 0) {
+		const sign = `GAME ${s.game}`;
+		digits(sign, Math.round((W - digitsWidth(sign, 5)) / 2), 78, 5, C.yellow);
+	}
+
 	// paddles with a pixel glow
 	const pl = s.player;
 	const ai = s.ai;
@@ -789,8 +922,9 @@ function render() {
 	ctx.fillRect(AI_X + 1, ey + 2, 2, 2);
 
 	// ball (+ trail, unless animations are paused)
-	const b = s.ball;
-	if (s.serveIn <= 0 || state !== 'running') {
+	const waiting = s.serveIn > 0 && !s.over;
+	const b = waiting ? { ...s.ball, ...serveSpot() } : s.ball;
+	if (!s.over) {
 		if (!motionIsOff()) {
 			s.trail.forEach((t, i) => {
 				ctx.fillStyle = `rgba(255, 247, 0, ${(i + 1) / 40})`;
@@ -824,7 +958,8 @@ function mood(p) {
 function updateText() {
 	youEl.textContent = String(s.p);
 	cpuEl.textContent = String(s.c);
-	moodEl.textContent = mood(s.p);
+	gamesEl.textContent = `${s.gp}–${s.gc}`;
+	moodEl.textContent = mood(heat(s.p, s.game));
 }
 
 function announce(msg) {
@@ -834,6 +969,10 @@ function announce(msg) {
 	}, 50);
 }
 
+// { score: your points in the match, games: [yours, its], won?, level }. Scores
+// from when a match was one game to 21 have no games; 21 was a win.
+const isWin = (e) => Boolean(e.won || (!e.games && e.score === 21));
+const byRank = (a, b) => Number(isWin(b)) - Number(isWin(a)) || (b.games?.[0] ?? 0) - (a.games?.[0] ?? 0) || b.score - a.score;
 let scores = loadScores();
 
 function loadScores() {
@@ -847,10 +986,12 @@ function loadScores() {
 		list = [];
 	}
 	const now = Date.now();
-	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
-		.sort((a, b) => b.score - a.score)
-		.slice(0, SCORES_KEPT);
+	const fresh = keepPerLevel(
+		list
+			.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
+			.sort(byRank),
+		SCORES_KEPT,
+	);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
 	return fresh;
 }
@@ -864,13 +1005,15 @@ function save(list) {
 	}
 }
 
-function recordScore(score, deus = false, slow = false) {
+function recordScore(deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
-	scores.sort((a, b) => b.score - a.score);
-	scores = scores.slice(0, SCORES_KEPT);
+	const e = { score: s.points, at: Date.now(), level, games: [s.gp, s.gc], ...(s.won && { won: true }), ...(deus && { deus: true }), ...(slow && { slow: true }) };
+	scores.push(e);
+	scores.sort(byRank);
+	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
 	renderScores();
+	return e;
 }
 
 function when(at) {
@@ -882,9 +1025,11 @@ function when(at) {
 
 function renderScores() {
 	scoreList.replaceChildren(
-		...scores.slice(0, SCORES_SHOWN).map((e) => {
+		...toShow(scores, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
-			li.textContent = `${e.score === WIN_AT ? '21 (a WIN!)' : `${e.score} point${e.score === 1 ? '' : 's'}`}, ${when(e.at)}`;
+			const pts = `${e.score} point${e.score === 1 ? '' : 's'}`;
+			li.textContent = `${e.games ? `${isWin(e) ? 'WON' : 'Lost'} ${e.games.join('–')}, ${pts}` : isWin(e) ? '21 (a WIN!)' : pts}, ${when(e.at)}`;
+			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
 			return li;
@@ -931,10 +1076,13 @@ if (new URLSearchParams(location.search).has('debug')) {
 		get match() {
 			return s;
 		},
-		set score([p, c]) {
-			s.p = p;
-			s.c = c;
-			s.L = levelFor(p, c);
+		get level() {
+			return level;
+		},
+		/** Points in this game, and games won. */
+		set score([p, c, gp = s.gp, gc = s.gc]) {
+			Object.assign(s, { p, c, gp, gc, game: gp + gc + 1 });
+			s.L = levelFor(p, c, s.game);
 			updateText();
 		},
 		point,
@@ -947,7 +1095,7 @@ if (new URLSearchParams(location.search).has('debug')) {
 		predictY,
 		/*
 			Tuning harness: plays `n` full matches headless, with bot(match, dt) steering
-			your paddle by setting input.target (a y to center on). Returns your points per match.
+			your paddle by setting input.target (a y to center on).
 		*/
 		simulate(n, bot) {
 			const saved = s;
@@ -958,13 +1106,11 @@ if (new URLSearchParams(location.search).has('debug')) {
 					s = newMatch();
 					input.up = input.down = false;
 					let guard = 0;
-					while (s.p < WIN_AT && s.c < WIN_AT && guard++ < 240 * 60 * 40) {
+					while (!s.over && guard++ < 240 * 60 * 40) {
 						input.target = bot(s, STEP, { W, H, BALL, PLAYER_X, PAD_W, AI_X, predictY });
-						const before = s.p + s.c;
 						update(STEP);
-						if (s.p + s.c !== before && (s.p >= WIN_AT || s.c >= WIN_AT)) break;
 					}
-					results.push(s.p);
+					results.push({ won: s.won, games: s.games.join(' '), t: Math.round(s.t) });
 				}
 			} finally {
 				sim = false;
