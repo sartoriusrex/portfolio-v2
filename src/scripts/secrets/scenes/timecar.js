@@ -1,74 +1,75 @@
-// wedontneedroads: the Meridian, our own time-travelling sports car: a copper
-// wedge with clock hands for a spoiler. It rolls to a stop, races up to 88 mph,
-// vanishes in a flash, and leaves two lines of fire.
-import { noise, tone } from '../fx.js';
-import { cover, ease, lerp, letters, line, oval, play, poly, rect, span } from './stage.js';
+// wedontneedroads: a real DeLorean, in pixel art made from a photo. It rolls to a
+// stop, races up to 88 mph, vanishes in a flash, and leaves two lines of fire.
+import { noise, sprite, tone } from '../fx.js';
+import { delorean } from './delorean.js';
+import { cover, ease, lerp, letters, line, oval, play, rect, span } from './stage.js';
 
+// The photo shows it from the front corner, so the road runs downhill to the
+// right: this many pixels down for each pixel across.
+const SLOPE = 0.26;
+let art;
+
+/** (0, 0) is on the road, under the middle of the car. */
 function car(g, t, speed) {
-	const spin = t * 3 + speed * 60;
-	// The clock ring on its tail.
-	oval(g, '#f2dc9a', -40, -26, 12);
-	oval(g, '#1b2338', -40, -26, 10);
-	for (let i = 0; i < 12; i++) rect(g, '#f2dc9a', -40 + Math.sin((i * Math.PI) / 6) * 8, -26 - Math.cos((i * Math.PI) / 6) * 8);
-	line(g, '#5ff2e0', 1, [-40, -26, -40 + Math.sin(spin) * 7, -26 - Math.cos(spin) * 7]);
-	line(g, '#ffffff', 1, [-40, -26, -40 + Math.sin(spin / 12) * 5, -26 - Math.cos(spin / 12) * 5]);
-	// One sharp wedge from nose to tail, with a round glass canopy.
-	poly(g, '#b5612c', [-48, -8, -46, -19, -20, -22, 14, -20, 52, -9, 53, -5, -48, -5]);
-	poly(g, '#e08a48', [-46, -18, -20, -21, 14, -19, 48, -9, -46, -11]);
-	oval(g, '#1b2338', -6, -21, 20, 10);
-	oval(g, '#3f6d8f', -3, -23, 15, 7);
-	line(g, '#cfefff', 1, [-10, -28, 0, -29, 7, -26]);
-	rect(g, '#b5612c', -30, -21, 48, 3);
-	rect(g, '#5ff2e0', -46, -10, 96, 1);
-	for (let i = 0; i < 4; i++) line(g, '#7a3c18', 1, [-42 + i * 5, -17, -39 + i * 5, -12]);
-	rect(g, '#fff4c0', 46, -10, 5, 2);
-	rect(g, '#ff3b5c', -48, -16, 2, 5);
-	for (const x of [-30, 32]) {
-		oval(g, '#121219', x, -4, 8);
-		oval(g, '#f2dc9a', x, -4, 4);
-		for (const a of [0, 1.57]) line(g, '#121219', 1, [x - Math.cos(spin + a) * 4, -4 - Math.sin(spin + a) * 4, x + Math.cos(spin + a) * 4, -4 + Math.sin(spin + a) * 4]);
+	art ??= sprite(...delorean);
+	g.save();
+	g.globalAlpha *= 0.45;
+	for (let i = -5; i <= 6; i++) oval(g, '#000000', i * 9, i * 9 * SLOPE - 4, 14, 4);
+	g.restore();
+	g.drawImage(art, -66, -46);
+	// Spinning wheels: a glint that goes around.
+	for (const [x, y, r] of [[-54, -17, 5], [17, 0, 7]]) {
+		const a = t * 4 + speed * 70;
+		for (const s of [0, Math.PI]) rect(g, '#e8eef8', x + Math.cos(a + s) * r * 0.8, y + Math.sin(a + s) * r);
 	}
 }
 
 export function timecar() {
 	const [GO, GONE] = [2.4, 5.2];
 	return play({
-		w: 132,
-		h: 96,
+		w: 150,
+		h: 112,
 		dur: 8.2,
 		still: 4.7,
-		say: 'A copper sports car with a clock on its tail rolls to a stop, speeds up to 88 miles per hour, and vanishes through time in a flash. Two lines of fire stay behind.',
+		say: 'A silver DeLorean rolls to a stop, speeds up to 88 miles per hour, and vanishes through time in a flash. Two lines of fire stay behind.',
+		credit: 'Car: photo of a DeLorean DMC-12 by Carfanatic2019 (CC BY-SA 4.0), turned into pixel art. More: /credits.txt',
 		draw(g, t, api) {
 			const { W } = api;
 			const fade = Math.min(ease(span(t, 0, 0.5)), 1 - ease(span(t, 7.5, 8.2)));
 			cover(g, api, 0.9 * fade, '6,8,20');
 			g.globalAlpha = fade;
 			const speed = span(t, GO, GONE) ** 1.4;
-			rect(g, '#23263a', -W / 2, 28, W + 1, 26);
+			for (let x = -Math.ceil(W / 2); x <= W / 2; x += 2) rect(g, '#23263a', x, 6 + x * SLOPE, 2, 46);
 			const gone = t > GONE;
-			for (let i = -12; i < 13; i++) rect(g, '#6a6f8f', i * 18 - (gone ? 0 : (t * speed * 260) % 18), 42, 9, 1);
+			for (let i = -12; i < 13; i++) {
+				const x = i * 18 - (gone ? 0 : (t * speed * 260) % 18);
+				line(g, '#6a6f8f', 1, [x, 44 + x * SLOPE, x + 9, 44 + (x + 9) * SLOPE]);
+			}
 			if (!gone) {
 				g.save();
-				g.translate(Math.round(lerp(-W / 2 - 60, 0, ease(span(t, 0.2, 2))) + Math.sin(t * 55) * speed), 34);
+				const x = lerp(-W / 2 - 75, 0, ease(span(t, 0.2, 2)));
+				g.translate(Math.round(x + Math.sin(t * 55) * speed), Math.round(24 + x * SLOPE));
 				car(g, t, speed);
 				g.restore();
 				// Sparks and speed lines.
 				if (speed > 0.35)
 					for (let i = 0; i < 16; i++) {
 						const x = 60 - ((t * 190 + i * 41) % 124);
-						line(g, i % 2 ? '#5ff2e0' : '#ffffff', 1, [x, -2 + ((i * 17) % 34), x - 5 * speed, -2 + ((i * 17) % 34)]);
+						const y = -30 + ((i * 29) % 54) + x * SLOPE;
+						line(g, i % 2 ? '#5fc8ff' : '#ffffff', 1, [x, y, x - 8 * speed, y - 8 * speed * SLOPE]);
 					}
 				const text = `${Math.round(speed * 88)} MPH`;
-				letters(g, '#5ff2e0', text, -text.length * 6, -40, 2);
+				letters(g, '#ff5a3c', text, -text.length * 6, -50, 2);
 			} else {
 				// Two lines of fire, running off to the right.
 				const run = ease(span(t, GONE, GONE + 0.5));
-				for (const [y, h] of [[36, 9], [47, 13]])
-					for (let x = -40; x < -40 + run * (W / 2 + 42); x += 2) {
+				for (const [y, h] of [[10, 9], [29, 13]])
+					for (let x = -54; x < -54 + run * (W / 2 + 56); x += 2) {
+						const floor = y + x * SLOPE;
 						const f = (0.5 + Math.abs(Math.sin(x * 12.9898 + Math.floor(t * 12) * 4.1)) * 0.5) * h * (1 - span(t, 6.6, 8));
-						rect(g, '#ff4a1c', x, y - f, 2, f + 1);
-						rect(g, '#ffb52e', x, y - f * 0.6, 2, f * 0.6 + 1);
-						rect(g, '#fff3b0', x, y - f * 0.2, 2, f * 0.2 + 1);
+						rect(g, '#ff4a1c', x, floor - f, 2, f + 1);
+						rect(g, '#ffb52e', x, floor - f * 0.6, 2, f * 0.6 + 1);
+						rect(g, '#fff3b0', x, floor - f * 0.2, 2, f * 0.2 + 1);
 					}
 				g.globalAlpha = fade * (1 - span(t, GONE, GONE + 0.45));
 				if (g.globalAlpha > 0) cover(g, api, g.globalAlpha, '225,255,250');

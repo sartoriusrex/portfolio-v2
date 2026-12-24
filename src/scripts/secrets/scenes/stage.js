@@ -17,12 +17,13 @@ export const ease = (k) => k * k * (3 - 2 * k);
  * the middle of the screen; api = { W, H, at, dt }. at(when, fn) runs fn once,
  * at that time (sounds, toasts); it does nothing in the still version.
  * @param {{ w: number, h: number, dur: number, still: number, stillMs?: number, say: string,
- *   draw: Function, onStill?: () => void, onEnd?: () => void }} o
+ *   credit?: string, draw: Function, onStill?: () => void, onEnd?: () => void }} o
  *   w, h: the part (in canvas pixels) that must fit the screen.
  *   still: the moment shown when animations are paused. say: for screen readers.
+ *   credit: whose art this is; announced at the top when the scene ends.
  * @returns {boolean} false if something else has the screen
  */
-export function play({ w, h, dur, still, stillMs = 4000, say, draw, onStill, onEnd }) {
+export function play({ w, h, dur, still, stillMs = 4000, say, credit, draw, onStill, onEnd }) {
 	const release = claimCheat({ quiet: true });
 	if (!release) return false;
 	// Half steps, so small screens don't lose too much.
@@ -45,6 +46,7 @@ export function play({ w, h, dur, still, stillMs = 4000, say, draw, onStill, onE
 		voice.remove();
 		hush();
 		hideToast();
+		if (credit) toast(credit, 6000, '#cfe4ff');
 		release();
 		onEnd?.();
 	};

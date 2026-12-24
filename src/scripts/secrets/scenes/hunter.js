@@ -1,5 +1,5 @@
 // The egg on the poop page: the Hunter, an all-black alien with a smooth,
-// eyeless head like an eggplant, two long arms and two stubby ones, and a sharp
+// eyeless head like an eggplant (fat at the back, narrow at the mouth), two long arms and two stubby ones, and a sharp
 // tail. It runs across the screen with its tail flailing, stops in the middle,
 // turns to you, and comes, a long black tongue dripping. It costs a life.
 import { noise, rand, tone } from '../fx.js';
@@ -55,10 +55,10 @@ function side(g, s, t, run) {
 	leg(0, false);
 	arm(12, -37, 4, false);
 	arm(5, -29, 5.6, false, 0.4);
-	// The head: an eggplant lying down, narrow at the neck and fat at the mouth.
-	for (let i = 0; i <= 14; i++) oval(g, HIDE, 18 + i * 2.6, -51 + i * 0.25, 5 + i * 0.52, 4.5 + i * 0.5);
-	line(g, EDGE, 1, [20, -55, 32, -57, 46, -59, 56, -57]);
-	line(g, '#b9bdcc', 1, [44, -57, 52, -57]);
+	// The head: an eggplant lying down, its fat end at the back, narrow at the mouth.
+	for (let i = 0; i <= 16; i++) oval(g, HIDE, 12 + i * 2.8, -57 + i * 0.75, 12 - i * 0.36, 11 - i * 0.36);
+	line(g, EDGE, 1, [4, -64, 12, -67, 26, -64, 44, -56, 56, -50]);
+	line(g, '#b9bdcc', 1, [10, -64, 22, -63]);
 	poly(g, '#2b0610', [48, -44, 66, -46, 63, -40, 50, -39]);
 	poly(g, HIDE, [44, -42, 50, -39, 63, -39, 60, -35, 48, -35]);
 	for (let x = 50; x < 65; x += 3) {
@@ -85,14 +85,14 @@ function front(g, z, t, gape) {
 		}
 	}
 	poly(g, HIDE, p(-13, -37, 13, -37, 8, -14, -8, -14));
-	// Head on: the same eggplant, standing up, smooth and shiny.
-	for (let i = 0; i <= 16; i++) oval(g, HIDE, 0, (-73 + i * 1.8) * z, (8 + 5.5 * Math.sin(((i / 16) * Math.PI) / 2) ** 2) * z, 8 * z);
-	line(g, EDGE, Math.max(1, z), p(-4, -78, -7, -72, -8, -62, -11, -52));
-	line(g, '#b9bdcc', Math.max(1, z), p(-5, -70, -7, -62));
+	// Head on: the same eggplant, its fat end up, smooth and shiny.
+	for (let i = 0; i <= 16; i++) oval(g, HIDE, 0, (-73 + i * 1.8) * z, (13.5 - 6 * Math.sin(((i / 16) * Math.PI) / 2) ** 2) * z, 8 * z);
+	line(g, EDGE, Math.max(1, z), p(-7, -78, -11, -72, -11, -63, -7, -52));
+	line(g, '#b9bdcc', Math.max(1, z), p(-8, -72, -8, -65));
 	const m = 1.5 + gape * 7;
-	oval(g, '#2b0610', 0, -41 * z, 7 * z, m * z);
-	for (let x = -5; x <= 5; x += 2) {
-		const e = m * Math.sqrt(1 - (x / 7.4) ** 2);
+	oval(g, '#2b0610', 0, -41 * z, 6 * z, m * z);
+	for (let x = -4; x <= 4; x += 2) {
+		const e = m * Math.sqrt(1 - (x / 6.4) ** 2);
 		rect(g, '#f0ffe8', x * z, (-41 - e) * z, Math.max(1, z), 2.6 * z);
 		rect(g, '#f0ffe8', x * z, (-41 + e - 2) * z, Math.max(1, z), 2.6 * z);
 	}

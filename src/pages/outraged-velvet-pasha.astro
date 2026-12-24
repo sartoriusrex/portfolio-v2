@@ -7,18 +7,21 @@ import { CAT, SCENE, TV_AT, donutHtml, donutOutline, tvSvg, wallHtml } from '../
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
 // Not on the wall until somebody's pointer (or Tab) finds it.
 const DOOR = String.raw`
-    _.-'''-._
-  .'  _.*._  '.
- / .-'\\ | //'-. \
-|_/_.--\\|//--._\_|
-||~ .---. .---. ~||
-|| | /^\ | /^\ | ||
-|| | \_/ | \_/ | ||
-||{|-----|-----|}||
-|| | .-. | .-. |o||
-|| | | | | | | | ||
-|| | '-' | '-' | ||
-||_|_____|_____|_||
+      _.-*-._
+   .-'  _|_  '-.
+  /  .-'\|/'-.  \
+ /  /  \ | /  \  \
+|  /____\|/____\  |
+| |.---. | .---.| |
+| ||/^\| | |/^\|| |
+| ||\_/| | |\_/|| |
+| |'---' | '---'| |
+| |--{o--|--o}--| |
+| |.---. | .---.| |
+| ||:::| | |:::|| |
+| ||:::| | |:::|| |
+| |'---' | '---'| |
+|_|______|______|_|
 [=================]`.slice(1);
 const place = [
 	`--cols: ${SCENE.cols}; --rows: ${SCENE.rows}`,
@@ -255,7 +258,7 @@ const place = [
 	.door {
 		position: absolute;
 		left: calc(8 * 1ch);
-		top: calc(5 * var(--lh));
+		top: calc(3 * var(--lh));
 		background: #120d1c;
 		color: #d9a441;
 		text-shadow: 0 0 0.6em rgba(255, 190, 80, 0.55);

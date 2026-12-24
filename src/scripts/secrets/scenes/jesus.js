@@ -1,8 +1,8 @@
 // heyzoos: fade to black, a golden light from above, and down he comes, gold
-// halo, an Uzi in each hand. He says his line, then screams and shoots at
-// everything for a second and a half.
+// halo, an Uzi in each hand. He says his line, then points both at you and
+// sprays bullets forward, out and around for a second and a half.
 import { noise, toast, tone } from '../fx.js';
-import { cover, ease, line, oval, picture, play, poly, rect, shout, span } from './stage.js';
+import { cover, ease, lerp, line, oval, picture, play, poly, rect, span } from './stage.js';
 
 const SKIN = '#c98d5e';
 const HAIR = '#4a2a14';
@@ -47,17 +47,31 @@ const uzi = () =>
 		oval(g, SKIN, 0, 0, 5, 4);
 	});
 
+/** The same Uzi from the front, pointed at you: its muzzle at (0, 0). */
+const muzzle = () =>
+	picture(32, 32, (g) => {
+		rect(g, '#22222c', -2, 5, 5, 11);
+		oval(g, SKIN, 0, 8, 6, 5);
+		for (const y of [6, 9, 12]) line(g, '#a8703f', 1, [-4, y, 4, y]);
+		rect(g, '#15151c', -6, -7, 13, 13);
+		rect(g, '#3a3a48', -6, -7, 13, 2);
+		rect(g, '#3a3a48', -6, -7, 2, 13);
+		rect(g, '#5a5a6c', -1, -10, 3, 3);
+		oval(g, '#5a5a6c', 0, 0, 4);
+		oval(g, '#000000', 0, 0, 2);
+	});
+
 let art;
 export function uziJesus() {
-	art ??= [body(), uzi()];
-	const line_ = () => toast('I am the way, motherf*ckers', 3000, '#ffe45c');
+	art ??= [body(), uzi(), muzzle()];
+	const line_ = () => toast('I am the way, motherf*ckers', 2000, '#ffe45c');
 	const [LAND, FIRE, STOP, END] = [2.9, 4.9, 6.4, 8];
 	return play({
 		w: 120,
 		h: 132,
 		dur: END,
 		still: 4,
-		say: 'Jesus, with a golden halo and an Uzi in each hand, descends in golden light. Then he screams and shoots in all directions.',
+		say: 'Jesus, with a golden halo and an Uzi in each hand, descends in golden light. Then he points them at you and sprays bullets everywhere: Ahhh!',
 		onStill: line_,
 		draw(g, t, api) {
 			const { W, H } = api;
@@ -95,25 +109,39 @@ export function uziJesus() {
 			}
 			g.imageSmoothingEnabled = false;
 			for (const s of [-1, 1]) {
-				// Both arms swing on their own, wildly.
-				const a = firing ? s * (0.5 + Math.sin(t * 13 + s * 1.7) * 1.5 + Math.sin(t * 29 + s) * 0.35) : 0;
-				const [x, y] = [s * 39, -8];
-				g.save();
-				g.translate(x, y);
-				g.rotate(a);
-				g.drawImage(art[1], -32, -32);
-				g.restore();
+				const [hx, hy] = [s * 39, -8];
+				// Down from the shoulders until they point at you, back up at the end.
+				const aim = ease(span(t, FIRE - 0.35, FIRE - 0.05)) * (1 - ease(span(t, STOP + 0.15, STOP + 0.5)));
+				if (aim < 0.5) {
+					g.save();
+					g.translate(hx, hy);
+					g.scale(1, 1 - aim);
+					g.drawImage(art[1], -32, -32);
+					g.restore();
+					continue;
+				}
+				// Each one goes around in its own wild circle.
+				const swing = firing ? 1 : 0;
+				const [x, y] = [hx + swing * Math.cos(t * 11 * s) * 6, hy + swing * Math.sin(t * 11 + s) * 7];
+				line(g, SKIN, 6, [s * 33, 7, x, y + 8]);
+				g.drawImage(art[2], Math.round(x) - 16, Math.round(y) - 16);
 				if (!firing) continue;
-				const [dx, dy] = [Math.sin(a), -Math.cos(a)];
-				const shot = Math.floor(t * 22 + (s > 0 ? 0.5 : 0));
-				for (let i = 0; i < 3; i++) {
-					const from = 30 + ((t * 420 + i * 43) % 120);
-					line(g, '#ffe884', 1, [x + dx * from, y + dy * from, x + dx * (from + 9), y + dy * (from + 9)]);
+				// Bullets come forward: out from the muzzle and around, larger the closer.
+				for (let i = 0; i < 16; i++) {
+					const n = Math.floor(t * 2.6 + i / 16);
+					const k = (t * 2.6 + i / 16) % 1;
+					const a = i * 2.4 + n * 1.3 + t * 2 * s;
+					const far = k * k * (H * 0.62 + (i % 4) * 14);
+					const near = lerp(1, 5, k * k);
+					const [bx, by] = [x + Math.cos(a) * far, y + Math.sin(a) * far];
+					line(g, '#c97a1c', Math.max(1, near * 0.6), [x + Math.cos(a) * far * 0.86, y + Math.sin(a) * far * 0.86, bx, by]);
+					oval(g, '#ffd35a', bx, by, near);
+					if (near > 2) oval(g, '#fff6c0', bx - 1, by - 1, near * 0.45);
 				}
 				// A small flash at the muzzle.
-				if (shot % 2) {
-					oval(g, '#ff9a2e', x + dx * 27, y + dy * 27, 4);
-					oval(g, '#fff6c0', x + dx * 27, y + dy * 27, 2);
+				if (Math.floor(t * 22 + (s > 0 ? 0.5 : 0)) % 2) {
+					oval(g, '#ff9a2e', x, y, 6);
+					oval(g, '#fff6c0', x, y, 3);
 				}
 				// Empty shells.
 				for (let i = 0; i < 4; i++) {
@@ -128,8 +156,7 @@ export function uziJesus() {
 			api.at(LAND, line_);
 			api.at(FIRE - 0.45, () => [0, 0.14].forEach((s) => noise({ at: s, dur: 0.06, vol: 0.4, type: 'bandpass', freq: 2200 - s * 5000, q: 3 })));
 			api.at(FIRE, () => {
-				shout('Aaaaahhhhh!', { pitch: 0.7, rate: 0.6 });
-				tone({ freq: 330, to: 410, type: 'sawtooth', dur: 1.4, vol: 0.1 });
+				toast('AHhhh!!!', 1700, '#ff5a3c');
 				for (let i = 0; i < 27; i++) noise({ at: i * 0.055, dur: 0.045, vol: 0.32, freq: 1500 + (i % 3) * 500, to: 200 });
 			});
 			for (let i = 0; i < 5; i++) api.at(STOP + 0.1 + i * 0.11, () => tone({ freq: 2400 + ((i * 370) % 900), type: 'triangle', dur: 0.06, vol: 0.07 }));
