@@ -34,3 +34,38 @@ export const CHEAT_INFO = {
 	turtles: ['B A B A ↑ ↓ B A ← → B A', 'pizza night, and an extra life'],
 	lostwoods: ['↑ ← ↓ ←', 'the way out of the woods (not on pages that use the arrow keys)'],
 };
+
+// The longer list, for cheats.txt (desktop-files.js) and the user directory.
+/** By badge name (ALL_CHEATS): what to type, what happens. @type {Record<string, [string, string]>} */
+export const CHEATS = {
+	konami: ['↑ ↑ ↓ ↓ ← → ← → B A', 'A fireball. (Phones: the pad in the T box.)'],
+	iddqd: ['iddqd', 'It rains fire.'],
+	idclip: ['idclip', 'Clipford, on and off.'],
+	thereisnocowlevel: ['thereisnocowlevel', 'There really is no cow level.'],
+	money: ['motherlode / showmethemoney', 'Swiss francs, falling from the sky.'],
+	xyzzy: ['xyzzy', 'Nothing happens.'],
+	goat: ['goat', 'You know who.'],
+	boo: ['boo', 'Turn your sound down first.'],
+	hesoyam: ['hesoyam', 'Health, armor and $250,000.'],
+	blacksheepwall: ['blacksheepwall', 'Shows what is hidden on a page.'],
+	iddt: ['iddt', 'The map of the 20 rooms. Type it twice for the secrets.'],
+	howdoyouturnthison: ['howdoyouturnthison', 'A car. Vroom.'],
+	deus: ['whosyourdaddy / poweroverwhelming', 'One minute of being a god.'],
+	abacabb: ['abacabb', 'Finish them. Three ways.'],
+	kaioken: ['kaioken', 'Over 9000.'],
+	iwanttoplayagame: ['iwanttoplayagame', 'You will not want to.'],
+	bullettime: ['bullettime', '15 minutes of slow motion.'],
+	glurpglurp: ['glurpglurp', 'Poor hamster.'],
+	terminal: ['whiterabbit / dejavu', 'The whole site, as a terminal.'],
+	heyzoos: ['heyzoos', 'He is the way.'],
+	iwkym: ['iwkym / iwillkillyourmother', 'She means it.'],
+	ichooseyou: ['ichooseyou', 'There are seven. The last one is worth it.'],
+	wedontneedroads: ['wedontneedroads', '88 miles per hour.'],
+	youshallnotpass: ['youshallnotpass / youcannotpass', 'A wizard, a bridge, a demon.'],
+	epsteindidntkillhimself: ['epsteindidntkillhimself', 'Top secret.'],
+	oss: ['oss', 'Tap, or nap.'],
+	maga: ['maga', 'Take your time. You will have to.'],
+	myprecious: ['myprecious', 'It sees you. It costs a life.'],
+	turtles: ['B A B A ↑ ↓ B A ← → B A', 'Four brothers, one pizza, an extra life. (Phones: the pad in the T box.)'],
+	lostwoods: ['↑ ← ↓ ←', 'Leads to a room you have not found. Not where the arrow keys are taken.'],
+};

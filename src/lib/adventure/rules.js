@@ -141,6 +141,13 @@ export const FOES = {
 	dwarf: { name: 'Golden Dwarf with knitting needles', ac: 15, hit: 5, health: 46, dice: [2, 6], speed: 7 },
 	bounty: { name: 'Bounty hunter', ac: 15, hit: 6, health: 90, dice: [2, 10], speed: 13 },
 	rabbit: { name: 'The rabbit', ac: 17, hit: 8, health: 90, dice: [3, 10], speed: 20 },
+	vampire: { name: 'Boy with a lot of hair', ac: 13, hit: 5, health: 44, dice: [2, 6], speed: 16, undead: true },
+	hotelier: { name: 'Max, the head vampire', ac: 15, hit: 7, health: 130, dice: [2, 10], speed: 15, undead: true },
+	pirate: { name: 'Pirate with good boots', ac: 12, hit: 5, health: 34, dice: [2, 6], speed: 11 },
+	shark: { name: 'The jaguar shark', ac: 14, hit: 7, health: 170, dice: [3, 10], speed: 16, water: true },
+	leveler: { name: 'The Leveler', ac: 15, hit: 6, health: 170, dice: [3, 8], speed: 6, machine: true },
+	warboy: { name: 'Pale boy with silver teeth', ac: 12, hit: 5, health: 30, dice: [2, 6], speed: 14 },
+	oldjoe: { name: 'The old man with the mask', ac: 15, hit: 6, health: 110, dice: [2, 10], speed: 7 },
 	// Bosses
 	xenomorph: { name: 'Xenomorph', ac: 15, hit: 7, health: 230, dice: [2, 10], speed: 17, hits: 2, boss: true, special: { name: 'The second mouth', every: 3, dice: [5, 10] }, acid: true },
 	karen: { name: 'Kra(cked-out) Karen', ac: 14, hit: 7, health: 280, dice: [2, 8], speed: 12, hits: 3, boss: true, water: true, special: { name: 'I want to speak to your god', every: 3, dice: [2, 12], all: true } },
@@ -192,6 +199,13 @@ export const FIGHTS = {
 	trumpalone: { foes: ['trump', 'kar'], risk: 0.25 },
 	predator: { foes: ['predator'], risk: 0.4 },
 	dwarves: { foes: ['dwarf', 'dwarf', 'dwarf'], risk: 0.3 },
+	boys: { foes: ['vampire', 'vampire', 'vampire', 'vampire'], risk: 0.3 },
+	maxhotel: { foes: ['hotelier'], risk: 0.35 },
+	pirates: { foes: ['pirate', 'pirate', 'pirate', 'pirate', 'pirate'], risk: 0.25 },
+	jaguar: { foes: ['shark'], risk: 0.4 },
+	leveler: { foes: ['leveler'], risk: 0.35 },
+	warboys: { foes: ['warboy', 'warboy', 'warboy', 'warboy'], risk: 0.25 },
+	oldjoe: { foes: ['oldjoe', 'warboy', 'warboy', 'warboy'], risk: 0.35 },
 	dragon: { foes: ['dragon'], risk: 0.7 },
 };
 
@@ -199,9 +213,9 @@ export const FIGHTS = {
 export const bossRisk = (quests) => Math.max(0.1, 0.8 - 0.2 * quests);
 
 /**
- * The dragon: 97% after two side quests, 4 less for every further side quest or
+ * The dragon: 97% after two side quests, 2 less for every further side quest or
  * optional boss, 3 less for every upgrade of weapon and armor, 1 less for every
  * potion (up to 5), never under 50. She is measured against exactly who comes.
  * Most people should lose to her the first time; what they used up is gone.
  */
-export const dragonRisk = (deeds, upgrades = 0, potions = 0) => Math.min(0.97, Math.max(0.5, 1.05 - 0.04 * deeds - 0.03 * upgrades - 0.01 * Math.min(5, potions)));
+export const dragonRisk = (deeds, upgrades = 0, potions = 0) => Math.min(0.97, Math.max(0.5, 1.05 - 0.02 * deeds - 0.03 * upgrades - 0.01 * Math.min(5, potions)));

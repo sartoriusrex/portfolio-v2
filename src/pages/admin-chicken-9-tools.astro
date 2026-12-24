@@ -1,0 +1,188 @@
+---
+// Admin: test tools for the adventure (issue #48). Changes the saved games in
+// this browser only: jump to any scene, set what the hero has, unlock classes.
+import Keep from '../components/Keep.astro';
+import '../styles/adventure-admin.css';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<title>Admin: test tools</title>
+	</head>
+	<body>
+		<main>
+			<p><a href="/admin-chicken-9.html">Back to the admin page</a></p>
+			<h1>The adventure: test tools</h1>
+			<p>Works on the saved games in this browser. Every change is saved at once. Close the game in other tabs first, or it saves over this.</p>
+			<h2>Wins and classes</h2>
+			<p>Any win opens the Bard and the user directory; a win as the Bard opens the Ventriloquist. A win added here does not turn on Deus Mode.</p>
+			<div class="row" id="wins"></div>
+			<h2>Saved games</h2>
+			<div class="row" id="slots"></div>
+			<div id="game" hidden>
+				<h2 id="who"></h2>
+				<p class="row"><a class="button" href="/green-glass-terminal.html#adventure">Play it</a> <button type="button" id="delete">Delete this game</button></p>
+				<div class="row">
+					<label>Scene <input id="scene" list="scenes" size="28" /></label><datalist id="scenes"></datalist>
+					<button type="button" id="jump">Jump there</button>
+				</div>
+				<div class="row" id="numbers"></div>
+				<h3>Quests</h3>
+				<div class="row" id="quests"></div>
+				<h3>Bosses beaten</h3>
+				<div class="row" id="bosses"></div>
+				<h3>Items</h3>
+				<div class="row" id="items"></div>
+				<h3>Gear</h3>
+				<div class="row" id="gear"></div>
+				<h3>Everything else</h3>
+				<p>The whole game as data, for the rest (flags, clues, weapon, armor, day).</p>
+				<textarea id="raw" rows="18" spellcheck="false" aria-label="The game as JSON"></textarea>
+				<p><button type="button" id="apply">Use this</button></p>
+			</div>
+			<p id="says" role="status"></p>
+		</main>
+	</body>
+</html>
+
+<script>
+	import { figures } from '../lib/adventure/combat.js';
+	import { BOSSES, go, MOTIVES, newGame, QUESTS, SCENES } from '../lib/adventure/game.js';
+	import '../lib/adventure/story/index.js';
+	import { ARMOR, CLASSES, GEAR, ITEMS, WEAPONS } from '../lib/adventure/rules.js';
+	import { readSaves, works, writeSaves } from '../lib/adventure/saves.js';
+	import { PLACES, placeById } from '../lib/adventure/world.js';
+
+	const $ = (id: string) => document.getElementById(id) as HTMLElement;
+	const saves: any = readSaves();
+	const wanted = new URLSearchParams(location.search).get('scene') ?? '';
+	let at = Math.max(0, saves.slots.findIndex(Boolean));
+	const game = () => saves.slots[at];
+	const say = (t: string) => ($('says').textContent = t);
+	const save = (t = 'Saved.') => {
+		say(writeSaves(saves) ? t : 'This browser does not allow storage.');
+		draw();
+	};
+	const field = (label: string, input: HTMLElement) => {
+		const l = document.createElement('label');
+		l.append(`${label} `, input);
+		return l;
+	};
+	const button = (t: string, f: () => void, on?: boolean) => {
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.textContent = t;
+		if (on !== undefined) b.setAttribute('aria-pressed', String(on));
+		b.addEventListener('click', f);
+		return b;
+	};
+	const number = (label: string, v: number, set: (n: number) => void, max = 99999) => {
+		const i = document.createElement('input');
+		Object.assign(i, { type: 'number', min: '0', max: String(max), value: String(v) });
+		i.addEventListener('change', () => {
+			set(Math.max(0, Math.min(max, Math.round(Number(i.value) || 0))));
+			save();
+		});
+		return field(label, i);
+	};
+	const choice = (label: string, v: string, list: [string, string][], set: (v: string) => void) => {
+		const s = document.createElement('select');
+		for (const [id, t] of list) s.append(new Option(t, id, false, id === v));
+		s.addEventListener('change', () => {
+			set(s.value);
+			save();
+		});
+		return field(label, s);
+	};
+	const names = (o: Record<string, any>): [string, string][] => Object.entries(o).map(([k, v]) => [k, v.name]);
+
+	$('scenes').append(...Object.keys(SCENES).map((id) => new Option(id, id)));
+
+	function draw() {
+		$('wins').replaceChildren(...Object.entries(CLASSES).map(([c, k]) => number(k.name, saves.wins[c] ?? 0, (n) => void (n ? (saves.wins[c] = n) : delete saves.wins[c]), 99)));
+		$('slots').replaceChildren(
+			...saves.slots.map((s: any, i: number) =>
+				s
+					? button(`${i + 1}: ${s.hero.name} the ${CLASSES[s.hero.cls as keyof typeof CLASSES].name}, day ${s.day}`, () => ((at = i), draw()), i === at)
+					: field(`${i + 1}: empty. New`, (() => {
+							const sel = document.createElement('select');
+							sel.append(new Option('pick a class', ''), ...names(CLASSES).map(([id, t]) => new Option(t, id)));
+							sel.addEventListener('change', () => {
+								saves.slots[i] = newGame({ name: 'Tester', cls: sel.value, rolls: [4, 4, 4, 4, 4, 4], seed: Math.floor(Math.random() * 2 ** 31) });
+								at = i;
+								save('New game.');
+							});
+							return sel;
+						})()),
+			),
+		);
+		const g = game();
+		$('game').hidden = !g;
+		if (!g) return;
+		const h = g.hero;
+		$('who').textContent = `${h.name} the ${CLASSES[h.cls as keyof typeof CLASSES].name}, at ${placeById[g.at]?.name ?? 'sea'}, scene ${g.scene}${g.battle ? ', in a fight' : ''}`;
+		($('scene') as HTMLInputElement).value ||= wanted;
+		$('numbers').replaceChildren(
+			choice('Place', g.at, PLACES.map((p) => [p.id, p.name]), (v) => ((g.at = v), jump('town'))),
+			number('Level', h.level, (n) => {
+				h.level = n;
+				const f = figures(h);
+				Object.assign(h, { hp: f.maxHp, mp: f.maxMp });
+			}, 30),
+			number('Gold', h.gold, (n) => (h.gold = n)),
+			number('Health', h.hp, (n) => (h.hp = Math.max(1, Math.min(figures(h).maxHp, n)))),
+			number('Magic', h.mp, (n) => (h.mp = Math.min(figures(h).maxMp, n))),
+			choice('Weapon', h.weapon.id, names(WEAPONS), (v) => (h.weapon.id = v)),
+			number('+', h.weapon.up, (n) => (h.weapon.up = n), 5),
+			choice('Armor', h.armor.id, names(ARMOR), (v) => (h.armor.id = v)),
+			number('+', h.armor.up, (n) => (h.armor.up = n), 5),
+			choice('Dragon wants', g.motive, MOTIVES.map((m: string) => [m, m]), (v) => (g.motive = v)),
+		);
+		$('quests').replaceChildren(...Object.entries(QUESTS).map(([q, t]) => choice(String(t), g.quests[q] ?? '', [['', 'not started'], ['open', 'open'], ['done', 'done'], ['lost', 'lost']], (v) => void (v ? (g.quests[q] = v) : delete g.quests[q]))));
+		$('bosses').replaceChildren(...Object.entries(BOSSES).map(([b, t]) => button(String(t), () => (g.bosses[b] ? delete g.bosses[b] : (g.bosses[b] = true), save()), Boolean(g.bosses[b]))));
+		$('items').replaceChildren(...Object.entries(ITEMS).map(([i, x]) => number(x.name, h.items[i] ?? 0, (n) => (h.items[i] = n), 99)));
+		$('gear').replaceChildren(...Object.entries(GEAR).map(([i, x]) => button(x.name, () => ((h.gear = h.gear.includes(i) ? h.gear.filter((y: string) => y !== i) : [...h.gear, i]), save()), h.gear.includes(i))));
+		($('raw') as HTMLTextAreaElement).value = JSON.stringify(g, null, 1);
+	}
+	/** Puts the game in a scene. A fight or a journey that was going on is over. */
+	function jump(id: string) {
+		const before = JSON.stringify(game());
+		const g = game();
+		Object.assign(g, { battle: null, after: null, news: [] });
+		if (id === 'town') g.trip = null;
+		try {
+			go(g, id);
+			if (!works(g)) throw new Error('nothing to choose there');
+			save(`Now in ${id}.`);
+		} catch (e) {
+			saves.slots[at] = JSON.parse(before);
+			say(`Could not go to ${id}: ${(e as Error).message}. Some scenes need the right place, quest or journey first.`);
+			draw();
+		}
+	}
+	$('jump').addEventListener('click', () => jump(($('scene') as HTMLInputElement).value.trim()));
+	$('delete').addEventListener('click', () => {
+		if (!confirm(`Delete ${game().hero.name}'s game?`)) return;
+		saves.slots[at] = null;
+		at = Math.max(0, saves.slots.findIndex(Boolean));
+		save('Deleted.');
+	});
+	$('apply').addEventListener('click', () => {
+		try {
+			const g = JSON.parse(($('raw') as HTMLTextAreaElement).value);
+			if (!works(g)) throw new Error('the game cannot be played like that');
+			saves.slots[at] = g;
+			save();
+		} catch (e) {
+			say(`Not used: ${(e as Error).message}.`);
+		}
+	});
+	draw();
+	if (wanted && !game()) say('Make a game first, then jump.');
+</script>

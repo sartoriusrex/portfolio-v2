@@ -2,6 +2,7 @@
 import './start.js';
 import './towns.js';
 import './quests.js';
+import './west.js';
 import './bosses.js';
 import './road.js';
 import './jobs.js';

@@ -82,11 +82,11 @@ const EXTRA: Record<string, string[]> = {
 		'Cats by Vecteezy, credited on the page.',
 	],
 	'green-glass-terminal': [
-		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, plus 5 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-4." MENU goes back.',
+		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, 5 the adventure (own pages, see the contents), plus 6 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-5." MENU goes back.',
 		'Riddles (5): 3 tries, then the answer; counts only when solved. Questions (10, about the visitor): any answer counts, with a witty reply. Jokes (10): setup, Enter, punchline. Unseen ones come first. Progress line on the menu: "Riddles 2/5 · Questions 4/10 · Jokes 7/10".',
 		'Storage: "green-glass-terminal.progress" = {seen, done, deus}.',
 		'Finishing 5/5 riddles + 10/10 questions + 10/10 jokes is only one of the Deus Mode requirements (see "Deus Mode: what Olympus wants" below). If the rest is missing: "Olympus is watching, but not yet impressed. Still to do: win at Hearts · win at Solitaire · play every game (3/5) · find secrets (4/10)." and the menu shows "Olympus still wants: …" under the progress line.',
-		'When everything is met (checked here on load, at the menu and after each finished item, and on every other page the moment the last thing happens): "*** ACHIEVEMENT UNLOCKED: DEUS MODE ***" and Zeus. After that, DEUS / ZEUS or option 5 restarts the 15 minutes; before, DEUS / ZEUS is just an unknown command and option 5 does not exist.',
+		'When everything is met (checked here on load, at the menu and after each finished item, and on every other page the moment the last thing happens): "*** ACHIEVEMENT UNLOCKED: DEUS MODE ***" and Zeus. After that, DEUS / ZEUS or option 6 restarts the 15 minutes; before, DEUS / ZEUS is just an unknown command and option 6 does not exist.',
 		'Option 4 is the old green glass door game (below).',
 		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins, except the riddle\'s own words, plurals too: "green", "glass" and "door" ("Nice try. That\'s the door itself.") and "boots" ("Nice try. The boots are already through."); "a green apple" still wins · anything else → "No, try again."',
 		'Winning brings the Goat one time in three ("You got through the green glass door. The Goat approves.").',
@@ -716,6 +716,8 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 					<li><a href="#roll-only">Roll pages only</a></li>
 					<li><a href="/admin-chicken-9-world.html">The adventure: the world and its maps</a> (own page)</li>
 					<li><a href="/admin-chicken-9-rules.html">The adventure: rules, gear, monsters and odds</a> (own page)</li>
+				<li><a href="/admin-chicken-9-story.html">The adventure: every scene and choice</a> (own page)</li>
+				<li><a href="/admin-chicken-9-tools.html">The adventure: test tools</a> (own page)</li>
 				</ol>
 			</nav>
 			<a class="to-top" href="#toc-h">↑ Contents</a>

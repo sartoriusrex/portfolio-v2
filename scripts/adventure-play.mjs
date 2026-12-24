@@ -21,7 +21,7 @@ function play(seed, cls) {
 	const r = { seed: seed * 7919 + 13 };
 	const any = (list) => list[die(r, list.length) - 1];
 	const g = G.newGame({ name: 'Robin', cls, rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)), seed: seed * 31 + 5 });
-	let want = 2 + die(r, 5); // side quests this player does before the dragon: 3 to 7
+	let want = 2 + die(r, 5); // side quests this player does before the dragon: 3 to 7. More after losing to her
 	const seen = new Set();
 	const picked = {};
 	const last = [];
@@ -35,13 +35,17 @@ function play(seed, cls) {
 		out.words += w;
 		out.secs += (w / 230) * 60 + (fresh ? 0 : 2) + 3;
 	};
-	const ready = () => G.keys(g) === 2 && G.done(g) >= Math.min(want, 7 - (g.quests.mango === 'lost' ? 1 : 0));
+	const ready = () => G.keys(g) === 2 && G.done(g) >= Math.min(want, 11 - (g.quests.mango === 'lost' ? 1 : 0));
 	const goals = () => {
 		const q = g.quests;
 		const list = [];
 		const open = G.done(g) < want;
 		if (open) {
 			if (q.fire !== 'done' || (!q.donut || q.donut === 'open')) list.push('nakatomi');
+			if (q.boys !== 'done') list.push('santa-casper');
+			if (q.shark !== 'done') list.push('zissou');
+			if (q.trees !== 'done') list.push('endor');
+			if (q.road !== 'done') list.push('bartertown');
 			if (q.wedding !== 'done') list.push('bodhi');
 			if (q.miri !== 'done') list.push(q.miri && g.flags.miriPromise && !g.flags.mushrooms ? 'swamp' : 'stars-hollow');
 			if (q.gang !== 'done') list.push(!q.gang ? 'shermer' : !g.flags.dusty ? 'shermer' : !g.flags.luke ? 'bayside' : !g.flags.bill ? 'double-deuce' : 'shermer');
@@ -82,7 +86,7 @@ function play(seed, cls) {
 			picked[`${g.scene}${g.spot ?? ''}|${o.t}`] = (picked[`${g.scene}${g.spot ?? ''}|${o.t}`] ?? 0) + 1;
 			const was = g.battle;
 			// Whoever loses to her does more side quests before the next try.
-			if (g.scene === 'peak') { if (out.tries) want = Math.min(7, want + 1); out.tries += 1; if (!out.atDragon) out.atDragon = out.secs; }
+			if (g.scene === 'peak') { if (out.tries) want = Math.min(11, want + 2); out.tries += 1; if (!out.atDragon) out.atDragon = out.secs; }
 			G.choose(g, o.i);
 			if (g.battle && !was) out.fights += 1;
 		};

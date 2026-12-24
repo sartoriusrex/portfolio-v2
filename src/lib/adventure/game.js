@@ -37,7 +37,8 @@ export const VISITS = [];
 
 export const QUESTS = {
 	fire: 'The fire in Port Nakatomi', donut: 'Find Donut', miri: 'The vampire of Stars Hollow', wedding: 'Sing for Prince Mastro',
-	gang: 'Mikey’s missing friends', willy: 'Two-Eyed Willy’s treasure', mango: 'The island',
+	gang: 'Mikey’s missing friends', willy: 'Two-Eyed Willy’s treasure', mango: 'The island', boys: 'The boys of Santa Casper',
+	shark: 'The captain’s shark', trees: 'The Tallest Stump', road: 'The five who walked out',
 };
 export const BOSSES = { xenomorph: 'The Mines of the Black Dwarves', karen: 'Bayside harbor', terminator: 'The large man', trump: 'The Wall', predator: 'Three red dots' };
 export const MOTIVES = ['egg', 'hoard', 'tunnel'];

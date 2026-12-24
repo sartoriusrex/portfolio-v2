@@ -1,0 +1,170 @@
+---
+// Admin: the adventure's story (issue #48). Every scene with its choices and
+// where they lead, read from the game itself, so it is always in step with it.
+import Keep from '../components/Keep.astro';
+import '../styles/adventure-admin.css';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<title>Admin: the story</title>
+	</head>
+	<body>
+		<main>
+			<p><a href="/admin-chicken-9.html">Back to the admin page</a></p>
+			<h1>The adventure: the story</h1>
+			<ol>
+				<li>Name, class, dice. You start in Hemingway, Santa Casper or Kapa, with one small adventure to begin with.</li>
+				<li>Two keys lead to the dragon: beat the Xenomorph in the Mines of the Black Dwarves, and Karen in Bayside. Both are nearly hopeless without side quests: 80% to die, 20 less per finished quest, never under 10%.</li>
+				<li>At least two side quests. Every one makes you a level stronger and the dragon a little less deadly.</li>
+				<li>Three more bosses can be met on the way: the large man, the Wall, and three red dots.</li>
+				<li>Up Crom's Peak, and the dragon. Her reason is one of three (<span id="motives"></span>), picked at the start; finding it out gives a better way in. Losing costs three days, a quarter of the gold and one more burned place.</li>
+			</ol>
+			<p>Shown as one character in the middle of a game sees them. Choices for other classes or other moments are listed as hidden. A roll has two arrows: made and failed.</p>
+			<p class="row">
+				<label>Class <select id="cls"></select></label>
+				<label>Search <input id="find" type="search" placeholder="scene, text or choice" /></label>
+				<button type="button" id="all">Open all</button>
+				<span id="count" role="status"></span>
+			</p>
+			<div id="story"></div>
+		</main>
+	</body>
+</html>
+
+<script>
+	import { finish, MOTIVES, newGame, QUESTS, SCENES, view } from '../lib/adventure/game.js';
+	import '../lib/adventure/story/index.js';
+	import { CLASSES } from '../lib/adventure/rules.js';
+	import { placeById } from '../lib/adventure/world.js';
+
+	const $ = (id: string) => document.getElementById(id) as HTMLElement;
+	const cls = $('cls') as HTMLSelectElement;
+	const find = $('find') as HTMLInputElement;
+	const story = $('story');
+	const all = SCENES as Record<string, any>;
+	$('motives').textContent = MOTIVES.join(', ');
+	for (const [id, c] of Object.entries(CLASSES)) cls.append(new Option(c.name, id));
+
+	const el = (tag: string, text = '', kids: Node[] = []) => {
+		const e = document.createElement(tag);
+		e.textContent = text;
+		e.append(...kids);
+		return e;
+	};
+	const link = (id: string) => {
+		const a = document.createElement('a');
+		a.href = `#${id}`;
+		a.textContent = id;
+		return a;
+	};
+	/** A value, or the function's answer for this game; null if it depends on something else. */
+	const ask = (v: any, g: any) => {
+		try {
+			return typeof v === 'function' ? v(g) : v;
+		} catch {
+			return null;
+		}
+	};
+	const where = (v: any, g: any): Node => {
+		const to = ask(v, g);
+		const n = typeof to === 'string' && all[to] ? link(to) : el('span', v === undefined ? 'stays here' : 'depends on the game');
+		return typeof v === 'function' && to ? el('span', '', [n, document.createTextNode(' (depends)')]) : n;
+	};
+
+	function sample(id: string) {
+		const g: any = newGame({ name: 'Robin', cls: cls.value, rolls: [3, 3, 3, 3, 3, 3], seed: 7 });
+		for (const q of Object.keys(QUESTS).slice(0, 2)) finish(g, q);
+		g.hero.gold = 2000;
+		const place = id.split('.').find((p) => placeById[p]);
+		if (place) g.at = place;
+		g.news = [];
+		g.scene = id;
+		return g;
+	}
+	function show(id: string) {
+		const g = sample(id);
+		const s = all[id];
+		const box = document.createElement('details');
+		box.id = id;
+		let title = '';
+		let text = '';
+		try {
+			const v = view(g);
+			[title, text] = [v.title, v.text];
+		} catch {
+			text = '(Needs a moment in a real game: jump there with the test tools.)';
+		}
+		box.append(el('summary', '', [el('b', id), document.createTextNode(` ${title}`)]));
+		for (const p of text.split('\n\n')) box.append(el('p', p));
+		const list = (ask(s.options, g) ?? []).filter(Boolean);
+		const ol = document.createElement('ol');
+		for (const o of list) {
+			const li = el('li', String(ask(o.t, g) ?? '(depends on the game)'));
+			if (o.when && !ask(o.when, g)) li.append(el('i', ' [hidden now]'));
+			if (o.roll) li.append(el('i', ` [${o.roll[0]} ${o.roll[1]}]`));
+			if (o.fight) li.append(el('i', ` [fight: ${ask(o.fight, g) ?? 'depends'}]`));
+			li.append(' → ', where(o.to, g));
+			if (o.roll) li.append(' · failed → ', where(o.no, g));
+			ol.append(li);
+		}
+		box.append(ol);
+		const go = document.createElement('a');
+		go.href = `/admin-chicken-9-tools.html?scene=${encodeURIComponent(id)}`;
+		go.textContent = 'Jump here in a game';
+		box.append(el('p', '', [go]));
+		return box;
+	}
+	function draw() {
+		const groups: Record<string, string[]> = {};
+		for (const id of Object.keys(all)) (groups[id.split('.')[0]] ??= []).push(id);
+		story.replaceChildren(
+			...Object.entries(groups).map(([name, ids]) => {
+				const sec = el('section', '', [el('h2', name)]);
+				sec.append(...ids.map(show));
+				return sec;
+			}),
+		);
+		filter();
+	}
+	function filter() {
+		const q = find.value.trim().toLowerCase();
+		let n = 0;
+		for (const sec of story.children as unknown as HTMLElement[]) {
+			let some = false;
+			for (const d of sec.querySelectorAll('details')) {
+				d.hidden = Boolean(q) && !d.textContent?.toLowerCase().includes(q);
+				if (!d.hidden) [some, n] = [true, n + 1];
+			}
+			sec.hidden = !some;
+		}
+		$('count').textContent = `${n} scenes`;
+	}
+	function open() {
+		const d = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+		if (!(d instanceof HTMLDetailsElement)) return;
+		if (d.hidden) {
+			find.value = '';
+			filter();
+		}
+		d.open = true;
+		d.scrollIntoView();
+	}
+	cls.addEventListener('change', draw);
+	find.addEventListener('input', filter);
+	$('all').addEventListener('click', () => {
+		const list = [...story.querySelectorAll('details')].filter((d) => !d.hidden);
+		const to = !list.every((d) => d.open);
+		for (const d of list) d.open = to;
+		$('all').textContent = to ? 'Close all' : 'Open all';
+	});
+	addEventListener('hashchange', open);
+	draw();
+	open();
+</script>
