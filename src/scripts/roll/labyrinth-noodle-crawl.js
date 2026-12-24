@@ -1,11 +1,15 @@
 import { summonGoat } from './goat.js';
-import { playClock } from './goat-time.js';
+import { goatComes, playClock } from './goat-time.js';
+import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
+import { hidePrize, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
-import { deusActive, onDeusChange } from '../../lib/deus.js';
-import { invulnerable, onShieldChange } from '../../lib/shield.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
+
+// The level of this run (between runs: the one picked). On impossible, no help works.
+let level = 'medium';
+const { deusActive, onDeusChange, invulnerable, onShieldChange } = helpFor(() => level);
 
 /*
 	Noodle Maze: a grid snake (a neon noodle) inside a maze of glowing walls, on a
@@ -28,15 +32,24 @@ const STEP = 1 / 60;
 
 const START_LENGTH = 3;
 const FOODS_PER_LEVEL = 6;
-const SPEED_START = 6; // cells per second
-const SPEED_PER_LEVEL = 1.1;
-const SPEED_PER_FOOD = 0.12; // within a level
-const SPEED_MAX = 16;
+/*
+	The levels. speed, in cells per second: at the start, more per maze, more per
+	snack within a maze, and the most. first: the maze it starts with. Impossible
+	gets a new maze with paths one noodle wide every time (carveMaze), speeds up
+	by the second, and after a minute the noodle doesn't stop growing.
+	Medium is the game as it was before there were levels, plus four mazes.
+*/
+const LEVEL = {
+	easy: { speed: [5, 0.7, 0.08, 11], first: 0 },
+	medium: { speed: [6, 1.1, 0.12, 16], first: 0 },
+	hard: { speed: [8, 0.8, 0.12, 15], first: 2 },
+	impossible: { speed: [4.5, 0, 0, 9], first: 0 },
+};
 const LEVEL_BANNER = 1.4; // seconds of "Level 2" before moving
-const GOAT_CAP = 100; // nobody eats 100 snacks honestly. The Goat shows up.
+const GOAT_CAP = 100; // the most there is; on hard it counts as a win
 
 const SCORE_KEY = 'labyrinth-noodle-crawl.scores';
-const SCORES_KEPT = 10;
+const SCORES_KEPT = 10; // per level
 const SCORES_SHOWN = 5;
 
 const C = {
@@ -197,6 +210,98 @@ const MAZES = [
 			'################################',
 		],
 	},
+	{
+		name: 'Spiral',
+		rows: [
+			'################################',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'###########################....#',
+			'#.........................#....#',
+			'#.........................#....#',
+			'#.........................#....#',
+			'#....#################....#....#',
+			'#....#....................#....#',
+			'#....#....................#....#',
+			'#....#....................#....#',
+			'#....#....................#....#',
+			'#....######################....#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'################################',
+		],
+	},
+	{
+		name: 'Crossroads',
+		rows: [
+			'################################',
+			'#..............................#',
+			'#..............................#',
+			'#..###########....###########..#',
+			'#..###########....###########..#',
+			'#..###########....###########..#',
+			'#..###########....###########..#',
+			'#..###########....###########..#',
+			'#..............................#',
+			'#..............................#',
+			'#..###########....###########..#',
+			'#..###########....###########..#',
+			'#..###########....###########..#',
+			'#..###########....###########..#',
+			'#..###########....###########..#',
+			'#..............................#',
+			'#..............................#',
+			'################################',
+		],
+	},
+	{
+		name: 'Fortress',
+		rows: [
+			'################################',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'#.....########....########.....#',
+			'#.....#..................#.....#',
+			'#.....#..................#.....#',
+			'#.....#......######......#.....#',
+			'#............######............#',
+			'#............######............#',
+			'#.....#......######......#.....#',
+			'#.....#..................#.....#',
+			'#.....#..................#.....#',
+			'#.....########....########.....#',
+			'#..............................#',
+			'#..............................#',
+			'#..............................#',
+			'################################',
+		],
+	},
+	{
+		name: 'Stairs',
+		rows: [
+			'################################',
+			'#..............................#',
+			'#..............................#',
+			'#..####........####............#',
+			'#..####........####..####......#',
+			'#........####........####......#',
+			'#........####..............##..#',
+			'#..............####........##..#',
+			'#..####........####............#',
+			'#..####..............####......#',
+			'#........####........####......#',
+			'#........####..............##..#',
+			'#..............####........##..#',
+			'#..............####............#',
+			'#....................####......#',
+			'#..............................#',
+			'#..............................#',
+			'################################',
+		],
+	},
 ];
 
 const DIRS = {
@@ -339,8 +444,54 @@ soundButton.addEventListener('click', () => {
 
 // ---------- maze helpers ----------
 
-function mazeFor(level) {
-	return MAZES[(level - 1) % MAZES.length];
+function mazeFor(n) {
+	if (level === 'impossible') return carveMaze();
+	return MAZES[(n - 1 + LEVEL[level].first) % MAZES.length];
+}
+
+/**
+ * A real maze: paths one cell wide, all connected, and no dead ends (a noodle
+ * can't turn around in one). Walls are knocked through until every dead end has
+ * a second way out. start: the head of the longest straight path.
+ */
+function carveMaze() {
+	const g = Array.from({ length: ROWS }, () => Array(COLS).fill('#'));
+	const [mx, my] = [COLS - 3, ROWS - 3]; // rooms sit on odd cells, 15 by 8 of them
+	const steps = Object.values(DIRS);
+	const room = (x, y) => x > 0 && y > 0 && x <= mx && y <= my;
+	const open = (x, y) => g[y][x] === '.';
+	const stack = [{ x: 1, y: 1 }];
+	g[1][1] = '.';
+	while (stack.length) {
+		const c = stack[stack.length - 1];
+		const next = steps.filter((d) => room(c.x + 2 * d.x, c.y + 2 * d.y) && !open(c.x + 2 * d.x, c.y + 2 * d.y));
+		if (!next.length) {
+			stack.pop();
+			continue;
+		}
+		const d = pick(next);
+		g[c.y + d.y][c.x + d.x] = g[c.y + 2 * d.y][c.x + 2 * d.x] = '.';
+		stack.push({ x: c.x + 2 * d.x, y: c.y + 2 * d.y });
+	}
+	let start = { x: 1, y: 1, dir: 'right', run: 0 };
+	for (let y = 1; y <= my; y += 2) {
+		for (let x = 1; x <= mx; x += 2) {
+			if (steps.filter((d) => open(x + d.x, y + d.y)).length < 2) {
+				const d = pick(steps.filter((d) => room(x + 2 * d.x, y + 2 * d.y) && !open(x + d.x, y + d.y)));
+				g[y + d.y][x + d.x] = '.';
+			}
+		}
+	}
+	for (let y = 1; y <= my; y += 2) {
+		for (let x = 1; x <= mx; x += 2) {
+			for (const [dir, d] of Object.entries(DIRS)) {
+				let run = 0;
+				while (open(x + (run + 1) * d.x, y + (run + 1) * d.y)) run++;
+				if (run > start.run) start = { x, y, dir, run };
+			}
+		}
+	}
+	return { name: 'A real maze', rows: g.map((r) => r.join('')), start };
 }
 
 function isWall(maze, x, y) {
@@ -349,6 +500,7 @@ function isWall(maze, x, y) {
 
 // A start cell with at least 5 open cells straight ahead, nearest the left-middle.
 function startFor(maze) {
+	if (maze.start) return maze.start;
 	let best = null;
 	for (let y = 1; y < ROWS - 1; y++) {
 		for (let x = 1; x < COLS - 6; x++) {
@@ -363,7 +515,7 @@ function startFor(maze) {
 }
 
 // Pre-rendered wall layer per maze: dark fill, glowing edges where a wall meets open floor.
-const wallLayers = new Map();
+const wallLayers = new WeakMap();
 function wallLayer(maze) {
 	if (wallLayers.has(maze)) return wallLayers.get(maze);
 	const layer = document.createElement('canvas');
@@ -425,19 +577,30 @@ const SNACK_KINDS = Object.keys(SNACKS);
 // ---------- state ----------
 
 let state = 'idle'; // idle | running | paused | over
-let s = newRun();
+let s;
+
+// Picked before a run; a run keeps its level.
+const picker = levelPicker('labyrinth-noodle-crawl', (l) => {
+	level = l;
+	if (state !== 'idle') return;
+	s = newRun();
+	render();
+	updateText();
+});
+level = picker.level;
+s = newRun();
 let goatTimer = 0;
 let lastScore = 0;
 
 function newRun() {
-	const run = { score: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false, deus: false };
+	const run = { score: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false, won: false, deus: false };
 	enterLevel(run, 1, START_LENGTH);
 	return run;
 }
 
-function enterLevel(run, level, length) {
-	run.level = level;
-	run.maze = mazeFor(level);
+function enterLevel(run, n, length) {
+	run.level = n;
+	run.maze = mazeFor(n);
 	run.levelFoods = 0;
 	const st = startFor(run.maze);
 	// Coiled up on the start cell; it unrolls as it moves.
@@ -450,8 +613,14 @@ function enterLevel(run, level, length) {
 	spawnFood(run);
 }
 
+/** Impossible, after a minute. */
+const doomed = (run) => level === 'impossible' && run.t >= DOOM_AT;
+
 function speedOf(run) {
-	return Math.min(SPEED_MAX, SPEED_START + SPEED_PER_LEVEL * (run.level - 1) + SPEED_PER_FOOD * run.levelFoods);
+	const [from, perMaze, perSnack, most] = LEVEL[level].speed;
+	if (doomed(run)) return 22;
+	if (level === 'impossible') return from + ((most - from) * run.t) / DOOM_AT;
+	return Math.min(most, from + perMaze * (run.level - 1) + perSnack * run.levelFoods);
 }
 
 // Cells the head can reach without crossing a wall or the body (the tail end is
@@ -551,10 +720,11 @@ function step() {
 		}
 		if (s.score >= GOAT_CAP) {
 			s.capped = true;
+			s.won = level === 'hard';
 			gameOver();
 			return;
 		}
-		if (s.levelFoods >= FOODS_PER_LEVEL) {
+		if (s.levelFoods >= FOODS_PER_LEVEL && !doomed(s)) {
 			enterLevel(s, s.level + 1, s.body.length);
 			if (!sim) {
 				sfx.level();
@@ -568,7 +738,7 @@ function step() {
 			s.capped = true;
 			gameOver();
 		}
-	} else {
+	} else if (!doomed(s)) {
 		s.body.pop();
 	}
 }
@@ -680,6 +850,7 @@ function show(overlay) {
 // Time played in this game: the Goat only comes after a long one.
 const clock = playClock();
 function busy(on) {
+	picker.lock(state === 'running' || state === 'paused');
 	clock.run(on);
 	if (on) holdQuiet('labyrinth-noodle-crawl');
 	else releaseQuiet('labyrinth-noodle-crawl');
@@ -690,6 +861,8 @@ function start() {
 	noteGamePlayed('labyrinth-noodle-crawl');
 	ensureAudio();
 	audio?.resume?.();
+	hidePrize();
+	level = picker.level;
 	s = newRun();
 	clock.reset();
 	state = 'running';
@@ -734,13 +907,14 @@ function gameOver() {
 	cancelAnimationFrame(raf);
 	lastScore = s.score;
 	scores = loadScores();
-	const prevBest = scores.length ? scores[0].score : 0;
+	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(s.score, s.deus);
-	const best = scores[0].score;
+	runEnded(level, clock.ms());
+	const best = bestOn(scores, level).score;
 	const isBest = s.score >= best && s.score > prevBest;
 	const snacks = `${s.score} snack${s.score === 1 ? '' : 's'}`;
 	if (s.capped) {
-		overTitle.textContent = 'Too much noodle!';
+		overTitle.textContent = s.won ? 'You win!' : 'Too much noodle!';
 		resultEl.textContent = `${snacks}. The maze gives up.`;
 		announce(`You ate ${snacks}. That is more than the maze can take.`);
 	} else {
@@ -755,8 +929,8 @@ function gameOver() {
 	againButton.focus({ preventScroll: true });
 	updateText();
 	render();
-	// The Goat only comes after more than 5 minutes of play.
-	if (!clock.long()) return;
+	// The Goat only comes for a win on hard.
+	if (!goatComes(level, s.won)) return;
 	goatTimer = setTimeout(
 		() => {
 			if (state !== 'over') return;
@@ -928,10 +1102,12 @@ function loadScores() {
 		list = [];
 	}
 	const now = Date.now();
-	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
-		.sort((a, b) => b.score - a.score)
-		.slice(0, SCORES_KEPT);
+	const fresh = keepPerLevel(
+		list
+			.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
+			.sort((a, b) => b.score - a.score),
+		SCORES_KEPT,
+	);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
 	return fresh;
 }
@@ -947,9 +1123,9 @@ function save(list) {
 
 function recordScore(score, deus = false) {
 	scores = loadScores();
-	scores.push(deus ? { score, at: Date.now(), deus: true } : { score, at: Date.now() });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }) });
 	scores.sort((a, b) => b.score - a.score);
-	scores = scores.slice(0, SCORES_KEPT);
+	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
 	renderScores();
 }
@@ -963,9 +1139,10 @@ function when(at) {
 
 function renderScores() {
 	scoreList.replaceChildren(
-		...scores.slice(0, SCORES_SHOWN).map((e) => {
+		...toShow(scores, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${e.score} snack${e.score === 1 ? '' : 's'}, ${when(e.at)}`;
+			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			return li;
 		}),
@@ -1010,6 +1187,13 @@ if (new URLSearchParams(location.search).has('debug')) {
 			return s;
 		},
 		MAZES,
+		get level() {
+			return level;
+		},
+		carveMaze,
+		isWall,
+		speedOf,
+		update,
 		COLS,
 		ROWS,
 		startFor,

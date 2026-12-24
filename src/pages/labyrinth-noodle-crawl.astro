@@ -1,6 +1,7 @@
 ---
 import Roll from '../layouts/Roll.astro';
 import DesktopNote from '../components/DesktopNote.astro';
+import LevelPicker from '../components/LevelPicker.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -9,7 +10,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="labyrinth-noodle-crawl"
 	description="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Eat snacks, grow longer, don't bonk."
-	about="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Press Start (or Enter), then steer with the arrow keys, W A S D, swipes on the game, or the arrow buttons under it. Each snack (cheese, banana, berry, dumpling) is worth 1 point and makes the noodle one longer. Hitting a wall or your own tail ends the run. Every 6 snacks you move to the next maze (Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, then around again) and the noodle gets faster; it keeps its length. Esc or P pauses. Wish you could see the whole map at once? StarCraft players could. Baahhh! Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
+	about="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Press Start (or Enter), then steer with the arrow keys, W A S D, swipes on the game, or the arrow buttons under it. Each snack (cheese, banana, berry, dumpling) is worth 1 point and makes the noodle one longer. Hitting a wall or your own tail ends the run. Pick a level first: easy, medium, hard (100 snacks win) or impossible (a real maze with paths as wide as the noodle, and no help works). Every 6 snacks you move to the next maze (Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, Spiral, Crossroads, Fortress, Stairs, then around again) and the noodle gets faster; it keeps its length. Esc or P pauses. Wish you could see the whole map at once? StarCraft players could. Baahhh! Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -22,6 +23,15 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<button type="button" class="nm-sound" id="nm-sound" aria-pressed="true">Sound: on</button>
 		</p>
 		<DesktopNote accent="#09fbd3" />
+		<LevelPicker
+			accent="#09fbd3"
+			notes={{
+				easy: 'A slower noodle that stays slow for longer.',
+				medium: 'The original, with four new mazes: ten in all.',
+				hard: 'Faster from the start. Eat 100 snacks to win.',
+				impossible: 'A real maze, with paths as wide as the noodle. A new one every time.',
+			}}
+		/>
 
 		<div class="nm-cabinet" id="nm-game" tabindex="0" aria-describedby="nm-rules nm-status">
 			<canvas
