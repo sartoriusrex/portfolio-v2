@@ -1,6 +1,7 @@
 ---
 import Roll from '../layouts/Roll.astro';
 import DesktopNote from '../components/DesktopNote.astro';
+import LevelPicker from '../components/LevelPicker.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -9,7 +10,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="banana-raptor-sprint"
 	description="Banana Raptor Sprint: a tiny pixel-art runner game. Jump the rocks, the cats and the cars, grab the fruit, and watch out for velociraptors."
-	about="Banana Raptor Sprint: an endless pixel runner. Press Start (or Enter), then jump with Space, Arrow Up, a click or a tap on the game. Press twice quickly to double jump. Rocks, birds, chickens, cats, falcons (fast!), dogs, fences, eagles (they hit hard), cars and boulders cost you 3 to 40 health; birds swoop at different heights, so sometimes the smart move is not to jump; velociraptors cost 50 and arrive every 20 seconds, on the dot (20 s, 40 s, 60 s and so on). Bananas give +5 health, pineapples +10. Your score is how long you survive. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	about="Banana Raptor Sprint: an endless pixel runner. Press Start (or Enter), then jump with Space, Arrow Up, a click or a tap on the game. Press twice quickly to double jump. Pick a level first: easy, medium, hard (survive 5 minutes to win) or impossible (one mistake ends it, and no help works). Rocks, birds, chickens, cats, falcons (fast!), dogs, fences, eagles (they hit hard), cars, boulders, buses, jaguars, a hulk, and wizards who shoot fireballs cost you 3 to 45 health; now and then an alien crouches at the edge of the screen, then launches itself at you; birds swoop at different heights, so sometimes the smart move is not to jump; velociraptors cost 50 and arrive every 20 seconds, on the dot (20 s, 40 s, 60 s and so on). Bananas give +5 health, pineapples +10. Your score is how long you survive. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -20,6 +21,15 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			Jump: <kbd>Space</kbd>, <kbd>↑</kbd>, click or tap. Press twice quickly to double jump.
 		</p>
 		<DesktopNote accent="#f5d300" />
+		<LevelPicker
+			accent="#fff700"
+			notes={{
+				easy: 'Slower, softer hits, more fruit.',
+				medium: 'The original, with a few new things in the way.',
+				hard: 'Faster, and the nasty ones come sooner. Survive 5 minutes to win.',
+				impossible: 'One mistake and it is over. Nobody lasts much more than a minute.',
+			}}
+		/>
 
 		<div class="brs-cabinet" id="brs-game" tabindex="0" aria-describedby="brs-rules brs-status">
 			<canvas
@@ -38,10 +48,11 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<div class="brs-overlay" id="brs-paused" hidden>
 				<p class="brs-big">Paused</p>
 				<button type="button" class="brs-button" id="brs-resume-button">Resume</button>
+				<button type="button" class="brs-button brs-share" id="brs-restart-button">Restart</button>
 			</div>
 
 			<div class="brs-overlay" id="brs-over" hidden>
-				<p class="brs-big">Game over</p>
+				<p class="brs-big" id="brs-over-title">Game over</p>
 				<p class="brs-result" id="brs-result"></p>
 				<button type="button" class="brs-button" id="brs-again-button">Play again</button>
 					<button type="button" class="brs-button brs-share" id="brs-share-button">Share my score</button>

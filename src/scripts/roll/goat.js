@@ -10,7 +10,7 @@
 //   import { summonGoat } from '../scripts/roll/goat.js';
 //   summonGoat({ from: 'my-slug', onClose: () => {} });
 //
-// He comes seldom: after a game only if it lasted (goat-time.js), after a page
+// He comes seldom: after a game only if it was won on hard (goat-time.js), after a page
 // secret one time in three (maybeGoat).
 //
 // The entrance is always the same: the backdrop fades to almost-black first,

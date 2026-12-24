@@ -79,6 +79,7 @@ src/
     Keep.astro          30-day storage wipe, inline in every <head>
     AudioUnlock.astro   makes Web Audio work on phones (iOS above all), inline in every <head>
     DesktopNote.astro   "Best played on a computer with a keyboard" note on the 7 games
+    LevelPicker.astro   easy / medium / hard / impossible above the 7 games, and the prize box
     Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
   lib/              shared state, no DOM effects
     rolls.js          the 20 Roll slots (n, slug, title) + bySlug
@@ -88,6 +89,7 @@ src/
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
     terminal-guide.ts   every terminal command and its result, for the admin page
+    cheat-info.js     what to type and one line per cheat, for the prize
     cheat-log.js      ALL_CHEATS and "secrets.cheats" (Master of Cheats badge)
     wizard-scene.js   builds the About page's ASCII night scene at build time
     outrage-scene.js  builds the outrage page's picture (Donut, wall, crate, pixel TV) at build time
@@ -101,7 +103,9 @@ src/
     roll/             Roll-page code
       <slug>.js         the bigger pages keep their script here (smaller ones are inline in the .astro)
       goat.js           summonGoat(): the Goat; maybeGoat(): one time in three; summonHead(): the entrance he shares with Mongo
-      goat-time.js      playClock(): time played, so he only comes after long games
+      goat-time.js      playClock(): time played; goatComes(): he only follows a win on hard
+      levels.js         the four levels: picker, score tags, helpFor() (no help on impossible)
+      prize.js          5 minutes on hard → a cheat code or secret not found yet
       mongo.js          summonMongo(): Mongo the velociraptor (outrage page); art in mongo-art.js
       touch.js          isTouch, bringIntoView, wireTouchPause
       share.js          shareScore(): share sheet or clipboard
@@ -233,7 +237,9 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `site.lastVisit` | ms of the last page load | `Keep.astro` |
 | `motion` | `'off'` / `'on'` ("Pause animations") | `scripts/site.js` |
 | `roll.progress` | `{rolls, seen: [slugs], first, nat20}` | `lib/roll-progress.js`, `pages/roll.astro` |
-| `<slug>.scores` | `[{score, at, deus?, slow?}]` (Solitaire adds `draw`) for the 7 games | each game script |
+| `<slug>.scores` | `[{score, at, level?, deus?, slow?}]` (Solitaire adds `draw`, Paddle Fury `games` and `won`) for the 7 games | each game script |
+| `<slug>.level` | the level picked last, for the 7 games | `roll/levels.js` |
+| `secrets.prize` | `{at, given}`: last prize (cooldown) | `roll/prize.js` |
 | `crayon-static-easel.drawing` | the drawing as a PNG data URL | paint page |
 | `alphabet-kazoo-orchestra:recording` | recorded notes | orchestra page |
 | `liquid-neon-lava.settings` | `{palette, useCustom, custom, deus: {…}}` | liquid neon |
@@ -372,6 +378,35 @@ forget). New
 program: a function in `programs.js` (the `ctx` it gets is described at the top), added to
 its room in `ROOMS` (`fs.js`). A new Roll page needs an entry in `ROOMS` or `GAMES`.
 
+## Game levels and the prize
+
+All 7 games have four levels, picked before a game (`LevelPicker.astro`, `levels.js`;
+remembered in `<slug>.level`). **Medium** is the game as it was before there were
+levels, and old scores without a `level` count as medium. Each game's numbers are in the
+`LEVEL` table at the top of its script.
+
+| Game | Win on hard | Impossible after 60 s |
+|------|-------------|-----------------------|
+| Banana Raptor Sprint | survive 5 minutes | a wall of xenomorphs |
+| Paddle Fury | the match (best of 3, to 9) | the ball takes off, your paddle melts |
+| Nebula Swarm | clear wave 8 | walls of bullets |
+| Goat Slalom | 2,500 m | a Goat nobody outruns |
+| Noodle Maze | 100 snacks | the noodle never stops growing |
+| Solitaire | the game (draw 3, 3 rounds) | the house wins |
+| Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
+
+- **Impossible**: a single mistake ends the game. Games ask for help (Deus Mode, Bullet
+  Time, shield, lives) through `helpFor(() => level)`, which says no on impossible.
+- **Switching halfway** pauses the game and asks first; yes starts a new game on the new
+  level (`levelPicker` in `levels.js`). Every pause screen can restart, too. A dropped run
+  keeps its score, except in Paddle Fury.
+- **Scores** keep the best 10 per level in one list, with a `[Hard]` tag (`levelMark`);
+  the Hall of Fame shows it too.
+- **Prize** (`prize.js`, `secrets.prize`): more than 5 minutes on hard in one game (runs
+  add up while the page is open) names one cheat code or page secret not found yet. Once
+  per run, then 30 minutes of rest.
+- Winning or playing on any level counts for Olympus.
+
 ## Deus Mode, Olympus, Zeus and Bullet Time
 
 **Olympus** (`src/lib/achievements.js`, key `secrets.olympus`) grants Deus Mode once
@@ -412,7 +447,8 @@ the visitor has found):
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
 
-Scores made in Deus Mode store `deus: true` and show ⚡.
+Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
+impossible.
 
 **The Deus cheats** (`whosyourdaddy`, `poweroverwhelming`) give 1 minute
 (`DEUS_CHEAT_MS`), then a 15-minute cooldown (`secrets.deusCheat`).
@@ -462,8 +498,7 @@ outlined. Hint spots are not page secrets: they don't carry `data-secret`.
 **The Goat** (`summonGoat({from, onClose})` in `src/scripts/roll/goat.js`): the screen
 dims, an ASCII goat head descends, screams and spits out a d20 that rolls to another
 page. Esc or "no thanks, I'll stay" closes him. He is meant to be rare: after a game only
-if that one game took more than 5 minutes of actual play (`playClock()` in `goat-time.js`;
-pauses and hidden tabs don't count), and after most page secrets one time in three
+if it was won on hard (`goatComes()` in `goat-time.js`), and after most page secrets one time in three
 (`maybeGoat()`; the page's `onClose` runs either way). Only the `goat` code always brings
 him. He counts sightings (`secrets.goat`) and gets
 angrier up to rage 6.
@@ -478,8 +513,8 @@ presses Start. The d20 and the T are desktop icons there (roll.exe, say.exe; the
 ones are hidden until the crash). `cheats.txt` and `secrets.txt` show an error until
 `filesUnlocked()` (`src/lib/desktop-files.js`): Deus Mode is on, or `blacksheepwall` or
 `iddt` was used at some point. Then they list every code and every page secret, ticked
-when done. It is the only public place that prints the codes: a new cheat needs a line in
-`CHEATS` there. Its code is public, so it can be read without unlocking anything.
+when done. A new cheat needs a line in `CHEATS` there, and one in `CHEAT_INFO`
+(`src/lib/cheat-info.js`) for the prize. Nothing else public prints the codes. Its code is public, so it can be read without unlocking anything.
 
 **Clipford** (`idclip`): an original googly-eyed paperclip in the top-right corner,
 22 parody tips.

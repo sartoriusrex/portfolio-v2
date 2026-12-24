@@ -1,6 +1,9 @@
-// The Goat only comes at the end of a game that lasted: more than 5 minutes of
-// actual play in that one game. Pauses and hidden tabs don't count, and a new
-// game starts from zero.
+// How long a game was actually played: pauses and hidden tabs don't count. More
+// than 5 minutes on hard earns a prize (prize.js).
+// And when the Goat comes after a game: only if it was won on hard.
+
+/** @param {string} level @param {boolean} won */
+export const goatComes = (level, won) => level === 'hard' && won;
 
 const LONG_MS = 5 * 60 * 1000;
 
@@ -28,10 +31,10 @@ export function playClock() {
 			on = playing;
 			sync();
 		},
-		/** Did this game last long enough for the Goat? */
-		long() {
+		/** Milliseconds played so far. */
+		ms() {
 			sync();
-			return longGame(ms);
+			return ms;
 		},
 	};
 }

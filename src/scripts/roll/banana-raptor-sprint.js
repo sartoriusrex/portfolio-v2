@@ -1,14 +1,17 @@
 import { summonGoat } from './goat.js';
-import { playClock } from './goat-time.js';
+import { goatComes, playClock } from './goat-time.js';
+import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
+import { hidePrize, runDropped, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
-import { deusActive, onDeusChange } from '../../lib/deus.js';
-import { invulnerable } from '../../lib/shield.js';
-import { lifeLost, takeExtraLife } from '../../lib/lives.js';
 import { toast } from '../secrets/fx.js';
-import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
+
+// The level of this run (between runs: the one picked). On impossible, no help works.
+let level = 'medium';
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife } = helpFor(() => level);
 
 let goatTimer = 0;
 /*
@@ -26,9 +29,20 @@ const H = 180;
 const GROUND = 156; // y of the floor surface (runner's feet)
 const STEP = 1 / 60;
 
-const SPEED_START = 100; // px per second
-const SPEED_GAIN = 3.4; // px per second, per second alive
-const SPEED_MAX = 310;
+/*
+	The levels. speed: at the start, gained per second alive, and the most (px per
+	second). hurt: damage multiplier. fruit: distance between fruit trees, ×.
+	from: how early the later obstacles show up, × the times in the pools below.
+	boss: first and then every, in seconds (10 s away from the velociraptors).
+	Medium is the game as it was before there were levels, plus the new obstacles.
+*/
+const LEVEL = {
+	easy: { speed: [85, 2.2, 230], hurt: 0.6, fruit: 0.65, from: 1.5, boss: [150, 40] },
+	medium: { speed: [100, 3.4, 310], hurt: 1, fruit: 1, from: 1, boss: [90, 40] },
+	hard: { speed: [118, 3.8, 330], hurt: 1.15, fruit: 1, from: 0.5, boss: [50, 40] },
+	impossible: { speed: [150, 5, 420], hurt: 1, fruit: 1.5, from: 0, boss: [30, 20] },
+};
+const WIN_AT = 5 * 60; // seconds on hard that count as a win
 
 const GRAVITY = 700;
 const JUMP_V = -230;
@@ -39,10 +53,11 @@ const JUMP_BUFFER = 0.1; // a press just before landing still counts
 const RAPTOR_EVERY = 20; // velociraptors at 20 s, 40 s, 60 s, ...
 const RAPTOR_EXTRA = 120; // how much faster than the scrolling ground they run
 const RAPTOR_WARN = 1.2;
+const BOSS_CROUCH = 1.2; // seconds the alien crouches at the edge before it launches itself
 
 const MAX_HEALTH = 100;
 const SCORE_KEY = 'banana-raptor-sprint.scores';
-const SCORES_KEPT = 10;
+const SCORES_KEPT = 10; // per level
 const SCORES_SHOWN = 5;
 
 const C = {
@@ -72,7 +87,9 @@ const pausedOverlay = document.getElementById('brs-paused');
 const overOverlay = document.getElementById('brs-over');
 const startButton = document.getElementById('brs-start-button');
 const resumeButton = document.getElementById('brs-resume-button');
+const restartButton = document.getElementById('brs-restart-button');
 const againButton = document.getElementById('brs-again-button');
+const overTitle = document.getElementById('brs-over-title');
 const resultEl = document.getElementById('brs-result');
 const healthEl = document.getElementById('brs-health');
 const healthMaxEl = document.getElementById('brs-health-max');
@@ -297,6 +314,36 @@ const TYPES = {
 	fence: { dmg: 20, extra: 0, w: 16, h: 14, draw: drawFence },
 	car: { dmg: 30, extra: 25, w: 28, h: 14, draw: drawCar },
 	boulder: { dmg: 40, extra: 15, w: 18, h: 18, draw: drawBoulder },
+	bus: { dmg: 40, extra: 30, w: 46, h: 22, draw: drawBus },
+	jaguar: {
+		dmg: 32,
+		extra: 95,
+		frames: [
+			['..a..............', '.yyyy...........y', 'neyyy..........y.', 'wyyyyyyoyyoyyyy..', '..yyoyyyoyyoyyy..', '..yyyyoyyoyyyyy..', '.yy..yy....yy.yy.', 'yy.....y..yy...yy'],
+			['..a..............', '.yyyy.........yy.', 'neyyy........y...', 'wyyyyyyoyyoyyyy..', '..yyoyyyoyyoyyy..', '..yyyyoyyoyyyyy..', '....yyy...yyy....', '.....yy....yy....'],
+		],
+		colors: { y: '#FFB02E', o: '#4A2508', a: '#4A2508', n: C.screen, e: C.green, w: C.white },
+	},
+	hulk: { dmg: 45, extra: 25, w: 24, h: 30, draw: drawHulk },
+	wizard: {
+		dmg: 15,
+		extra: 0,
+		frames: [
+			['.....i......', '....iii.....', '....iyi.....', '...iiiii....', '..iiiiiii...', '....sse.....', '...wwws.....', '..wwwwii....', 'o.wwwiiii...', 'bssiiiiii...', 'b..iiiiii...', 'b..iiyiii...', 'b..iiiiii...', 'b.iiiiiiii..', 'b.iiiiiiii..', 'b.iiiiiiiii.'],
+		],
+		colors: { i: C.indigo, y: C.yellow, s: '#FFC89A', e: C.screen, w: C.white, b: '#8B5A2B', o: C.orange },
+	},
+	fireball: {
+		dmg: 25,
+		extra: 130,
+		frames: [
+			['..rrr.......', '.royyrr.r...', 'rywwyyorr.r.', 'rywwyyoorr..', '.royyrr..r..', '..rrr.......'],
+			['..rrr.......', '.royyrrr..r.', 'rywwyyoor...', 'rywwyyorrr.r', '.royyrr.....', '..rrr..r....'],
+		],
+		colors: { r: C.red, o: C.orange, y: C.yellow, w: C.white },
+	},
+	// The boss: crouches at the edge of the screen, then launches itself.
+	alien: { dmg: 60, extra: 300, w: 30, h: 15, draw: drawAlien },
 	raptor: {
 		dmg: 50,
 		extra: RAPTOR_EXTRA,
@@ -325,6 +372,10 @@ const GROUND_POOL = [
 	['fence', 2, 8],
 	['car', 2, 20],
 	['boulder', 2, 28],
+	['bus', 2, 38],
+	['jaguar', 2, 46],
+	['hulk', 2, 56],
+	['wizard', 2, 66],
 ];
 // Flyers: [type, weight, joins at (s)].
 const SKY_POOL = [
@@ -335,7 +386,7 @@ const SKY_POOL = [
 const FLYERS = new Set(['bird', 'falcon', 'eagle']);
 
 function weighted(pool, t) {
-	const open = pool.filter(([, , at]) => t >= at);
+	const open = pool.filter(([, , at]) => t >= at * LEVEL[level].from);
 	let n = Math.random() * open.reduce((sum, [, w]) => sum + w, 0);
 	for (const [type, w] of open) if ((n -= w) < 0) return type;
 	return open[0][0];
@@ -370,6 +421,61 @@ function drawCar(o) {
 		rect(wx + x + 1, y + 9, 4, 1, '#1A1A22');
 		rect(wx + x + 2, y + 11, 2, 2, C.gray);
 	}
+}
+
+function drawBus(o) {
+	const x = Math.round(o.x);
+	const y = Math.round(o.y);
+	rect(x + 1, y, 44, 1, '#C98A00');
+	rect(x, y + 1, 46, 17, C.orange);
+	rect(x, y + 11, 46, 2, C.screen); // the stripe
+	for (let i = 0; i < 5; i++) rect(x + 8 + i * 7, y + 4, 5, 5, C.cyan);
+	rect(x + 1, y + 3, 4, 7, C.cyan); // windshield, facing the runner
+	rect(x, y + 14, 2, 2, C.yellow);
+	rect(x + 44, y + 14, 2, 2, C.red);
+	for (const wx of [6, 33]) {
+		rect(x + wx, y + 15, 8, 7, '#1A1A22');
+		rect(x + wx + 3, y + 18, 2, 2, C.gray);
+	}
+}
+
+// Big, green, angry, and out of shirts.
+function drawHulk(o) {
+	const x = Math.round(o.x);
+	const y = Math.round(o.y);
+	const step = Math.floor((s.dist + o.x) / 26) % 2;
+	const [skin, dark, shorts] = ['#3FA34D', '#256B31', '#7B2FBF'];
+	rect(x + 7, y, 9, 3, '#14351A'); // hair
+	rect(x + 6, y + 2, 9, 6, skin);
+	rect(x + 6, y + 4, 4, 1, '#14351A'); // one eyebrow does it
+	rect(x + 7, y + 5, 1, 1, C.white);
+	rect(x + 7, y + 7, 4, 1, C.white); // teeth
+	rect(x + 2, y + 8, 20, 6, skin);
+	rect(x + 5, y + 14, 14, 4, skin);
+	rect(x + 8, y + 10, 1, 4, dark);
+	rect(x + 5, y + 13, 14, 1, dark);
+	// fists: one up, one down, then the other way around
+	rect(x, y + (step ? 4 : 10), 5, 7, skin);
+	rect(x - 1, y + (step ? 1 : 16), 6, 5, dark);
+	rect(x + 19, y + (step ? 10 : 6), 5, 8, skin);
+	rect(x + 19, y + (step ? 17 : 3), 6, 5, dark);
+	rect(x + 5, y + 18, 14, 5, shorts);
+	rect(x + (step ? 3 : 6), y + 22, 6, 6, shorts);
+	rect(x + (step ? 15 : 12), y + 22, 6, 6, shorts);
+	rect(x + (step ? 1 : 5), y + 28, 7, 2, skin);
+	rect(x + (step ? 14 : 11), y + 28, 7, 2, skin);
+}
+
+// All black, a long smooth head, no eyes, teeth, and a tail with a blade.
+const ALIEN_CROUCH = ['.........hhhhhhh..............', '......hhhhhhhhhhhh............', '....hhhhlllllhhhhhh...........', '..hhhhhhhhhhhhhhhh..........e.', '.hhhhhhhhhhhhh.............eh.', 'wwwwhhhhh.hhhhhhh.........hh..', '.rrrr.....hhhhhhhhhh.....hh...', 'wwwhh.....hhhhhhhhhhhh..hh....', '.hhhh...hhhhh.hhhhhhhhhhh.....', '......hhh.hh....hhhhhhhh......', '.....hh..hh......hhh.hhh......', '....hh..hh......hh....hh......', '...hh..hh......hh......hh.....', '..ee..ee.......hhh.....hhh....'];
+const ALIEN_LEAP = ['.......hhhhhhhh...............', '....hhhhhhhhhhhhh.............', '..hhhhhllllllhhhhh............', '.hhhhhhhhhhhhhhhhhh..........e', 'wwwwhhhhhhh.hhhhhhhhhh......ee', '.rrrr......hhhhhhhhhhhhh...hh.', 'wwwhh...hhhhhhh.hhhhhhhhhhhh..', '.hhhh.hhhh.hhhh...hhhhhhhhh...', 'eehhhhh..hhhh.......hhhh..hhh.', '....eehhhh............hhhh..ee', '........................hhee..'];
+const ALIEN_COLORS = { h: '#0B0B12', l: '#8A8FA6', w: C.white, r: '#7A0014', e: '#8A8FA6' };
+function drawAlien(o) {
+	const rows = o.crouch > 0 ? ALIEN_CROUCH : ALIEN_LEAP;
+	// A thin sickly outline, or it would vanish into the night.
+	const glow = { h: '#5E8C3A', l: '#5E8C3A', w: '#5E8C3A', r: '#5E8C3A', e: '#5E8C3A' };
+	for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]) sprite(rows, glow, o.x + dx, o.y + dy);
+	sprite(rows, ALIEN_COLORS, o.x, o.y);
 }
 
 function drawBoulder(o) {
@@ -478,13 +584,29 @@ function quiet() {
 }
 let s; // the current run
 
+// Picked before a run; another one halfway means a new run.
+const picker = levelPicker('banana-raptor-sprint', (l) => {
+	level = l;
+	if (state !== 'idle') return;
+	s = newRun();
+	render();
+	updateText(true);
+}, {
+	playing: () => state === 'running' || state === 'paused',
+	pause: () => state === 'running' && pause(),
+	restart,
+	resumeButton,
+});
+level = picker.level;
+
 function newRun() {
 	return {
 		t: 0,
 		wt: 0, // the world's clock: runs at k in Bullet Time (velociraptors, the quiet around them)
-		speed: SPEED_START,
+		speed: LEVEL[level].speed[0],
 		dist: 0,
-		health: MAX_HEALTH,
+		health: level === 'impossible' ? 1 : MAX_HEALTH, // one mistake, and that's it
+		maxHealth: level === 'impossible' ? 1 : MAX_HEALTH,
 		runner: { x: 44, y: GROUND, vy: 0, onGround: true, jumps: 0, lastJumpAt: -10, phase: 0 },
 		bufferedJump: -10,
 		obstacles: [],
@@ -497,6 +619,10 @@ function newRun() {
 		sinceTree: 0,
 		nextTreeGap: 320,
 		nextRaptor: RAPTOR_EVERY,
+		nextBoss: LEVEL[level].boss[0],
+		quietUntil: 0, // nothing else spawns while the alien crouches
+		nextDoom: DOOM_AT,
+		won: false, // 5 minutes on hard
 		hurt: 0,
 		shake: 0,
 		off: { cloud: 0, hill: 0, tree: 0, floor: 0 },
@@ -508,6 +634,7 @@ function newRun() {
 s = newRun();
 
 function inRaptorQuiet(t) {
+	if (t < s.quietUntil) return true;
 	// No regular obstacles shortly before and after a velociraptor, so it's always dodgeable.
 	// t is world time (s.wt): in Bullet Time everything in the world, velociraptors
 	// included, runs slow, so the gap holds in distance, not just in seconds.
@@ -520,6 +647,7 @@ function inRaptorQuiet(t) {
 function spawnObstacle(type) {
 	const def = TYPES[type];
 	const o = { type, x: W + 8, y: GROUND - def.h, w: def.w, h: def.h, hit: false, roll: 0 };
+	if (type === 'alien') o.crouch = BOSS_CROUCH;
 	if (FLYERS.has(type)) {
 		// Every flyer picks its own cruise height, dive point and target height:
 		// knee height (jump it), head height (stay down), or none (just passing by).
@@ -530,6 +658,7 @@ function spawnObstacle(type) {
 		o.y = o.high;
 	}
 	s.obstacles.push(o);
+	return o;
 }
 
 function spawnTree() {
@@ -655,6 +784,7 @@ shareButton?.addEventListener('click', async () => {
 });
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+restartButton.addEventListener('click', restart);
 wireTouchPause(document.getElementById('brs-pause'), () => state === 'running', pause);
 
 document.addEventListener('visibilitychange', () => {
@@ -675,6 +805,8 @@ function show(overlay) {
 function start() {
 	clearTimeout(goatTimer);
 	noteGamePlayed('banana-raptor-sprint');
+	hidePrize();
+	level = picker.level;
 	s = newRun();
 	clock.reset();
 	state = 'running';
@@ -709,6 +841,17 @@ function pause() {
 	render();
 }
 
+/** Drop this run and start a new one, on the level picked. */
+function restart() {
+	// What was reached so far still counts.
+	if (s.t >= 1) {
+		scores = loadScores();
+		recordScore(Math.round(s.t * 10) / 10, s.deus, s.slow);
+	}
+	runDropped(level, clock.ms());
+	start();
+}
+
 function resume() {
 	if (state !== 'paused') return;
 	state = 'running';
@@ -725,10 +868,12 @@ function gameOver() {
 	const score = Math.round(s.t * 10) / 10;
 	lastScore = score;
 	scores = loadScores(); // another tab may have changed them
-	const prevBest = scores.length ? scores[0].score : 0;
+	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(score, s.deus, s.slow);
-	const best = scores[0].score;
+	runEnded(level, clock.ms());
+	const best = bestOn(scores, level).score;
 	const isBest = score >= best && score > prevBest;
+	overTitle.textContent = s.won ? 'You win!' : 'Game over';
 	resultEl.textContent = isBest ? `${fmt(score)}. New best!` : `${fmt(score)} · Best: ${fmt(best)}`;
 	show(overOverlay);
 	againButton.focus({ preventScroll: true });
@@ -738,8 +883,8 @@ function gameOver() {
 			(isBest ? ' That is your best run yet!' : ` Your best: ${best.toFixed(1)} seconds.`),
 	);
 	render();
-	// The Goat comes for everyone who plays for more than 5 minutes. Esc or "stay" returns to Play again.
-	if (!clock.long()) return;
+	// The Goat only comes for a win on hard. Esc or "stay" returns to Play again.
+	if (!goatComes(level, s.won)) return;
 	goatTimer = setTimeout(() => {
 		if (state === 'over') summonGoat({ from: 'banana-raptor-sprint', onClose: () => againButton.focus({ preventScroll: true }) });
 	}, 2200);
@@ -783,7 +928,8 @@ function update(dt) {
 	const k = bulletTimeActive() ? SLOW : 1;
 	if (k !== 1) s.slow = true;
 	s.wt += dt * k;
-	s.speed = Math.min(SPEED_MAX, SPEED_START + SPEED_GAIN * s.t);
+	const [from, gain, most] = LEVEL[level].speed;
+	s.speed = Math.min(most, from + gain * s.t);
 	const move = s.speed * dt * k; // the world, in slow motion during Bullet Time
 	s.dist += move;
 	s.off.cloud += move * 0.12;
@@ -817,6 +963,29 @@ function update(dt) {
 		s.nextRaptor += RAPTOR_EVERY;
 	}
 
+	// the boss, on its own schedule
+	if (s.wt >= s.nextBoss) {
+		spawnObstacle('alien');
+		s.nextBoss += LEVEL[level].boss[1];
+		s.quietUntil = s.wt + BOSS_CROUCH + 0.9;
+	}
+
+	// Impossible, after a minute: a wall of them, taller than any jump, twice a second.
+	if (level === 'impossible' && s.t >= s.nextDoom) {
+		s.nextDoom += 0.5;
+		for (let i = 0; i < 6; i++) {
+			const o = spawnObstacle('alien');
+			o.crouch = 0;
+			o.y = GROUND - 15 * (i + 1);
+		}
+	}
+
+	if (level === 'hard' && !s.won && s.t >= WIN_AT) {
+		s.won = true;
+		toast('5 minutes on hard: you win! Now see how far you get.', 4000, '#39ff14');
+		announce('5 minutes on hard: you win! The run goes on.');
+	}
+
 	// regular obstacles, spaced by distance
 	s.sinceSpawn += move;
 	if (s.sinceSpawn >= s.nextGap && !inRaptorQuiet(s.wt)) {
@@ -841,14 +1010,26 @@ function update(dt) {
 	if (s.sinceTree >= s.nextTreeGap) {
 		spawnTree();
 		s.sinceTree = 0;
-		s.nextTreeGap = rand(480, 900);
+		s.nextTreeGap = rand(480, 900) * LEVEL[level].fruit;
 	}
 
 	const box = runnerBox();
 
 	for (const o of s.obstacles) {
 		const def = TYPES[o.type];
+		if (o.crouch > 0) {
+			// Slinks in to the edge of the screen and waits there, hissing.
+			o.crouch -= dt * k;
+			o.x = Math.max(W - o.w - 4, o.x - 160 * dt * k);
+			continue;
+		}
 		o.x -= (s.speed + def.extra) * dt * k;
+		if (o.type === 'wizard' && !o.shot && o.x < W - 40) {
+			o.shot = true;
+			const ball = spawnObstacle('fireball');
+			ball.x = o.x - 10;
+			ball.y = GROUND - pick([12, 12, 40]); // jump over the low ones, stay under the high ones
+		}
 		if (o.type === 'boulder') o.roll += (s.speed + def.extra) * dt * k * 0.25;
 		if (FLYERS.has(o.type)) {
 			// Cruise, swoop down to the target height, then climb away.
@@ -870,10 +1051,11 @@ function update(dt) {
 					popup('-0', r.x, r.y - 22, DEUS_GOLD);
 					continue;
 				}
-				s.health = Math.max(0, s.health - def.dmg);
+				const dmg = level === 'impossible' ? 1 : Math.round(def.dmg * LEVEL[level].hurt);
+				s.health = Math.max(0, s.health - dmg);
 				s.hurt = 0.45;
 				if (def.dmg >= 30) s.shake = 0.3;
-				popup(`-${def.dmg}`, r.x, r.y - 22, C.red);
+				popup(`-${dmg}`, r.x, r.y - 22, C.red);
 				if (s.health <= 0 && takeExtraLife()) {
 					s.health = MAX_HEALTH;
 					toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
@@ -896,7 +1078,7 @@ function update(dt) {
 			if (overlaps(box, fb)) {
 				f.taken = true;
 				const before = s.health;
-				s.health = Math.min(MAX_HEALTH, s.health + def.heal);
+				s.health = Math.min(s.maxHealth, s.health + def.heal);
 				popup(`+${s.health - before}`, tree.x + f.dx, f.y - 8, C.yellow);
 			}
 		}
@@ -1046,8 +1228,8 @@ function drawHud() {
 		deusPixels(DEUS_INF, 72, 6, DEUS_GOLD);
 		drawDeusBadge(84, 6);
 	} else {
-		const hpColor = s.health > 50 ? C.green : s.health > 25 ? C.yellow : C.red;
-		rect(17, 6, Math.round((50 * s.health) / MAX_HEALTH), 5, hpColor);
+		const hpColor = s.health > 50 ? C.green : s.health > 25 ? C.yellow : C.red; // impossible: always red
+		rect(17, 6, Math.round((50 * s.health) / s.maxHealth), 5, hpColor);
 		text(String(s.health), 72, 6, C.white);
 	}
 
@@ -1092,7 +1274,10 @@ function updateText(force = false) {
 	lastTextUpdate = now;
 	const deus = deusActive();
 	healthEl.textContent = deus ? '∞ (Deus Mode)' : String(s.health);
-	if (healthMaxEl) healthMaxEl.hidden = deus;
+	if (healthMaxEl) {
+		healthMaxEl.hidden = deus;
+		healthMaxEl.textContent = ` / ${s.maxHealth}`;
+	}
 	timeEl.textContent = fmt(Math.floor(s.t * 10) / 10);
 }
 
@@ -1117,10 +1302,12 @@ function loadScores() {
 		list = [];
 	}
 	const now = Date.now();
-	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
-		.sort((a, b) => b.score - a.score)
-		.slice(0, SCORES_KEPT);
+	const fresh = keepPerLevel(
+		list
+			.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
+			.sort((a, b) => b.score - a.score),
+		SCORES_KEPT,
+	);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
 	return fresh;
 }
@@ -1136,9 +1323,9 @@ function save(list) {
 
 function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }) });
 	scores.sort((a, b) => b.score - a.score);
-	scores = scores.slice(0, SCORES_KEPT);
+	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
 	renderScores();
 }
@@ -1152,9 +1339,10 @@ function when(at) {
 
 function renderScores() {
 	scoreList.replaceChildren(
-		...scores.slice(0, SCORES_SHOWN).map((e) => {
+		...toShow(scores, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} (${when(e.at)})`;
+			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
 			return li;
@@ -1198,6 +1386,11 @@ if (new URLSearchParams(location.search).has('debug')) {
 			return s;
 		},
 		spawnObstacle,
+		get level() {
+			return level;
+		},
+		overlaps,
+		TYPES,
 		spawnTree,
 		jump,
 		update,

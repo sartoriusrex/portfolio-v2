@@ -1,15 +1,18 @@
 import { summonGoat } from './goat.js';
-import { playClock } from './goat-time.js';
+import { goatComes, playClock } from './goat-time.js';
+import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
+import { hidePrize, runDropped, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
-import { deusActive, onDeusChange } from '../../lib/deus.js';
-import { invulnerable } from '../../lib/shield.js';
-import { lifeLost, takeExtraLife } from '../../lib/lives.js';
 import { toast } from '../secrets/fx.js';
-import { bulletTimeActive, bulletTimePaused, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
+
+// The level of this run (between runs: the one picked). On impossible, no help works.
+let level = 'medium';
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife } = helpFor(() => level);
 
 /*
 	Nebula Swarm: a fixed shooter on a 240x320 canvas that CSS scales up with chunky
@@ -26,7 +29,18 @@ const W = 240;
 const H = 320;
 const STEP = 1 / 60;
 
-const LIVES = 3;
+/*
+	The levels. ahead: how many waves further up the difficulty curve it starts;
+	calm: longer between dives, and slower bullets. Medium is the game as it was
+	before there were levels, plus the new ships.
+*/
+const LEVEL = {
+	easy: { lives: 5, ahead: -1, calm: 1.35 },
+	medium: { lives: 3, ahead: 0, calm: 1 },
+	hard: { lives: 3, ahead: 2, calm: 1 },
+	impossible: { lives: 1, ahead: 4, calm: 1 },
+};
+const WIN_WAVE = 8; // clearing it on hard counts as a win
 const EXTRA_LIVES_AT = [20000, 70000];
 const SCORE_CAP = 999990; // nobody gets here honestly; the Goat comes early
 
@@ -43,7 +57,7 @@ const RESPAWN_DELAY = 1.6;
 const INVULNERABLE = 2.2;
 
 const SCORE_KEY = 'nebula-swarm-gauntlet.scores';
-const SCORES_KEPT = 10;
+const SCORES_KEPT = 10; // per level
 const SCORES_SHOWN = 5;
 
 const C = {
@@ -65,12 +79,14 @@ const C = {
 };
 
 // Difficulty per wave (wave numbers start at 1).
-function waveParams(w) {
+function waveParams(wave) {
+	const { ahead, calm } = LEVEL[level];
+	const w = Math.max(1, wave + ahead);
 	return {
-		diveEvery: Math.max(0.42, 1.9 - 0.22 * (w - 1)), // seconds between dive launches
+		diveEvery: calm * Math.max(0.42, 1.9 - 0.22 * (w - 1)), // seconds between dive launches
 		maxDivers: Math.min(3 + w, 11),
 		diveSpeed: Math.min(118 + 14 * (w - 1), 240), // px per second downward
-		bulletSpeed: Math.min(130 + 10 * (w - 1), 230),
+		bulletSpeed: Math.min(130 + 10 * (w - 1), 230) / calm,
 		shotsPerDive: Math.min(1 + Math.floor(w / 2), 5),
 		formationFire: w >= 2 ? Math.min(0.3 + 0.14 * (w - 2), 1.6) : 0, // shots per second from the formation
 		entryFire: w >= 2, // aliens shoot while swooping in
@@ -80,10 +96,19 @@ function waveParams(w) {
 	};
 }
 
+// speed: of a dive, ×. swing: how wide it weaves, track: how fast it closes in on
+// you (px per second). fire: shots per dive, ×.
+const STEADY = { speed: 1, swing: 45, track: 95, fire: 1 };
 const TYPES = {
-	drone: { pts: 50, divePts: 100, hp: 1, w: 11, h: 7 },
-	stinger: { pts: 80, divePts: 160, hp: 1, w: 11, h: 9 },
-	warden: { pts: 150, divePts: 400, hp: 2, w: 13, h: 9 },
+	drone: { pts: 50, divePts: 100, hp: 1, w: 11, h: 7, ...STEADY },
+	stinger: { pts: 80, divePts: 160, hp: 1, w: 11, h: 9, ...STEADY },
+	warden: { pts: 150, divePts: 400, hp: 2, w: 13, h: 9, ...STEADY },
+	// Tiny, very fast, all over the place, hardly shoots.
+	dart: { pts: 120, divePts: 240, hp: 1, w: 7, h: 7, speed: 1.65, swing: 80, track: 130, fire: 0.5 },
+	// Sidesteps in sharp zigzags instead of curving, and shoots a lot.
+	phantom: { pts: 180, divePts: 450, hp: 1, w: 11, h: 9, speed: 0.95, swing: 130, track: 45, fire: 1.6, zigzag: true },
+	// Big, slow, takes 5 hits, and fires three at a time.
+	bruiser: { pts: 300, divePts: 800, hp: 5, w: 17, h: 13, speed: 0.6, swing: 12, track: 50, fire: 1.3, spread: true },
 };
 
 // ---------- DOM ----------
@@ -96,6 +121,7 @@ const pausedOverlay = document.getElementById('nsg-paused');
 const overOverlay = document.getElementById('nsg-over');
 const startButton = document.getElementById('nsg-start-button');
 const resumeButton = document.getElementById('nsg-resume-button');
+const restartButton = document.getElementById('nsg-restart-button');
 const againButton = document.getElementById('nsg-again-button');
 const shareButton = document.getElementById('nsg-share-button');
 const soundButton = document.getElementById('nsg-sound');
@@ -250,6 +276,18 @@ const FLAME = [['.....y.y.....', '......o......'], ['.....o.o.....', '.....y.y..
 const FLAME_COLORS = { y: C.yellow, o: C.orange };
 
 const ALIEN_ART = {
+	dart: [
+		['r.....r', 'rr.y.rr', '.rrrrr.', '.wkrwk.', '..rrr..', '..ryr..', '...r...'],
+		['.r...r.', 'rr.y.rr', '.rrrrr.', '.wkrwk.', '..rrr..', '...y...', '...r...'],
+	],
+	phantom: [
+		['...ccccc...', '..cbbbbbc..', '.cbwkbwkbc.', '.cbbbbbbbc.', 'c.cbbbbbc.c', 'c..cbbbc..c', '.c.c.c.c.c.', '...c.c.c...', '..c..c..c..'],
+		['...ccccc...', '..cbbbbbc..', '.cbwkbwkbc.', '.cbbbbbbbc.', '.ccbbbbbcc.', 'c..cbbbc..c', 'c.c..c..c.c', '..c..c..c..', '...c.c.c...'],
+	],
+	bruiser: [
+		['...ooooooooooo...', '..ooooooooooooo..', '.oorrrrrrrrrrroo.', 'ooorwwkrrrwwkrooo', 'ooorwwkrrrwwkrooo', 'oooorrrrrrrrroooo', 'ooooooooooooooooo', 'oorwowowowowowroo', 'oorrrrrrrrrrrrroo', '.ooooooooooooooo.', '..ooo..ooo..ooo..', '..oyo..oyo..oyo..', '...y....y....y...'],
+		['...ooooooooooo...', '..ooooooooooooo..', '.oorrrrrrrrrrroo.', 'ooorwwkrrrwwkrooo', 'ooorwwkrrrwwkrooo', 'oooorrrrrrrrroooo', 'ooooooooooooooooo', 'oorowowowowowowoo', 'oorrrrrrrrrrrrroo', '.ooooooooooooooo.', '..ooo..ooo..ooo..', '..o.o..o.o..o.o..', '.................'],
+	],
 	drone: [
 		['...ggggg...', '..ggggggg..', '.gwkgggwkg.', '.ggggggggg.', '..gGgGgGg..', '.g.g.g.g.g.', 'g...g.g...g'],
 		['...ggggg...', '..ggggggg..', '.gwkgggwkg.', '.ggggggggg.', '..gGgGgGg..', '..g.g.g.g..', '..g.g.g.g..'],
@@ -267,6 +305,10 @@ const ALIEN_COLORS = {
 	drone: { g: C.green, G: C.teal, w: C.white, k: C.black },
 	stinger: { p: C.pink, y: C.yellow, w: C.white, k: C.black },
 	warden: { i: C.indigo, o: C.orange, w: C.white, k: C.black },
+	dart: { r: C.red, y: C.yellow, w: C.white, k: C.black },
+	phantom: { c: C.cyan, b: C.periwinkle, w: C.white, k: C.black },
+	bruiser: { o: C.orange, r: '#A83A00', w: C.white, k: C.black, y: C.yellow },
+	bruiserHurt: { o: C.red, r: '#6B1200', w: C.white, k: C.black, y: C.orange },
 	wardenHurt: { i: C.periwinkle, o: C.red, w: C.white, k: C.black },
 };
 
@@ -347,6 +389,20 @@ const sfx = {
 
 let state = 'idle'; // idle | running | paused | over
 let s = null;
+
+// Picked before a run; another one halfway means a new run.
+const picker = levelPicker('nebula-swarm-gauntlet', (l) => {
+	level = l;
+	if (state !== 'idle') return;
+	render();
+	updateText(true);
+}, {
+	playing: () => state === 'running' || state === 'paused',
+	pause: () => state === 'running' && pause(),
+	restart,
+	resumeButton,
+});
+level = picker.level;
 let goatTimer = 0;
 let lastScore = 0;
 let lastWave = 1;
@@ -374,7 +430,7 @@ function newRun() {
 		t: 0,
 		et: 0, // the swarm's clock (slow during Bullet Time)
 		score: 0,
-		lives: LIVES,
+		lives: LEVEL[level].lives,
 		wave: 0,
 		extraIdx: 0,
 		player: { x: W / 2, alive: true, cooldown: 0, invuln: 0 },
@@ -387,6 +443,8 @@ function newRun() {
 		popups: [],
 		banner: null,
 		waveStart: 0,
+		nextDoom: DOOM_AT,
+		won: false, // cleared wave WIN_WAVE on hard
 		entryEnd: 0,
 		diveTimer: 0,
 		nextWaveAt: 0,
@@ -397,14 +455,27 @@ function newRun() {
 	};
 }
 
-// Formation layout: 5 rows on a 10-column grid.
-const ROWS = [
+// Formation layouts: 5 rows on a 10-column grid. The first is the classic one;
+// after it come the ones with the new ships, over and over.
+const CLASSIC = [
 	{ type: 'warden', cols: [3, 4, 5, 6] },
 	{ type: 'stinger', cols: [1, 2, 3, 4, 5, 6, 7, 8] },
 	{ type: 'stinger', cols: [1, 2, 3, 4, 5, 6, 7, 8] },
 	{ type: 'drone', cols: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] },
 	{ type: 'drone', cols: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] },
 ];
+const every = (n, from = 0) => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((c) => c >= from && (c - from) % n === 0);
+const LAYOUTS = [
+	[CLASSIC[0], CLASSIC[1], { type: 'dart', cols: every(1) }, CLASSIC[3], CLASSIC[4]],
+	[CLASSIC[0], { type: 'phantom', cols: [1, 2, 3, 6, 7, 8] }, CLASSIC[2], { type: 'dart', cols: every(2) }, CLASSIC[4]],
+	[{ type: 'bruiser', cols: [3, 6] }, { type: 'warden', cols: [1, 3, 6, 8] }, CLASSIC[2], CLASSIC[3], { type: 'dart', cols: every(2, 1) }],
+	[{ type: 'bruiser', cols: [1, 4, 7] }, { type: 'phantom', cols: [1, 3, 4, 5, 6, 8] }, CLASSIC[2], { type: 'dart', cols: every(1) }, CLASSIC[4]],
+];
+/** Easy meets the new ships from wave 3, medium from wave 2, hard and impossible right away. */
+function layoutFor(wave) {
+	const n = wave + Math.min(1, LEVEL[level].ahead) - 2;
+	return n < 0 ? CLASSIC : LAYOUTS[n % LAYOUTS.length];
+}
 const ENTRY_TIME = 1.9;
 
 function slotPos(a) {
@@ -417,7 +488,7 @@ function startWave() {
 	s.p = waveParams(s.wave);
 	s.aliens = [];
 	const list = [];
-	ROWS.forEach((r, row) => {
+	layoutFor(s.wave).forEach((r, row) => {
 		for (const col of r.cols) list.push({ type: r.type, row, col });
 	});
 	const groups = 5;
@@ -541,6 +612,7 @@ canvas.addEventListener('pointercancel', release);
 startButton.addEventListener('click', start);
 againButton.addEventListener('click', start);
 resumeButton.addEventListener('click', resume);
+restartButton.addEventListener('click', restart);
 wireTouchPause(document.getElementById('nsg-pause'), () => state === 'running', pause);
 shareButton.addEventListener('click', () => {
 	const how = s && s.capped ? 'broke the scoreboard' : `scored ${fmt(lastScore)} points`;
@@ -581,6 +653,8 @@ function start() {
 	noteGamePlayed('nebula-swarm-gauntlet');
 	ensureAudio();
 	audio?.resume?.();
+	hidePrize();
+	level = picker.level;
 	s = newRun();
 	clock.reset();
 	keys.left = keys.right = keys.fire = false;
@@ -617,6 +691,17 @@ function pause() {
 	render();
 }
 
+/** Drop this run and start a new one, on the level picked. */
+function restart() {
+	// What was reached so far still counts.
+	if (s.score > 0) {
+		scores = loadScores();
+		recordScore(s.score, s.deus, s.slow);
+	}
+	runDropped(level, clock.ms());
+	start();
+}
+
 function resume() {
 	if (state !== 'paused') return;
 	state = 'running';
@@ -636,11 +721,12 @@ function gameOver() {
 	const score = s.score;
 	lastScore = score;
 	scores = loadScores();
-	const prevBest = scores.length ? scores[0].score : 0;
+	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(score, s.deus, s.slow);
-	const best = scores[0].score;
+	runEnded(level, clock.ms());
+	const best = bestOn(scores, level).score;
 	const isBest = score >= best && score > prevBest;
-	overTitle.textContent = s.capped ? 'Too good' : 'Game over';
+	overTitle.textContent = s.won ? 'You win!' : s.capped ? 'Too good' : 'Game over';
 	resultEl.textContent =
 		`${fmt(score)} points, wave ${s.wave}. ` + (isBest ? 'New best!' : `Best: ${fmt(best)}`);
 	show(overOverlay);
@@ -651,8 +737,8 @@ function gameOver() {
 			(isBest ? ' That is your best yet!' : ` Your best: ${fmt(best)}.`),
 	);
 	render();
-	// The Goat only comes after more than 5 minutes of play.
-	if (!clock.long()) return;
+	// The Goat only comes for a win on hard.
+	if (!goatComes(level, s.won)) return;
 	const summon = () => {
 		if (state === 'over')
 			summonGoat({
@@ -691,7 +777,7 @@ function frame(now) {
 function addScore(n, x, y) {
 	s.score += n;
 	if (x !== undefined && n >= 100) s.popups.push({ str: String(n), x, y, until: s.t + 0.8 });
-	while (s.extraIdx < EXTRA_LIVES_AT.length && s.score >= EXTRA_LIVES_AT[s.extraIdx]) {
+	while (level !== 'impossible' && s.extraIdx < EXTRA_LIVES_AT.length && s.score >= EXTRA_LIVES_AT[s.extraIdx]) {
 		s.extraIdx++;
 		s.lives++;
 		sfx.life();
@@ -727,6 +813,7 @@ function enemyShot(a, aimed = true) {
 	let vx = 0;
 	if (aimed && pl.alive) vx = clamp(((pl.x - a.x) / Math.max(40, PLAYER_Y - a.y)) * sp, -sp * 0.45, sp * 0.45);
 	s.bullets.push({ x: a.x, y: a.y + 5, vx, vy: sp });
+	if (TYPES[a.type].spread) for (const d of [-0.4, 0.4]) s.bullets.push({ x: a.x, y: a.y + 5, vx: vx + d * sp, vy: sp });
 	sfx.zap();
 }
 
@@ -736,7 +823,7 @@ function startDive(a) {
 	a.ang = -Math.PI / 2;
 	a.turnDir = a.x < W / 2 ? -1 : 1;
 	a.turned = 0;
-	a.shotsLeft = s.p.shotsPerDive;
+	a.shotsLeft = Math.max(1, Math.round(s.p.shotsPerDive * TYPES[a.type].fire));
 	a.nextShot = rand(0.3, 0.7);
 	a.weave = rand(2.5, 4.2);
 	a.weavePhase = rand(0, Math.PI * 2);
@@ -796,7 +883,7 @@ function hitAlien(a) {
 	a.dead = true;
 	const pts = a.state === 'formation' ? T.pts : T.divePts;
 	addScore(pts, a.x, a.y);
-	const colors = a.type === 'drone' ? [C.green, C.teal, C.white] : a.type === 'stinger' ? [C.pink, C.yellow, C.white] : [C.indigo, C.orange, C.white];
+	const colors = a.type === 'drone' ? [C.green, C.teal, C.white] : a.type === 'stinger' ? [C.pink, C.yellow, C.white] : a.type === 'phantom' ? [C.cyan, C.periwinkle, C.white] : a.type === 'dart' ? [C.red, C.yellow, C.white] : [C.indigo, C.orange, C.white];
 	burst(a.x, a.y, colors, 14, 70, 0.55);
 	sfx.boom();
 }
@@ -845,6 +932,7 @@ function update(dt) {
 	// aliens
 	for (const a of s.aliens) {
 		if (a.dead) continue;
+		const T = TYPES[a.type];
 		if (a.state === 'entry') {
 			if (s.et < a.enterAt) continue;
 			const u = Math.min(1, (s.et - a.enterAt) / ENTRY_TIME);
@@ -864,7 +952,7 @@ function update(dt) {
 		} else if (a.state === 'dive') {
 			if (a.phase === 'turn') {
 				const rot = 4.4;
-				const sp = s.p.diveSpeed * 0.75;
+				const sp = s.p.diveSpeed * 0.75 * T.speed;
 				a.ang += a.turnDir * rot * edt;
 				a.turned += rot * edt;
 				a.x += Math.cos(a.ang) * sp * edt;
@@ -872,9 +960,10 @@ function update(dt) {
 				if (a.turned >= Math.PI) a.phase = 'attack';
 			} else if (a.phase === 'attack') {
 				const target = pl.alive ? pl.x : W / 2;
-				const vx = clamp((target - a.x) * 1.6, -95, 95) + Math.sin((s.et - a.t0) * a.weave + a.weavePhase) * 45;
+				const wave = Math.sin((s.et - a.t0) * a.weave + a.weavePhase);
+				const vx = clamp((target - a.x) * 1.6, -T.track, T.track) + (T.zigzag ? Math.sign(wave) : wave) * T.swing;
 				a.x = clamp(a.x + vx * edt, 6, W - 6);
-				a.y += s.p.diveSpeed * edt;
+				a.y += s.p.diveSpeed * T.speed * edt;
 				if (a.shotsLeft > 0 && a.y > 40 && a.y < PLAYER_Y - 60 && (a.nextShot -= edt) <= 0) {
 					a.shotsLeft--;
 					a.nextShot = 0.3;
@@ -919,6 +1008,12 @@ function update(dt) {
 		}
 	}
 
+	// Impossible, after a minute: walls of bullets with no gap a ship fits through.
+	if (level === 'impossible' && s.t >= s.nextDoom) {
+		s.nextDoom += 0.6;
+		for (let x = 2; x < W; x += 8) s.bullets.push({ x, y: -4, vx: 0, vy: 300 });
+	}
+
 	// enemy bullets
 	for (const b of s.bullets) {
 		b.x += b.vx * edt;
@@ -949,7 +1044,7 @@ function update(dt) {
 		}
 		for (const a of s.aliens) {
 			if (a.dead || a.state !== 'dive' || !pl.alive) continue;
-			if (Math.abs(a.x - pl.x) <= 9 && Math.abs(a.y - (PLAYER_Y + 5)) <= 8) {
+			if (Math.abs(a.x - pl.x) <= 3.5 + TYPES[a.type].w / 2 && Math.abs(a.y - (PLAYER_Y + 5)) <= 3.5 + TYPES[a.type].h / 2) {
 				hitAlien(a);
 				if (!a.dead) {
 					a.dead = true;
@@ -974,6 +1069,11 @@ function update(dt) {
 		addScore(bonus);
 		s.banner = { text: `WAVE CLEAR +${bonus}`, until: s.t + 1.8 };
 		s.nextWaveAt = s.t + 2.2;
+		if (level === 'hard' && !s.won && s.wave >= WIN_WAVE) {
+			s.won = true;
+			toast(`Wave ${WIN_WAVE} cleared on hard: you win! Now see how far you get.`, 4000, '#39ff14');
+			announce(`Wave ${WIN_WAVE} cleared on hard: you win! The run goes on.`);
+		}
 		s.bullets = [];
 	}
 	if (s.nextWaveAt && s.t >= s.nextWaveAt) {
@@ -998,7 +1098,8 @@ function render() {
 	for (const a of s.aliens) {
 		if (a.dead || (a.state === 'entry' && s.et < a.enterAt)) continue;
 		const art = ALIEN_ART[a.type][flap];
-		const colors = a.type === 'warden' && a.hp < TYPES.warden.hp ? ALIEN_COLORS.wardenHurt : ALIEN_COLORS[a.type];
+		const hurt = a.hp <= TYPES[a.type].hp / 2 ? ALIEN_COLORS[`${a.type}Hurt`] : null;
+		const colors = hurt ?? ALIEN_COLORS[a.type];
 		sprite(art, colors, a.x - art[0].length / 2, a.y - art.length / 2);
 	}
 
@@ -1025,7 +1126,7 @@ function render() {
 
 	// HUD
 	text(String(s.score).padStart(6, '0'), 4, 4, C.white);
-	const best = scores.length ? Math.max(scores[0].score, s.score) : s.score;
+	const best = Math.max(bestOn(scores, level)?.score ?? 0, s.score);
 	const hi = `HI ${best}`;
 	text(hi, W - 4 - textWidth(hi), 4, C.pink);
 	if (bulletTimeActive()) drawSlowBadge(ctx, W - 3 - slowBadgeWidth(), 14);
@@ -1047,17 +1148,14 @@ function render() {
 
 function drawIdle() {
 	centerText('NEBULA SWARM', 70, C.yellow, 2);
-	const rows = [
-		['drone', `${TYPES.drone.pts}   DIVING ${TYPES.drone.divePts}`],
-		['stinger', `${TYPES.stinger.pts}   DIVING ${TYPES.stinger.divePts}`],
-		['warden', `${TYPES.warden.pts}   DIVING ${TYPES.warden.divePts}`],
-	];
+	const rows = Object.entries(TYPES).map(([type, T]) => [type, `${String(T.pts).padEnd(5)}DIVING ${T.divePts}`]);
 	rows.forEach(([type, label], i) => {
 		const art = ALIEN_ART[type][0];
-		sprite(art, ALIEN_COLORS[type], 46, 120 + i * 22);
-		text(label, 70, 122 + i * 22, C.white);
+		const y = 94 + i * 17;
+		sprite(art, ALIEN_COLORS[type], 60 - art[0].length / 2, y - art.length / 2);
+		text(label, 78, y - 2, C.white);
 	});
-	centerText('WARDENS TAKE 2 HITS', 196, C.gray);
+	centerText('WARDENS TAKE 2 HITS, BRUISERS 5', 198, C.gray);
 	sprite(SHIP, SHIP_COLORS, W / 2 - 6, PLAYER_Y);
 }
 
@@ -1069,7 +1167,7 @@ function updateText(force = false) {
 	if (!force && now - lastText < 200) return;
 	lastText = now;
 	scoreEl.textContent = fmt(s ? s.score : 0);
-	livesEl.textContent = s && deusActive() ? '∞ (Deus Mode)' : String(s ? Math.max(0, s.lives) : LIVES);
+	livesEl.textContent = s && deusActive() ? '∞ (Deus Mode)' : String(s ? Math.max(0, s.lives) : LEVEL[level].lives);
 	waveEl.textContent = String(s ? Math.max(1, s.wave) : 1);
 }
 
@@ -1095,10 +1193,12 @@ function loadScores() {
 		list = [];
 	}
 	const now = Date.now();
-	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
-		.sort((a, b) => b.score - a.score)
-		.slice(0, SCORES_KEPT);
+	const fresh = keepPerLevel(
+		list
+			.filter((e) => e && typeof e.score === 'number' && typeof e.at === 'number' && e.at <= now + 60000)
+			.sort((a, b) => b.score - a.score),
+		SCORES_KEPT,
+	);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
 	return fresh;
 }
@@ -1114,9 +1214,9 @@ function save(list) {
 
 function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), ...(deus && { deus: true }), ...(slow && { slow: true }) });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }) });
 	scores.sort((a, b) => b.score - a.score);
-	scores = scores.slice(0, SCORES_KEPT);
+	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
 	renderScores();
 }
@@ -1130,9 +1230,10 @@ function when(at) {
 
 function renderScores() {
 	scoreList.replaceChildren(
-		...scores.slice(0, SCORES_SHOWN).map((e) => {
+		...toShow(scores, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
 			li.textContent = `${fmt(e.score)} points (${when(e.at)})`;
+			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
 			return li;
@@ -1177,6 +1278,13 @@ if (new URLSearchParams(location.search).has('debug')) {
 		},
 		keys,
 		killPlayer,
+		update,
+		get level() {
+			return level;
+		},
+		TYPES,
+		PLAYER_Y,
+		tryFire,
 		addScore,
 		clearWave() {
 			for (const a of s.aliens) a.dead = true;

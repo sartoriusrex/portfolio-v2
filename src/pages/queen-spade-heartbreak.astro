@@ -1,6 +1,7 @@
 ---
 import Roll from '../layouts/Roll.astro';
 import DesktopNote from '../components/DesktopNote.astro';
+import LevelPicker from '../components/LevelPicker.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -15,18 +16,28 @@ const opponents = [
 <Roll
 	slug="queen-spade-heartbreak"
 	description="Hearts: you against a wizard, a raptor and a goat. Dodge the hearts, fear the Queen of spades, keep your score low."
-	about="Hearts: you against Wizzle the wizard (left), Tiny Arms the raptor (across) and Gruff the goat (right). Press Start. Each hand you pass 3 cards (left, right, across, then a hold hand with no passing), then play 13 tricks. The 2 of clubs leads first, you must follow suit when you can, hearts can't be led until one has been played, and nobody may dump points on the very first trick. Each heart you take is 1 point and the Queen of spades is 13; take all 26 and everyone else gets 26 instead (shooting the moon). When someone hits 100, the lowest score wins. Click or tap a card to play it, or use the arrow keys to move along your hand and Enter to play. Your winning scores (lower is better) stay in this browser only, until 30 days after your last visit; nothing is sent anywhere. Cheat codes do something special."
+	about="Hearts: you against Wizzle the wizard (left), Tiny Arms the raptor (across) and Gruff the goat (right). Press Start. Each hand you pass 3 cards (left, right, across, then a hold hand with no passing), then play 13 tricks. The 2 of clubs leads first, you must follow suit when you can, hearts can't be led until one has been played, and nobody may dump points on the very first trick. Each heart you take is 1 point and the Queen of spades is 13; take all 26 and everyone else gets 26 instead (shooting the moon). When someone hits 100, the lowest score wins. Pick a level first: easy (to 50, careless opponents, and the Jack of diamonds takes 10 points off), medium (the classic), hard (sharp opponents, and whoever takes the 10 of clubs gets double points for that hand) or impossible (one point and you lose, and no help works). Click or tap a card to play it, or use the arrow keys to move along your hand and Enter to play. Your winning scores (lower is better) stay in this browser only, until 30 days after your last visit; nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
 	<main class="qh" id="qh">
 		<h1 class="qh-title">Hearts</h1>
-		<p class="qh-rules" id="qh-rules">Dodge the hearts (1 point each) and the Queen of spades (13). At 100, the lowest score wins.</p>
+		<p class="qh-rules" id="qh-rules">Dodge the hearts (1 point each) and the Queen of spades (13). At 100 (easy: 50), the lowest score wins.</p>
 		<p class="qh-controls">
-			Play: click or tap a card, or <kbd>←</kbd>/<kbd>→</kbd> and <kbd>Enter</kbd>.
+			Play: click or tap a card, or <kbd>←</kbd>/<kbd>→</kbd> and <kbd>Enter</kbd>. Pause: <kbd>Esc</kbd>.
 			<button type="button" class="qh-small" id="qh-sound" aria-pressed="true">Sound: on</button>
+				<button type="button" class="qh-small" id="qh-pause" hidden>Pause</button>
 		</p>
 		<DesktopNote accent="#fe53bb" />
+		<LevelPicker
+			accent="#fe53bb"
+			notes={{
+				easy: 'First to 50 ends it, careless opponents, and the Jack of diamonds takes 10 points off.',
+				medium: 'The classic, to 100.',
+				hard: 'Sharp opponents, and the 10 of clubs doubles your points for that hand.',
+				impossible: 'Take one single point and you lose.',
+			}}
+		/>
 		<details class="qh-how">
 			<summary>How Hearts works</summary>
 			<ul>
@@ -79,6 +90,11 @@ const opponents = [
 				<p class="qh-big" id="qh-between-title">Hand done</p>
 				<p class="qh-result" id="qh-between-body"></p>
 				<button type="button" class="qh-button" id="qh-next-button">Next hand</button>
+			</div>
+			<div class="qh-overlay" id="qh-paused" hidden>
+				<p class="qh-big">Paused</p>
+				<button type="button" class="qh-button" id="qh-resume-button">Resume</button>
+				<button type="button" class="qh-button qh-share" id="qh-restart-button">Restart</button>
 			</div>
 			<div class="qh-overlay" id="qh-over" hidden>
 				<p class="qh-big" id="qh-over-title">Game over</p>
@@ -581,6 +597,12 @@ const opponents = [
 		justify-content: center;
 		min-height: 0;
 		margin: 0.6em 0 0;
+	}
+
+	.qh-is-paused .qh-hand,
+	.qh-is-paused .qh-actions,
+	.qh-small[hidden] {
+		visibility: hidden;
 	}
 
 	/* ---------- overlays and buttons ---------- */

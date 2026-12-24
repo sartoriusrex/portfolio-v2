@@ -1,10 +1,28 @@
 import { summonGoat } from './goat.js';
-import { longGame } from './goat-time.js';
+import { goatComes } from './goat-time.js';
+import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelOf, levelPicker, toShow } from './levels.js';
+import { hidePrize, runEnded } from './prize.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
-import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { noteGameWon } from '../../lib/achievements.js';
 import { FACE_URLS, BACK_URL, cardName, isRed, rankOf, suitOf } from './velvet-deck-patience-cards.js';
+
+let level = 'medium';
+// Deus Mode, but never on impossible.
+const { deusActive, onDeusChange } = helpFor(() => level);
+
+/*
+	The levels. open: every card is dealt face up. draw: this many, no choice.
+	rounds: how often you may go through the stock. Impossible also has no undo,
+	one wrong move ends the game, and so does the clock after a minute (DOOM_AT).
+	Medium is the game as it was before there were levels.
+*/
+const LEVEL = {
+	easy: { open: true, rounds: Infinity },
+	medium: { rounds: Infinity },
+	hard: { draw: 3, rounds: 3 },
+	impossible: { draw: 3, rounds: 1 },
+};
 
 /*
 	Solitaire (Klondike): stock, waste, 4 foundations, 7 tableau piles.
@@ -15,12 +33,12 @@ import { FACE_URLS, BACK_URL, cardName, isRed, rankOf, suitOf } from './velvet-d
 	  best spot, double-click for a foundation. Keyboard: Enter (a click with
 	  detail 0) picks up and drops, arrows move between piles.
 	- Score = seconds to win (LOWER is better), kept (until 30 days after the last visit) in
-	  localStorage "velvet-deck-patience.scores" as [{score, at, draw}].
+	  localStorage "velvet-deck-patience.scores" as [{score, at, draw, level}].
 */
 
 const SLUG = 'velvet-deck-patience';
 const SCORE_KEY = `${SLUG}.scores`;
-const SCORES_KEPT = 10;
+const SCORES_KEPT = 10; // per level
 const SCORES_SHOWN = 5;
 
 const FOUNDS = ['f0', 'f1', 'f2', 'f3'];
@@ -45,7 +63,9 @@ const pauseBtn = /** @type {HTMLButtonElement} */ ($('sol-pause'));
 const hintBtn = $('sol-hint');
 const pausedEl = $('sol-paused');
 const resumeBtn = $('sol-resume');
+const restartBtn = $('sol-restart');
 const winEl = $('sol-win');
+const winTitle = $('sol-win-title');
 const winResult = $('sol-win-result');
 const againBtn = $('sol-again');
 const shareBtn = $('sol-share');
@@ -56,13 +76,14 @@ const motionOff = () => root.classList.contains('motion-off');
 
 // ---------- state ----------
 
-/** @type {{piles: Record<string, number[]>, up: boolean[], draw: number, moves: number}} */
+/** turns: how often the waste was turned over. @type {{piles: Record<string, number[]>, up: boolean[], draw: number, moves: number, turns: number}} */
 let g;
 let history = [];
 let drawMode = 1;
 let seed = 0;
 let started = false;
 let won = false;
+let lost = false; // impossible only
 let paused = false;
 let autoRunning = false;
 let elapsed = 0;
@@ -109,16 +130,17 @@ function deal(s = randomSeed()) {
 	}
 	const piles = emptyPiles();
 	const up = Array(52).fill(false);
+	const { open, draw = drawMode } = LEVEL[level];
 	let k = 0;
 	for (let row = 0; row < 7; row++) {
 		for (let col = row; col < 7; col++) {
 			const id = deck[k++];
 			piles[`t${col}`].push(id);
-			if (col === row) up[id] = true;
+			if (open || col === row) up[id] = true;
 		}
 	}
 	piles.stock = deck.slice(k);
-	g = { piles, up, draw: drawMode, moves: 0 };
+	g = { piles, up, draw, moves: 0, turns: 0 };
 	runId = Date.now();
 	resetRun();
 }
@@ -131,7 +153,7 @@ let runId = 0;
 function resetRun() {
 	hinted = false;
 	history = [];
-	started = won = paused = autoRunning = false;
+	started = won = lost = paused = autoRunning = false;
 	elapsed = runningSince = 0;
 	held = null;
 	clearInterval(ticker);
@@ -181,7 +203,7 @@ function foundationFor(id, from = null, st = g) {
 const isWon = (st = g) => FOUNDS.reduce((s, f) => s + st.piles[f].length, 0) === 52;
 
 function snapshot() {
-	return { piles: Object.fromEntries(PILES.map((k) => [k, [...g.piles[k]]])), up: [...g.up], moves: g.moves };
+	return { piles: Object.fromEntries(PILES.map((k) => [k, [...g.piles[k]]])), up: [...g.up], moves: g.moves, turns: g.turns };
 }
 
 function move(from, idx, to) {
@@ -202,10 +224,13 @@ function move(from, idx, to) {
 	return { cards, revealed };
 }
 
+/** Is there anything left to draw, or to turn over? */
+const canDraw = (st = g) => st.piles.stock.length > 0 || (st.piles.waste.length > 0 && st.turns + 1 < LEVEL[level].rounds);
+
 function drawStock(st = g) {
 	const s = st.piles.stock;
 	const w = st.piles.waste;
-	if (!s.length && !w.length) return null;
+	if (!canDraw(st)) return null;
 	const drawn = [];
 	if (s.length) {
 		const k = Math.min(st.draw, s.length);
@@ -216,6 +241,7 @@ function drawStock(st = g) {
 			drawn.push(id);
 		}
 	} else {
+		st.turns++;
 		while (w.length) {
 			const id = /** @type {number} */ (w.pop());
 			st.up[id] = false;
@@ -243,7 +269,8 @@ function bestTarget(key, i) {
 	return empty;
 }
 
-const firstUp = (key, st = g) => st.piles[key].findIndex((id) => st.up[id]);
+/** The deepest card of a pile you can pick up, with everything on it. */
+const firstUp = (key, st = g) => st.piles[key].findIndex((_, i) => runFrom(key, i, st));
 
 /** Deus Mode: one sensible legal move, or a draw, or null. */
 function findHint() {
@@ -269,7 +296,7 @@ function findHint() {
 		const run = runFrom(k, 0);
 		for (const t of TABLEAU) if (g.piles[t].length && canDrop(run, t, k)) return { from: k, i: 0, to: t };
 	}
-	if (g.piles.stock.length || g.piles.waste.length) return { draw: true };
+	if (canDraw()) return { draw: true };
 	return null;
 }
 
@@ -277,7 +304,7 @@ function findHint() {
 function autoPlan() {
 	if (g.piles.stock.length) return null;
 	if (TABLEAU.some((k) => g.piles[k].some((id) => !g.up[id]))) return null;
-	const sim = { piles: Object.fromEntries(PILES.map((k) => [k, [...g.piles[k]]])), up: [...g.up], draw: g.draw, moves: 0 };
+	const sim = { piles: Object.fromEntries(PILES.map((k) => [k, [...g.piles[k]]])), up: [...g.up], draw: g.draw, moves: 0, turns: g.turns };
 	const steps = [];
 	let idle = 0;
 	while (!isWon(sim)) {
@@ -300,7 +327,7 @@ function autoPlan() {
 		}
 		const left = sim.piles.stock.length + sim.piles.waste.length;
 		if (!left || ++idle > 2 * left + 4) return null;
-		drawStock(sim);
+		if (!drawStock(sim)) return null;
 		steps.push({ draw: true });
 	}
 	return steps;
@@ -391,6 +418,7 @@ function slotLabel(key) {
 	if (key === 'stock') {
 		const w = g.piles.waste.length;
 		if (n) return `Stock, ${n} card${n === 1 ? '' : 's'} left. Draw ${Math.min(g.draw, n)}`;
+		if (w && !canDraw()) return 'Stock empty, and no turns left';
 		if (w) return `Stock empty. Turn the waste over (${w} card${w === 1 ? '' : 's'})`;
 		return 'Stock and waste empty';
 	}
@@ -471,7 +499,7 @@ function render({ animate = true, focus = null } = {}) {
 		const slot = slotEls[key];
 		slot.hidden = key !== 'stock' && ids.length > 0;
 		slot.classList.toggle('sol-slot-cover', key === 'stock' && ids.length > 0);
-		slot.classList.toggle('sol-slot-recycle', key === 'stock' && !ids.length && g.piles.waste.length > 0);
+		slot.classList.toggle('sol-slot-recycle', key === 'stock' && !ids.length && canDraw());
 		slot.setAttribute('aria-label', slotLabel(key));
 		if (key[0] === 't' && ids.length) height = Math.max(height, M.topY + offsetIn(key, ids.length - 1).y + M.ch);
 	}
@@ -540,7 +568,7 @@ function busy(on) {
 	else releaseQuiet('velvet-deck-patience');
 }
 
-const inProgress = () => started && !won && !autoRunning;
+const inProgress = () => started && !won && !lost && !autoRunning;
 
 function doMove(from, i, to, { focus = null } = {}) {
 	const r = move(from, i, to);
@@ -552,7 +580,8 @@ function doMove(from, i, to, { focus = null } = {}) {
 }
 
 function doDraw() {
-	if (!g.piles.stock.length && !g.piles.waste.length) {
+	if (!canDraw()) {
+		nudge(slotEls.stock);
 		announce('Nothing left to draw.');
 		return;
 	}
@@ -565,6 +594,7 @@ function doDraw() {
 
 function afterAction(focus) {
 	if (!started) {
+		hidePrize();
 		started = true;
 		busy(true);
 		tStart();
@@ -610,11 +640,12 @@ function runAuto(steps) {
 }
 
 function undo() {
-	if (!history.length || won || autoRunning || paused) return;
+	if (level === 'impossible' || !history.length || won || lost || autoRunning || paused) return;
 	const s = history.pop();
 	g.piles = s.piles;
 	g.up = s.up;
 	g.moves = s.moves;
+	g.turns = s.turns;
 	held = null;
 	clearHint();
 	render();
@@ -651,6 +682,7 @@ function keyAction(key, i) {
 		}
 		const cards = runFrom(h.key, h.i);
 		if (!cards || !canDrop(cards, key, h.key)) {
+			if (level === 'impossible') return lose(`${cardName(cards ? cards[0] : 0)} can't go on ${describeTop(key)}.`);
 			announce(`${cardName(cards ? cards[0] : 0)} can't go on ${describeTop(key)}. Pick another pile, or Escape to put it back.`);
 			return;
 		}
@@ -695,6 +727,7 @@ function tapAction(key, i, e, el) {
 	const target = bestTarget(key, i);
 	if (target) doMove(key, i, target);
 	else {
+		if (level === 'impossible') return lose(`${cardName(id)} had nowhere to go.`);
 		nudge(el);
 		announce(`No move for ${cardName(id)}.`);
 	}
@@ -704,7 +737,7 @@ let suppressClickUntil = 0;
 
 board.addEventListener('click', (e) => {
 	const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.sol-card, .sol-slot'));
-	if (!el || paused || won || autoRunning) return;
+	if (!el || paused || won || lost || autoRunning) return;
 	if (performance.now() < suppressClickUntil) return;
 	const key = el.dataset.pile ?? '';
 	const i = el.classList.contains('sol-card') ? +(el.dataset.i ?? -1) : -1;
@@ -714,7 +747,7 @@ board.addEventListener('click', (e) => {
 
 board.addEventListener('dblclick', (e) => {
 	e.preventDefault();
-	if (paused || won || autoRunning) return;
+	if (paused || won || lost || autoRunning) return;
 	const id = lastTap.id;
 	if (id < 0 || performance.now() - lastTap.t > 700) return;
 	if (!(/** @type {HTMLElement} */ (e.target).closest('.sol-card')) || Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) > 14) return;
@@ -729,7 +762,7 @@ board.addEventListener('dblclick', (e) => {
 let drag = null;
 
 board.addEventListener('pointerdown', (e) => {
-	if (e.button !== 0 || paused || won || autoRunning || drag) return;
+	if (e.button !== 0 || paused || won || lost || autoRunning || drag) return;
 	const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('.sol-card'));
 	if (!el) return;
 	const key = el.dataset.pile ?? '';
@@ -780,6 +813,13 @@ function dropTarget(d) {
 	return best;
 }
 
+/** The other pile a card was dropped on, where it doesn't fit. Next to the piles is fine. */
+function wrongPile(d) {
+	const r = d.els[0].getBoundingClientRect();
+	const need = (r.width * r.height) / 3;
+	return [...FOUNDS, ...TABLEAU].find((key) => key !== d.key && overlap(r, (top(key) >= 0 ? cardEls[top(key)] : slotEls[key]).getBoundingClientRect()) > need) ?? null;
+}
+
 function endDrag(e, cancelled) {
 	if (!drag || e.pointerId !== drag.pid) return;
 	const d = drag;
@@ -789,7 +829,9 @@ function endDrag(e, cancelled) {
 	suppressClickUntil = performance.now() + 80;
 	for (const el of d.els) el.classList.remove('sol-dragging');
 	const target = cancelled ? null : dropTarget(d);
+	const wrong = !target && !cancelled && level === 'impossible' ? wrongPile(d) : null;
 	if (!target || !doMove(d.key, d.i, target)) render();
+	if (wrong) lose(`${cardName(d.cards[0])} can't go on ${describeTop(wrong)}.`);
 }
 
 board.addEventListener('pointerup', (e) => endDrag(e, false));
@@ -834,7 +876,7 @@ document.addEventListener('keydown', (e) => {
 		undo();
 		return;
 	}
-	if (!el || paused || won || autoRunning) return;
+	if (!el || paused || won || lost || autoRunning) return;
 	const key = el.dataset.pile ?? '';
 	const i = el.classList.contains('sol-card') ? +(el.dataset.i ?? -1) : -1;
 	const p = g.piles[key];
@@ -884,6 +926,7 @@ function tStop() {
 		runningSince = 0;
 	}
 }
+const clockText = () => fmt(Math.floor(elapsedNow() / 1000)) + (level === 'impossible' ? ` / ${fmt(DOOM_AT)}` : '');
 const elapsedNow = () => elapsed + (runningSince ? performance.now() - runningSince : 0);
 
 function fmt(secs) {
@@ -897,18 +940,23 @@ function fmt(secs) {
 function startTicker() {
 	clearInterval(ticker);
 	ticker = setInterval(() => {
-		timeEl.textContent = fmt(Math.floor(elapsedNow() / 1000));
+		timeEl.textContent = clockText();
+		if (level === 'impossible' && inProgress() && elapsedNow() >= DOOM_AT * 1000) lose('A minute is up. The house wins.');
 	}, 250);
 }
 
 function updateStatus() {
-	timeEl.textContent = fmt(Math.floor(elapsedNow() / 1000));
+	const { draw, rounds } = LEVEL[level];
+	timeEl.textContent = clockText();
 	movesEl.textContent = String(g.moves);
-	undoBtn.disabled = !history.length || won || autoRunning || paused;
+	undoBtn.disabled = level === 'impossible' || !history.length || won || lost || autoRunning || paused;
 	pauseBtn.disabled = !inProgress();
 	pauseBtn.textContent = paused ? 'Resume' : 'Pause';
 	pauseBtn.setAttribute('aria-pressed', String(paused));
-	drawBtn.textContent = `Draw: ${drawMode} card${drawMode === 1 ? '' : 's'}${drawMode !== g.draw ? ' (next game)' : ''}`;
+	drawBtn.disabled = Boolean(draw);
+	const left = rounds - 1 - g.turns;
+	if (draw) drawBtn.textContent = `Draw: ${draw} cards, ${left > 0 ? `${left} turn${left === 1 ? '' : 's'} left` : 'last round'}`;
+	else drawBtn.textContent = `Draw: ${drawMode} card${drawMode === 1 ? '' : 's'}${drawMode !== g.draw ? ' (next game)' : ''}`;
 }
 
 function pause() {
@@ -946,6 +994,7 @@ document.addEventListener('visibilitychange', () => {
 
 pauseBtn.addEventListener('click', () => (paused ? resume() : pause()));
 resumeBtn.addEventListener('click', resume);
+restartBtn.addEventListener('click', restart);
 undoBtn.addEventListener('click', undo);
 newBtn.addEventListener('click', () => newGame());
 againBtn.addEventListener('click', () => newGame());
@@ -959,7 +1008,8 @@ drawBtn.addEventListener('click', () => {
 	updateStatus();
 });
 shareBtn.addEventListener('click', () => {
-	shareScore(shareBtn, `I won Solitaire in ${fmt(lastWin.secs)} (${lastWin.moves} moves) 🃏 Can you beat my time?`);
+	if (lost) shareScore(shareBtn, `I lasted ${fmt(lastWin.secs)} in Solitaire on impossible 🃏 Can you beat it? (No.)`);
+	else shareScore(shareBtn, `I won Solitaire on ${level} in ${fmt(lastWin.secs)} (${lastWin.moves} moves) 🃏 Can you beat my time?`);
 });
 
 // ---------- Deus Mode: divine hint ----------
@@ -977,7 +1027,7 @@ function clearHint() {
 
 hintBtn.addEventListener('click', () => {
 	syncDeus();
-	if (!deusActive() || won || autoRunning || paused) return;
+	if (!deusActive() || won || lost || autoRunning || paused) return;
 	clearHint();
 	hinted = true;
 	const h = findHint();
@@ -1009,11 +1059,16 @@ function win() {
 	const secs = Math.max(1, Math.round(elapsed / 1000));
 	lastWin = { secs, moves: g.moves };
 	const before = loadScores();
-	const prevBest = before.find((e) => !e.lost)?.score ?? Infinity;
+	const prevBest = bestOn(
+		before.filter((e) => !e.lost),
+		level,
+	)?.score ?? Infinity;
 	recordScore(secs);
+	runEnded(level, elapsed);
 	// The Goat may come 6.5 s later; Zeus (if this unlocks him) waits for it.
 	noteGameWon(SLUG, { zeusAfter: 7500 });
 	const isBest = secs < prevBest;
+	winTitle.textContent = 'You win!';
 	winResult.textContent =
 		`${fmt(secs)} (${secs} second${secs === 1 ? '' : 's'}), ${g.moves} moves.` +
 		(isBest ? ' New best!' : ` Best: ${fmt(prevBest)}.`);
@@ -1024,8 +1079,8 @@ function win() {
 	announce(`You win! ${winResult.textContent}`);
 	if (!motionOff()) startCascade();
 	clearTimeout(goatTimer);
-	// Only after more than 5 minutes on the clock.
-	if (!longGame(elapsed)) return;
+	// The Goat only comes for a win on hard.
+	if (!goatComes(level, true)) return;
 	goatTimer = setTimeout(
 		() => {
 			if (!won) return;
@@ -1040,13 +1095,45 @@ function win() {
 	);
 }
 
+/** Impossible only: a wrong move, or a minute on the clock. */
+function lose(why) {
+	if (!inProgress() && started) return;
+	started = true;
+	recordUnfinished();
+	lost = true;
+	drag = held = null;
+	tStop();
+	busy(false);
+	clearInterval(ticker);
+	clearHint();
+	const secs = Math.floor(elapsed / 1000);
+	lastWin = { secs, moves: g.moves };
+	winTitle.textContent = 'Game over';
+	winResult.textContent = `${why} ${fmt(secs)}, ${g.moves} move${g.moves === 1 ? '' : 's'}.`;
+	winEl.hidden = false;
+	for (const el of cardEls) el.classList.remove('sol-dragging');
+	render({ animate: false });
+	updateStatus();
+	againBtn.focus();
+	announce(`Game over. ${winResult.textContent}`);
+}
+
+/** From the pause screen, or for another level. */
+function restart() {
+	newGame();
+	focusPile('stock');
+}
+
 function newGame(s) {
 	const wasInBoardOrWin = winEl.contains(document.activeElement) || board.contains(document.activeElement);
 	clearTimeout(goatTimer);
 	clearHint();
 	stopCascade(true);
 	recordUnfinished();
+	if (started && !won && !lost) runEnded(level, elapsedNow());
+	level = picker.level;
 	deal(s);
+	syncDeus();
 	busy(false);
 	winEl.hidden = true;
 	pausedEl.hidden = true;
@@ -1148,10 +1235,12 @@ function loadScores() {
 		list = [];
 	}
 	const now = Date.now();
-	const fresh = list
-		.filter((e) => e && typeof e.score === 'number' && e.score > 0 && typeof e.at === 'number' && e.at <= now + 60000)
-		.sort(byRank)
-		.slice(0, SCORES_KEPT);
+	const fresh = keepPerLevel(
+		list
+			.filter((e) => e && typeof e.score === 'number' && e.score > 0 && typeof e.at === 'number' && e.at <= now + 60000)
+			.sort(byRank),
+		SCORES_KEPT,
+	);
 	if (raw !== null && JSON.stringify(fresh) !== raw) save(fresh);
 	return fresh;
 }
@@ -1167,19 +1256,19 @@ function save(list) {
 
 function recordScore(score, cards = null) {
 	scores = loadScores().filter((e) => e.id !== runId);
-	const e = { score, at: Date.now(), draw: g.draw, id: runId };
+	const e = { score, at: Date.now(), draw: g.draw, id: runId, level };
 	if (hinted) e.deus = true;
 	if (cards !== null) Object.assign(e, { lost: true, cards });
 	scores.push(e);
 	scores.sort(byRank);
-	scores = scores.slice(0, SCORES_KEPT);
+	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
 	renderScores();
 }
 
 /** Giving up (a new deal, or leaving the page): it still counts as played. */
 function recordUnfinished() {
-	if (!started || won) return;
+	if (!started || won || lost) return;
 	const cards = PILES.filter((k) => k[0] === 'f').reduce((n, k) => n + g.piles[k].length, 0);
 	recordScore(Math.max(1, Math.round(elapsedNow() / 1000)), cards);
 }
@@ -1194,9 +1283,10 @@ function when(at) {
 
 function renderScores() {
 	scoreList.replaceChildren(
-		...scores.slice(0, SCORES_SHOWN).map((e) => {
+		...toShow(scores, SCORES_SHOWN).map((e) => {
 			const li = document.createElement('li');
-			li.textContent = `${e.lost ? `${e.cards ?? 0} of 52 cards, not finished` : fmt(e.score)}${e.draw === 3 ? ' (draw 3)' : ''}, ${when(e.at)}`;
+			li.textContent = `${e.lost ? `${e.cards ?? 0} of 52 cards, not finished` : fmt(e.score)}${e.draw === 3 && !LEVEL[levelOf(e)].draw ? ' (draw 3)' : ''}, ${when(e.at)}`;
+			li.append(levelMark(e));
 			if (e.deus) {
 				const mark = document.createElement('span');
 				mark.title = 'Won with a Divine hint';
@@ -1214,6 +1304,16 @@ function renderScores() {
 }
 
 // ---------- boot ----------
+
+// Picked before the first move; another one halfway means a new game.
+const picker = levelPicker(
+	SLUG,
+	() => {
+		if (!started) newGame();
+	},
+	{ playing: () => started && !won && !lost, pause, restart, resumeButton: resumeBtn },
+);
+level = picker.level;
 
 measure();
 deal();
@@ -1236,7 +1336,7 @@ if (new URLSearchParams(location.search).has('debug')) {
 	window.solDebug = {
 		get state() {
 			return JSON.parse(
-				JSON.stringify({ piles: g.piles, up: g.up, draw: g.draw, moves: g.moves, started, won, paused, autoRunning, held, history: history.length, seed, elapsed: elapsedNow() }),
+				JSON.stringify({ piles: g.piles, up: g.up, draw: g.draw, moves: g.moves, turns: g.turns, level, started, won, lost, paused, autoRunning, held, history: history.length, seed, elapsed: elapsedNow() }),
 			);
 		},
 		deal: (s) => newGame(s),

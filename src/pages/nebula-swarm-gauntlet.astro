@@ -1,6 +1,7 @@
 ---
 import Roll from '../layouts/Roll.astro';
 import DesktopNote from '../components/DesktopNote.astro';
+import LevelPicker from '../components/LevelPicker.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
@@ -9,17 +10,26 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="nebula-swarm-gauntlet"
 	description="Nebula Swarm: a pixel space shooter. Hold the line at the bottom of the screen while an alien swarm swoops in, forms up and dive-bombs you."
-	about="Nebula Swarm: a fixed shooter, and it's meant to be hard. Press Start (or Enter). Move with ← → or A / D, fire with Space (hold it to keep firing; two of your shots fit on screen at once). On a phone or with a mouse: press on the game and drag to steer; it fires while you hold. Each wave swoops in, settles into a swaying formation, then aliens peel off and dive at you, curving and shooting. Green drones are worth 50 (100 while diving), pink stingers 80 (160), orange-crowned wardens 150 (400) and take two hits; when a warden dives, stingers escort it. Clearing a wave pays 500 × the wave number. Every wave sends more divers, faster, with more bullets; from wave 2 the formation shoots too. You get 3 ships, plus one at 20,000 and one at 70,000. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
+	about="Nebula Swarm: a fixed shooter, and it's meant to be hard. Press Start (or Enter). Move with ← → or A / D, fire with Space (hold it to keep firing; two of your shots fit on screen at once). On a phone or with a mouse: press on the game and drag to steer; it fires while you hold. Each wave swoops in, settles into a swaying formation, then aliens peel off and dive at you, curving and shooting. Green drones are worth 50 (100 while diving), pink stingers 80 (160), orange-crowned wardens 150 (400) and take two hits, tiny red darts 120 (240) and are very fast, pale phantoms 180 (450) and zigzag, big orange bruisers 300 (800), take five hits and fire three shots at a time; when a warden dives, stingers escort it. Clearing a wave pays 500 × the wave number. Every wave sends more divers, faster, with more bullets; from wave 2 the formation shoots too. Pick a level first: easy (5 ships), medium (3 ships), hard (3 ships; clear wave 8 to win) or impossible (one ship, and no help works). There is an extra ship at 20,000 and one at 70,000, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
 	<main class="nsg">
 		<h1 class="nsg-title">Nebula Swarm</h1>
-		<p class="nsg-rules" id="nsg-rules">Shoot the swarm. Dodge the divers. Three ships, no mercy.</p>
+		<p class="nsg-rules" id="nsg-rules">Shoot the swarm. Dodge the divers. No mercy.</p>
 		<p class="nsg-controls">
 			Move: <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. Fire: <kbd>Space</kbd> (hold). Touch: drag on the game, it fires while you hold. Pause: <kbd>Esc</kbd>.
 		</p>
 		<DesktopNote accent="#39ff14" />
+		<LevelPicker
+			accent="#39ff14"
+			notes={{
+				easy: 'Five ships, slower bullets, longer pauses.',
+				medium: 'The original, with three new kinds of ships from wave 2 on.',
+				hard: 'Starts where wave 3 used to be. Clear wave 8 to win.',
+				impossible: 'One ship. Nobody lasts much more than a minute.',
+			}}
+		/>
 
 		<div class="nsg-cabinet" id="nsg-game" tabindex="0" aria-describedby="nsg-rules nsg-status">
 			<canvas
@@ -37,6 +47,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<div class="nsg-overlay" id="nsg-paused" hidden>
 				<p class="nsg-big">Paused</p>
 				<button type="button" class="nsg-button" id="nsg-resume-button">Resume</button>
+				<button type="button" class="nsg-button nsg-share" id="nsg-restart-button">Restart</button>
 				<!-- A hint to a cheat code. -->
 				<p class="nsg-tip" data-reveal="hidden-text" data-reveal-label="on the Paused screen">No god mode in here. Doom players brought their own.</p>
 			</div>
