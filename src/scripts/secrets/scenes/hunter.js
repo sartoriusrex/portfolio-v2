@@ -120,7 +120,7 @@ function light(g, H, floor) {
 		// Again below the cone's edge, so the whole pool is equally bright.
 		g.save();
 		g.beginPath();
-		g.rect(-w - 1, floor + 1, w * 2 + 2, w);
+		g.rect(-w - 1, floor, w * 2 + 2, w);
 		g.clip();
 		oval(g, '#ffdf8a', 0, floor, w, w / 9);
 		g.restore();
