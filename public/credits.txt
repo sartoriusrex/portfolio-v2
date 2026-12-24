@@ -7,10 +7,10 @@ Licenses
   CC BY-SA 4.0   https://creativecommons.org/licenses/by-sa/4.0/
 
 The car ("wedontneedroads")
-  "DeLorean DMC-12 Side View" by Carfanatic2019, CC BY-SA 4.0
-  https://commons.wikimedia.org/wiki/File:DeLorean_DMC-12_Side_View.jpg
-  Changes: cut out, made smaller, recolored and turned into pixel art; a display
-  stand was painted out. The pixel art is under CC BY-SA 4.0, too.
+  "DeLorean DMC-12 Classic-Days 2022 IMG 7215" by Alexander Migl, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:DeLorean_DMC-12_Classic-Days_2022_IMG_7215.jpg
+  Changes: the car alone, traced as small pixel art in a few flat colors.
+  The pixel art is under CC BY-SA 4.0, too.
 
 The creatures ("ichooseyou")
   Front sprites from Tuxemon, https://www.tuxemon.org/
