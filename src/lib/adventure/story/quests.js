@@ -166,7 +166,7 @@ He leans in closer. “She swears,” he says. “I should probably warn you. Sh
 visit('nakatomi', 4, { when: (g) => g.quests.donut === 'open' && !g.flags.donutbag, t: 'Think about where a cat would go', to: 'donut.search' });
 scene('donut.search', {
 	title: 'Looking for Donut',
-	text: 'Light brown and black, fluffy, a tiara. It would be easier if half the city weren’t light brown and black now, too.',
+	text: 'Light brown and black, fluffy, wearing a tiara. It would be easier if half the city weren’t light brown and black now, too.',
 	options: [
 		{ t: 'Search the roofs', roll: ['dexterity', 12], to: 'donut.roofs', no: 'donut.slip', when: (g) => !g.flags.dRoofs },
 		{ t: 'Ask at the fish market', roll: ['charm', 12], to: 'donut.fish', no: 'donut.nofish', when: (g) => !g.flags.dFish },
@@ -193,7 +193,7 @@ scene('donut.court', {
 	title: 'The court of the Rat King',
 	text: `You come out in a hall as big as a church. In the middle of it, on a throne made of bones and lost gloves, sits something that used to be nine rats and has never stopped arguing about it.
 
-And in front of the throne stands a small, fluffy, light brown and black cat in a tiara.
+And in front of the throne stands a small, fluffy, light brown and black cat with a tiara.
 
 “You call this a PLAGUE?” she says. “I’ve COUGHED UP better plagues. I had a cold last spring that would’ve put your whole family in the ground, you nine-assed son of a sewer pipe.”
 

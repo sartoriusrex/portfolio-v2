@@ -164,7 +164,7 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 	}
 	if (edge.karl) {
 		b.us.push(...karlAndDonut(hero.level));
-		say(b, 'A door opens in the empty air, and behind it is a flight of stairs, and down the stairs, on his back, comes a large man with long brown hair, a sleeveless black jacket and still no shoes. On his chest, riding him like a sled, sits a fluffy light brown and black cat in a tiara and black sunglasses. “I TOLD you they were glowing,” says Karl. Donut looks at you over the top of the sunglasses. “Still adequate, I see,” she says. “Is that a DRAGON?”', 'big');
+		say(b, 'A door opens in the empty air, and behind it is a flight of stairs, and down the stairs, on his back, comes a large man with long brown hair, a sleeveless black jacket and still no shoes. On his chest, riding him like a sled, sits a fluffy light brown and black cat wearing a tiara and black sunglasses. “I TOLD you they were glowing,” says Karl. Donut looks at you over the top of the sunglasses. “Still adequate, I see,” she says. “Is that a DRAGON?”', 'big');
 	}
 	if (edge.held) b.them[0].state.stun = 1;
 	if (edge.grounded) b.them[0].ac -= 2;

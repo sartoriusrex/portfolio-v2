@@ -288,7 +288,7 @@ scene('gossip', {
 	text: (g) => g.gossip,
 	options: [{ t: 'Ask somebody else', to: 'gossip' }, { t: 'That’ll do', to: 'spot' }],
 });
-const DREAMS = ['You dream about a mountain, and the mountain is breathing.', 'You dream that you’re late for a test at a school you never went to.', 'You dream about a cat in a tiara. She calls you something that you have to look up in the morning.', 'You dream that you’re flying, and it’s lovely, right up until you see whose claws you’re in.', 'You don’t dream at all. The bed is that good.', 'You dream that somebody is reading your story and pressing Enter.', 'You dream about an enormous boulder. It’s right behind you, and it’s in no hurry.', 'You dream about a red goat. He’s just standing there, writing something down.'];
+const DREAMS = ['You dream about a mountain, and the mountain is breathing.', 'You dream that you’re late for a test at a school you never went to.', 'You dream about a cat with a tiara. She calls you something that you have to look up in the morning.', 'You dream that you’re flying, and it’s lovely, right up until you see whose claws you’re in.', 'You don’t dream at all. The bed is that good.', 'You dream that somebody is reading your story and pressing Enter.', 'You dream about an enormous boulder. It’s right behind you, and it’s in no hurry.', 'You dream about a red goat. He’s just standing there, writing something down.'];
 scene('slept', { title: 'Morning', enter: (g) => g.site?.length && oddNight(g, random(g)), text: (g) => pick(g, DREAMS), options: [{ t: 'Get up', to: 'town' }] });
 
 // ---------------------------------------------------------------- shops

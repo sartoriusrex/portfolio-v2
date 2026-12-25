@@ -506,7 +506,7 @@ The dragon gets up, all of her, and comes across the ice toward you. She bends d
 
 ${{ egg: g.flags.egg === 'have' ? 'Something goes “crack” behind her, and a small voice says: “Mew?” She nudges him over to you with her nose, blanket and hat and all. “His name is Reginald,” she whispers. “You’re his uncle now. All of you. Even the one with the feet.”' : '“They took my egg,” she says after a while, in a small voice, for a dragon. “Will you help me look?” Of course you will. The dwarves have the vault open before you’ve even knocked. You would, too.', hoard: '“They took my gold,” she says. “I was SO angry about it.” She thinks. “It was mostly cups.”', tunnel: 'Far below, the train goes through, and she pricks up her ears. “Is that a BIRD?” says the dragon.' }[g.motive]}
 
-“So,” says Karl. He’s flat on his back in the snow, barefoot, with his long brown hair all over the place and a cat in a tiara and sunglasses sitting on his face. “That was plan C.”
+“So,” says Karl. He’s flat on his back in the snow, barefoot, with his long brown hair all over the place and a cat wearing a tiara and sunglasses sitting on his face. “That was plan C.”
 
 “What were A and B?” you ask.
 

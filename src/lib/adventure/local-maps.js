@@ -237,7 +237,7 @@ export const LOCAL = {
 			[14, 9, 6, 4, 'pizza', 'An empty lair', 'Pizza boxes. Four sizes of headband.'],
 			[28, 3, 6, 4, 'bones', 'Rat nursery', 'Awww. No.'],
 			[13, 19, 6, 4, 'chest', 'Smugglers’ cache', 'Property of nobody, officially.'],
-			[33, 15, 8, 7, 'throne', 'Court of the Rat King', 'A cat in a tiara is losing, and denies it.'],
+			[33, 15, 8, 7, 'throne', 'Court of the Rat King', 'A cat with a tiara is losing, and denies it.'],
 		],
 	},
 	willy: {
