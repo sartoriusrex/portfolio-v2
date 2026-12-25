@@ -56,7 +56,7 @@ export async function adventure(ctx) {
 		const full = free < 0 ? 'all three places are taken: delete one first' : '';
 		return {
 			head: 'The Black Dragon of the Devil’s Horns',
-			body: [['A choose-your-own adventure with dice. It takes several hours, and most people lose the first time.'], [`Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Some browsers (Safari) may forget sites you have not opened for a week: S in the game saves a file.`, C.dim]],
+			body: [['A choose-your-own adventure with dice. It takes several hours, and most people lose the first time.'], [`Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Some browsers (Safari) may forget sites you haven’t opened for a week: S in the game saves a file.`, C.dim]],
 			opts: [
 				...games.map(({ s, i }) => ({ t: `Continue: ${s.hero.name} the ${CLASSES[s.hero.cls].name}`, note: `day ${s.day}, level ${s.hero.level}`, go: () => ((slot = i), (g = s), tellGame(g), show(gamePage)) })),
 				{ t: 'Start a new adventure', off: full, go: () => show(namePage) },
@@ -69,7 +69,7 @@ export async function adventure(ctx) {
 		};
 	}
 	function deletePage() {
-		return { head: 'Delete a game', body: [['Which one? It cannot be undone.']], esc: () => show(titlePage), opts: [...saves.slots.map((s, i) => s && { t: `${s.hero.name}, day ${s.day}`, go: () => ((saves.slots[i] = null), writeSaves(saves), show(titlePage)) }).filter(Boolean), { t: 'None of them', go: () => show(titlePage) }] };
+		return { head: 'Delete a game', body: [['Which one? It can’t be undone.']], esc: () => show(titlePage), opts: [...saves.slots.map((s, i) => s && { t: `${s.hero.name}, day ${s.day}`, go: () => ((saves.slots[i] = null), writeSaves(saves), show(titlePage)) }).filter(Boolean), { t: 'None of them', go: () => show(titlePage) }] };
 	}
 	function load(into) {
 		const input = document.createElement('input');
@@ -85,7 +85,7 @@ export async function adventure(ctx) {
 				tellGame(g);
 				writeSaves(saves);
 				show(gamePage);
-			} else show(() => ({ head: 'That did not work', body: [['This file is not a saved adventure, or it is from a different version.']], opts: [{ t: 'Back', go: () => show(titlePage) }], esc: () => show(titlePage) }));
+			} else show(() => ({ head: 'That didn’t work', body: [['This file isn’t a saved adventure, or it’s from a different version.']], opts: [{ t: 'Back', go: () => show(titlePage) }], esc: () => show(titlePage) }));
 			ctx.redraw('Loaded.');
 		};
 		input.click();
@@ -175,7 +175,7 @@ export async function adventure(ctx) {
 	}
 	function savePage() {
 		return {
-			head: 'Save', esc: toGame, body: [[saved ? `Saved. This browser keeps it for ${KEEP_DAYS / 30} months after you last played.` : 'This browser does not let the game save anything (storage is blocked). Keep a file.']],
+			head: 'Save', esc: toGame, body: [[saved ? `Saved. This browser keeps it for ${KEEP_DAYS / 30} months after you last played.` : 'This browser doesn’t let the game save anything (storage is blocked). Keep a file.']],
 			opts: [back, { t: 'Download it as a file', note: 'load it in another browser, or on your phone', go: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toFile(g, saves.wins)], { type: 'application/json' })); a.download = fileName(g); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); } }, { t: 'Leave the game', note: 'you can go on later', go: () => ((g = null), show(titlePage)) }],
 		};
 	}

@@ -11,57 +11,57 @@ const meet = (g) => (g.flags.karl = 'met');
 scene('karl.meet', {
 	title: 'A private conversation',
 	enter: meet,
-	text: `You hear them before the door is open.
+	text: `You can hear them before you’ve even got the door open.
 
 “It was ONE time,” says a woman’s voice.
 
 “It was a TOUR, Britney,” says a man’s.
 
-They are standing in the middle of the room. Everybody else is looking very hard at their drinks, their shoes, or the price of rope. She has perfect hair and a suitcase. He is big, and tired, and is wearing a leather jacket, shorts with small hearts on them, and no shoes. It does not seem to be a decision. It seems to be how his day went.
+They’re standing in the middle of the room, and everybody else has suddenly become very interested in their drinks, their shoes, or the price of rope. She has perfect hair and a suitcase. He’s big and tired, and he’s wearing a leather jacket, boxer shorts with little hearts on them, and no shoes, which doesn’t look like a decision so much as how his day has been going.
 
-“You do not understand his music,” says Britney.
+“You just don’t understand his music,” says Britney.
 
-“He is a third-tier bard! He opens for the man who opens for the PUPPET!”
+“He’s a third-tier bard! He opens for the guy who opens for the PUPPET!”
 
 “He sees me, Karl.”
 
-“He sees everybody, Britney! He has a song about it! It has eleven verses, and you are in the FOURTH one!”`,
+“He sees everybody, Britney! He has a song about it! It has eleven verses, and you’re in the FOURTH one!”`,
 	options: [{ t: 'Keep looking at your shoes', to: 'karl.dumped' }, { t: 'Ask who is in the other ten', to: 'karl.verses' }],
 });
 scene('karl.verses', {
 	title: 'A private conversation',
-	text: `You did not mean to say it out loud.
+	text: `You really didn’t mean to say that out loud.
 
 “THANK you,” says Karl, without turning around.
 
-“Eight of them are the same girl,” says Britney coldly. “It is a metaphor.”
+“Eight of them are the same girl,” says Britney coldly. “It’s a metaphor.”
 
-“She is called Debbie,” says Karl.`,
+“Her name is Debbie,” says Karl.`,
 	options: [{ t: 'Look at your shoes', to: 'karl.dumped' }],
 });
 scene('karl.dumped', {
 	title: 'A private conversation',
-	text: `It gets quiet. He looks at her for a while, the way you look at a house you used to live in.
+	text: `It gets quiet. He looks at her for a while, the way you’d look at a house you used to live in.
 
-“You know what?” says Karl. “We are done. I hope that he makes it to the second tier. I really do.”
+“You know what?” says Karl. “We’re done. I hope he makes it to the second tier. I really do.”
 
-“You cannot break up with me in FRONT of people.”
+“You can’t break up with me in FRONT of people.”
 
 “I think I just did.”
 
-Nobody breathes. In a corner somebody begins to clap, and is stopped. Britney picks up her suitcase, tells the whole room that it smells, and leaves. The door is one of those that cannot be slammed. She tries it three times.
+Nobody breathes. Somebody in the corner starts to clap and is quickly talked out of it. Britney picks up her suitcase, informs the entire room that it smells, and leaves through one of those doors that you can’t slam, although she does give it three honest tries.
 
 Karl sits down on the floor.
 
-Then your bag moves. Donut climbs out. She has been in the middle of washing one leg, and she leaves it unwashed, which you have never seen before. She walks across the room with her tail straight up. She goes around his bare feet once, and between them, and around them again. She is making a sound like a very small mill.
+Then your bag starts to move, and Donut climbs out. She was in the middle of washing a leg, and she’s just left it like that, half done, which you have never seen her do before. She walks across the room with her tail straight up, goes around his bare feet once, then between them, then around them again, and the whole time she’s making a noise like a very small coffee grinder.
 
-She is PURRING.
+She’s PURRING.
 
-“Hey,” says Karl. He holds out one finger. She pushes her whole face into it. “Hey, you. Who are you, then?”
+“Hey,” says Karl, and holds out a finger, and she shoves her entire face into it. “Hey, you. And who are you?”
 
-“Princess Donut,” says Donut, with her eyes closed. “You have no trousers. I respect that. MEOW.”
+“Donut,” says Donut, with her eyes closed. “Despite your terrible sense of fashion, you handled that situation very well. I admire that.”
 
-She has never once said “meow” to you. She told you that it was beneath her.`,
+In all your time together, she has never admired a single thing about you. You did ask once. She said she’d get back to you.`,
 	options: [
 		{ t: 'Give Donut to Karl', note: 'she leaves you for good', to: 'karl.give' },
 		{ t: 'Pick her up again. She is YOUR cat', to: 'karl.keep' },
@@ -75,23 +75,23 @@ scene('karl.give', {
 		give(g, 'potion', 2);
 		note(g, 'Donut has left you.', 'big');
 	},
-	text: `“I think,” you say, “that she has decided.”
+	text: `“I think,” you say, “that she’s already decided.”
 
-“I decided when I came IN,” says Donut from below. “You two are just slow.”
+“I decided when I came IN,” says Donut from somewhere around his ankles. “You two are just slow.”
 
-Karl looks at you, and at the cat, and it takes him a moment to find his voice. “I have not got anything,” he says. “I have these.” He gives you two potions. They are warm. You do not ask where he had them.
+Karl looks at you, and then at the cat, and it takes him a moment to find his voice. “I don’t have anything to give you,” he says. “Well. I have these.” He hands you two potions, and they’re warm, and considering how little he’s wearing, you decide not to ask where he was keeping them.
 
-He lifts her onto his shoulder. She turns around three times, and does not leave a sound or a smell there at all.
+He lifts her onto his shoulder. She turns around three times and settles in, and there’s no sound and no smell at all, which, after everything your shirts have been through, feels a little personal.
 
 At the door she looks back.
 
-“You were adequate,” says Princess Donut. From her, that is a poem.
+“You were adequate,” says Donut. Coming from her, that’s basically a love poem.
 
-“There are some stairs behind this place,” you hear Karl say, outside. “They were not there yesterday. They glow a bit. Should we have a look?”
+“There are some stairs behind this place,” you hear Karl say outside. “They weren’t there yesterday, and they’re kind of glowing. Should we go have a look?”
 
 “Obviously,” says Donut.
 
-You finish your drink. When you go out and look, there are no stairs.`,
+You finish your drink, and then you go out and look for yourself, but there aren’t any stairs.`,
 	options: [{ t: 'Go on. Your bag is very light', to: 'spot' }],
 });
 scene('karl.keep', {
@@ -99,10 +99,10 @@ scene('karl.keep', {
 	enter: (g) => (g.flags.karl = 'kept'),
 	text: `You pick her up. She goes long, the way cats do, until half of her is in your arms and the other half is still with Karl.
 
-“Sure,” he says. “Of course. She is yours.” He scratches her behind the ear, once, and gets up, and goes out without any shoes on into the weather.
+“Sure,” he says. “Of course. She’s yours.” He scratches her behind the ear, just once, and then he gets up and walks out into the weather without any shoes on.
 
-Donut does not say anything for a whole hour. Then she says: “He smelled of explosions.”
+Donut doesn’t say a word for a whole hour, and then she says: “He smelled like used fireworks.”
 
-She sleeps in your bag that night, with her back to you. She is still a great cat. She still has the eyes. But now and then, when a door opens, she looks up, and it is only somebody else.`,
+She sleeps in your bag that night with her back to you. She’s still a great cat, and she still has the eyes, but every now and then, when a door opens somewhere, she looks up, and it’s only ever somebody else.`,
 	options: [{ t: 'Go on', to: 'spot' }],
 });

@@ -155,13 +155,13 @@ export function openAdventure({ onClose } = {}) {
 					...(games.length ? [{ t: 'Delete a game', go: () => show(deletePage) }] : []),
 					{ t: 'Back to the terminal', go: close },
 				]),
-				el('p', { cls: 'dim' }, `Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Nothing leaves your browser. Some browsers (Safari) may forget sites you have not opened for a week: press S in the game to keep a copy as a file, or to move it to your phone.`),
+				el('p', { cls: 'dim' }, `Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Nothing leaves your browser. Some browsers (Safari) may forget sites you haven’t opened for a week: press S in the game to keep a copy as a file, or to move it to your phone.`),
 			];
 		},
 	};
 	const deletePage = {
 		esc: () => show(titlePage),
-		draw: () => [heading('Delete a game'), el('p', {}, 'Which one? It cannot be undone.'), choices([
+		draw: () => [heading('Delete a game'), el('p', {}, 'Which one? It can’t be undone.'), choices([
 			...saves.slots.map((s, i) => s && { t: `${s.hero.name} the ${CLASSES[s.hero.cls].name}, day ${s.day}`, go: () => { saves.slots[i] = null; writeSaves(saves); show(titlePage); } }).filter(Boolean),
 			{ t: 'None of them', go: () => show(titlePage) },
 		])],
@@ -171,7 +171,7 @@ export function openAdventure({ onClose } = {}) {
 		input.addEventListener('change', async () => {
 			const file = input.files?.[0];
 			const f = file && file.size < 2e6 ? fromFile(await file.text()) : null;
-			if (!f) return show({ esc: () => show(titlePage), draw: () => [heading('That did not work'), el('p', {}, 'This file is not a saved adventure, or it is from a different version.'), choices([{ t: 'Back', go: () => show(titlePage) }])] });
+			if (!f) return show({ esc: () => show(titlePage), draw: () => [heading('That didn’t work'), el('p', {}, 'This file isn’t a saved adventure, or it’s from a different version.'), choices([{ t: 'Back', go: () => show(titlePage) }])] });
 			for (const [c, n] of Object.entries(f.wins)) saves.wins[c] = Math.max(saves.wins[c] ?? 0, n);
 			saves.slots[into] = f.game;
 			writeSaves(saves);
@@ -203,14 +203,14 @@ export function openAdventure({ onClose } = {}) {
 				input.value = name;
 				buttons = [];
 				setTimeout(() => input.focus());
-				return [heading('A new adventure'), el('form', { cls: 'adv-form', onsubmit: (e) => { e.preventDefault(); name = input.value.trim().slice(0, 20); if (name) show(classPage); } }, el('label', { for: 'adv-name' }, 'What is your name?'), input, el('button', { type: 'submit' }, 'That is my name')), el('p', { cls: 'dim' }, 'It stays in this browser. The dragon will know it anyway.')];
+				return [heading('A new adventure'), el('form', { cls: 'adv-form', onsubmit: (e) => { e.preventDefault(); name = input.value.trim().slice(0, 20); if (name) show(classPage); } }, el('label', { for: 'adv-name' }, 'What is your name?'), input, el('button', { type: 'submit' }, 'That’s my name')), el('p', { cls: 'dim' }, 'It stays in this browser. The dragon will know it anyway.')];
 			},
 		};
 		const classPage = {
 			esc: () => show(namePage),
 			draw: () => {
 				const can = unlocked(saves.wins);
-				return [heading(`What are you, ${name}?`), choices(Object.entries(CLASSES).filter(([c]) => can.includes(c)).map(([c, k]) => ({ t: k.name, note: `${k.blurb} ${k.weak} ${k.mate === 'all' ? 'Everybody comes along.' : `Comes with ${MATES[k.mate].full}.`}`, go: () => start(c) }))), el('p', { cls: 'dim' }, can.includes('ventriloquist') ? 'That is everybody.' : 'There are others. They are waiting for you to win.')];
+				return [heading(`What are you, ${name}?`), choices(Object.entries(CLASSES).filter(([c]) => can.includes(c)).map(([c, k]) => ({ t: k.name, note: `${k.blurb} ${k.weak} ${k.mate === 'all' ? 'Everybody comes along.' : `Comes with ${MATES[k.mate].full}.`}`, go: () => start(c) }))), el('p', { cls: 'dim' }, can.includes('ventriloquist') ? 'That’s everybody.' : 'There are others. They’re waiting for you to win.')];
 			},
 		};
 		const rollPage = {
@@ -291,7 +291,7 @@ export function openAdventure({ onClose } = {}) {
 	}
 	function ending(v) {
 		const can = unlocked(saves.wins);
-		return [el('div', { cls: 'adv-end' }, heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
+		return [el('div', { cls: 'adv-end' }, heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there’s to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
 	}
 
 	// ------------------------------------------------------------ the pages behind the keys
@@ -317,7 +317,7 @@ export function openAdventure({ onClose } = {}) {
 			const items = Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]);
 			return [heading('Your bag'), el('p', {}, `${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name}${h.weapon.up ? ` +${h.weapon.up}` : ''}. Armor: ${ARMOR[h.armor.id].name}${h.armor.up ? ` +${h.armor.up}` : ''}.`),
 				h.gear.length > 0 && el('ul', {}, h.gear.map((x) => el('li', {}, `${GEAR[x].name}. ${GEAR[x].note}`))),
-				el('p', { cls: 'dim' }, items.length ? 'Pick something to use it now. In a fight you use things from the list there.' : 'There is nothing else in it but sand.'),
+				el('p', { cls: 'dim' }, items.length ? 'Pick something to use it now. In a fight you use things from the list there.' : 'There’s nothing else in it but sand.'),
 				choices([...back, ...items.map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } }))])];
 		},
 	};
@@ -348,7 +348,7 @@ export function openAdventure({ onClose } = {}) {
 			const name = fileName(g);
 			const file = new File([toFile(g, saves.wins)], name, { type: 'application/json' });
 			const share = Boolean(navigator.canShare?.({ files: [file] }));
-			return [heading('Save'), el('p', {}, saved ? `Saved. This browser keeps it for ${KEEP_DAYS / 30} months after you last played.` : 'This browser does not let the game save anything (storage is blocked). Keep a file, or it is gone when you close the page.'), el('p', {}, 'With a file you can go on in another browser, or on your phone: choose “Load a game from a file” there.'), choices([...back,
+			return [heading('Save'), el('p', {}, saved ? `Saved. This browser keeps it for ${KEEP_DAYS / 30} months after you last played.` : 'This browser doesn’t let the game save anything (storage is blocked). Keep a file, or it’s gone when you close the page.'), el('p', {}, 'With a file you can go on in another browser, or on your phone: choose “Load a game from a file” there.'), choices([...back,
 				{ t: 'Download it as a file', go: () => { const a = /** @type {HTMLAnchorElement} */ (el('a', { href: URL.createObjectURL(file), download: name })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); } },
 				...(share ? [{ t: 'Send it to yourself', note: 'mail, messages, AirDrop', go: () => navigator.share({ files: [file], title: 'My adventure' }).catch(() => {}) }] : []),
 				{ t: 'Leave the game', note: 'you can go on later', go: () => { g = null; show(titlePage); } }])];

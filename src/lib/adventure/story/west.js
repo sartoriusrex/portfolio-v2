@@ -14,96 +14,96 @@ const full = (g) => {
 
 // ================================================================ the boys of Santa Casper
 
-visit('santa-casper', 3, { when: (g) => !g.quests.boys, t: 'Ask about the posters on the wall', to: 'boys.shop', look: 'The whole back wall is covered with posters. HAVE YOU SEEN THIS PERSON. There are so many that the older ones are being used to hold up the newer ones.' });
+visit('santa-casper', 3, { when: (g) => !g.quests.boys, t: 'Ask about the posters on the wall', to: 'boys.shop', look: 'The whole back wall is covered with posters. HAVE YOU SEEN THIS PERSON. There are so many of them by now that the older ones are mostly there to hold up the newer ones.' });
 scene('boys.shop', {
 	title: 'The Frog Brothers’ Comics',
 	enter: (g) => begin(g, 'boys'),
-	text: (g) => `“We were wondering when somebody would ask,” says the first brother. He is fourteen, and has the voice of a man who has been smoking for sixty years.
+	text: (g) => `“We were wondering when somebody would ask,” says the first brother. He’s fourteen, and he has the voice of a man who’s been smoking for sixty years.
 
-“Nobody ever asks,” says the second one, in the same voice.
+“Nobody ever asks,” says the second one, in exactly the same voice.
 
-“Eleven people since spring. They say it is the dragon.”
+“Eleven people since spring. They say it’s the dragon.”
 
-“A dragon burns you. A dragon does not send your shoes back.” He puts a shoe on the counter. It is a nice shoe. “This town,” he says, “has a problem. It is the murder capital of the desert, and the tourist office is putting that on a MUG.”
+“A dragon burns you. A dragon doesn’t send your shoes back.” He puts a shoe on the counter. It’s a pretty nice shoe. “This town,” he says, “has a problem. It’s the murder capital of the desert, and the tourist office is putting that on a MUG.”
 
-They look left. They look right. They push a comic book across the counter. It is called VAMPIRES EVERYWHERE!
+They look left, they look right, and then they push a comic book across the counter. It’s called VAMPIRES EVERYWHERE!
 
-“Read it,” says the first brother. “There is a phone number on the back. Pray that you never need to call us.”
+“Read it,” says the first brother. “There’s a phone number on the back. Pray that you never need to call us.”
 
-“What is a phone?” asks ${name(g)}.
+“What’s a phone?” asks ${name(g)}.
 
-“We do not know either,” says the second one. “It was already printed.”`,
+“We don’t know either,” says the second one. “It came like that from the printer.”`,
 	options: [{ t: 'Ask who they think it is', to: 'boys.who' }, { t: 'Read the comic book. All of it', to: 'boys.comic' }],
 });
 scene('boys.comic', {
 	title: 'VAMPIRES EVERYWHERE!',
 	enter: (g) => ((g.flags.comic = true), pass(g, 2)),
-	text: `It is not a comic book. It is a survival guide with speech bubbles.
+	text: `It’s not really a comic book. It’s a survival guide that somebody has added speech bubbles to.
 
-Page four: never invite one into your house. If you do, nothing works on him any more. Not the garlic, not the water, nothing. Page nine: they sleep upside down, like bats, or like people who have made a bet. Page twelve: no two of them die the same way. Some yell. Some explode. Some go quietly. One will do it through the plumbing.
+Page four: never invite one into your house, because once you do, nothing works on him anymore. Not the garlic, not the water, nothing. Page nine: they sleep upside down, like bats, or like people who’ve lost a bet. Page twelve: no two of them ever die the same way. Some yell. Some explode. Some go quietly. One of them will do it through the plumbing.
 
-On the last page there is one sentence, underlined three times: KILL THE HEAD VAMPIRE, AND ALL THE HALF VAMPIRES TURN BACK.
+On the last page there’s just one sentence, underlined three times: KILL THE HEAD VAMPIRE, AND ALL THE HALF VAMPIRES TURN BACK.
 
-Below it, in pencil, somebody has written: “It is never the one with the hair.”`,
+And below that, in pencil, somebody has written: “It’s never the one with the hair.”`,
 	options: [{ t: 'Ask who they think it is', to: 'boys.who' }],
 });
 scene('boys.who', {
 	title: 'The Frog Brothers’ Comics',
-	text: `“There is a gang,” says the first brother. “Four of them. Black horses, long coats, big hair. They come to the boardwalk every night, when the lamps go on. They have never bought a ticket for anything.”
+	text: `“There’s a gang,” says the first brother. “Four of them. Black horses, long coats, big hair. They show up on the boardwalk every night when the lamps go on, and they’ve never bought a ticket for anything.”
 
-“They have never been seen eating anything,” says the second one. “Except once. It was rice.”
+“Nobody’s ever seen them eat, either,” says the second one. “Except once. It was rice.”
 
-“And in the daytime?”
+“And during the day?”
 
 Both brothers slowly turn their heads and look at the door, where the sun is shining in.
 
 “Exactly,” they say.`,
-	options: [{ t: 'Be on the boardwalk when the lamps go on', to: 'boys.walk' }, { t: 'Later. It is a long night', to: 'town' }],
+	options: [{ t: 'Be on the boardwalk when the lamps go on', to: 'boys.walk' }, { t: 'Later. It’s a long night', to: 'town' }],
 });
 visit('santa-casper', 2, { when: (g) => g.quests.boys === 'open' && !g.flags.boysHunt, t: 'Wait here until the lamps go on', to: 'boys.walk' });
 scene('boys.walk', {
 	title: 'The boardwalk, at night',
 	enter: nightfall,
-	text: (g) => `At night the boardwalk is a different place. There are lamps in all colors, and a wheel, and people walking up and down next to a sea that is not there. On a stage of barrels the man with the saxophone is playing, oiled from top to bottom. He still believes. You have to give him that.
+	text: (g) => `At night the boardwalk is a completely different place. There are lamps in every color, and a big wheel, and crowds of people strolling up and down next to a sea that isn’t there. The man with the saxophone is up on a stage made of barrels, oiled from top to bottom and playing his heart out. He still believes. You have to give him that.
 
 Then the music gets a little thinner, and you hear the horses.
 
-There are four of them. They ride straight through the crowd, slowly, and the crowd opens without noticing that it does. The one in front has white hair that goes up, and an earring, and a smile as if he had already heard how this ends.
+There are four of them, and they ride straight through the crowd, slowly, and the crowd opens up for them without even noticing that it’s doing it. The one in front has white hair that goes straight up, and an earring, and the smile of somebody who’s already been told how this ends.
 
-“You are new,” says David. That is his name. He says it as if it were a present. “You have been asking about us.”
+“You’re new,” says David. That’s his name, and he says it like he’s giving you a present. “You’ve been asking about us.”
 
 “Eleven people,” you say.
 
-“People leave,” says David. “It is a boring town.” He looks at ${name(g)}, and then at you, for a little too long. “We have a place,” he says. “Out past the end of the rails. There is food. Or are you afraid of the dark?”
+“People leave,” says David. “It’s a boring town.” He looks at ${name(g)}, and then at you, and he does it for a little too long. “We have a place,” he says. “Out past the end of the rails. There’s food. Or are you afraid of the dark?”
 
-One of the others laughs. He sounds like something falling down a well.`,
+One of the others laughs. It sounds like something falling down a well.`,
 	options: [
 		{ t: 'Ride with them. You want to see the place', to: 'boys.ride' },
 		{ t: 'Follow them in secret', roll: ['dexterity', 14], to: 'boys.follow', no: 'boys.seen' },
 		{ t: 'Fight them, here, in front of everybody', fight: 'boys', to: 'boys.won', ran: 'boys.ran' },
 	],
 });
-scene('boys.ran', { title: 'The boardwalk', text: 'You run until the lamps are small. They do not follow you. You hear them laughing. They have all the time in the world, and that is the problem.', options: back });
-scene('boys.seen', { title: 'Past the end of the rails', enter: (g) => health(g, -10), text: '“Everybody tries it like that,” says a voice above you.\n\nYou look up. He is standing on the branch the wrong way around, with his head down, and his coat does not hang the way that coats do. Then something throws you off the hill.\n\nWhen you get up, David is holding out his hand to you. “You could just have said yes,” he says.', options: [{ t: 'Take the hand', to: 'boys.ride' }] });
+scene('boys.ran', { title: 'The boardwalk', text: 'You run until the lamps are just little dots behind you, and nobody comes after you. You can hear them laughing back there. They have all the time in the world, and that’s exactly the problem.', options: back });
+scene('boys.seen', { title: 'Past the end of the rails', enter: (g) => health(g, -10), text: '“Everybody tries it like that,” says a voice above you.\n\nYou look up. He’s standing on the branch the wrong way around, head down, and his coat isn’t hanging the way coats are supposed to hang. That’s about as far as you get with that thought, because then something throws you off the hill.\n\nWhen you get up again, David is holding out a hand to you. “You could’ve just said yes,” he says.', options: [{ t: 'Take the hand', to: 'boys.ride' }] });
 scene('boys.follow', {
 	title: 'Past the end of the rails',
 	enter: (g) => (g.flags.boysSecret = true),
-	text: `You leave the horse. You walk in the tracks of theirs, so that there is nothing to hear.
+	text: `You leave the horse behind and walk in the tracks of theirs, so that there’s nothing to hear.
 
-The rails go out over a bridge, and the bridge stops in the middle. The four of them are hanging underneath it, by their hands, laughing, as the night train comes in over their heads. One after the other they let go.
+The rails run out onto a bridge, and the bridge just stops in the middle. The four of them are hanging underneath it by their hands, laughing, while the night train comes in right over their heads, and then, one after the other, they let go.
 
 You count. You wait for the sound. There is no sound.
 
-Then you see them, far below, walking through the fog to a hole in the cliff.`,
+And then you see them, way down below, strolling through the fog toward a hole in the cliff.`,
 	options: [{ t: 'Climb down after them', to: 'boys.cave' }],
 });
 scene('boys.ride', {
 	title: 'Past the end of the rails',
-	text: (g) => `You ride as you have never ridden. There is fog, and in the fog the others are only voices, left and right, yelling your name. The ground turns into planks. The planks turn into nothing.
+	text: (g) => `You ride like you’ve never ridden before. There’s fog everywhere, and the others are only voices in it, left and right of you, yelling your name. The ground turns into planks. The planks turn into nothing.
 
-You stop. The front feet of your horse are standing on the last board of a broken bridge. Under it is a great deal of air.
+You stop just in time. The front feet of your horse are standing on the very last board of a broken bridge, and below that there’s a great deal of air.
 
-“How far are you willing to go, ${g.hero.name}?” asks David. He climbs over the side, and hangs from the beam by his hands. So do the others. The rails begin to hum. A train is coming.
+“How far are you willing to go, ${g.hero.name}?” asks David. He climbs over the side and hangs from the beam by his hands, and the others do the same, as if this were a perfectly normal way to spend an evening. The rails start to hum. There’s a train coming.
 
 “Now you,” he says.`,
 	options: [
@@ -111,22 +111,22 @@ You stop. The front feet of your horse are standing on the last board of a broke
 		{ t: '“No, thank you. I have a normal amount of friends”', to: 'boys.nope' },
 	],
 });
-scene('boys.hang', { title: 'Under the bridge', enter: (g) => (g.flags.boysRespect = true), text: 'The train goes over your fingers. Everything shakes: the beam, the stars, your teeth. One of them lets go, and is gone in the fog. Then the next. They are laughing the whole way down, and you never hear them arrive.\n\nIn the end it is only you and David.\n\n“You see?” he says. “It does not hurt. Nothing does, afterwards.” And he lets go.\n\nYou climb back up, on your own two arms, like an idiot, like a living person. Then you take the path.', options: [{ t: 'Down to the cave', to: 'boys.cave' }] });
-scene('boys.fell', { title: 'Under the bridge', enter: (g) => health(g, -22), text: 'You hang there for as long as you can. That is four seconds.\n\nThe fog is softer than you had feared, and then the ground is not. When you open your eyes, four faces are looking down at you.\n\n“He made a SOUND,” says one of them, amazed. “Did you hear it? They make a sound.”', options: [{ t: 'Let them pull you into the cave', to: 'boys.cave' }] });
-scene('boys.nope', { title: 'Under the bridge', text: 'David looks up at you from below. For a moment something in his face gets a little tired, and a great deal older.\n\n“Nobody ever says that,” he says. “I should have said that.” Then he lets go, and falls into the fog without a sound.\n\nYou take the path.', options: [{ t: 'Down to the cave', to: 'boys.cave' }] });
+scene('boys.hang', { title: 'Under the bridge', enter: (g) => (g.flags.boysRespect = true), text: 'The train goes right over your fingers, and everything shakes: the beam, the stars, your teeth. One of them lets go and disappears into the fog. Then the next one. They laugh the whole way down, and you never hear them land.\n\nIn the end it’s just you and David.\n\n“You see?” he says. “It doesn’t hurt. Nothing does, afterwards.” And he lets go.\n\nYou climb back up on your own two arms, like an idiot, like a living person. Then you take the path.', options: [{ t: 'Down to the cave', to: 'boys.cave' }] });
+scene('boys.fell', { title: 'Under the bridge', enter: (g) => health(g, -22), text: 'You hang there for as long as you possibly can, and that turns out to be four seconds.\n\nThe fog is softer than you’d feared. The ground isn’t. When you open your eyes, there are four faces looking down at you.\n\n“He made a SOUND,” says one of them, amazed. “Did you hear that? They make a sound.”', options: [{ t: 'Let them pull you into the cave', to: 'boys.cave' }] });
+scene('boys.nope', { title: 'Under the bridge', text: 'David looks up at you from below, and for a moment something in his face gets a little bit tired, and a whole lot older.\n\n“Nobody ever says that,” he says. “I should’ve said that.” Then he lets go, and he falls into the fog without a sound.\n\nYou take the path.', options: [{ t: 'Down to the cave', to: 'boys.cave' }] });
 scene('boys.cave', {
 	title: 'The sunken hotel',
-	text: (g) => `It used to be the finest hotel in the desert. Then one day the ground opened, and it went down, all of it, with the lamps, the fountain and the guests. The lobby is a cave now. There are candles, and carpets, and a poster of a singer with his shirt open.
+	text: (g) => `This used to be the finest hotel in the desert, until one day the ground opened up and the whole thing went down, lamps, fountain, guests and all. The lobby is a cave now. They’ve done it up with candles and carpets, and there’s a poster of a singer with his shirt open.
 
-They have food. It comes in small white boxes.
+They also have food. It comes in little white boxes.
 
-“Rice?” says David, and gives you one. You eat. It is good.
+“Rice?” says David, and hands you one. You eat. It’s good.
 
 “How are the maggots?” asks David.
 
-You look down. The rice looks back at you. It is moving. ${name(g)} spits across half of the lobby. Everybody laughs, and when you look again, it is rice. It has been rice the whole time.
+You look down, and the rice looks back at you, and it’s moving. ${name(g)} spits across half the lobby. Everybody laughs, and when you look again, it’s rice. It was rice the whole time.
 
-“Sorry,” says David. “No bad feelings.” He holds out a bottle. It is old, and covered with stones, and what is in it is dark red and moves too slowly. Everybody has stopped laughing. In the corner sits a girl with a little boy on her knees. She looks at you, and shakes her head, so little that it is almost nothing.
+“Sorry,” says David. “No bad feelings.” He holds out a bottle. It’s old and covered with stones, and whatever’s in it is dark red and moves too slowly, and you notice that nobody’s laughing anymore. Over in the corner there’s a girl with a little boy on her knees. She looks at you and shakes her head, so slightly that it’s almost nothing.
 
 “Drink,” says David. “Be one of us.”`,
 	options: [
@@ -141,78 +141,78 @@ scene('boys.drink', {
 	enter: (g) => {
 		g.flags.halfvamp = true;
 		g.hero.stats.speed += 1;
-		note(g, 'You are half a vampire. Speed +1. The sun itches.', 'big');
+		note(g, 'You’re half a vampire. Speed +1. The sun itches.', 'big');
 	},
-	text: 'It is not wine. You know it before it is down.\n\nThe candles get longer. They are saying your name, all four of them, like a song, and the singer on the wall is saying it too. You feel wonderful. You feel as if you could walk up the wall, and then you notice that you are standing on it.\n\nWhen you come back to yourself, it is almost morning, and they are gone. Only the girl is there. She is called Star, and she would like you to know that it was not her idea.',
+	text: 'It’s not wine. You know that before it’s even all the way down.\n\nThe candles get longer. All four of them are saying your name, over and over, like a song, and now the singer on the wall is saying it too. You feel wonderful. You feel like you could walk right up the wall, and then you notice that you’re already standing on it.\n\nBy the time you come back to yourself, it’s almost morning, and they’re gone. Only the girl is still there. Her name is Star, and she’d like you to know that none of this was her idea.',
 	options: [{ t: 'Talk to her', to: 'boys.star' }],
 });
-scene('boys.pretend', { title: 'The sunken hotel', text: 'You lift the bottle, you move your throat, you wipe your mouth. You even shiver a little. It is the best thing that you have ever done on a stage, and nobody may ever know.\n\nThey say your name, all four of them, over and over. You sway. You fall on a carpet. After a while they get bored, and go hunting.\n\n“You can get up,” says the girl. “They are gone. You were very good. I would have done the eyes differently.”', options: [{ t: 'Talk to her', to: 'boys.star' }] });
-scene('boys.caught', { title: 'The sunken hotel', text: 'The bottle breaks on the floor. The carpet drinks it.\n\n“That,” says David sadly, “was four hundred years old.” And his face changes. It does not change much. It only stops pretending.', options: [{ t: 'Fight', fight: 'boys', to: 'boys.won', ran: 'boys.ran' }] });
-scene('boys.song', { title: 'The sunken hotel', text: 'You sing it to the poster, and the poster has never looked better. People are strange, you sing, when you are a stranger.\n\nDavid sits down on the edge of the fountain. The other three put their heads on each other’s shoulders. By the last verse all four of them are asleep, upside down, from the lamp, like coats.\n\n“Nobody has ever got them to go to bed,” whispers the girl.', options: [{ t: 'Talk to her', to: 'boys.star' }] });
+scene('boys.pretend', { title: 'The sunken hotel', text: 'You lift the bottle, you move your throat, you wipe your mouth, and you even throw in a little shiver at the end. It’s the best acting you’ve ever done, and you can never tell anybody about it.\n\nAll four of them say your name, over and over, while you sway and then collapse, quite elegantly, onto a carpet. After a while they get bored and go hunting.\n\n“You can get up,” says the girl. “They’re gone. You were very good. I would’ve done the eyes differently.”', options: [{ t: 'Talk to her', to: 'boys.star' }] });
+scene('boys.caught', { title: 'The sunken hotel', text: 'The bottle breaks on the floor, and the carpet drinks it.\n\n“That,” says David sadly, “was four hundred years old.” And then his face changes. It doesn’t change much. It just stops pretending.', options: [{ t: 'Fight', fight: 'boys', to: 'boys.won', ran: 'boys.ran' }] });
+scene('boys.song', { title: 'The sunken hotel', text: 'You sing it to the poster, and the poster has never looked better. People are strange, you sing, when you’re a stranger.\n\nDavid sits down on the edge of the fountain, and the other three put their heads on each other’s shoulders, and by the last verse all four of them are fast asleep, hanging upside down from the lamp like coats.\n\n“Nobody’s ever gotten them to go to bed,” whispers the girl.', options: [{ t: 'Talk to her', to: 'boys.star' }] });
 scene('boys.star', {
 	title: 'Star',
 	enter: (g) => (g.flags.star = true),
-	text: `“I am only half,” she says. “So is he.” The little boy is asleep. He is holding a wooden horse. “As long as you have not killed anybody, you are half. It hurts every night. You get very good at counting to a hundred.”
+	text: `“I’m only half,” she says. “So is he.” The little boy is asleep, with a wooden horse in his fist. “As long as you haven’t killed anybody, you’re half. It hurts every night. You get really good at counting to a hundred.”
 
 “And the others?”
 
-“The others stopped counting.” She pulls the blanket up over the boy. “But David did not start it. He is not old enough. He talks as if he were, but he is from Kapa. He used to sell towels.” She looks at the way out, where it is slowly getting gray. “There is somebody he goes to. He comes back with clean boots. He once called him FATHER, and then he laughed about it for so long that I knew it was true.”
+“The others stopped counting.” She pulls the blanket up over the boy. “But David didn’t start this. He’s not old enough. He talks like he is, but he’s from Kapa. He used to sell towels.” She looks over at the way out, where it’s slowly getting gray. “There’s somebody he goes to, and when he comes back, his boots are clean. He called him FATHER once, and then he laughed about it for so long that I knew it was true.”
 
-“Who?”
+“Who is it?”
 
-“I have never seen him. But he smells of soap,” says Star. “And of small mints. Like a pillow.”`,
+“I’ve never seen him. But he smells like soap,” says Star. “And little mints. Like a pillow.”`,
 	options: [{ t: 'Ask her to wait here, and go back to town', to: 'boys.think' }],
 });
 scene('boys.won', {
 	title: 'Four coats',
-	text: (g) => `There were four, and now there are four coats. One of them yelled. One of them exploded. One went quietly.
+	text: (g) => `There were four of them, and now there are four coats. One of them yelled. One of them exploded. One went quietly.
 
 David is lying across a broken chair, and he looks sixteen.
 
-“You think that it is over,” he says. “He will just make new ones. He always wanted a big family.” He laughs, and it hurts him. “He puts a mint on your pillow, you know? Every night. He is really very...”
+“You think it’s over,” he says. “He’ll just make new ones. He always wanted a big family.” He laughs, and it hurts him. “He puts a mint on your pillow, you know? Every night. He’s really very...”
 
-Then there is only the earring.
+And then there’s only the earring.
 
-Behind you somebody comes out of the dark: a girl, with a little boy by the hand. “We are still half,” she says. “So it was not him. There is another one. There is the real one.”${name(g) === 'Sarah' ? '\n\n“There is always a real one,” says Dame Sarah.' : ''}`,
+Somebody comes out of the dark behind you: a girl, leading a little boy by the hand. “We’re still half,” she says. “So it wasn’t him. There’s another one. There’s the real one.”${name(g) === 'Sarah' ? '\n\n“There’s always a real one,” says Dame Sarah.' : ''}`,
 	options: [{ t: 'A mint on the pillow. Think', to: 'boys.think' }],
 	enter: (g) => (g.flags.boysDead = true),
 });
 scene('boys.think', {
 	title: 'Santa Casper, in the morning',
 	enter: (g) => ((g.flags.boysHunt = true), pass(g, 6)),
-	text: (g) => `You come back into town with the sun behind you.${g.flags.halfvamp ? ' It itches. You walk from shadow to shadow, and pretend to be interested in walls.' : ''}
+	text: (g) => `You come back into town with the sun behind you.${g.flags.halfvamp ? ' It itches. You go from shadow to shadow, pretending to be really interested in walls.' : ''}
 
-The town looks as it always does. The saxophone man is asleep on his boardwalk. The Frog brothers are putting up a new poster. The mayor is standing in front of the town hall in a large hat, in the shade, waving. There is a store with a seismograph. There is a hotel, where you can check out any time you like.
+The town looks the way it always does. The saxophone man is asleep on his boardwalk, and the Frog brothers are putting up a new poster. The mayor is standing in front of the town hall in an enormous hat, in the shade, waving at people. There’s the store with the seismograph, and there’s the hotel, where you can check out any time you like.
 
 “So,” says ${name(g)}. “Soap. Mints. Likes families. And everybody lets him in.”
 
-“No,” you say slowly. “It is the other way around. Everybody goes in to HIM.”
+“No,” you say slowly. “It’s the other way around. Everybody goes in to HIM.”
 
-Somebody in this town is the head vampire. You will only have one try before he knows.`,
+Somebody in this town is the head vampire, and you’re only going to get one try before he knows that you know.`,
 	options: [
-		{ t: 'It is the mayor. That hat!', to: 'boys.mayor' },
-		{ t: 'It is the owner of the hotel', to: 'boys.hotel' },
-		{ t: 'It is the man with the saxophone', to: 'boys.sax' },
+		{ t: 'It’s the mayor. That hat!', to: 'boys.mayor' },
+		{ t: 'It’s the owner of the hotel', to: 'boys.hotel' },
+		{ t: 'It’s the man with the saxophone', to: 'boys.sax' },
 		{ t: 'Prepare first, with the Frog brothers', to: 'boys.arm', when: (g) => !g.flags.boysArmed },
 	],
 });
 visit('santa-casper', 4, { when: (g) => g.quests.boys === 'open' && g.flags.boysHunt, t: 'You know what kind of hotel this is', to: 'boys.hotel' });
 visit('santa-casper', 3, { when: (g) => g.quests.boys === 'open' && g.flags.boysHunt && !g.flags.boysArmed, t: 'Prepare for a vampire', to: 'boys.arm' });
-scene('boys.arm', { title: 'The Frog Brothers’ Comics', enter: (g) => ((g.flags.boysArmed = true), pass(g, 2)), text: '“FINALLY,” say the brothers.\n\nThey have been waiting for this day since they were nine. There is a chest under the counter. In the chest are two water pistols, filled at the church, a string of garlic as long as a man, and a bathtub, which they are not able to lift.\n\n“We come with you,” says the first brother.\n\n“You are fourteen,” you say.\n\n“Fighting them since eleven,” says the second one. “We have never actually MET one. But we have the theory.”', options: [{ t: 'Think again about who it is', to: 'boys.think2' }] });
-scene('boys.think2', { title: 'Santa Casper', text: 'Soap. Mints. Clean boots. Somebody who always wanted a big family, and who never has to be invited, because everybody comes to him.', options: [{ t: 'The mayor', to: 'boys.mayor' }, { t: 'The owner of the hotel', to: 'boys.hotel' }, { t: 'The man with the saxophone', to: 'boys.sax' }] });
-scene('boys.mayor', { title: 'The town hall', enter: (g) => gold(g, -25), text: 'You throw a glass of holy water into the mayor’s face.\n\nThere is a pause, in which nothing smokes.\n\n“I have very sensitive skin,” says the mayor, dripping. “That is why I wear the hat.” She gives you a fine of twenty-five gold. Then she looks around, and leans forward, and says it very quietly, without moving her lips:\n\n“You are close. I gave him the license. He was so polite. I have wanted to tell somebody for years, but every time I open my mouth, I hear myself recommending his BREAKFAST.”', options: [{ t: 'The hotel', to: 'boys.hotel' }] });
-scene('boys.sax', { title: 'The boardwalk', text: 'You hold a cross in front of the saxophone man. He looks at it. He looks at you. He takes it in both of his enormous hands, and kisses it, and there are tears in his eyes.\n\n“I still believe,” he says.\n\nThen he plays, only for you, for forty minutes. He is not a vampire. He is the only person in this town who is exactly what he looks like.\n\nWhen he puts down the instrument, he nods across the street, at the hotel. “He does not like the high notes,” says the man. “He closes the windows. All of them. Also in summer.”', options: [{ t: 'The hotel', to: 'boys.hotel' }], enter: (g) => ((g.flags.saxhint = true), health(g, 20)) });
+scene('boys.arm', { title: 'The Frog Brothers’ Comics', enter: (g) => ((g.flags.boysArmed = true), pass(g, 2)), text: '“FINALLY,” say the brothers.\n\nThey’ve been waiting for this day since they were nine. Under the counter there’s a chest, and in the chest there are two water pistols that they filled up at the church, a string of garlic as long as a grown man, and a bathtub that neither of them can lift.\n\n“We’re coming with you,” says the first brother.\n\n“You’re fourteen,” you say.\n\n“Fighting them since eleven,” says the second one. “We’ve never actually MET one. But we have the theory.”', options: [{ t: 'Think again about who it is', to: 'boys.think2' }] });
+scene('boys.think2', { title: 'Santa Casper', text: 'Soap. Mints. Clean boots. Somebody who always wanted a big family, and who never needs to be invited anywhere, because everybody comes to him.', options: [{ t: 'The mayor', to: 'boys.mayor' }, { t: 'The owner of the hotel', to: 'boys.hotel' }, { t: 'The man with the saxophone', to: 'boys.sax' }] });
+scene('boys.mayor', { title: 'The town hall', enter: (g) => gold(g, -25), text: 'You throw a glass of holy water into the mayor’s face.\n\nThere’s a pause, in which absolutely nothing smokes.\n\n“I have very sensitive skin,” says the mayor, dripping. “That’s what the hat is for.” She fines you twenty-five gold. Then she looks around, leans in close, and says very quietly, without moving her lips:\n\n“You’re close, though. I gave him the license. He was so polite. I’ve wanted to tell somebody for years, but every time I open my mouth, I hear myself recommending his BREAKFAST.”', options: [{ t: 'The hotel', to: 'boys.hotel' }] });
+scene('boys.sax', { title: 'The boardwalk', text: 'You hold up a cross in front of the saxophone man. He looks at it, and he looks at you, and then he takes it in both of his enormous hands and kisses it, with tears in his eyes.\n\n“I still believe,” he says.\n\nThen he plays, just for you, for forty minutes. He’s not a vampire. He may be the only person in this town who’s exactly what he looks like.\n\nWhen he finally puts the instrument down, he nods across the street, at the hotel. “He doesn’t like the high notes,” says the man. “Closes the windows. All of them. Even in summer.”', options: [{ t: 'The hotel', to: 'boys.hotel' }], enter: (g) => ((g.flags.saxhint = true), health(g, 20)) });
 scene('boys.hotel', {
 	title: 'Hotel Desert California',
-	text: (g) => `He is standing behind the desk, as always, a soft man in a soft jacket, with glasses. There is a bowl of mints next to the bell.
+	text: (g) => `He’s standing behind the desk, like he always is, a soft man in a soft jacket, with glasses. Next to the bell there’s a bowl of mints.
 
-“Checking out?” asks Max. That is what it says on his little sign. MAX. HOW CAN I MAKE YOU STAY?
+“Checking out?” asks Max. That’s what it says on his little sign, anyway. MAX. HOW CAN I MAKE YOU STAY?
 
-“Eleven people checked in here,” you say. “I have looked at your book. None of them ever left.”
+“Eleven people checked in here,” you say. “I’ve looked at your book. None of them ever left.”
 
-Max takes off his glasses, and cleans them, and does not put them on again. He does not need them.
+Max takes off his glasses and cleans them, and then he doesn’t put them back on. He doesn’t need them.
 
-“It is such a lonely business,” he says. “They come for one night. You learn their names, and how they like their eggs. And in the morning they GO.” He closes the book. “All that I ever wanted was a family. Boys need a mother, you know? I thought of the mayor. I thought of you.” ${g.flags.halfvamp ? 'He smiles at you, and you feel it in your teeth. “You have already had a glass with my David. You are practically my nephew.”' : 'He smiles, and there is too much of it.'}
+“It’s such a lonely business,” he says. “They come for one night. You learn their names, and how they like their eggs, and then in the morning they GO.” He closes the book. “All I ever wanted was a family. Boys need a mother, you know? I thought of the mayor. I thought of you.” ${g.flags.halfvamp ? 'He smiles at you, and you can feel it in your teeth. “You’ve already had a glass with my David. You’re practically my nephew.”' : 'He smiles, and there’s too much of it.'}
 
 Behind you, all by itself, the front door locks.
 
@@ -223,10 +223,10 @@ Behind you, all by itself, the front door locks.
 		{ t: 'Give him one star, out loud, in front of the other guests', roll: ['charm', 16], to: 'boys.star1', no: 'boys.curtain' },
 	],
 });
-scene('boys.window', { title: 'Santa Casper', text: 'You leave through a window, with the frame. Behind you, politely, somebody turns the sign on the door to VACANCY.', options: back });
-scene('boys.curtain', { title: 'Hotel Desert California', enter: (g) => health(g, -14), text: '“Please do not touch that,” says Max, and he is already standing next to you, and then you are lying on the other side of the lobby, in what used to be the breakfast buffet.', options: [{ t: 'Get up, and fight', fight: 'maxhotel', edge: (g) => (g.flags.boysArmed ? { health: 0.75 } : {}), to: 'boys.end', ran: 'boys.window' }] });
-scene('boys.sun', { title: 'Hotel Desert California', text: 'You do not go for him. You go for the curtain.\n\nIt has not been opened for sixty years. It does not want to be opened now. You hang on to it with your whole weight, and he is already in the air, with his mouth wide open, and then the rail comes off the wall.\n\nIt is a quarter past ten in the desert. All of the sun that there is comes into the lobby at once.\n\n“Oh,” says Max. He stands there, in the middle of it, and looks at his hands. “I had forgotten what color this carpet is.”', options: [{ t: 'Wait until it is over', to: 'boys.end' }] });
-scene('boys.star1', { title: 'Hotel Desert California', text: '“ONE STAR,” you say.\n\nIt gets very quiet. A family with suitcases stops on the stairs.\n\n“The towels are thin,” you say. “The eggs were cold. The man at the desk is DEAD.”\n\n“The towels,” whispers Max, “are EGYPTIAN.”\n\n“I would not come back,” you say. “I would not recommend it to a friend.” With every word he gets a little smaller, and grayer, and there is a wind from somewhere. “And there was,” you say, “a hair. In the sink.”\n\nIt is the last thing that he ever hears.', options: [{ t: 'Leave a review', to: 'boys.end' }] });
+scene('boys.window', { title: 'Santa Casper', text: 'You leave through a window, and you take the frame with you. Behind you somebody politely turns the sign on the door to VACANCY.', options: back });
+scene('boys.curtain', { title: 'Hotel Desert California', enter: (g) => health(g, -14), text: '“Please don’t touch that,” says Max, and somehow he’s already standing right next to you, and then you’re lying on the other side of the lobby, in what used to be the breakfast buffet.', options: [{ t: 'Get up, and fight', fight: 'maxhotel', edge: (g) => (g.flags.boysArmed ? { health: 0.75 } : {}), to: 'boys.end', ran: 'boys.window' }] });
+scene('boys.sun', { title: 'Hotel Desert California', text: 'You don’t go for him. You go for the curtain.\n\nNobody’s opened it in sixty years, and it doesn’t see why anybody should start now. You hang on to it with your whole weight, and he’s already in the air, with his mouth wide open, when the rail comes off the wall.\n\nIt’s a quarter past ten in the desert, and all the sun there is comes into that lobby at once.\n\n“Oh,” says Max. He stands there in the middle of it and looks at his hands. “I’d forgotten what color this carpet is.”', options: [{ t: 'Wait until it’s over', to: 'boys.end' }] });
+scene('boys.star1', { title: 'Hotel Desert California', text: '“ONE STAR,” you say.\n\nIt gets very quiet. A family with suitcases stops on the stairs.\n\n“The towels are thin,” you say. “The eggs were cold. The man at the desk is DEAD.”\n\n“The towels,” whispers Max, “are EGYPTIAN.”\n\n“I wouldn’t come back,” you say. “I wouldn’t recommend it to a friend.” He’s getting smaller and grayer with every word, and there’s a wind coming from somewhere, but you’re not done yet. “And there was,” you say, “a hair. In the sink.”\n\nIt’s the last thing he ever hears.', options: [{ t: 'Leave a review', to: 'boys.end' }] });
 scene('boys.end', {
 	title: 'Checking out',
 	enter: (g) => {
@@ -236,15 +236,15 @@ scene('boys.end', {
 		give(g, 'elixir');
 		finish(g, 'boys');
 	},
-	text: (g) => `Nothing is left of him but a jacket, a small sign, and a really remarkable amount of dust. Upstairs, one after the other, doors open. People come out in their socks, blinking. They would like to know what day it is, and whether breakfast is still on.
+	text: (g) => `All that’s left of him is a jacket, a little sign, and a truly remarkable amount of dust. Upstairs the doors start to open, one after the other, and people come out in their socks, blinking. They’d like to know what day it is, and whether breakfast is still on.
 
-There are nine. There were eleven. You read the two names out loud, on the boardwalk, in the evening, and everybody takes off their hats.
+There are nine of them. There were eleven. That evening you read the two names out loud on the boardwalk, and everybody takes off their hats.
 
-A girl is sitting in the sun with a little boy. She has her sleeves rolled up. She is getting a sunburn, and she will not go inside for anything in the world.${g.flags.boysDead ? '' : ' Next to her, in a towel, sits a boy with white hair, who used to sell them. He does not say anything. He holds his face up into the light with his eyes closed, and he is crying, or it is only very bright.'}
+A girl is sitting in the sun with a little boy. She has her sleeves rolled up, and she’s getting a sunburn, and nothing in the world could get her to go inside.${g.flags.boysDead ? '' : ' Next to her, in a towel, sits a boy with white hair, who used to sell them. He doesn’t say anything. He’s holding his face up to the light with his eyes closed, and he’s crying, or maybe it’s only very bright.'}
 
 The Frog brothers shake your hand. They do it for a long time, and very hard.
 
-“One thing about living in Santa Casper I never could stand,” says an old man who has been sitting on his porch the entire time. “All the damn vampires.”
+“One thing about living in Santa Casper I never could stand,” says an old man who’s been sitting on his porch the entire time. “All the damn vampires.”
 
 You look at him.
 
@@ -258,19 +258,19 @@ visit('zissou', 1, { when: (g) => !g.quests.shark, t: 'Offer your help with the 
 scene('shark.steve', {
 	title: 'The Belafonte',
 	enter: (g) => begin(g, 'shark'),
-	text: (g) => `Captain Steve shows you the ship. He does it as if somebody were painting it: here is the sauna. Here is the kitchen, which has some of the best equipment in the north. Here is the laboratory, and nobody knows what is done in it. The crew stands in a row in red hats and light blue suits, and does not smile.
+	text: (g) => `Captain Steve gives you the tour of the ship, and he does it as if somebody were painting him the whole time. Here’s the sauna. Here’s the kitchen, which has some of the best equipment in the north. Here’s the laboratory, and nobody knows what goes on in there. The crew is lined up in red hats and light blue suits, not smiling.
 
 “This was Esteban’s bunk,” says the captain.
 
-It is made. There is a flower on it.
+It’s made up. There’s a flower on it.
 
-“It was eleven meters long,” he says. “With spots. It glowed. Nobody believes me. They say that there is no such fish. My wife says it. The bank says it.” He takes off his hat, and looks into it. “I am going to find it, and I am going to destroy it. I do not know yet how. Possibly with dynamite.”
+“It was eleven meters long,” he says. “With spots. It glowed. Nobody believes me. They say there’s no such fish. My wife says it. The bank says it.” He takes off his hat and looks into it. “I’m going to find it, and I’m going to destroy it. I don’t know how yet. Possibly with dynamite.”
 
-“And we need somebody,” says the cook, “because the last six people have gone home.”
+“And we need somebody,” says the cook, “because the last six people went home.”
 
-${name(g)} looks at the ship. A piece of it falls into the harbor.
+${name(g)} looks the ship over. A piece of it falls into the harbor.
 
-“This is going to be a hard one,” says the captain. “Not everybody is going to come back. But there are hats.”`,
+“This is going to be a hard one,” says the captain. “Not everybody’s going to come back. But there are hats.”`,
 	options: [
 		{ t: 'Take the hat', to: 'shark.crew', do: (g) => (g.flags.beanie = true) },
 		{ t: 'Ask him what Esteban was like', to: 'shark.esteban' },
@@ -278,17 +278,17 @@ ${name(g)} looks at the ship. A piece of it falls into the harbor.
 	],
 });
 visit('zissou', 1, { when: (g) => g.quests.shark === 'open', t: 'Go to sea with the captain', to: 'shark.crew' });
-scene('shark.esteban', { title: 'The Belafonte', enter: (g) => (g.flags.esteban = true), text: 'He sits down on the bunk, next to the flower.\n\n“He was the chief diver,” says the captain. “He was afraid of birds. He could hold his breath for four minutes, and he always talked for the four minutes before.” He almost smiles. “We were at sixty meters. I was looking for the good camera. He said: look at that, Steve. He sounded so happy. I said: in a minute.”\n\nHe puts the hat back on.\n\n“In a minute,” says the captain. “That is what I said.”', options: [{ t: 'Take the hat', to: 'shark.crew', do: (g) => (g.flags.beanie = true) }] });
+scene('shark.esteban', { title: 'The Belafonte', enter: (g) => (g.flags.esteban = true), text: 'He sits down on the bunk, next to the flower.\n\n“He was the chief diver,” says the captain. “He was afraid of birds. He could hold his breath for four minutes, and he always talked for the four minutes before that.” He almost smiles. “We were at sixty meters. I was looking for the good camera. He said: look at that, Steve. He sounded so happy. I said: in a minute.”\n\nHe puts the hat back on.\n\n“In a minute,” says the captain. “That’s what I said.”', options: [{ t: 'Take the hat', to: 'shark.crew', do: (g) => (g.flags.beanie = true) }] });
 scene('shark.crew', {
 	title: 'At sea',
 	enter: (g) => pass(g, 14),
-	text: `The north sea is gray, and it is in a mood. The ship goes up a hill of water, thinks about it, and goes down the other side.
+	text: `The north sea is gray, and it’s in a mood. The ship climbs up a hill of water, thinks about it for a second, and goes down the other side.
 
-At night the man with the guitar sits on the lookout, and sings about changes, in Portuguese. Everybody stops what they are doing. The captain stands at the rail with a small glass in his hand. He has been standing there for two hours.
+At night the man with the guitar sits up on the lookout and sings about changes, in Portuguese, and everybody stops whatever they’re doing to listen. The captain is standing at the rail with a small glass in his hand. He’s been standing there for two hours.
 
-You are trying to sleep when a boy in a new uniform sits down on the end of your bunk. He is called Ned. He used to drive a mail carriage in the east.
+You’re just trying to get some sleep when a boy in a brand-new uniform sits down on the end of your bunk. His name is Ned, and he used to drive a mail carriage in the east.
 
-“I think that he may be my father,” says Ned. “My mother told me before she died. I wrote to him when I was eleven. He wrote back.” He has the letter with him. He has it always with him. It says: DEAR NED. THANK YOU FOR YOUR LETTER. THE ANSWER IS: SQUID.
+“I think he might be my father,” says Ned. “My mother told me before she died. I wrote to him when I was eleven, and he wrote back.” He has the letter with him. He always has it with him. It says: DEAR NED. THANK YOU FOR YOUR LETTER. THE ANSWER IS: SQUID.
 
 “Should I tell him?” asks Ned.`,
 	options: [
@@ -297,62 +297,62 @@ You are trying to sleep when a boy in a new uniform sits down on the end of your
 		{ t: '“Tell him in a letter. It worked the first time”', to: 'shark.told', do: (g) => (g.flags.ned = 'told') },
 	],
 });
-scene('shark.told', { title: 'At sea', text: 'You see them through the window. The boy is talking. The captain is not moving. Then he turns around, and walks to the other end of the ship, as far as it is possible to go on a ship, and lights a cigarette, and stands there.\n\nAfter a long time he comes back.\n\n“I hate fathers,” says the captain, “and I never wanted to be one.” He looks at the boy’s hat. He pulls it straight. “You wear it too high,” he says. “Here. Like that.”\n\nNeither of them says anything else that night. In the morning there are two people standing at the rail.', options: [{ t: 'Somebody yells from the lookout', to: 'shark.pirates' }] });
-scene('shark.wait', { title: 'At sea', text: '“After the shark,” says Ned. “Yes. That is good. There is time.” He folds the letter, very carefully, along the old lines.\n\nIt is a perfectly sensible thing to say to somebody. You will remember that you said it.', options: [{ t: 'Somebody yells from the lookout', to: 'shark.pirates' }] });
+scene('shark.told', { title: 'At sea', text: 'You watch them through the window. The boy is talking, and the captain isn’t moving. Then he turns around and walks to the other end of the ship, as far away as you can get on a ship, and he lights a cigarette and just stands there.\n\nAfter a long time he comes back.\n\n“I hate fathers,” says the captain, “and I never wanted to be one.” He looks at the boy’s hat, and then he pulls it straight. “You wear it too high,” he says. “Here. Like that.”\n\nNeither of them says anything else that night. But in the morning there are two people standing at the rail.', options: [{ t: 'Somebody yells from the lookout', to: 'shark.pirates' }] });
+scene('shark.wait', { title: 'At sea', text: '“After the shark,” says Ned. “Yeah. That’s good. There’s time.” He folds up the letter, very carefully, along the old lines.\n\nIt’s a perfectly sensible thing to say to somebody. You’ll remember that you said it.', options: [{ t: 'Somebody yells from the lookout', to: 'shark.pirates' }] });
 scene('shark.pirates', {
 	title: 'Unprotected waters',
-	text: (g) => `“Captain,” says the cook, “I have looked at the map again. This is where we said that we would not go.”
+	text: (g) => `“Captain,” says the cook, “I’ve been looking at the map again. This is the place where we said we wouldn’t go.”
 
-“We are saving a day,” says the captain.
+“We’re saving a day,” says the captain.
 
-Out of the fog comes a boat with no name on it, and then another one. Ropes fly over the rail. A dozen men in rags and very good boots climb on board. They tie up the crew. They tie up the guitar. They take the strongbox, the coffee machine, and the captain’s favorite chair.
+A boat with no name on it comes out of the fog, and then another one. Ropes come flying over the rail, and a dozen men in rags and very good boots climb on board. They tie up the crew. They tie up the guitar. They take the strongbox, the coffee machine, and the captain’s favorite chair.
 
 “These are pirates,” says ${name(g)}.
 
-“We do not have insurance for pirates,” says the captain. He is sitting on the floor in a blue bathrobe, with his hands on his back. He looks at the men. He looks at Ned, who has a knife at his neck. Something in his face, which has been asleep for a year, wakes up.
+“We don’t have insurance for pirates,” says the captain. He’s sitting on the floor in a blue bathrobe with his hands tied behind his back. He looks at the men, and he looks at Ned, who has a knife at his neck, and something in his face that’s been asleep for a year wakes up.
 
-“Do not worry about me,” he says to you quietly. “I am about to do something stupid.”`,
+“Don’t worry about me,” he tells you quietly. “I’m about to do something stupid.”`,
 	options: [
 		{ t: 'Do it with him', fight: 'pirates', edge: { first: true }, to: 'shark.free', ran: 'shark.taken' },
 		{ t: 'Cut the ropes first, and quietly', roll: ['dexterity', 14], to: 'shark.ropes', no: 'shark.noropes' },
 		{ t: 'Explain to the pirates what is swimming under the ship', roll: ['charm', 15], to: 'shark.scare', no: 'shark.noropes' },
 	],
 });
-scene('shark.noropes', { title: 'Unprotected waters', enter: (g) => health(g, -10), text: 'One of them sees it. One of them always sees it. You get the wooden end of a spear, and then the captain gets up, in his bathrobe, and screams.', options: [{ t: 'Fight', fight: 'pirates', to: 'shark.free', ran: 'shark.taken' }] });
-scene('shark.ropes', { title: 'Unprotected waters', text: 'One knot. Two knots. The cook, the lookout, the woman with the maps. Nobody moves. The pirates are arguing about the coffee machine: none of them knows which end the coffee comes out of.\n\nThen fourteen people in red hats get up at the same time, without a word.\n\nIt is over in a minute. It is the first thing that this crew has ever done together. They look at each other, and are a little shy about it.', options: [{ t: 'Throw the pirates a rope. You are not monsters', to: 'shark.free' }] });
-scene('shark.scare', { title: 'Unprotected waters', text: '“Eleven meters,” you say. “With spots. It glows. It has already eaten one man from this ship, and it has been following us since, and do you know why? It liked him.”\n\n“There is no such fish,” says the pirate captain.\n\nAt this moment something goes past under the ship. It takes quite a long time to go past. A soft yellow light moves over all their faces from below, from the left to the right.\n\nThey leave the coffee machine. They leave one of their boats.', options: [{ t: 'Wave', to: 'shark.free' }] });
-scene('shark.taken', { title: 'Port Zissou', enter: (g) => gold(g, -40), text: 'They put you into a small boat with a small bag of rice, and let you go. It takes you a whole day to row back.\n\nThe Belafonte comes in the next morning. “We got them,” says the captain, in his bathrobe, and does not explain. “Are you coming, or not?”', options: back });
+scene('shark.noropes', { title: 'Unprotected waters', enter: (g) => health(g, -10), text: 'One of them notices. One of them always notices. You get the wooden end of a spear for your troubles, and then the captain gets up, in his bathrobe, and screams.', options: [{ t: 'Fight', fight: 'pirates', to: 'shark.free', ran: 'shark.taken' }] });
+scene('shark.ropes', { title: 'Unprotected waters', text: 'One knot. Two knots. The cook, the lookout, the woman with the maps. Nobody moves a muscle. The pirates are busy arguing about the coffee machine, because none of them can figure out which end the coffee comes out of.\n\nThen fourteen people in red hats stand up at the same time, without a word.\n\nIt’s over in a minute. It’s also the first thing this crew has ever done together, and afterwards they all look at each other and get a little shy about it.', options: [{ t: 'Throw the pirates a rope. You’re not monsters', to: 'shark.free' }] });
+scene('shark.scare', { title: 'Unprotected waters', text: '“Eleven meters,” you say. “With spots. It glows. It’s already eaten one man from this ship, and it’s been following us around ever since, and do you know why? It liked him.”\n\n“There’s no such fish,” says the pirate captain.\n\nAnd right then something swims by under the ship. It takes quite a while to swim by. A soft yellow light moves over all of their faces from below, from left to right, and nobody says a thing.\n\nThey leave the coffee machine. They also leave one of their boats.', options: [{ t: 'Wave', to: 'shark.free' }] });
+scene('shark.taken', { title: 'Port Zissou', enter: (g) => gold(g, -40), text: 'They put you in a small boat with a small bag of rice and let you go, and it takes you a whole day to row back.\n\nThe Belafonte comes in the next morning. “We got them,” says the captain, still in his bathrobe, and that’s all the explanation you’re getting. “So are you coming, or not?”', options: back });
 scene('shark.free', {
 	title: 'At sea',
 	enter: (g) => gold(g, 70),
-	text: (g) => `“Did you see me?” asks the captain. He has a cut over one eye, and has not looked this alive since you know him. “Did anybody film that?” Nobody knows what he means.
+	text: (g) => `“Did you see me?” asks the captain. He has a cut over one eye, and he hasn’t looked this alive since you met him. “Did anybody film that?” Nobody knows what he’s talking about.
 
-In the strongbox, next to the money of the bank, lies a small machine with a needle. The needle is moving.
+In the strongbox, right next to the bank’s money, there’s a little machine with a needle, and the needle is moving.
 
-“That is the thing that Esteban made,” says the woman with the maps. “For the fish. He put a dart into it before it...” She stops. “It has been working the whole time. We had it in the box.”
+“That’s the thing Esteban made,” says the woman with the maps. “For the fish. He put a dart into it before it...” She stops. “It’s been working the whole time. We had it in the box.”
 
-The needle points straight down.
+The needle is pointing straight down.
 
-${g.flags.ned === 'wait' ? '“I will take the small balloon, and look from above,” says Ned. The balloon is as old as the ship. The rope is older. You hear it, a little later: a sound like somebody closing a book.\n\nThey pull him out of the water after ten minutes. He has the letter in his pocket, and you can still read it. The captain sits next to him on the wet planks. “He wore it too high,” he says, and he takes the red hat, and pulls it straight.\n\nNobody says that he was his son. Everybody has known it since Tuesday.' : '“I will take the small balloon, and look from above,” says Ned. The captain looks at the balloon. He looks at the rope.\n\n“No,” he says. “You come with me. I would like you to see it.”\n\nHe says it as if it were nothing. Behind him the rope of the balloon breaks, all by itself, with a sound like somebody closing a book, and the empty balloon goes up, and up, and is gone. Everybody watches it for a while.'}`,
+${g.flags.ned === 'wait' ? '“I’ll take the small balloon and have a look from above,” says Ned. The balloon is as old as the ship. The rope is older. You hear it a little later: a sound like somebody closing a book.\n\nIt takes them ten minutes to pull him out of the water. The letter is in his pocket, and you can still read it. The captain sits down next to him on the wet planks. “He wore it too high,” he says, and he takes the red hat, and pulls it straight.\n\nNobody says that he was his son. Everybody’s known since Tuesday.' : '“I’ll take the small balloon and have a look from above,” says Ned. The captain looks at the balloon. He looks at the rope.\n\n“No,” he says. “You’re coming with me. I’d like you to see it.”\n\nHe says it as if it were nothing. Behind him the rope of the balloon breaks, all by itself, with a sound like somebody closing a book, and the empty balloon goes up, and up, and is gone. Everybody watches the spot where it was for a while.'}`,
 	options: [{ t: 'Get into the diving bell', to: 'shark.down' }],
 });
 scene('shark.down', {
 	title: 'Sixty meters down',
-	text: (g) => `The bell is yellow, and made for six. There are eleven of you in it. Somebody is sitting on your foot. The captain has a stick of dynamite on his knees, and he is holding it like a flower.
+	text: (g) => `The bell is yellow, and it was built for six. There are eleven of you in it, and somebody is sitting on your foot. The captain has a stick of dynamite on his knees, and he’s holding it like a flower.
 
-It gets green outside, and then blue, and then it does not have a color any more. Small things with lights go by. A crab with stripes looks in, and is not impressed.
+Outside it gets green, and then blue, and then it’s not really any color anymore. Little things with lights drift by. A crab with stripes looks in on you and isn’t impressed.
 
-“Now,” says the woman with the maps, and turns off the lamp.
+“Now,” says the woman with the maps, and she turns off the lamp.
 
-First there is nothing. Then the dark gets a little less dark in one place. A light comes up out of it, yellow and warm, and it has spots, and it goes on, and on. The whole bell hums, very low. You can feel it in your ribs. It is the most beautiful thing that you have ever seen, and it has about four hundred teeth.
+At first there’s nothing. Then the dark gets a little less dark in one place, and a light comes up out of it, yellow and warm, and it has spots, and it goes on, and on. The whole bell hums, so low that you feel it in your ribs. It’s the most beautiful thing you’ve ever seen, and it has about four hundred teeth.
 
-It turns. One eye goes past the window, as large as a plate. It stops.
+It turns. One eye, as big as a plate, goes past the window. It stops.
 
 The captain has the match in his hand.
 
 “I wonder,” he says, “if it remembers me.”
 
-It is very quiet. ${g.flags.esteban ? 'You think of a man who was afraid of birds. LOOK AT THAT, STEVE.' : 'He is not crying. His face is only wet.'}`,
+It’s very quiet. ${g.flags.esteban ? 'You think of a man who was afraid of birds. LOOK AT THAT, STEVE.' : 'He’s not crying. His face is just wet.'}`,
 	options: [
 		{ t: 'Put your hand on his shoulder', to: 'shark.let' },
 		{ t: '“Light it, captain”', to: 'shark.fight' },
@@ -360,12 +360,12 @@ It is very quiet. ${g.flags.esteban ? 'You think of a man who was afraid of bird
 		{ t: 'Sing for it, very low', when: (g) => bard(g), to: 'shark.sing' },
 	],
 });
-scene('shark.let', { title: 'Sixty meters down', text: 'You put your hand on his shoulder. Then the cook does it. Then the boy with the maps, and the man with the guitar, and in the end eleven people in a yellow ball, at the bottom of the sea, are all holding on to the same man.\n\nHe blows out the match.\n\n“It really is a beautiful fish,” says the captain. “I do not think that I could do it. And also we are out of dynamite. This is a candle. I took the wrong one.”\n\nEverybody looks at the candle. Somebody begins to laugh. It might be him.', options: [{ t: 'Watch it until the air runs out', to: 'shark.end' }], enter: (g) => (g.flags.shark = 'free') });
-scene('shark.look', { title: 'Sixty meters down', text: '“Look at that, Steve,” you say.\n\nHe does not turn around. He holds quite still. The light goes over his face, and over it, and over it, all of those spots.\n\n“Yes,” says the captain at last. “I am looking.” He lets the match go out. “I am looking, Esteban. It took me a minute.”\n\nThe shark stays there for as long as you have air. It does not do anything. It lets itself be looked at.', options: [{ t: 'Go up', to: 'shark.end' }], enter: (g) => (g.flags.shark = 'free') });
-scene('shark.sing', { title: 'Sixty meters down', text: 'You sing so low that it is not really a sound. It is more of a feeling in the seat.\n\nThe shark puts its nose against the glass. Eleven people stop breathing. Then it hums back, the same note, and a second one below it, and it is a harmony, and it is PERFECT, and you know that you will spend the rest of your life trying to find somebody else who can do that.\n\nThe captain puts the match away. “Did you see that?” he whispers. “It has been wanting to sing with somebody. All this time.”', options: [{ t: 'Go up', to: 'shark.end' }], enter: (g) => (g.flags.shark = 'free') });
-scene('shark.fight', { title: 'Sixty meters down', text: 'He lights it.\n\nThe small flame is the brightest thing for a hundred kilometers. The eye outside gets very narrow. “I think,” says the cook, “that it remembers you.”\n\nThe first hit turns the bell upside down.', options: [{ t: 'Out of the bell, and at it', fight: 'jaguar', to: 'shark.dead', ran: 'shark.up' }] });
-scene('shark.up', { title: 'At sea', text: 'You come up in a storm of bubbles, all eleven of you, hanging on to a chair. Below you the light gets smaller, and turns, and waits.\n\n“Again,” says the captain, with blue lips. “Tomorrow.” But he does not look down.', options: back });
-scene('shark.dead', { title: 'Sixty meters down', enter: (g) => ((g.flags.shark = 'dead'), give(g, 'growler')), text: 'It takes a long time to go out. It does it spot by spot, from the tail to the head, like a town in which people are going to bed. Then it is just dark, and you are holding on to something very large and very still.\n\nIn the bell nobody says anything.\n\n“Well,” says the captain. He looks at his hands. “That is that.” He waits for a moment, as if there should be something else. “I thought,” he says, “that he would feel closer.”', options: [{ t: 'Go up', to: 'shark.end' }] });
+scene('shark.let', { title: 'Sixty meters down', text: 'You put your hand on his shoulder. Then the cook does it too, and the boy with the maps, and the man with the guitar, until there are eleven people in a yellow ball at the bottom of the sea, all holding on to the same man.\n\nHe blows out the match.\n\n“It really is a beautiful fish,” says the captain. “I don’t think I could do it. Also, we’re out of dynamite. This is a candle. I grabbed the wrong one.”\n\nEverybody looks at the candle. Somebody starts to laugh, and it might be him.', options: [{ t: 'Watch it until the air runs out', to: 'shark.end' }], enter: (g) => (g.flags.shark = 'free') });
+scene('shark.look', { title: 'Sixty meters down', text: '“Look at that, Steve,” you say.\n\nHe doesn’t turn around. He keeps very still, and the light moves over his face, and over it, and over it, all of those spots.\n\n“Yes,” says the captain finally. “I’m looking.” He lets the match go out. “I’m looking, Esteban. It took me a minute.”\n\nThe shark stays for as long as you have air. It doesn’t do anything. It just lets itself be looked at.', options: [{ t: 'Go up', to: 'shark.end' }], enter: (g) => (g.flags.shark = 'free') });
+scene('shark.sing', { title: 'Sixty meters down', text: 'You sing so low that it’s not really a sound anymore. It’s more of a feeling in the seat.\n\nThe shark puts its nose up against the glass, and eleven people stop breathing. Then it hums back, the same note, and then a second one below it, and it’s a harmony, and it’s PERFECT, and you know that you’re going to spend the rest of your life trying to find somebody else who can do that.\n\nThe captain puts the match away. “Did you see that?” he whispers. “It just wanted somebody to sing with. All this time.”', options: [{ t: 'Go up', to: 'shark.end' }], enter: (g) => (g.flags.shark = 'free') });
+scene('shark.fight', { title: 'Sixty meters down', text: 'He lights it.\n\nThat tiny flame is the brightest thing for a hundred kilometers in any direction. The eye outside gets very narrow. “I think,” says the cook, “that it remembers you.”\n\nThe first hit flips the bell upside down.', options: [{ t: 'Out of the bell, and at it', fight: 'jaguar', to: 'shark.dead', ran: 'shark.up' }] });
+scene('shark.up', { title: 'At sea', text: 'You come up in a storm of bubbles, all eleven of you, hanging on to one chair. Down below the light gets smaller, and turns, and waits.\n\n“Again,” says the captain through blue lips. “Tomorrow.” But he doesn’t look down.', options: back });
+scene('shark.dead', { title: 'Sixty meters down', enter: (g) => ((g.flags.shark = 'dead'), give(g, 'growler')), text: 'It takes a long time to go out. It goes spot by spot, from the tail to the head, like a town where people are going to bed. Then it’s just dark, and you’re holding on to something very large and very still.\n\nNobody in the bell says anything.\n\n“Well,” says the captain. He looks at his hands. “That’s that.” He waits for a moment, as if there ought to be something else. “I thought,” he says, “that he’d feel closer.”', options: [{ t: 'Go up', to: 'shark.end' }] });
 scene('shark.end', {
 	title: 'Port Zissou',
 	enter: (g) => {
@@ -379,13 +379,13 @@ scene('shark.end', {
 		}
 		finish(g, 'shark');
 	},
-	text: (g) => `The whole town is standing on the pier. Somebody has told them. ${g.flags.shark === 'free' ? '“Did you get it?” they yell.\n\n“There is no such fish,” says Captain Steve.\n\nHe comes down the plank with ' + (g.flags.ned === 'told' ? 'his hand on Ned’s shoulder' : 'a red hat in his hand, and it is not his') + '. A small girl is standing in the way, and she holds up a drawing. It has eleven meters, and spots, in yellow. He goes down on one knee, and looks at it for a long time.\n\n“The tail is longer,” he says to her. “But you have got the eyes.”' : 'They have hung up flags. The captain walks between them with his collar up. A small girl is standing in the way. She is holding a drawing of a fish with yellow spots.\n\n“Did you see it?” she asks.\n\n“Yes,” says Captain Steve. He steps around her. “You would have liked it.”'}
+	text: (g) => `The whole town is standing on the pier, because somebody must have told them. ${g.flags.shark === 'free' ? '“Did you get it?” they yell.\n\n“There’s no such fish,” says Captain Steve.\n\nHe comes down the plank with ' + (g.flags.ned === 'told' ? 'his hand on Ned’s shoulder' : 'a red hat in his hand, and it isn’t his') + '. There’s a small girl standing in the way, holding up a drawing for him. It has eleven meters, and spots, in yellow. He goes down on one knee and looks at it for a long time.\n\n“The tail’s longer,” he tells her. “But you got the eyes right.”' : 'They’ve hung up flags. The captain walks between them with his collar up. There’s a small girl standing in the way, holding a drawing of a fish with yellow spots.\n\n“Did you see it?” she asks.\n\n“Yes,” says Captain Steve. He steps around her. “You would’ve liked it.”'}
 
-That evening the man with the guitar sits on the roof again, and plays the one about the starman. You still do not understand a word. Next to you the captain moves his lips.
+That evening the man with the guitar is back up on the roof, playing the one about the starman, and you still don’t understand a single word of it. Next to you the captain is moving his lips.
 
-“What is it about?” you ask.
+“What’s it about?” you ask.
 
-“I have no idea,” he says. “I think that he makes it up.”${g.flags.shark === 'free' ? '\n\nFar out, for a second, there is a yellow light under the water.' : ''}
+“I have no idea,” he says. “I think he makes it up.”${g.flags.shark === 'free' ? '\n\nFar out, just for a second, there’s a yellow light under the water.' : ''}
 
 This was an adventure.`,
 	options: back,
@@ -393,65 +393,65 @@ This was an adventure.`,
 
 // ================================================================ the Tallest Stump
 
-visit('endor', 3, { when: (g) => !g.quests.trees, t: 'Ask why everybody has an axe on his knees', to: 'trees.inn', look: 'Nobody is singing tonight. They all sit with their backs to the wall and their axes on their knees, and they are looking at the window. It is boarded up. From the inside.' });
+visit('endor', 3, { when: (g) => !g.quests.trees, t: 'Ask why everybody has an axe on his knees', to: 'trees.inn', look: 'Nobody’s singing tonight. They’re all sitting with their backs to the wall and their axes on their knees, staring at the window. It’s boarded up. From the inside.' });
 scene('trees.inn', {
 	title: 'The Lumberjack Inn',
 	enter: (g) => begin(g, 'trees'),
-	text: (g) => `“It is the forest,” says the foreman. He has shoulders like a wardrobe, and he is whispering. “It has started to hit back.”
+	text: (g) => `“It’s the forest,” says the foreman. He has shoulders like a wardrobe, and he’s whispering. “It’s started hitting back.”
 
-First the axes went missing. Then the lunches. Then, last Wednesday, a log rolled down the hill that nobody had cut, and it went through the shopping.
+First the axes went missing. Then the lunches. And then, last Wednesday, a log that nobody had cut came rolling down the hill and went straight through the shopping.
 
-“We are okay,” says the foreman. “We always were. One tree, one new tree, that was the rule. My grandfather planted half of this. But then the west began to burn, and everybody needs planks, and a man came, in a green suit, with a contract.” He gives you a piece of paper. It has a smiling tree on it. ONCE-LER & SONS. EVERYBODY NEEDS A THNEED.
+“We’re okay,” says the foreman. “We always were. One tree, one new tree, that was the rule. My grandfather planted half of this. But then the west started burning, and everybody needed planks, and this man showed up in a green suit, with a contract.” He hands you a piece of paper with a smiling tree on it. ONCE-LER & SONS. EVERYBODY NEEDS A THNEED.
 
-“What is a thneed?” asks ${name(g)}.
+“What’s a thneed?” asks ${name(g)}.
 
-“We have cut nine hundred trees for it,” says the foreman, “and we do not KNOW.” He looks at the window. “He has got a machine now. It does not need us any more. It is going up to the old wood tomorrow, where the Stump is. And whatever lives there...” Something outside scratches slowly along the wall. All the axes go up at once. “It thinks that it is US.”`,
+“We’ve cut nine hundred trees for it,” says the foreman, “and we don’t KNOW.” He looks at the window. “He’s got a machine now. Doesn’t need us anymore. Tomorrow it’s going up to the old wood, where the Stump is. And whatever lives up there...” Something outside scratches its way slowly along the wall, and all the axes go up at once. “It thinks that it’s US.”`,
 	options: [{ t: 'Go out, and see what is scratching', to: 'trees.out' }, { t: 'Look for the man in the green suit', to: 'trees.suit' }],
 });
 visit('endor', 3, { when: (g) => g.quests.trees === 'open' && !g.flags.treesUp, t: 'Go into the forest', to: 'trees.out' });
-scene('trees.suit', { title: 'The sawmill', enter: (g) => (g.flags.onceler = true), text: 'He is standing on a box in front of the mill, and he is so friendly that it takes a while before you notice that he is not listening.\n\n“Growth!” says the man in the green suit. “Do you know what grows? BUSINESS grows. A tree just stands there!” He shows you a thneed. It is pink, and has too many holes. It is a shirt, he says. It is a sock, a glove, a hat, a curtain, a cover for a bicycle. You put it on. It is none of these things, and it itches.\n\nBehind him, under a cloth as large as a house, something is breathing out steam.\n\n“And that?” you ask.\n\n“That is the Leveler,” says the man, as proud as a father. “It cuts, it saws, it packs. It does not eat, it does not sleep, and it does not ask what a thneed is.”', options: [{ t: 'Go up to the old wood before it does', to: 'trees.out' }] });
+scene('trees.suit', { title: 'The sawmill', enter: (g) => (g.flags.onceler = true), text: 'He’s standing on a box in front of the mill, and he’s so friendly that it takes you a while to notice that he isn’t listening to a word you say.\n\n“Growth!” says the man in the green suit. “Do you know what grows? BUSINESS grows. A tree just stands there!” He shows you a thneed. It’s pink, and it has too many holes. It’s a shirt, he says. It’s a sock, a glove, a hat, a curtain, a cover for your bicycle. You put it on, and it’s none of those things, and it itches.\n\nBehind him, under a cloth the size of a house, something is breathing out steam.\n\n“And what’s that?” you ask.\n\n“That’s the Leveler,” says the man, as proud as any father. “It cuts, it saws, it packs. It doesn’t eat, it doesn’t sleep, and it doesn’t ask what a thneed is.”', options: [{ t: 'Go up to the old wood before it does', to: 'trees.out' }] });
 scene('trees.out', {
 	title: 'In the trees',
 	enter: (g) => ((g.flags.treesUp = true), pass(g, 5)),
-	text: (g) => `It is a small person with fur, a hood, and a spear with a very small point. It looks at you. It looks at ${name(g)}. It says “Yub yub”, sadly, and it takes ${name(g)} by one finger, and walks into the forest.
+	text: (g) => `It’s a small furry person in a hood, with a spear that has a very small point. It looks at you. It looks at ${name(g)}. Then it says “Yub yub”, sadly, takes ${name(g)} by one finger, and walks off into the forest.
 
-You go behind them. The trees get thicker, and then older. In the end they are so old that they have faces, if you do not look directly at them.
+So you follow them. The trees get thicker, and then older, and after a while they’re so old that they have faces, as long as you don’t look straight at them.
 
-There is a stump. It is as wide as a market square. This was the tallest tree of the world once, and it is still wider than all the others are high. Around it sits everybody. You had not known that there were so many. The small furry people. Elves, looking down on them. Boars as large as wagons. Little white things that rattle their heads. In the middle of the stump sits a short orange man with a mustache, and he is furious.
+And then there’s the stump. It’s as wide as a market square. This used to be the tallest tree in the world, and what’s left of it is still wider than all the others are high. Everybody is sitting around it, and you had no idea that there were so many of them. The small furry people. Elves, looking down on them. Boars as big as wagons. Little white things that rattle their heads. And in the middle of the stump sits a short orange man with a mustache, and he’s furious.
 
 “I SPEAK FOR THE TREES!” he yells at you. “And do you know what they SAY? You cannot IMAGINE the LANGUAGE!”
 
-“They have come with an axe,” says a girl with red paint on her face. She is sitting on a white wolf. She has a knife. “I say that we begin with these two.”`,
+“They’ve come with an axe,” says a girl with red paint on her face, from the back of a white wolf. She has a knife. “I say we start with these two.”`,
 	options: [
 		{ t: 'Tell them about the machine', roll: ['charm', 13], to: 'trees.heard', no: 'trees.nobody' },
 		{ t: 'Put your weapon down on the stump', to: 'trees.down' },
-		{ t: 'Speak to them in Elvish. You have read a book', roll: ['intelligence', 14], to: 'trees.elvish', no: 'trees.elvish2' },
+		{ t: 'Speak to them in Elvish. You’ve read a book', roll: ['intelligence', 14], to: 'trees.elvish', no: 'trees.elvish2' },
 		{ t: 'Point at your companion. They think that this is a god', to: 'trees.god' },
 	],
 });
-scene('trees.heard', { title: 'The Tallest Stump', text: 'You tell them about the green suit, and the contract, and the thing under the cloth. While you talk, the rattling stops, and the boars put down their ears.\n\n“So it is not the lumberjacks,” says the girl slowly.\n\n“They sleep all night,” you say, “and they work all day. They are OKAY.”', options: [{ t: 'What now?', to: 'trees.council' }] });
-scene('trees.nobody', { title: 'The Tallest Stump', enter: (g) => health(g, -12), text: '“LIES!” yells the orange man, and somebody throws a pine cone, and then everybody throws a pine cone. They have a great many pine cones.\n\nWhen it stops, you are still standing there. This seems to make an impression.\n\n“This one did not run away,” says one of the boars. “They usually run away.”', options: [{ t: 'Say it again, slowly', to: 'trees.council' }] });
-scene('trees.down', { title: 'The Tallest Stump', enter: (g) => (g.flags.treesTrust = true), text: 'You put it down. It is very quiet. It makes a small click on the old wood.\n\nThe girl gets off the wolf. She goes around you once, and looks at your hands, and smells at your hair. “Afraid,” she says, “and did it anyway.” It is the friendliest thing that she has said to a human for ten years.', options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
-scene('trees.elvish', { title: 'The Tallest Stump', enter: (g) => (g.flags.treesTrust = true), text: 'You say it slowly, with all of the little marks above the letters. It means: a star shines on the hour of our meeting.\n\nThe elves lean forward. “He has got an ACCENT,” says one of them, delighted. “It is awful. It is like a dog walking on its hind legs. Do say something else!”', options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
-scene('trees.elvish2', { title: 'The Tallest Stump', text: 'You say it slowly, with all of the little marks above the letters.\n\nThere is a terrible silence.\n\n“You have just told my mother,” says an elf, “that she is a very good cheese.”\n\n“She IS,” says another one thoughtfully, and somehow that breaks the ice.', options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
-scene('trees.god', { title: 'The Tallest Stump', text: (g) => `Two hundred small furry people see ${name(g)}, and fall on their faces.
+scene('trees.heard', { title: 'The Tallest Stump', text: 'You tell them about the green suit, and the contract, and the thing under the cloth, and somewhere along the way the rattling stops, and the boars put their ears down.\n\n“So it’s not the lumberjacks,” says the girl slowly.\n\n“They sleep all night,” you say, “and they work all day. They’re OKAY.”', options: [{ t: 'What now?', to: 'trees.council' }] });
+scene('trees.nobody', { title: 'The Tallest Stump', enter: (g) => health(g, -12), text: '“LIES!” yells the orange man, and somebody throws a pine cone, and then everybody throws a pine cone. It’s a forest. They have a lot of pine cones.\n\nWhen it stops, you’re still standing there, and that seems to make an impression.\n\n“This one didn’t run away,” says one of the boars. “They usually run away.”', options: [{ t: 'Say it again, slowly', to: 'trees.council' }] });
+scene('trees.down', { title: 'The Tallest Stump', enter: (g) => (g.flags.treesTrust = true), text: 'You put it down. It’s so quiet that you can hear the small click it makes on the old wood.\n\nThe girl climbs off the wolf. She walks around you once, looks at your hands, and sniffs your hair. “Afraid,” she says, “and did it anyway.” It’s the friendliest thing she’s said to a human in ten years.', options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
+scene('trees.elvish', { title: 'The Tallest Stump', enter: (g) => (g.flags.treesTrust = true), text: 'You say it slowly, with all of the little marks above the letters. It means: a star shines on the hour of our meeting.\n\nThe elves lean forward. “He’s got an ACCENT,” says one of them, absolutely delighted. “It’s awful. It’s like a dog walking on its hind legs. Do say something else!”', options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
+scene('trees.elvish2', { title: 'The Tallest Stump', text: 'You say it slowly, with all of the little marks above the letters.\n\nThere’s a terrible silence.\n\n“You have just told my mother,” says an elf, “that she is a very good cheese.”\n\n“Well, she IS,” says another one thoughtfully, and somehow that breaks the ice.', options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
+scene('trees.god', { title: 'The Tallest Stump', text: (g) => `Two hundred small furry people take one look at ${name(g)} and fall flat on their faces.
 
 ${name(g)} clears ${{ Sarah: 'her', Willow: 'her' }[name(g)] ?? 'his'} throat. “Er,” says the god. “Listen to my friend.”
 
-It is the shortest commandment that they have ever had. They write it down.`, options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
+As commandments go, it’s the shortest one they’ve ever had. They write it down.`, options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
 scene('trees.council', {
 	title: 'The council',
-	text: (g) => `Then they hold a council. It takes the whole night. The very old trees at the edge want to say something, too, and they are only at “good morning” when it is already getting light.
+	text: (g) => `Then they hold a council, and it takes all night. The really old trees at the edge would like to say something, too, but by the time it’s getting light, they’ve only made it to “good morning”.
 
-“We could wait,” say the elves. “In four hundred years there will be nothing left of him.”
+“We could wait,” say the elves. “In four hundred years there’ll be nothing left of him.”
 
-“We could eat them all,” says the largest boar. There is something wrong with him. A black worm of smoke is crawling over his side, and he has not stopped looking at you.
+“We could eat them all,” says the biggest boar. There’s something wrong with him. A black worm of smoke is crawling over his side, and he hasn’t taken his eyes off you.
 
-“Yub,” say the furry people. They have a plan. They have built a model, with little logs on strings. It seems to work by hitting things from both sides at the same time.
+“Yub,” say the furry people. They have a plan, and they’ve even built a model, with little logs on strings. As far as you can tell, it works by hitting things from both sides at the same time.
 
-“UNLESS,” says the orange man. Everybody turns around. He has said it very quietly, and he looks surprised himself. “Unless somebody like YOU cares a whole awful lot,” he says to you. “I have been wanting to say that to somebody for years.”
+“UNLESS,” says the orange man, and everybody turns around. He said it very quietly, and he looks a little surprised himself. “Unless somebody like YOU cares a whole awful lot,” he says to you. “I’ve been wanting to say that to somebody for years.”
 
-Below, in the valley, a whistle goes. Birds fly up out of a hundred trees at once. It is coming.${g.flags.onceler ? ' You know what is under the cloth.' : ''}`,
+Down in the valley a whistle blows, and birds fly up out of a hundred trees at once. It’s coming.${g.flags.onceler ? ' And you know what’s under the cloth.' : ''}`,
 	options: [
 		{ t: 'The plan with the logs', roll: ['intelligence', 13], to: 'trees.logs', no: 'trees.logs2' },
 		{ t: 'Fetch the lumberjacks. They know wood', to: 'trees.jacks' },
@@ -462,40 +462,40 @@ Below, in the valley, a whistle goes. Birds fly up out of a hundred trees at onc
 scene('trees.boar', {
 	title: 'The boar',
 	enter: (g) => (g.flags.boar = true),
-	text: 'He is as large as a barn, and he is dying, and it makes him angry. When you come closer, you see it: there is a piece of iron in his side. It has the picture of a smiling tree on it.\n\n“Humans,” he says. The black worms come out of the wound, and reach for your hand. “I will hate you until there is nothing left of me but the hating.”',
+	text: 'He’s as big as a barn, and he’s dying, and it makes him angry. When you get closer, you see why: there’s a piece of iron stuck in his side, with a picture of a smiling tree on it.\n\n“Humans,” he says. The black worms come out of the wound and reach for your hand. “I will hate you until there is nothing left of me but the hating.”',
 	options: [
 		{ t: 'Pull it out', roll: ['strength', 14], to: 'trees.boarok', no: 'trees.boarbad' },
 		{ t: 'Pray over him', when: (g) => is(g, 'cleric', 'paladin'), to: 'trees.boarok' },
-		{ t: 'Step back. There is nothing that you can do', to: 'trees.council' },
+		{ t: 'Step back. There’s nothing that you can do', to: 'trees.council' },
 	],
 });
-scene('trees.boarok', { title: 'The boar', enter: (g) => ((g.flags.boar = 'saved'), give(g, 'elixir')), text: 'You take hold of it with both hands. It burns. You do not let go. You think of a very stuck jar.\n\nThe iron comes out with a sound that you will not describe to anybody. The black worms fall down, and are ash before they touch the moss. The boar breathes in. It takes about a minute.\n\n“It is quiet,” he says. “In here.” He puts his forehead against your chest, very carefully, and you go two meters backwards. “I will carry you,” says the boar, “into the teeth of that thing, if you like.”\n\nOne of the small white rattling things puts a bottle at your feet, and runs away.', options: [{ t: 'Back to the council', to: 'trees.council' }] });
-scene('trees.boarbad', { title: 'The boar', enter: (g) => ((g.flags.boar = 'lost'), health(g, -20)), text: 'It breaks off in your hand. He screams, and turns around, and for a moment there is no boar any more, there is only something black with a great many legs. Then the girl is there, on his neck, holding on to his ears, and singing, and he gets quiet, and lies down.\n\nHe does not get up again. She stays there for a while.\n\n“You tried,” she says, without looking at you. “That is more than they do.”\n\nThe black has left a mark on your arm. It itches when somebody is lying.', options: [{ t: 'Back to the council', to: 'trees.council' }] });
-scene('trees.jacks', { title: 'The Lumberjack Inn', enter: (g) => ((g.flags.jacks = true), pass(g, 2)), text: 'You run down the hill, and kick in the door. Forty axes point at you.\n\n“The forest does not want to hurt you,” you say, out of breath. “It wants you to HELP.”\n\nNobody moves. The foreman looks at the plank on the wall over the bar. His grandfather’s name is in it, and a date, and under it, in small letters: AND ONE NEW TREE.\n\nHe gets up. All of them get up. Some of them are wearing suspenders, and one of them, under his work clothes, a dress, and it suits him.\n\n“I never wanted to do this job in the first place,” says the foreman. “I wanted to be...” He thinks. “No. I did want to do this. But PROPERLY.”', options: [{ t: 'Up the hill, all of you', to: 'trees.stand' }] });
-scene('trees.logs', { title: 'The old wood', enter: (g) => (g.flags.logs = 'good'), text: 'You look at the model, and move one of the little logs a finger’s width to the left. Two hundred small furry people say: “Ooooh.”\n\nIt takes three hours, forty ropes, and two trees that were already dead, and had been asked. Then you lie in the ferns and wait. The ground begins to shake.', options: [{ t: 'Wait. Wait. NOW', to: 'trees.stand' }] });
-scene('trees.logs2', { title: 'The old wood', enter: (g) => ((g.flags.logs = 'bad'), health(g, -14)), text: 'You look at the model, and move one of the little logs a finger’s width to the left.\n\nThat was the wrong log. You find out during the test. When they have dug you out, somebody pats your knee with a small paw.\n\nThe ground begins to shake.', options: [{ t: 'No time for a second test', to: 'trees.stand' }] });
+scene('trees.boarok', { title: 'The boar', enter: (g) => ((g.flags.boar = 'saved'), give(g, 'elixir')), text: 'You grab hold of it with both hands, and it burns, and you don’t let go. You try to think of it as a very stuck jar.\n\nThe iron comes out with a sound that you’re never going to describe to anybody. The black worms drop off, and they’re ash before they even hit the moss. The boar breathes in. That alone takes about a minute.\n\n“It’s quiet,” he says. “In here.” He puts his forehead against your chest, very carefully, and you go flying two meters backwards. “I will carry you,” says the boar, “into the teeth of that thing, if you like.”\n\nOne of the little white rattling things puts a bottle down at your feet and runs away.', options: [{ t: 'Back to the council', to: 'trees.council' }] });
+scene('trees.boarbad', { title: 'The boar', enter: (g) => ((g.flags.boar = 'lost'), health(g, -20)), text: 'It breaks off in your hand. He screams and spins around, and for a moment there’s no boar there anymore, only something black with far too many legs. Then the girl is there, up on his neck, holding on to his ears and singing, and he gets quiet, and lies down.\n\nHe doesn’t get up again. She stays with him for a while.\n\n“You tried,” she says, without looking at you. “That’s more than they do.”\n\nThe black has left a mark on your arm. It itches when somebody is lying.', options: [{ t: 'Back to the council', to: 'trees.council' }] });
+scene('trees.jacks', { title: 'The Lumberjack Inn', enter: (g) => ((g.flags.jacks = true), pass(g, 2)), text: 'You run all the way down the hill and kick in the door, and forty axes point at you.\n\n“The forest doesn’t want to hurt you,” you say, completely out of breath. “It wants you to HELP.”\n\nNobody moves. The foreman is looking at the plank on the wall over the bar. It has his grandfather’s name on it, and a date, and under that, in small letters: AND ONE NEW TREE.\n\nHe gets up, and then all of them get up. Some of them are wearing suspenders, and one of them is wearing a dress under his work clothes, and it looks good on him.\n\n“I never wanted to do this job in the first place,” says the foreman. “I wanted to be...” He thinks about it. “No. I did want to do this. But PROPERLY.”', options: [{ t: 'Up the hill, all of you', to: 'trees.stand' }] });
+scene('trees.logs', { title: 'The old wood', enter: (g) => (g.flags.logs = 'good'), text: 'You study the model for a moment, and then you move one of the little logs a finger’s width to the left. Two hundred small furry people say: “Ooooh.”\n\nIt takes three hours, forty ropes, and two trees that were already dead and that had been asked first. Then you’re all lying in the ferns, waiting, and the ground starts to shake.', options: [{ t: 'Wait. Wait. NOW', to: 'trees.stand' }] });
+scene('trees.logs2', { title: 'The old wood', enter: (g) => ((g.flags.logs = 'bad'), health(g, -14)), text: 'You study the model for a moment, and then you move one of the little logs a finger’s width to the left.\n\nThat was the wrong log. You find this out during the test. After they’ve dug you out, somebody pats your knee with a small paw.\n\nThe ground starts to shake.', options: [{ t: 'No time for a second test', to: 'trees.stand' }] });
 scene('trees.stand', {
 	title: 'The Leveler',
-	text: (g) => `It comes through the trees as if they were wheat. It is as high as a church, and made of iron, and it has saws in the front and a chimney on the top. Behind it, where there was a forest, there is a road with nothing on it, and at the end of that road, very neatly packed, a great many boxes.
+	text: (g) => `It comes through the trees as if they were wheat. It’s as tall as a church and made of iron, with saws in front and a chimney on top, and behind it, where there used to be a forest, there’s a road with nothing on it. At the end of that road, very neatly packed, are a great many boxes.
 
-You step out in front of it. ${g.flags.jacks ? 'To the left and right of you, forty lumberjacks step out, too.' : `${name(g)} steps out, too. You had not asked.`}${g.flags.boar === 'saved' ? ' Next to you something as large as a barn paws the ground, and snorts.' : ''}
+You step out in front of it. ${g.flags.jacks ? 'To the left and right of you, forty lumberjacks step out, too.' : `${name(g)} steps out, too. You hadn’t even asked.`}${g.flags.boar === 'saved' ? ' Next to you something as big as a barn paws at the ground and snorts.' : ''}
 
-The machine stops. High up, a small window opens, and a green hat looks out.
+The machine stops. Way up high a little window opens, and a green hat looks out.
 
-“You are standing in front of PROGRESS!” calls the man in the green suit.
+“You’re standing in front of PROGRESS!” calls the man in the green suit.
 
-“Yes,” you say. It is not a good line. But you stay there.
+“Yes,” you say. As lines go, it’s not a great one. But you stay there.
 
-The window closes. The saws begin to turn.`,
+The window closes, and the saws start to turn.`,
 	options: [
 		{ t: 'Fight', fight: 'leveler', edge: (g) => ({ ...((g.flags.logs === 'good' || g.flags.boar === 'saved') && { health: 0.75 }), ...(g.flags.logs === 'good' && { held: true }), ...(g.flags.jacks && { charge: true }) }), to: 'trees.end', ran: 'trees.ran' },
 		{ t: 'Throw a thneed into the chimney', when: (g) => g.flags.onceler, roll: ['dexterity', 15], to: 'trees.thneed', no: 'trees.missed' },
 	],
 });
-scene('trees.ran', { title: 'Endor Hollow', text: 'You run, and the forest closes behind you, as well as it can. For one night it holds. In the morning you hear the whistle again.', options: [{ t: 'Catch your breath', to: 'town' }] });
+scene('trees.ran', { title: 'Endor Hollow', text: 'You run, and the forest closes up behind you as well as it can. It holds for one night. In the morning you hear the whistle again.', options: [{ t: 'Catch your breath', to: 'town' }] });
 visit('endor', 3, { when: (g) => g.quests.trees === 'open' && g.flags.treesUp, t: 'Go back up. The machine is still there', to: 'trees.stand' });
-scene('trees.missed', { title: 'The Leveler', enter: (g) => health(g, -12), text: 'It flies beautifully. It is not a shirt, and not a hat, but for one moment it is a bird. Then it lands on your own head, and you walk into a saw. Only a small one.', options: [{ t: 'Fight', fight: 'leveler', to: 'trees.end', ran: 'trees.ran' }] });
-scene('trees.thneed', { title: 'The Leveler', text: 'You take out the thneed, the pink one, with the holes. You roll it into a ball. You throw it, in a high arc, and it opens in the air, and settles on the chimney like a hat.\n\nIt fits perfectly.\n\n“So THAT is what it is for,” says somebody next to you.\n\nThe machine breathes in. It does not breathe out. It gets rounder. A rivet goes past your ear. Then the Leveler sits down in the ferns, with a long sigh, and falls apart into its parts, one after the other, down to the smallest screw.', options: [{ t: 'Pick up your hat', to: 'trees.end' }] });
+scene('trees.missed', { title: 'The Leveler', enter: (g) => health(g, -12), text: 'It flies beautifully. It’s not a shirt, and it’s not a hat, but for one brief moment it really is a bird. Then it lands on your own head, and you walk into a saw. Only a small one.', options: [{ t: 'Fight', fight: 'leveler', to: 'trees.end', ran: 'trees.ran' }] });
+scene('trees.thneed', { title: 'The Leveler', text: 'You take out the thneed, the pink one with all the holes, and you roll it into a ball and throw it as high as you can. It opens up in the air and settles down onto the chimney like a hat.\n\nIt fits perfectly.\n\n“So THAT’S what it’s for,” says somebody next to you.\n\nThe machine breathes in. It doesn’t breathe out. It gets rounder. A rivet goes flying past your ear, and then the Leveler sits down in the ferns with a long sigh and falls apart, piece by piece, all the way down to the smallest screw.', options: [{ t: 'Pick up your hat', to: 'trees.end' }] });
 scene('trees.end', {
 	title: 'The Tallest Stump',
 	enter: (g) => {
@@ -509,19 +509,19 @@ scene('trees.end', {
 		clue(g, 'nest', { egg: 'The oldest tree in Endor Hollow, very slowly: the dragon had something round with her. Short people came with lamps. They went southwest.', hoard: 'The oldest tree in Endor Hollow, very slowly: men with the faces of pigs carried gold past here, by night, to the southeast.', tunnel: 'The oldest tree in Endor Hollow, very slowly: something runs through the mountain now, on iron. The roots can feel it. So can she.' }[g.motive]);
 		finish(g, 'trees');
 	},
-	text: (g) => `That night there is a party. It has drums made of helmets, and lights between the trees, and everybody dances with everybody, and even the elves tap one foot, each of them hoping that the others have not seen it.
+	text: (g) => `That night there’s a party, with drums made out of helmets and lights strung up between the trees, and everybody dances with everybody. Even the elves are tapping one foot, each of them hoping that none of the others can see it.
 
-The man in the green suit is sitting on the edge of the stump, with a blanket around him. All of his boxes are open. Somebody is explaining to him what a thneed is NOT.
+The man in the green suit is sitting on the edge of the stump with a blanket around his shoulders. All of his boxes are open, and somebody is explaining to him what a thneed is NOT.
 
-“I only wanted to make something that everybody needs,” he says.
+“I just wanted to make something that everybody needs,” he says.
 
-The orange man looks at him for a long time. Then he puts something into his hand. It is small, and round, and it is the last one.
+The orange man looks at him for a long time, and then he puts something into his hand. It’s small, and round, and it’s the last one.
 
-“It is not a tree,” says the orange man. “It is a seed. Plant it. Give it water. And I will be watching you, you green...” He says a word that he has learned from the trees.
+“It’s not a tree,” says the orange man. “It’s a seed. Plant it. Give it water. And I’ll be watching you, you green...” He finishes with a word that he learned from the trees.
 
-The foreman has taken the plank off the wall of the inn. They have written new names on it. Yours is one of them, a little crooked, and under it, in small letters, it says: AND NINE HUNDRED NEW TREES.
+The foreman has taken the plank down off the wall of the inn, and they’ve carved some new names into it. Yours is one of them, a little crooked, and under it, in small letters, it says: AND NINE HUNDRED NEW TREES.
 
-At the edge of the light one of the old trees bends down to you. It has something to tell you. It has been working on it since yesterday morning.`,
+At the edge of the light, one of the old trees bends down to you. It has something to tell you, and it’s been working on it since yesterday morning.`,
 	options: [{ t: 'Listen. It takes until breakfast', to: 'town' }],
 });
 
@@ -533,19 +533,19 @@ scene('road5.furiosa', {
 	enter: (g) => begin(g, 'road'),
 	text: (g) => `She has black grease on her forehead, one arm made of iron, and no time.
 
-“You fight,” she says. “I have seen you walk. Can you also keep your mouth shut?”
+“You fight,” she says. “I’ve seen you walk. Can you also keep your mouth shut?”
 
 “Yes,” you say.
 
-She waits. You do not say anything else. She nods.
+She waits. You don’t say anything else. She nods.
 
-Behind her stands a wagon. No, it is larger than a wagon. It is a house on eight wheels, with twelve horses in front and spikes all around, and a tank on it that says MILK. She knocks on the tank, twice, and then once. A lid opens. Five faces look out.
+Behind her there’s a wagon, except that it’s way bigger than a wagon. It’s a house on eight wheels, with twelve horses in front and spikes all around, and on the back there’s a tank that says MILK. She knocks on the tank, twice, and then once more. A lid opens, and five faces look out.
 
-They are five young women, all in white, and they have not had shoes on for a long time.
+They’re five young women, all in white, and it’s been a long time since anybody gave them shoes.
 
-“There is a rock in the desert, two days south,” says the woman with the iron arm. “A man sits on it. He owns the water there. He turns it on for one minute a day, so that everybody can see that it is his. He thought that he owned them, too.” On the inside of the tank somebody has written, with a finger, in the dust: WE ARE NOT THINGS.
+“There’s a rock in the desert, two days south,” says the woman with the iron arm. “A man sits on it. He owns the water there. He turns it on for one minute a day, so that everybody can see it’s his. He thought that he owned them, too.” On the inside of the tank somebody has written in the dust with a finger: WE ARE NOT THINGS.
 
-“They walked out last night,” says Furiosa. “He will come after them with everything that has wheels. I am taking them to a green place, on the other side of the desert. I need somebody for the roof.”
+“They walked out last night,” says Furiosa. “He’ll come after them with everything that has wheels. I’m taking them to a green place, on the other side of the desert. I need somebody for the roof.”
 
 ${name(g)} is already climbing up.`,
 	options: [
@@ -555,116 +555,116 @@ ${name(g)} is already climbing up.`,
 	],
 });
 visit('bartertown', 1, { when: (g) => g.quests.road === 'open', t: 'Climb onto the wagon with the milk', to: 'road5.start' });
-scene('road5.pay', { title: 'Behind the Thunderdome', text: '“Pay,” says Furiosa.\n\nShe looks at you. The five of them look at you. The horses look at you. One of the women is holding her stomach with both hands, and you see that there are really six of them.\n\n“I withdraw the question,” you say.\n\n“Good,” says Furiosa. “It pays two hundred.”', options: [{ t: 'Get on the roof', to: 'road5.start' }] });
+scene('road5.pay', { title: 'Behind the Thunderdome', text: '“Pay,” says Furiosa.\n\nShe looks at you. The five of them look at you. The horses look at you. One of the women is holding her stomach with both hands, and it dawns on you that there are really six of them.\n\n“I withdraw the question,” you say.\n\n“Good,” says Furiosa. “It pays two hundred.”', options: [{ t: 'Get on the roof', to: 'road5.start' }] });
 scene('road5.start', {
 	title: 'The desert road',
 	enter: (g) => pass(g, 6),
-	text: (g) => `You are three hours out when you see the dust.
+	text: (g) => `You’re three hours out when you see the dust.
 
-It is behind you, and it is as wide as the horizon. Then you hear it. It is drums. It is really drums. There is a wagon full of drummers, and in front of the drummers, on ropes, in red underwear, hangs a man with no eyes, and he is playing a lute with two necks. Fire comes out of it.
+It’s behind you, and it’s as wide as the horizon. Then you start to hear it, and what you hear is drums. Actual drums. They’ve brought an entire wagon full of drummers, and in front of the drummers, hanging on ropes, in red underwear, there’s a man with no eyes playing a lute with two necks. Fire comes out of it.
 
 “Why?” you ask.
 
-“You heard him,” says Furiosa. “Did you ask yourself WHETHER he is coming?”
+“You heard him,” says Furiosa. “Did you ask yourself WHETHER he’s coming?”
 
-They are pale, and bald, and very young, and they stand on poles that swing back and forth over the wagons. One of them sprays silver paint on his mouth. “WITNESS ME!” he screams, and jumps.
+They’re pale, and bald, and very young, and they’re standing on long poles that swing back and forth over the wagons. One of them sprays silver paint on his mouth. “WITNESS ME!” he screams, and jumps.
 
-“Witnessed,” say the others, and bow their heads for half a second, and go on.
+“Witnessed,” say the others, and they bow their heads for half a second and keep going.
 
-“Lizard!” calls Furiosa to you. “On the left!” It is not a lizard. It is a boy with a spear, and he is already on the roof.`,
+“Lizard!” Furiosa calls up to you. “On the left!” It’s not a lizard. It’s a boy with a spear, and he’s already on the roof.`,
 	options: [
 		{ t: 'Fight them off', fight: 'warboys', to: 'road5.nux', ran: 'road5.fell' },
 		{ t: 'Cut the rope of the lute player', roll: ['dexterity', 15], to: 'road5.lute', no: 'road5.fell' },
 		{ t: 'Play against him', when: (g) => bard(g), to: 'road5.duel' },
 	],
 });
-scene('road5.lute', { title: 'The desert road', text: 'You throw a knife over sixty meters of moving air, and cut the one rope that holds the man with the lute.\n\nHe swings to the left, in a long, burning arc, without missing a note. He goes through the drummers. The drummers go through the horses. The music stops, and forty wagons, which have been driving in time for ten years, no longer know when to turn.\n\nYou hear it for quite some time.', options: [{ t: 'One of them is still on your roof', to: 'road5.nux' }] });
-scene('road5.duel', { title: 'The desert road', text: 'He plays a run with fire at the end. You play it back, faster, with one string. He turns his face to you. He has no eyes, but you have never been so looked at.\n\nHe plays. You play. The boys on the poles have stopped swinging. The drummers have changed sides. For eleven minutes, at full gallop, it is not a war any more, it is the best concert that this desert has ever had, and then a rock comes, and you see it, and he does not.\n\nThey give him a minute of silence. He deserves it.', options: [{ t: 'One of them is still on your roof', to: 'road5.nux' }] });
-scene('road5.fell', { title: 'The desert road', enter: (g) => health(g, -18), text: 'You fall off the roof. Somebody catches your foot. It is one of the five, the smallest one, with red hair, and she pulls you in through the lid like a sack of flour.\n\n“You are heavy,” she says, “for a hero.”', options: [{ t: 'Back up', to: 'road5.nux' }] });
+scene('road5.lute', { title: 'The desert road', text: 'You throw a knife across sixty meters of moving air and cut the one rope that’s holding up the man with the lute.\n\nHe swings off to the left in a long, burning arc, and he doesn’t miss a single note. He goes through the drummers. The drummers go through the horses. The music stops, and forty wagons that have been driving in time for ten years suddenly have no idea when to turn.\n\nYou can hear it for quite some time.', options: [{ t: 'One of them is still on your roof', to: 'road5.nux' }] });
+scene('road5.duel', { title: 'The desert road', text: 'He plays a run with fire at the end. You play it right back at him, faster, on one string. He turns his face to you, and he has no eyes, but nobody has ever looked at you that hard.\n\nHe plays. You play. The boys on the poles have stopped swinging, and the drummers have changed sides. For eleven minutes, at full gallop, it’s not a war anymore, it’s the best concert this desert has ever had, and then there’s a rock coming, and you see it, and he doesn’t.\n\nThey give him a minute of silence. He deserves it.', options: [{ t: 'One of them is still on your roof', to: 'road5.nux' }] });
+scene('road5.fell', { title: 'The desert road', enter: (g) => health(g, -18), text: 'You fall off the roof, and somebody catches you by the foot. It’s one of the five, the smallest one, with red hair, and she hauls you in through the lid like a sack of flour.\n\n“You’re heavy,” she says, “for a hero.”', options: [{ t: 'Back up', to: 'road5.nux' }] });
 scene('road5.nux', {
 	title: 'The desert road',
-	text: `One of the pale boys is lying on the roof with his face down. He is not hurt. He is only very sad.
+	text: `One of the pale boys is lying face down on your roof. He’s not hurt. He’s just very sad.
 
-“He looked at me,” says the boy. His name is Nux. “The old man. He LOOKED at me, and I tripped.” There are two little lumps on his neck, with faces drawn on them. He says that they are called Larry and Barry. “I was going to die historic. Now I do not even know what day it is.”
+“He looked at me,” says the boy. His name is Nux. “The old man. He LOOKED at me, and I tripped.” There are two little lumps on his neck with faces drawn on them, and he says that their names are Larry and Barry. “I was going to die historic. Now I don’t even know what day it is.”
 
-The girl with the red hair sits down next to him. She does not say anything. She puts one finger on Larry.
+The girl with the red hair sits down next to him. She doesn’t say anything. She just puts one finger on Larry.
 
-In front of you the sky has gone brown from the bottom to the top. It is a wall, and it is moving, and there is lightning in it, and inside of the lightning you can see whole trees going around.
+Up ahead the sky has gone brown from the bottom to the top. It’s a wall, and it’s moving, and there’s lightning in it, and inside the lightning you can see whole trees going around.
 
 “Oh,” says Nux, and he sits up. “What a day. What a LOVELY day.”
 
-“Left is the canyon,” calls Furiosa. “There are people in it, with rocks. Right is the salt, and nobody has ever crossed it. Or straight on.”`,
+“Left is the canyon,” calls Furiosa. “There are people in it, with rocks. Right is the salt, and nobody’s ever crossed it. Or straight on.”`,
 	options: [
 		{ t: 'Straight on, into the storm', roll: ['constitution', 14], to: 'road5.storm', no: 'road5.storm2' },
 		{ t: 'Left, through the canyon', to: 'road5.canyon' },
 		{ t: 'Throw the boy off first', to: 'road5.off', do: (g) => (g.flags.nux = 'off') },
 	],
 });
-scene('road5.off', { title: 'The desert road', text: 'You help him off the roof, at low speed, onto something soft. He stands there in the dust with his arms hanging down, and gets smaller.\n\nThe girl with the red hair looks at you, and does not say anything for a day.', options: [{ t: 'Straight on, into the storm', roll: ['constitution', 14], to: 'road5.storm', no: 'road5.storm2' }, { t: 'Left, through the canyon', to: 'road5.canyon' }] });
-scene('road5.storm', { title: 'Inside of the storm', text: 'There is no up in here. There is sand, and there is light, and it is every color that a bruise can have. A wagon flies past you, over your head, quite slowly, with all of its people. One of them waves.\n\nYou hold on to a chain. You count. You think of soup.\n\nThen, from one breath to the next, it is over, and there are stars. A great many stars. Behind you a hand comes out of the sand, and then the rest of your companion, spitting.', options: [{ t: 'Is everybody there? Count again', to: 'road5.night' }] });
-scene('road5.storm2', { title: 'Inside of the storm', enter: (g) => health(g, -22), text: 'There is no up in here. You find that out when you let go.\n\nYou come to yourself in the night, under a small hill of sand that has your shape. You are chained to a door. It is not your door. In the distance somebody is calling your name, and somebody is washing her feet with a hose, and you have never seen anything as beautiful as that hose.', options: [{ t: 'Drag the door over there', to: 'road5.night' }] });
+scene('road5.off', { title: 'The desert road', text: 'You help him off the roof, at low speed, onto something soft. He stands there in the dust with his arms hanging down, getting smaller and smaller.\n\nThe girl with the red hair looks at you, and she doesn’t say a word for a whole day.', options: [{ t: 'Straight on, into the storm', roll: ['constitution', 14], to: 'road5.storm', no: 'road5.storm2' }, { t: 'Left, through the canyon', to: 'road5.canyon' }] });
+scene('road5.storm', { title: 'Inside the storm', text: 'There’s no up in here. There’s sand, and there’s light, in every color a bruise can have. A wagon flies past, right over your head, quite slowly, with everybody still in it. One of them waves.\n\nYou hold on to a chain. You count. You think about soup.\n\nAnd then, from one breath to the next, it’s over, and there are stars, more than you knew there were. Behind you a hand comes out of the sand, followed by the rest of your companion, spitting.', options: [{ t: 'Is everybody there? Count again', to: 'road5.night' }] });
+scene('road5.storm2', { title: 'Inside the storm', enter: (g) => health(g, -22), text: 'There’s no up in here. You find that out when you let go.\n\nYou wake up in the middle of the night, under a small hill of sand that’s exactly your shape, chained to a door. It’s not even your door. Off in the distance somebody is calling your name, and somebody else is washing her feet with a hose, and you’ve never seen anything as beautiful as that hose.', options: [{ t: 'Drag the door over there', to: 'road5.night' }] });
 scene('road5.canyon', {
 	title: 'The canyon',
-	text: (g) => `A man is standing on the rocks, on a motor made of bones. He wants all of the milk. That was the deal.
+	text: (g) => `There’s a man up on the rocks, sitting on a motor made of bones, and he wants all of the milk. That was the deal.
 
-“It is not milk,” says Furiosa.
+“It’s not milk,” says Furiosa.
 
-“It was a DEAL,” he yells, and sees the five faces, and understands what they are worth, and to whom.
+“It was a DEAL,” he yells, and then he sees the five faces, and he understands what they’re worth, and to whom.
 
-Behind you the drums come closer. In front of you the rocks begin to fall.`,
+The drums are getting closer behind you, and in front of you the rocks are starting to fall.`,
 	options: [
 		{ t: 'Up the wall, and take the rocks away from them', fight: 'bandits', to: 'road5.arch', ran: 'road5.arch2' },
 		{ t: 'Drive. Just DRIVE', roll: ['speed', 14], to: 'road5.arch', no: 'road5.arch2' },
 	],
 });
-scene('road5.arch', { title: 'The canyon', text: 'You go through under the last arch with a hand’s width on each side. Furiosa does not turn around. She lifts the iron arm, and pulls a chain, and behind you, very slowly, the entire canyon sits down.\n\nThe drums stop. Then, on the other side, you hear them begin again, angrily, with shovels.', options: [{ t: 'Into the night', to: 'road5.night' }] });
-scene('road5.arch2', { title: 'The canyon', enter: (g) => health(g, -16), text: 'You go through under the last arch with less than nothing on each side. You leave the mirrors there, and the paint, and some skin.\n\nBut behind you the canyon sits down, and it does not get up again.', options: [{ t: 'Into the night', to: 'road5.night' }] });
+scene('road5.arch', { title: 'The canyon', text: 'You make it through under the last arch with about a hand’s width to spare on each side. Furiosa doesn’t turn around. She just lifts the iron arm and pulls a chain, and behind you, very slowly, the entire canyon sits down.\n\nThe drums stop. Then you hear them start up again on the other side, angrily, with shovels.', options: [{ t: 'Into the night', to: 'road5.night' }] });
+scene('road5.arch2', { title: 'The canyon', enter: (g) => health(g, -16), text: 'You make it through under the last arch with less than nothing to spare on each side. The mirrors stay behind, and so does the paint, and so does some of your skin.\n\nBut the canyon sits down behind you, and it doesn’t get up again.', options: [{ t: 'Into the night', to: 'road5.night' }] });
 scene('road5.night', {
 	title: 'The blue night',
 	enter: (g) => pass(g, 12),
-	text: (g) => `At night the desert is blue. You drive without lamps. Everybody is awake, and nobody talks.
+	text: (g) => `At night the desert is blue. You drive without lamps, and everybody’s awake, and nobody talks.
 
-Toward morning there is a tower of wood, and on it a woman, calling for help. “It is a trap,” you say.
+Toward morning you come to a wooden tower, and there’s a woman up on it, calling for help. “It’s a trap,” you say.
 
-“I know,” says Furiosa. She gets down, and says a name to the empty dunes: her own, and that of her mother.
+“I know,” says Furiosa. She climbs down, and she says a name to the empty dunes: her own, and then her mother’s.
 
-One after the other they come out, on horses, seven of them. The youngest is seventy. They have rifles, and faces like maps. One of them takes Furiosa’s head in both of her hands. “It has been so long,” she says.
+One after the other they come out, on horses, seven of them. The youngest is seventy. They have rifles, and faces like maps. One of them takes Furiosa’s head in both of her hands. “It’s been so long,” she says.
 
-“I have brought them,” says Furiosa. “To the green place. I cannot wait until they see it.”
+“I’ve brought them,” says Furiosa. “To the green place. I can’t wait for them to see it.”
 
 The old women look at each other.
 
 “But you came past it,” says one of them quietly. “The place with the crows. The mud, with the dead trees. The water went bad. That was it, child.”
 
-Furiosa walks out into the sand. She walks quite far. She takes off the iron arm, and lets it fall, and goes down on her knees, and then you hear her. You have heard the dragon since then, and it was not as loud.
+Furiosa walks out into the sand. She walks quite far. She takes off the iron arm and lets it fall, and she goes down on her knees, and then you hear her. You’ve heard the dragon since then, and it wasn’t as loud.
 
-${name(g)} looks at you. It is one of those moments in which somebody has to say something.`,
+${name(g)} looks at you. It’s one of those moments when somebody has to say something.`,
 	options: [
-		{ t: '“There is a green place. It is where we came from. He is sitting on it”', to: 'road5.back' },
+		{ t: '“There is a green place. It’s where we came from. He’s sitting on it”', to: 'road5.back' },
 		{ t: 'Say nothing. Go out there, and sit down next to her', to: 'road5.sit' },
 	],
 });
-scene('road5.sit', { title: 'The blue night', enter: (g) => (g.flags.sat = true), text: 'You sit there for an hour. The sun comes up. She has stopped a while ago.\n\n“You know,” says Furiosa, “hope is a mistake. If you cannot fix what is broken, you go mad.”\n\n“There is water on that rock,” you say. “There are plants up there. I have seen it from the road. And everybody who could hold it is out here in the desert, looking for us.”\n\nShe looks at you. Slowly, she begins to put the arm back on.', options: [{ t: 'Turn around', to: 'road5.back' }] });
+scene('road5.sit', { title: 'The blue night', enter: (g) => (g.flags.sat = true), text: 'You sit there for an hour. The sun comes up. She stopped a while ago.\n\n“You know,” says Furiosa, “hope is a mistake. If you can’t fix what’s broken, you go mad.”\n\n“There’s water on that rock,” you say. “There are plants up there. I’ve seen it from the road. And everybody who could hold it is out here in the desert, looking for us.”\n\nShe looks at you. Slowly, she starts to put the arm back on.', options: [{ t: 'Turn around', to: 'road5.back' }] });
 scene('road5.back', {
 	title: 'The way back',
 	text: (g) => `“You want to go BACK?” says the girl with the red hair.
 
-“He has the only water,” you say. “And there is nobody at home. He has taken all of them with him. We drive straight through the middle, and close the canyon behind us.”
+“He has the only water,” you say. “And there’s nobody home. He brought every last one of them out here with him. We drive straight through the middle, and we close the canyon behind us.”
 
-It is quiet. Then the oldest of the old women laughs. She has a bag on her knees, and in the bag are seeds. She has carried it for forty years. “I have tried to plant them everywhere,” she says. “Nothing takes. The ground is sour.” She pats the bag. “I would like to try it up there.”
+It’s quiet for a moment, and then the oldest of the old women laughs. She has a bag on her knees, and in the bag are seeds, and she’s been carrying it around for forty years. “I’ve tried to plant them everywhere,” she says. “Nothing takes. The ground is sour.” She pats the bag. “I’d like to try it up there.”
 
-${g.flags.nux === 'off' ? '' : '“I can get the horses to run faster,” says a voice from under the wagon. It is Nux. Nobody had asked him to stay, and nobody has asked him to leave. “I know what they like,” he says, and goes red up to the ears.\n\n'}You turn the wagon around. In front of you, small, in the whole width of the morning, is the dust.
+${g.flags.nux === 'off' ? '' : '“I can get the horses to run faster,” says a voice from under the wagon. It’s Nux. Nobody ever asked him to stay, but then nobody asked him to leave, either. “I know what they like,” he says, and he goes red all the way up to his ears.\n\n'}You turn the wagon around. Up ahead, small, across the whole width of the morning, is the dust.
 
-He is in the first wagon. You can see him now. He is old, and wears armor that somebody else has to close for him, and over his mouth a mask made of the teeth of horses.`,
+He’s in the first wagon. You can see him now. He’s old, and he’s wearing armor that somebody else has to close for him, and over his mouth there’s a mask made of horses’ teeth.`,
 	options: [
 		{ t: 'Straight through the middle', fight: 'oldjoe', edge: (g) => ({ ...(g.flags.sat && { charge: true }), ...(g.flags.nux !== 'off' && { less: ['warboy'] }) }), to: 'road5.won', ran: 'road5.again' },
 		{ t: 'Jump over to his wagon, and take the mask', roll: ['strength', 16], to: 'road5.mask', no: 'road5.nomask' },
 	],
 });
-scene('road5.again', { title: 'The desert road', text: 'You turn off into the dunes with half a wheel. They lose you in the dark.\n\n“Tomorrow,” says Furiosa. She is repairing her own arm with her teeth. “I know a short cut to Bartertown. Get some sleep. Get some potions. Then we do it again, but better.”', options: [{ t: 'To Bartertown', to: 'town' }] });
+scene('road5.again', { title: 'The desert road', text: 'You turn off into the dunes on half a wheel, and they lose you in the dark.\n\n“Tomorrow,” says Furiosa. She’s repairing her own arm with her teeth. “I know a shortcut to Bartertown. Get some sleep. Get some potions. Then we do it again, but better.”', options: [{ t: 'To Bartertown', to: 'town' }] });
 visit('bartertown', 1, { when: (g) => g.quests.road === 'open' && g.seen['road5.back'], t: 'Do it again, but better', to: 'road5.back' });
-scene('road5.nomask', { title: 'The way back', enter: (g) => health(g, -20), text: 'You land on his wagon. That was the good part. A very large son is standing there. He has a very small vocabulary, and says his one sentence, and throws you back over to your own roof.', options: [{ t: 'Then the other way', fight: 'oldjoe', to: 'road5.won', ran: 'road5.again' }] });
-scene('road5.mask', { title: 'The way back', text: 'You land on his wagon with both feet. He turns around. His eyes are very pale, and over the teeth of the mask they are surprised.\n\n“Remember me?” calls Furiosa, from the other side.\n\nShe has a hook on a chain. She puts the hook into the mask. The other end of the chain is already on a wheel.\n\nIt goes very quickly.', options: [{ t: 'Look away', to: 'road5.won' }] });
+scene('road5.nomask', { title: 'The way back', enter: (g) => health(g, -20), text: 'You land on his wagon, and that was the good part. There’s a very large son standing there with a very small vocabulary. He says his one sentence, and then he throws you all the way back to your own roof.', options: [{ t: 'Then the other way', fight: 'oldjoe', to: 'road5.won', ran: 'road5.again' }] });
+scene('road5.mask', { title: 'The way back', text: 'You land on his wagon with both feet, and he turns around. His eyes are very pale, and above the teeth of that mask they look surprised.\n\n“Remember me?” calls Furiosa, from the other side.\n\nShe has a hook on a chain, and she puts the hook into the mask. The other end of the chain is already on a wheel.\n\nIt goes very quickly.', options: [{ t: 'Look away', to: 'road5.won' }] });
 scene('road5.won', {
 	title: 'The rock',
 	enter: (g) => {
@@ -676,24 +676,24 @@ scene('road5.won', {
 			note(g, 'One of the twelve horses is yours now, for good.', 'good');
 		}
 		g.hero.stats.strength += 1;
-		note(g, 'You have held on to a wagon for two days. Strength +1.', 'good');
+		note(g, 'You’ve held on to a wagon for two days. Strength +1.', 'good');
 		full(g);
 		finish(g, 'road');
 	},
-	text: (g) => `You come to the rock in the evening. Thousands of people are standing below it, gray with dust, with bowls in their hands. They see the wagon, and take a step back.
+	text: (g) => `You get to the rock in the evening. Thousands of people are standing at the bottom of it, gray with dust, with bowls in their hands. They see the wagon, and they take a step back.
 
-Furiosa pulls the cloth off what is lying on the front.
+Furiosa pulls the cloth off what’s lying on the front.
 
-For a moment you hear only the wind. Then somebody says it, and then everybody says it, and it is not a battle cry, it is almost a question: “He is dead?”
+For a moment all you can hear is the wind. Then somebody says it, and then everybody says it, and it’s not a battle cry, it’s almost a question: “He’s dead?”
 
-${g.flags.nux === 'off' ? 'The girl with the red hair stands on the wagon, and looks along the road behind you. It is empty.' : 'Nux did not come through the canyon. Somebody had to turn the last wagon around, so that the way was closed, and he was sitting at the reins. He had looked at the girl with the red hair, and lifted one finger, and pointed at her. “Witness me,” he had said, quite softly. She did. She still does.'}
+${g.flags.nux === 'off' ? 'The girl with the red hair stands on the wagon and looks back along the road behind you. It’s empty.' : 'Nux didn’t make it through the canyon. Somebody had to turn the last wagon around to block the way, and he was the one at the reins. He’d looked at the girl with the red hair, and lifted one finger, and pointed at her. “Witness me,” he’d said, quite softly. She did. She still does.'}
 
-Up on the rock somebody has found the wheel for the water. They do not turn it on for a minute. They turn it on, and break off the wheel.
+Up on the rock somebody has found the wheel for the water. They don’t turn it on for a minute. They turn it on and break off the wheel.
 
-They let down a platform. The five go up, and the old women with their bag. Furiosa stands between them. She looks for you, in all of the faces, and finds you at the very edge, where you have been trying to leave without anybody seeing it.
+They let down a platform, and the five go up, along with the old women and their bag. Furiosa is standing in the middle. She looks for you in all of those faces, and she finds you at the very edge, where you’ve been trying to sneak off without anybody noticing.
 
 You nod. She nods.
 
-It was a good conversation. You ride back to Bartertown, and there is a green spot on the map, where there was none before.`,
+It was a good conversation. You ride back to Bartertown, and there’s a green spot on the map now, where there wasn’t one before.`,
 	options: back,
 });

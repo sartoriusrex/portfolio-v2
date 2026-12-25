@@ -94,5 +94,5 @@ export const HELP = [
 	'Rolls use a twenty-sided die: d20 plus your bonus has to reach the number. A 20 always works, a 1 never does.',
 	'Sleeping in an inn fills health and magic. If you die, you wake up in the last place you slept, a little poorer.',
 	'Every finished quest and every beaten boss makes you stronger.',
-	'Notice boards in taverns have work, when you are out of gold.',
+	'Notice boards in taverns have work, when you’re out of gold.',
 ];

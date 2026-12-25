@@ -191,7 +191,7 @@ export const fare = (g, km, ride) => (ride === 'walk' || (ride === 'horse' && g.
 export function travel(g, to, ride) {
 	const km = distances(g.at)[to];
 	const cost = fare(g, km, ride);
-	if (cost > g.hero.gold) return note(g, 'You cannot pay for that.', 'bad');
+	if (cost > g.hero.gold) return note(g, 'You can’t pay for that.', 'bad');
 	if (cost) gold(g, -cost);
 	g.trip = { from: g.at, to, ride, km, left: km };
 	stretch(g);
@@ -214,7 +214,7 @@ function stretch(g) {
 		if (t.ride === 'train') {
 			const d = die(g, 20);
 			if (d <= 5) {
-				note(g, `The engine rolls a ${d}. It does not stop at the station. It stops in a field, sideways.`, 'bad');
+				note(g, `The engine rolls a ${d}. It doesn’t stop at the station. It stops in a field, sideways.`, 'bad');
 				health(g, -Math.round(figures(g.hero).maxHp * 0.2));
 			} else if (d <= 10) note(g, `The engine rolls a ${d} and stops in the middle of nowhere. Everybody gets out and pushes.`, 'bad'), pass(g, 6);
 			else note(g, `The engine rolls a ${d}. It simply works. The passengers applaud.`, 'good');
@@ -326,9 +326,9 @@ export function choose(g, n, more = {}) {
 		if (!ok && g.hero.gear.includes('coin') && d <= 10) {
 			const again = die(g, 20);
 			g.hero.gear = g.hero.gear.filter((x) => x !== 'coin');
-			note(g, `You roll a ${d}. The lucky d20 rolls over by itself: ${again}. Then it is just a die.`);
+			note(g, `You roll a ${d}. The lucky d20 rolls over by itself: ${again}. Then it’s just a die.`);
 			ok = again + c.plus >= c.dc;
-		} else note(g, c.sure ? 'You smile. It is over before it began.' : `You roll ${d}${signed(c.plus)} against ${c.dc}: ${ok ? (d === 20 ? 'a natural 20!' : 'you make it.') : d === 1 ? 'a natural 1. Oh no.' : 'you fail.'}`, ok ? 'good' : 'bad');
+		} else note(g, c.sure ? 'You smile. It’s over before it began.' : `You roll ${d}${signed(c.plus)} against ${c.dc}: ${ok ? (d === 20 ? 'a natural 20!' : 'you make it.') : d === 1 ? 'a natural 1. Oh no.' : 'you fail.'}`, ok ? 'good' : 'bad');
 		if (!ok) {
 			o.fail?.(g);
 			return void go(g, value(o.no, g) ?? g.scene);

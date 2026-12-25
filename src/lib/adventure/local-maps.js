@@ -29,7 +29,7 @@ export const LOCAL = {
 			[17, 7, 9, 5, 'hall', 'The Double Deuce', 'Chicken wire around the stage. Pain don’t hurt.'],
 			[29, 8, 4, 3, 'house', 'Rooms by the hour glass', 'The sheets have stories.'],
 			[9, 9, 5, 3, 'house', 'Stables', 'Your horse will be guarded by a man called Dalton.'],
-			[12, 18, 3, 2, 'tent', 'Fortune teller', 'She sees a tall dark stranger. It is you, in a mirror.'],
+			[12, 18, 3, 2, 'tent', 'Fortune teller', 'She sees a tall dark stranger. It’s you, in a mirror.'],
 			[30, 19, 2, 2, 'stones', 'The fighting ring', 'Take it outside.'],
 		],
 	},
@@ -41,7 +41,7 @@ export const LOCAL = {
 			[31, 5, 5, 3, 'house', 'Smith: Heavy Metal', 'Armor and weapons, played very loud.'],
 			[7, 17, 5, 3, 'hall', 'The Wayne’s World Inn', 'Party on. Checkout is at ten.'],
 			[31, 17, 7, 4, 'station', 'Railroad station', 'The steam engine. It works most of the time.'],
-			[16, 17, 3, 2, 'tent', 'Gremlin pet stand', 'Do not feed the merchandise after midnight.'],
+			[16, 17, 3, 2, 'tent', 'Gremlin pet stand', 'Don’t feed the merchandise after midnight.'],
 			[25, 17, 3, 2, 'tent', 'Potions by Stay Puft', 'Extra gooey.'],
 		],
 	},
@@ -50,9 +50,9 @@ export const LOCAL = {
 		spots: [
 			[18, 5, 5, 4, 'treehouse', 'The high village', 'Elves. They look down on everyone, mostly because of the height.'],
 			[29, 6, 4, 4, 'treehouse', 'Furry folk’s council', 'They think your companion is a god.'],
-			[7, 9, 5, 3, 'hall', 'The Lumberjack Inn', 'They are okay. They sleep all night and they work all day.'],
+			[7, 9, 5, 3, 'hall', 'The Lumberjack Inn', 'They’re okay. They sleep all night and they work all day.'],
 			[25, 17, 5, 3, 'mill', 'Sawmill', 'Bring your own thumbs.'],
-			[35, 17, 2, 2, 'stones', 'Goblin market', 'Three toes for a potion. Whose toes is not discussed.'],
+			[35, 17, 2, 2, 'stones', 'Goblin market', 'Three toes for a potion. Whose toes isn’t discussed.'],
 		],
 	},
 	zissou: {
@@ -62,7 +62,7 @@ export const LOCAL = {
 			[9, 11, 5, 3, 'hall', 'The Red Beanie Inn', 'A man on the roof sings about a starman, in Portuguese.'],
 			[26, 11, 4, 3, 'house', 'Ice fishing supplies', 'Rods, holes, cold.'],
 			[35, 9, 3, 4, 'light', 'Lighthouse', 'The keeper has seen the dragon from up there. Twice.'],
-			[30, 19, 4, 3, 'house', 'Outpost 31', 'The dog is not a dog. Leave it.'],
+			[30, 19, 4, 3, 'house', 'Outpost 31', 'The dog isn’t a dog. Leave it.'],
 		],
 	},
 	goondock: {
@@ -90,11 +90,11 @@ export const LOCAL = {
 		spots: [
 			[17, 9, 5, 3, 'hall', 'The Max', 'Food, gossip, and somebody frozen in the middle of a sentence.'],
 			[7, 15, 6, 4, 'hall', 'Library', 'Luke is asleep in here. Beware the librarian.'],
-			[30, 14, 5, 4, 'hall', 'Harbor market', 'Empty. The fishermen will not go out.'],
+			[30, 14, 5, 4, 'hall', 'Harbor market', 'Empty. The fishermen won’t go out.'],
 			[37, 10, 6, 1, 'pier', 'The long pier', 'Tentacles, and opinions. Bring a weapon.'],
 			[17, 16, 6, 4, 'station', 'Railroad station', 'The end of the line. Sometimes literally.'],
 			[7, 9, 4, 3, 'house', 'Belding’s Armory', 'Hey hey hey, what is going on in this shop?'],
-			[37, 18, 5, 2, 'ship', 'The Orca', 'They are going to need a bigger one.'],
+			[37, 18, 5, 2, 'ship', 'The Orca', 'They’re going to need a bigger one.'],
 		],
 	},
 	shermer: {
@@ -138,7 +138,7 @@ export const LOCAL = {
 		spots: [
 			[30, 1, 10, 5, 'villa', 'Prince Mastro’s villa', 'Gold taps, gold doors, gold dog.'],
 			[20, 14, 3, 2, 'stage', 'The wedding stage', 'He wants only YOU.'],
-			[27, 14, 6, 2, 'tent', 'The banquet', 'Do not order the pork.'],
+			[27, 14, 6, 2, 'tent', 'The banquet', 'Don’t order the pork.'],
 			[8, 10, 4, 3, 'hut', 'Bodhi’s place', 'Rubber masks drying on the line.'],
 			[13, 3, 5, 3, 'hut', 'The Fifty-Year Storm', 'Inn.'],
 		],
@@ -146,7 +146,7 @@ export const LOCAL = {
 	'stars-hollow': {
 		ground: 'plains', trees: 0.25, fill: 11, roads: cross,
 		spots: [
-			[23, 9, 3, 2, 'stage', 'The gazebo', 'There is a festival every week. Attendance is down.'],
+			[23, 9, 3, 2, 'stage', 'The gazebo', 'There’s a festival every week. Attendance is down.'],
 			[15, 8, 5, 3, 'hall', 'Luke’s Coffee', 'No cell stones at the counter.'],
 			[27, 4, 4, 3, 'house', 'The Dragonfly Inn', 'Garlic on every door.'],
 			[8, 4, 3, 4, 'church', 'Church', 'The bell rings when she comes.'],
@@ -182,14 +182,14 @@ export const LOCAL = {
 			[8, 18, 4, 3, 'gate', 'Crom’s Gate', 'Are you the Keymaster?'],
 			[27, 18, 3, 2, 'tent', 'Last camp', 'Last talk, last shop, last chance to go home.'],
 			[33, 13, 3, 3, 'swords', 'The riddle of steel', 'Climbers leave their swords here. Some leave more.'],
-			[11, 11, 3, 2, 'cave', 'The railroad tunnel', 'It smells of smoke, and not from the train.'],
+			[11, 11, 3, 2, 'cave', 'The railroad tunnel', 'It smells like smoke, and not from the train.'],
 			[19, 1, 7, 4, 'dragon', 'The peak', 'She has read about you.'],
 		],
 	},
 	swamp: {
 		ground: 'marsh', trees: 0.35, dead: true, fill: 0, pools: 11, roads: [[[0, 7], [10, 9], [18, 14], [30, 12], [43, 17]]],
 		spots: [
-			[21, 16, 4, 3, 'shell', 'Morla’s hill', 'It is a turtle. It does not care, and it does not even care that it does not care.'],
+			[21, 16, 4, 3, 'shell', 'Morla’s hill', 'It’s a turtle. It doesn’t care, and it doesn’t even care that it doesn’t care.'],
 			[32, 6, 3, 2, 'shroom', 'The special mushrooms', 'The Goat is saving these.'],
 			[8, 4, 2, 2, 'stones', 'Artax’s stone', 'Somebody still brings flowers.'],
 			[35, 19, 4, 3, 'hut', 'The bog hut', 'A small green man. Backwards, he talks.'],
@@ -222,11 +222,11 @@ export const LOCAL = {
 	'golden-mines': {
 		rock: 'gold', links: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5], [2, 5]], rails: true, lava: true,
 		spots: [
-			[2, 11, 6, 4, 'gate', 'The golden gate', 'It is gilded. They are touchy about it.'],
+			[2, 11, 6, 4, 'gate', 'The golden gate', 'It’s gilded. They’re touchy about it.'],
 			[12, 10, 7, 5, 'throne', 'The counting hall', 'Everything here has been weighed. So have you.'],
 			[14, 2, 6, 4, 'cart', 'Cart run', 'Temple-grade, doomed, no seatbelts.'],
 			[25, 10, 7, 5, 'lava', 'The smelter', 'Molten gold. A good place to end a machine.'],
-			[36, 4, 6, 4, 'chest', 'The deep vault', 'In some games there is an egg in here. It is warm.'],
+			[36, 4, 6, 4, 'chest', 'The deep vault', 'In some games there’s an egg in here. It’s warm.'],
 			[34, 18, 6, 4, 'beds', 'The Heigh-Ho Inn', 'It is off to work they go.'],
 		],
 	},
@@ -269,7 +269,7 @@ export const LOCAL = {
 			[12, 11, 6, 4, 'stones', 'The spelling floor', 'Jehovah starts with an I.'],
 			[21, 3, 6, 4, 'bones', 'Snakes', 'Why did it have to be snakes?'],
 			[21, 19, 6, 4, 'eggs', 'Sarcophagus room', 'The mummy is out. Back at five.'],
-			[30, 10, 5, 5, 'pit', 'The leap', 'There is a bridge. Probably.'],
+			[30, 10, 5, 5, 'pit', 'The leap', 'There’s a bridge. Probably.'],
 			[38, 11, 5, 4, 'cups', 'The room of cups', 'Gold, jewels, and one that a carpenter would own.'],
 		],
 	},

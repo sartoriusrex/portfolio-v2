@@ -110,7 +110,7 @@ function karlAndDonut(level) {
 	const base = { ...fighter(mateFor('paladin', level), 'karl', false), spells: [], gear: [], weak: 1 };
 	return [
 		{ ...base, name: 'Karl', hp: 190, maxHp: 190, ac: 17, hit: 9, dice: [2, 6], plus: 3, weapon: 'bare feet', speed: 14 },
-		{ ...base, id: 'donut', name: 'Princess Donut', hp: 90, maxHp: 90, ac: 19, hit: 9, dice: [3, 6], plus: 0, weapon: 'two lasers', speed: 18, state: {} },
+		{ ...base, id: 'donut', name: 'Donut', hp: 90, maxHp: 90, ac: 19, hit: 9, dice: [3, 6], plus: 0, weapon: 'two lasers', speed: 18, state: {} },
 	];
 }
 
@@ -125,18 +125,18 @@ const drop = (b) => (b.them.length > 1 ? (b.them[b.them.length - 1].hp = 0) : kn
  * each (story/echoes.js). The fight is not tuned for them, they are a present.
  */
 export const ODD = {
-	konami: { what: 'A fighter in white throws a fireball through the enemies, and bows.', t: 'Up, up, down, down: a man in white pajamas steps out of nowhere. “HADOUKEN!” A ball of blue fire goes through everybody who is not on your side. He bows, and walks out of the picture.', do: (b) => knock(b.them, 0.2) },
-	iddqd: { what: 'It rains fire, mostly on the others.', t: 'The sky gets dark red, and it rains fire. It rains on everybody. It rains a little more on them.', do: (b) => (knock(b.them, 0.2), knock(b.us, 0.05)) },
-	iddt: { what: 'You saw the ambush on your map, and strike first.', first: true, t: 'You had seen them on your map: small red arrows, walking up and down behind a wall. So you come from the other side.', do: () => {} },
-	howdoyouturnthison: { what: 'A car drives over the enemies.', t: '“How do you turn this on?” asks somebody. Then a red car comes over the hill on two wheels, honks, drives through the enemies, and is never seen again.', do: (b) => knock(b.them, 0.25) },
-	abacabb: { what: 'A finishing move, with a voice from above.', t: 'The sky gets dark. “ROUND ONE,” says a deep voice from nowhere. Everybody looks up. “FIGHT.”', do: (b) => (b.finisher = true) },
-	kaioken: { what: 'Your power level is over 9000. You hit harder, and it hurts.', t: 'You crouch. You scream for quite a long time. Your hair stands up, small stones float, and there is a blue flame around you. “It is over nine thousand,” whispers one of the enemies, and crushes his glasses.', do: (b) => ((b.us[0].plus += 3), knock([b.us[0]], 0.08)) },
-	bullettime: { what: 'The first round in slow motion: they miss more.', t: 'Everything gets slow and a little green. You bend over backwards, for no reason, and it looks fantastic.', do: (b) => b.them.forEach((x) => (x.state.blind = 1)) },
-	glurpglurp: { what: 'A giant foot comes down on one of them.', t: 'An orange hamster runs across the road, stops, and looks up. From the sky comes a gigantic bare foot with a ring on one toe. It misses the hamster.', do: drop },
-	heyzoos: { what: 'He is the way. He has brought two Uzis.', t: 'Golden light falls from above. A man with a halo floats down, in sandals, with an Uzi in each hand. “I am the way,” he says, and shows them the way.', do: (b) => knock(b.them, 0.25) },
-	ichooseyou: { what: 'You throw a small ball. What comes out of it is asleep.', t: 'You find a small ball in your pocket, and throw it. In a flash of light a very fat, sleeping koala appears. It snores. It is not very effective. But it is so cute that nobody wants to begin.', do: (b) => (b.them[0].state.stun = 1) },
-	youshallnotpass: { what: 'A wizard on a bridge that is not there.', t: 'A wizard with stars on his hat steps in front of you, and slams his staff into the ground. “YOU CANNOT PASS!” he thunders. “We were not trying to,” says one of them. They all have to think about that for a moment.', do: (b) => b.them.forEach((x, i) => i % 2 === 0 && (x.state.stun = 1)) },
-	oss: { what: 'An armbar. One of them taps, and goes home.', t: 'Somebody in a white gi rolls out of the bushes, takes the arm of one of them, and lies down with it. Tap, tap, tap. “Oss,” says the person in the gi. They shake hands.', do: drop },
+	konami: { what: 'A fighter in white throws a fireball through the enemies, and bows.', t: 'Up, up, down, down... and a man in white pajamas steps out of thin air and yells “HADOUKEN!”, and a ball of blue fire goes straight through everybody who isn’t on your side. He bows and walks right out of the picture.', do: (b) => knock(b.them, 0.2) },
+	iddqd: { what: 'It rains fire, mostly on the others.', t: 'The sky turns dark red, and then it’s raining fire. It’s raining on everybody, to be fair, but it’s raining a little more on them.', do: (b) => (knock(b.them, 0.2), knock(b.us, 0.05)) },
+	iddt: { what: 'You saw the ambush on your map, and strike first.', first: true, t: 'You’d already seen them on your map: little red arrows, walking up and down behind a wall, very pleased with themselves. So you just come in from the other side.', do: () => {} },
+	howdoyouturnthison: { what: 'A car drives over the enemies.', t: '“How do you turn this on?” somebody asks, and then a red car comes flying over the hill on two wheels, honks, drives straight through your enemies, and is never seen again.', do: (b) => knock(b.them, 0.25) },
+	abacabb: { what: 'A finishing move, with a voice from above.', t: 'The sky goes dark. “ROUND ONE,” says a deep voice from nowhere in particular, and everybody stops and looks up. “FIGHT.”', do: (b) => (b.finisher = true) },
+	kaioken: { what: 'Your power level is over 9000. You hit harder, and it hurts.', t: 'You crouch down and scream, and you keep screaming for way longer than anybody’s comfortable with, until your hair stands up, little stones are floating around you, and you’re basically one big blue flame. “It’s over nine thousand,” whispers one of the enemies, and crushes his glasses.', do: (b) => ((b.us[0].plus += 3), knock([b.us[0]], 0.08)) },
+	bullettime: { what: 'The first round in slow motion: they miss more.', t: 'Everything gets slow and a little bit green. You bend over backwards, for no reason whatsoever, and it looks fantastic.', do: (b) => b.them.forEach((x) => (x.state.blind = 1)) },
+	glurpglurp: { what: 'A giant foot comes down on one of them.', t: 'An orange hamster scurries across the road, stops, and looks up. A gigantic bare foot with a ring on one toe comes down out of the sky, and it misses the hamster.', do: drop },
+	heyzoos: { what: 'He is the way. He has brought two Uzis.', t: 'Golden light pours down from above, and a man with a halo and sandals comes floating down in it with an Uzi in each hand. “I am the way,” he says, and then he shows them the way.', do: (b) => knock(b.them, 0.25) },
+	ichooseyou: { what: 'You throw a small ball. What comes out of it is asleep.', t: 'There’s a little ball in your pocket, so you throw it, and in a flash of light out comes a very fat koala, fast asleep and snoring. It’s not very effective. But it’s so cute that nobody wants to be the one to start.', do: (b) => (b.them[0].state.stun = 1) },
+	youshallnotpass: { what: 'A wizard on a bridge that is not there.', t: 'A wizard with stars all over his hat steps in front of you and slams his staff into the ground. “YOU CANNOT PASS!” he thunders. “We weren’t trying to,” says one of them, and they all have to stop and think about that for a second.', do: (b) => b.them.forEach((x, i) => i % 2 === 0 && (x.state.stun = 1)) },
+	oss: { what: 'An armbar. One of them taps, and goes home.', t: 'Somebody in a white gi comes rolling out of the bushes, grabs one of them by the arm, and lies down with it. Tap, tap, tap. “Oss,” says the person in the gi, and then they shake hands, because manners matter.', do: drop },
 };
 
 // ---------------------------------------------------------------- a battle
@@ -160,11 +160,11 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 	if (edge.health) b.them[0].hp = Math.round(b.them[0].hp * edge.health);
 	if (edge.donut) {
 		b.them[0].hp = Math.round(b.them[0].hp / 2);
-		say(b, 'Donut steps forward. Two lasers leave her eyes. Half of the dragon’s health leaves the dragon. Donut hides behind you again.', 'good');
+		say(b, 'Donut steps forward, and two lasers come out of her eyes, and half of the dragon’s health goes wherever health goes. Then she’s back behind you, washing a paw, as if nothing had happened.', 'good');
 	}
 	if (edge.karl) {
 		b.us.push(...karlAndDonut(hero.level));
-		say(b, 'A door opens in the empty air, and a flight of stairs, and down the stairs, on his back, comes a large man with no shoes. A white cat is riding on his chest. “I TOLD you that they glowed,” says Karl. “You,” says Princess Donut to you. “Still adequate, I see. Is that a DRAGON?”', 'big');
+		say(b, 'A door opens in the empty air, and behind it’s a flight of stairs, and down the stairs, on his back, comes a large man with long brown hair, a sleeveless black jacket and still no shoes. On his chest, riding him like a sled, sits a white cat in a tiara and black sunglasses. “I TOLD you they were glowing,” says Karl. Donut looks at you over the top of the sunglasses. “Still adequate, I see,” she says. “Is that a DRAGON?”', 'big');
 	}
 	if (edge.held) b.them[0].state.stun = 1;
 	if (edge.grounded) b.them[0].ac -= 2;
@@ -309,13 +309,13 @@ export function act(b, a) {
 		if (d === 20 || d + you.dex >= 17) {
 			land(b, b.them[0]);
 			b.them[0].state.stun = 1;
-			say(b, `You roll ${d}+${you.dex}. She dives, you jump, and suddenly you are riding a dragon. She does not like it. You both come down.`, 'big');
+			say(b, `You roll ${d}+${you.dex}. She dives, you jump, and suddenly you’re riding a dragon. She doesn’t like it. You both come down.`, 'big');
 		} else hurt(b, you, roll(b, [2, 8]), { from: `You roll ${d}+${you.dex}. She dives, you jump, and there is no dragon there. The mountain costs` });
 	} else if (what === 'run') {
 		const fast = Math.max(...alive(b.them).map((x) => bonus(x.speed)));
 		const d = die(b, 20);
 		if (d + bonus(you.speed) >= 9 + fast) {
-			say(b, `You roll ${d}+${bonus(you.speed)}, and run. It is not brave. It works.`);
+			say(b, `You roll ${d}+${bonus(you.speed)}, and run. It isn’t brave. It works.`);
 			b.over = 'ran';
 			return b.news;
 		}
@@ -352,7 +352,7 @@ function cast(b, x, id, target, kind) {
 		foes.forEach((t) => magic(t, roll(b, [2, 10]) + x.main));
 		b.us.forEach((m) => (m.state.inspired = 2));
 	} else if (id === 'voice') {
-		say(b, '“Your mother was a hamster,” says a voice that is not yours. The enemies look at each other.');
+		say(b, '“Your mother was a hamster,” says a voice that isn’t yours. The enemies look at each other.');
 		for (const t of foes) {
 			// Bosses have heard better puppets.
 			if (random(b) < (FOES[t.kind].boss ? 0.5 : 0.75)) t.state.confused = 1;
@@ -368,7 +368,7 @@ function cast(b, x, id, target, kind) {
 		}
 	} else if (id === 'aura') {
 		b.us.forEach((m) => (m.state.aura = true));
-		say(b, 'A yellow glow surrounds you. It is not flattering, but it halves all damage.', 'good');
+		say(b, 'A yellow glow surrounds you. It isn’t flattering, but it halves all damage.', 'good');
 	} else if (id === 'rewind') {
 		const was = JSON.parse(b.start);
 		const used = [...x.used];
@@ -381,7 +381,7 @@ function cast(b, x, id, target, kind) {
 
 function use(b, x, id, target, kind) {
 	const item = ITEMS[id];
-	if (!b.items[id]) return say(b, 'You look for it in your bag. It is not there.', 'dim');
+	if (!b.items[id]) return say(b, 'You look for it in your bag. It isn’t there.', 'dim');
 	b.items[id] -= 1;
 	if (item.heal || item.mana) {
 		const h = heal(x, item.heal ?? 0);
@@ -457,9 +457,9 @@ function karlsPlan(b) {
 	b.over = 'won';
 	b.tamed = true;
 	say(b, '“I HAVE A PLAN!” screams Karl. He thinks. “A FEW, ACTUALLY!”', 'big');
-	say(b, 'He straps a long curved basket to his arm. It is a xistera. Nobody asks. Out of his bag he takes a jug with a label on it: KRA(CKED-OUT) KAREN’S METH JUICE. MAY CONTAIN KAREN. He takes three steps, and turns, and throws.');
+	say(b, 'He straps a long curved basket to his arm. It’s a xistera. Nobody asks. Out of his bag he takes a jug with a label on it: KRA(CKED-OUT) KAREN’S METH JUICE. MAY CONTAIN KAREN. He takes three steps, and turns, and throws.');
 	say(b, 'The jug goes into the dragon’s mouth at two hundred kilometers an hour. She swallows. Every one of her pupils changes size, and there are only two. She comes down on the ice like a dropped piano, and lies there, high as a kite, and looks at her own foot. “I have so many TOES,” says the dragon.', 'good');
-	say(b, '“NOW, Donut!” The cat runs up the long black nose with something pink in her teeth. “I found this one under the counter,” she says, “and I was SAVING it.” She shoves the biscuit in, up to the shoulder.');
+	say(b, '“NOW, Donut!” The cat runs up the long black nose with something pink in her teeth. “I found this one under the counter,” she says, “and I was SAVING it.” And she shoves the biscuit in, all the way up to her shoulder.');
 	say(b, 'The dragon chews. It gets very quiet. Then, slowly, the end of her tail begins to wag, and takes a piece of the mountain with it.', 'big');
 }
 
@@ -473,7 +473,7 @@ function finish(b) {
 	}
 	if (b.us[0].hp <= 0) b.over = 'lost';
 	else if (!alive(b.them).length) b.over = 'won';
-	if (b.over === 'won' && b.finisher) say(b, '“FINISH THEM!” says the voice. You do not know how. You bend down, and give one of them a small teddy bear. “FRIENDSHIP,” says the voice, a little disappointed. “Friendship?”', 'big');
+	if (b.over === 'won' && b.finisher) say(b, '“FINISH THEM!” says the voice. You have no idea how, so you bend down and give one of them a little teddy bear. “FRIENDSHIP,” says the voice, a little disappointed. “Friendship?”', 'big');
 }
 
 /** The companions: heal when somebody needs it, else their best attack. */
@@ -493,19 +493,19 @@ function foeTurn(b, x) {
 	x.turns += 1;
 	if (x.state.stun) {
 		x.state.stun -= 1;
-		return say(b, `${x.name} cannot move.`, 'dim');
+		return say(b, `${x.name} can’t move.`, 'dim');
 	}
 	if (x.state.confused) {
 		x.state.confused -= 1;
 		const other = pick(b, alive(b.them));
 		return void hurt(b, other, roll(b, x.dice) * Math.min(x.power, 1.5), { from: other === x ? `${x.name} hits itself:` : `${x.name} hits ${other.name}:` });
 	}
-	if (m.fumbles) return say(b, `${x.name} ${pick(b, ['begins with “Well, actually”, and forgets how it goes on. He is confused.', 'does his own research. He is now confused.', 'attacks himself in the comments. No damage.', 'tips his hat, and cannot find his head again. He is confused.', 'yells that he is an alpha, and then has to look up what comes after it.'])}`, 'dim');
+	if (m.fumbles) return say(b, `${x.name} ${pick(b, ['begins with “Well, actually”, and forgets how it goes on. He’s confused.', 'does his own research. He’s now confused.', 'attacks himself in the comments. No damage.', 'tips his hat, and can’t find his head again. He’s confused.', 'yells that he’s an alpha, and then has to look up what comes after it.'])}`, 'dim');
 	const half = m.dragon && x.hp <= x.maxHp / 2 ? 1 : 0;
 	if (half && !x.state.angry) {
 		x.state.angry = true;
 		if (x.state.air) x.state.air = false;
-		say(b, 'She comes down on the ice, and the mountain moves. She is bleeding. She is faster now.', 'bad');
+		say(b, 'She comes down on the ice, and the mountain moves. She’s bleeding. She’s faster now.', 'bad');
 	}
 	const s = m.special;
 	if (s && !b.edge.noSpecial && x.turns % s.every === 0) {
