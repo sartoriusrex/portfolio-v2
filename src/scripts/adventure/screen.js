@@ -291,7 +291,7 @@ export function openAdventure({ onClose } = {}) {
 	}
 	function ending(v) {
 		const can = unlocked(saves.wins);
-		return [el('div', { cls: 'adv-end' }, heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there’s to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
+		return [el('div', { cls: 'adv-end' }, heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
 	}
 
 	// ------------------------------------------------------------ the pages behind the keys

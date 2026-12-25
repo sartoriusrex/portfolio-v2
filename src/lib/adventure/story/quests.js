@@ -158,7 +158,7 @@ scene('donut', {
 	enter: (g) => begin(g, 'donut'),
 	text: `The innkeeper is awake, and that’s how you know it’s serious.
 
-“My cat,” he says. “Donut. White, fluffy, wears a small tiara. She kept the rats away, all of them. There’s a plague in this city that hasn’t happened, and it hasn’t happened because of her.” Something runs over his foot. “She’s been gone since the fire. And they know.”
+“My cat,” he says. “Donut. Persian, light brown and black, very fluffy, wears a small tiara. She kept the rats away, all of them. There’s a plague in this city that hasn’t happened, and it hasn’t happened because of her.” Something runs over his foot. “She’s been gone since the fire. And they know.”
 
 He leans in closer. “She swears,” he says. “I should probably warn you. She swears a LOT.”`,
 	options: [{ t: 'Say that you’ll find her', to: 'donut.search' }],
@@ -166,7 +166,7 @@ He leans in closer. “She swears,” he says. “I should probably warn you. Sh
 visit('nakatomi', 4, { when: (g) => g.quests.donut === 'open' && !g.flags.donutbag, t: 'Think about where a cat would go', to: 'donut.search' });
 scene('donut.search', {
 	title: 'Looking for Donut',
-	text: 'White, fluffy, a tiara. How hard can she be to find, in a city that just burned black?',
+	text: 'Light brown and black, fluffy, a tiara. It would be easier if half the city weren’t light brown and black now, too.',
 	options: [
 		{ t: 'Search the roofs', roll: ['dexterity', 12], to: 'donut.roofs', no: 'donut.slip', when: (g) => !g.flags.dRoofs },
 		{ t: 'Ask at the fish market', roll: ['charm', 12], to: 'donut.fish', no: 'donut.nofish', when: (g) => !g.flags.dFish },
@@ -174,9 +174,9 @@ scene('donut.search', {
 		{ t: 'Later', to: 'town' },
 	],
 });
-scene('donut.roofs', { title: 'The roofs', enter: (g) => ((g.flags.dRoofs = g.flags.dHint = true), pass(g, 2)), text: 'There’s white hair on a chimney. There’s a small paw print in the soot, and next to it, scratched into the slate with a single claw, a word that you wouldn’t say in front of your grandmother.\n\nThe prints lead to an iron grate behind city hall. They go in, and none of them come back out.', options: [{ t: 'Go on', to: 'donut.search' }] });
+scene('donut.roofs', { title: 'The roofs', enter: (g) => ((g.flags.dRoofs = g.flags.dHint = true), pass(g, 2)), text: 'There’s a tuft of light brown fur on a chimney. There’s a small paw print in the soot, and next to it, scratched into the slate with a single claw, a word that you wouldn’t say in front of your grandmother.\n\nThe prints lead to an iron grate behind city hall. They go in, and none of them come back out.', options: [{ t: 'Go on', to: 'donut.search' }] });
 scene('donut.slip', { title: 'The roofs', enter: (g) => ((g.flags.dRoofs = true), health(g, -10), pass(g, 2)), text: 'Slate is slippery when it’s wet. It’s also slippery when it’s dry, and you get to find out about both.\n\nFrom down in the gutter you can see a cat. It’s not the right cat, but it’s having a wonderful time watching you.', options: [{ t: 'Climb down what’s left', to: 'donut.search' }] });
-scene('donut.fish', { title: 'The fish market', enter: (g) => ((g.flags.dFish = g.flags.dHint = true), pass(g, 1)), text: '“White? With a TIARA?” The man points at the four scratches on his nose. “She told me that my mackerel was a disgrace, and that I was one, too. Then she heard something under the street, and her tail went like THIS.” He shows you, and he uses his whole body for it.\n\n“And down the grate she went. She said, and I’m quoting here: ‘Mommy is going to work.’”', options: [{ t: 'Go on', to: 'donut.search' }] });
+scene('donut.fish', { title: 'The fish market', enter: (g) => ((g.flags.dFish = g.flags.dHint = true), pass(g, 1)), text: '“Fluffy? With a TIARA?” The man points at the four scratches on his nose. “She told me that my mackerel was a disgrace, and that I was one, too. Then she heard something under the street, and her tail went like THIS.” He shows you, and he uses his whole body for it.\n\n“And down the grate she went. She said, and I’m quoting here: ‘Mommy is going to work.’”', options: [{ t: 'Go on', to: 'donut.search' }] });
 scene('donut.nofish', { title: 'The fish market', enter: (g) => ((g.flags.dFish = true), pass(g, 1)), text: 'Nobody has seen a cat, but everybody has seen your purse. You leave with four kilos of mackerel and no information whatsoever.', options: [{ t: 'Go on', to: 'donut.search' }] });
 visit('nakatomi', 10, { when: (g) => g.quests.donut === 'open' && !g.flags.donutbag, t: 'Climb down', to: 'donut.sewers' });
 scene('donut.sewers', {
@@ -193,7 +193,7 @@ scene('donut.court', {
 	title: 'The court of the Rat King',
 	text: `You come out in a hall as big as a church. In the middle of it, on a throne made of bones and lost gloves, sits something that used to be nine rats and has never stopped arguing about it.
 
-And in front of the throne stands a small white cat in a tiara.
+And in front of the throne stands a small, fluffy, light brown and black cat in a tiara.
 
 “You call this a PLAGUE?” she says. “I’ve COUGHED UP better plagues. I had a cold last spring that would’ve put your whole family in the ground, you nine-assed son of a sewer pipe.”
 

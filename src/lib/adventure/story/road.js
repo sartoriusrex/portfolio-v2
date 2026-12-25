@@ -283,6 +283,36 @@ SPOTS.sewers = {
 visit('nakatomi', 10, { when: (g) => g.quests.donut === 'done', t: 'Climb down, and look around', do: (g) => (g.at = 'sewers'), to: 'town' });
 
 // Potions for the road, from somebody who is not a crook.
+// ---------------------------------------------------------------- the video store shelf
+
+meet('trucker', ['east', 'forest', 'hills', 'plains'], {
+	text: 'A gigantic freight wagon is parked across the road, and next to it stands a man in a sleeveless shirt with a very confident chin. Somebody has stolen his wagon, he explains. You point at the wagon. “My OTHER wagon,” he says.\n\nIt was taken by a sorcerer who’s two thousand years old and lives under a noodle shop, and there’s green lightning involved, and a wedding. Behind him stands a quiet guy who’s obviously the one doing all the actual work.\n\n“It’s all in the reflexes,” says the man with the chin, and throws his knife up in the air.',
+	options: [{ t: 'Go with them, down under the noodle shop', to: 'trucker.under' }, { t: 'Watch where the knife comes down', to: 'trucker.knife' }],
+});
+end('trucker.under', 'Three men in enormous hats come down on a lightning bolt. The one with the chin fires a warning shot at the ceiling, the ceiling lands on his head, and he sleeps through the whole fight, while the quiet guy beats up everybody in the room and rescues the bride.\n\nThen he wakes up. “Well,” he says, dusting himself off, “we really showed them.” Nobody has the heart to tell him. There’s lipstick all over his mouth, and nobody has the heart to tell him that, either.', (g) => (pass(g, 5), health(g, -8), gold(g, 55)));
+end('trucker.knife', 'It comes down in his boot. He looks at it. You look at it. “Meant to do that,” he says, a little higher than before.\n\nThe quiet guy gives you a potion, for the boot, but the man with the chin says that he feels pretty good, actually, and that you should keep it.', (g) => give(g, 'potion'));
+
+meet('arena-general', ['desert', 'plains', 'east'], {
+	text: 'You take a wrong door behind a market, and now you’re standing on sand, and fifty thousand people are yelling at you. That’s the problem with doors.\n\nNext to you there’s a man in a dented breastplate, rubbing a handful of dirt between his palms and smelling it. He used to be a general, he says, and then a farmer, for about a day. Up in the good seats, under a sunshade, sits a pale young emperor with a thumb.\n\n“Whatever comes out of that gate,” says the general, “we stay together.”',
+	options: [{ t: 'Stay together', to: 'arena-general.shields' }, { t: 'Take a bow. There’s a crowd, after all', to: 'arena-general.bow' }],
+});
+end('arena-general.shields', 'What comes out of the gate is chariots, and then tigers, because apparently chariots weren’t enough. You stand shoulder to shoulder, and it holds, and when the dust settles, there’s not a sound to be heard in the entire place.\n\nThe general looks around at all of them. “Well?” he yells. “Did you have FUN?”\n\nThey did. They throw flowers, and coins, and a shoe. The emperor’s thumb trembles, and goes up. Later you see the general walking home through a field of wheat, with one hand down in it, and you don’t call after him.', (g) => (pass(g, 3), health(g, -12), gold(g, 60)));
+end('arena-general.bow', 'You bow. They love it. You bow again, and there’s a tiger behind you, and they love that even more.\n\nThe general pulls you out by the collar. “Strength and honor,” he says, and then he looks at you for a moment. “Well. Speed and honor.”', (g) => (health(g, -15), gold(g, 25)));
+
+meet('partners', ['east', 'surf', 'plains', 'north'], {
+	text: 'Two city guards are standing around a privy at the side of the road. The older one is sitting on it, actually, and he’s been sitting on it since yesterday, because there’s a barrel of black powder underneath that goes off as soon as he gets up.\n\n“Eight days until I retire,” he says. “EIGHT DAYS. I’m way too old for this.”\n\nThe younger one has wild hair and wild eyes, and he’s holding his partner’s hand. “We go on three,” he says.\n\n“ON three? Or one, two, three, and THEN go?”',
+	options: [{ t: '“On three”', to: 'partners.on' }, { t: '“And then go”', to: 'partners.then' }],
+});
+end('partners.on', 'One of them goes on three. The other one goes after three. You go on two, because you’re not stupid.\n\nThe privy ends up on the roof of a bank. The older one lies there in the grass with his pants around his ankles, checking whether everything’s still attached, and the younger one laughs until he has to pop his shoulder back in, which he does on a tree.\n\n“Come over for dinner,” says the older one. “My wife’s cooking.” The younger one shakes his head at you behind his back, very fast.', (g) => (health(g, -6), gold(g, 40)));
+end('partners.then', 'They argue about it for another hour. In that hour it starts to rain, and the powder gets wet, and that’s that.\n\n“You see?” says the older one, and gets up, and his legs are so asleep that he falls flat on his face. The younger one is already gone. He’s seen somebody on a ledge, and he’s decided to go up there and jump with him.', (g) => (pass(g, 1), health(g, 15)));
+
+meet('ticket', null, {
+	text: 'A boy is standing in the road with half of a golden ticket, and next to him is the most enormous man you’ve ever seen, in a red shirt and a leather jacket, with a cigar.\n\n“You’re in a STORY,” the boy tells you. “Don’t you ever notice? You always meet somebody interesting. There’s always exactly enough gold. And look at everybody around here, not one person in this whole country has a normal name!”\n\n“He does this,” says the enormous man.',
+	options: [{ t: '“That’s ridiculous. I decide what I do”', to: 'ticket.no' }, { t: 'Look up, just in case somebody’s reading', to: 'ticket.up' }],
+});
+end('ticket.no', '“Okay,” says the boy. “So what are your options?”\n\nThere are two of them. You can see them quite clearly. You’ve never thought about that before, and you’d like to stop now.\n\n“Told you,” says the boy. The enormous man kicks open the door of a closet that’s standing in a field, shoots into it without looking, and somebody falls out. “There’s always one in there,” he says, sounding tired. “It costs me a fortune in closets.” He lets you keep whatever the guy had on him.', (g) => gold(g, 35));
+end('ticket.up', 'You look up. There’s somebody there.\n\nThey look nice, actually. A bit tired. They should probably drink some water.\n\n“They never wave back,” says the boy. But you wave anyway, and for a moment you’ve got the strangest feeling that everything might turn out all right, because somebody’s come this far with you and hasn’t closed the page.', (g) => health(g, 30));
+
 meet('merchant', null, {
 	text: 'A figure in a long coat steps out from behind a tree and opens the coat. It’s lined with bottles.\n\n“What are ya buyin’?” he says.\n\nYou have no idea how he got here. This is the only road.',
 	options: (g) => [

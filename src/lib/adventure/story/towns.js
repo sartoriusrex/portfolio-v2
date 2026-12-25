@@ -93,7 +93,7 @@ export const SPOTS = {
 		3: { shop: [...BASIC, 'brigandine'], look: 'The general store has everything, plus a man who yells the price of it right in your face. “POTIONS! LOVELY POTIONS! NOT EVEN SINGED!”' },
 		4: { inn: 16, look: 'The Lazy Duck. The innkeeper has slept through two fires, a siege and most of his marriage. There’s exactly one word that wakes him up, and the word is “rats”.', gossip: true },
 		5: { look: 'The Champagne Supernova is dark, warm, and full of people who aren’t listening to the band. The band is four brothers, two of whom aren’t speaking to each other, and they know one song. They’re playing it right now. They also just played it.\n\n“Anyway,” says the singer, “here’s another one,” and it’s the same one.', gossip: true },
-		6: { shop: ['potion'], look: 'Fish, ice, yelling. A man with four long scratches down his nose is telling anybody who’ll listen about a white cat with a very bad mouth.' },
+		6: { shop: ['potion'], look: 'Fish, ice, yelling. A man with four long scratches down his nose is telling anybody who’ll listen about a fluffy brown and black cat with a very bad mouth.' },
 		7: { look: 'The mayor has a chain, a cough and a statement. The statement is that everything’s under control. Something falls down behind him.' },
 		8: { shop: [...BASIC, ...TIER2], smith: true, look: 'Mace the Nation sells weapons on Sundays, too, in between the arguments. The smith asks you where you stand on dragons. You’re against. “Thank you,” he says. “We’ll be right back.”' },
 		9: { look: 'There are boats north to Bayside, or at least there were, and boats south to Kapa. Nobody sails any further south than that. “The sea’s cursed down there,” says a sailor. “It’s purple. Nothing good is purple.”' },
@@ -288,7 +288,7 @@ scene('gossip', {
 	text: (g) => g.gossip,
 	options: [{ t: 'Ask somebody else', to: 'gossip' }, { t: 'That’ll do', to: 'spot' }],
 });
-const DREAMS = ['You dream about a mountain, and the mountain is breathing.', 'You dream that you’re late for a test at a school you never went to.', 'You dream about a white cat. She calls you something that you have to look up in the morning.', 'You dream that you’re flying, and it’s lovely, right up until you see whose claws you’re in.', 'You don’t dream at all. The bed is that good.', 'You dream that somebody is reading your story and pressing Enter.', 'You dream about an enormous boulder. It’s right behind you, and it’s in no hurry.', 'You dream about a red goat. He’s just standing there, writing something down.'];
+const DREAMS = ['You dream about a mountain, and the mountain is breathing.', 'You dream that you’re late for a test at a school you never went to.', 'You dream about a cat in a tiara. She calls you something that you have to look up in the morning.', 'You dream that you’re flying, and it’s lovely, right up until you see whose claws you’re in.', 'You don’t dream at all. The bed is that good.', 'You dream that somebody is reading your story and pressing Enter.', 'You dream about an enormous boulder. It’s right behind you, and it’s in no hurry.', 'You dream about a red goat. He’s just standing there, writing something down.'];
 scene('slept', { title: 'Morning', enter: (g) => g.site?.length && oddNight(g, random(g)), text: (g) => pick(g, DREAMS), options: [{ t: 'Get up', to: 'town' }] });
 
 // ---------------------------------------------------------------- shops
