@@ -2,54 +2,55 @@ import { W, H, L, BAYER, SKIN, across, dist, down, face, ramp, random, round } f
 
 const GOLD = ['#fffbc8', '#ffe066', '#f0b42a', '#b8781a', '#6a3d10'];
 
-/** 2A. A wet cave where the grass is as tall as trees. */
+/** 2A. The Goonies far off by their ship; up close, a lawn as two shrunken kids see it. */
 function cave() {
 	const bg = L(), rnd = random(41);
-	bg.rect(0, 0, W, H, (x, y) => ramp(['#5a9aa0', '#38707e', '#234c60', '#163446', '#0d2030', '#08131f'], dist(x, y * 1.2, 142, 74) / 190, x, y));
-	// The lagoon with the ship, lit from a hole in the roof.
-	bg.fill('M66 116Q62 40 104 24Q150 6 196 30Q226 50 218 116Z', down(['#e8f4c8', '#a8dcc0', '#5ab0a8', '#2f7c88'], 14, 116));
-	bg.fill('M128 14L160 14L196 116L94 116Z', (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] > 0.55 ? '#f8ffe0' : null));
-	bg.fill('M92 92Q100 106 112 110L176 110Q190 104 196 84L182 90L108 92Z', down(['#a86a3c', '#6a3e28', '#3a2420'], 84, 110)).line('M96 97L188 96M102 102L184 101', 1, '#d8a050').rect(184, 80, 10, 10, '#7a4a30').line('M92 92L74 82', 2, '#6a3e28');
-	bg.rect(116, 34, 3, 58, '#5a3828').rect(142, 24, 3, 68, '#5a3828').rect(168, 36, 3, 54, '#5a3828');
-	for (const [x, y, w, h] of [[117, 38, 24, 17], [117, 60, 30, 22], [143, 29, 26, 18], [143, 51, 34, 27], [169, 40, 20, 16], [169, 60, 26, 18]]) bg.fill(`M${x - w / 2} ${y}L${x + w / 2} ${y}Q${x + w / 2 + 5} ${y + h / 2} ${x + w / 2} ${y + h}L${x - w / 2} ${y + h}Q${x - w / 2 + 5} ${y + h / 2} ${x - w / 2} ${y}Z`, across(['#fff8e0', '#e0cfae', '#a08c78'], x - w / 2, x + w / 2 + 4));
-	bg.rect(142, 17, 12, 7, '#1a1820').rect(146, 19, 2, 2, '#fff8e0').rect(149, 19, 2, 2, '#fff8e0').rect(147, 22, 3, 1, '#fff8e0');
-	bg.rect(60, 110, 164, 16, down(['#8ae0d0', '#3f98a0', '#1f5c70'], 110, 126));
-	for (const [x, h] of [[72, 34], [84, 22], [100, 14], [186, 18], [204, 30], [214, 44]]) bg.fill(`M${x - 6} 0L${x + 6} 0L${x} ${h}Z`, across(['#38707e', '#163446'], x - 6, x + 6));
-	// The bank.
-	bg.fill('M0 128Q60 114 120 124Q200 134 320 118L320 180L0 180Z', down(['#8a9a5a', '#5a6e42', '#38482f', '#1c2822'], 116, 180));
-	for (let i = 0; i < 60; i++) bg.rect(Math.floor(rnd() * W), 134 + Math.floor(rnd() * 44), 2, 1, rnd() > 0.5 ? '#a8b46a' : '#2a3a2a');
-	// Grass like trees.
-	const blade = (l, x, w, lean, top, y) => l.fill(`M${x} ${y}Q${x + lean * 0.2} ${(y + top) / 2} ${x + lean} ${top}Q${x + w + lean * 0.4} ${(y + top) / 2} ${x + w} ${y}Z`, across(['#d8f078', '#8ac83e', '#4a8e30', '#1f5a2c'], x + Math.min(0, lean), x + w + Math.max(0, lean) * 0.6));
-	for (const a of [[2, 10, 22, 6, 150], [18, 9, -14, 30, 146], [36, 8, 18, 44, 140], [226, 10, 16, 20, 150], [246, 11, -16, 0, 150], [268, 10, 26, 14, 148], [286, 12, -12, 4, 156], [306, 12, 10, 24, 160]]) blade(bg, ...a);
-	// Four kids in raincoats, and a light.
-	const kids = L();
-	for (const [x, y, c, h] of [[82, 104, ['#ffe066', '#e0a020', '#8a5a14'], '#5a3424'], [100, 100, ['#f06a4a', '#b0342e', '#5a1a20'], '#2a1c1c'], [117, 105, ['#7ab0e0', '#3f6ea8', '#1f3c68'], '#c88a3a']]) {
-		kids.line(`M${x - 3} ${y + 22}L${x - 4} ${y + 36}M${x + 4} ${y + 22}L${x + 5} ${y + 36}`, 5, '#3a4a68').rect(x - 8, y + 36, 7, 4, '#1c1a20').rect(x + 2, y + 36, 8, 4, '#1c1a20');
-		kids.fill(`M${x - 7} ${y + 6}Q${x} ${y + 2} ${x + 7} ${y + 6}L${x + 9} ${y + 27}L${x - 9} ${y + 27}Z`, across(c, x - 9, x + 9)).oval(x, y - 2, 6.6, 7.6, across(SKIN, x - 7, x + 9)).fill(`M${x - 7} ${y - 1}Q${x - 8} ${y - 11} ${x} ${y - 11}Q${x + 8} ${y - 11} ${x + 7} ${y - 1}L${x + 4} ${y - 5}L${x - 4} ${y - 5}Z`, h).rect(x - 3, y - 1, 2, 1, '#1a1018').rect(x + 2, y - 1, 2, 1, '#1a1018').rect(x - 1, y + 3, 4, 1, '#7a3a30');
-	}
-	kids.line('M76 114L66 122', 4, '#e0a020').rect(60, 119, 9, 12, '#3a3a40').rect(62, 121, 5, 8, '#fff4a0').line('M61 119Q64 113 68 119', 1, '#8a8a90').edge('#0c1a24');
-	// The ant, and two much smaller kids on it.
-	const ant = L();
-	ant.line('M206 134L196 150L190 152M216 136L212 153M226 134L236 150L242 152', 2, '#5a2418').oval(236, 126, 13, 9, round(['#e8804a', '#a84428', '#5a2018'], 232, 121, 16)).oval(217, 129, 8, 6, round(['#e8804a', '#a84428', '#5a2018'], 214, 126, 10)).oval(201, 125, 9, 8, round(['#f0985a', '#b84c2c', '#5a2018'], 197, 121, 13)).line('M197 118L188 108L182 110M203 118L200 106L194 103', 2, '#7a3020').oval(197, 123, 2, 2.6, '#140a0c');
-	for (const [x, c, h] of [[213, '#e85a7a', '#e8b84a'], [222, '#4a8ad0', '#3a2620']]) ant.rect(x - 2, 114, 5, 9, c).oval(x + 0.5, 110, 3, 3.4, SKIN[0]).rect(x - 3, 106, 7, 3, h).line(`M${x} 122L${x - 3} 128`, 2, '#3a4a68');
-	ant.edge('#160c10');
-	const key = L().rect(14, 134, 40, 16, down(['#a8b0a0', '#5e6a66', '#2c383c'], 134, 150)).rect(10, 148, 48, 8, down(['#7c8680', '#2c383c'], 148, 156)).edge('#0c1a24');
-	const bone = L().oval(26, 118, 9, 9, across(['#fffbe8', '#e0d0a8', '#a08a68'], 16, 36)).rect(22, 116, 3, 4, '#2a201c').rect(28, 116, 3, 4, '#2a201c').rect(25, 122, 3, 1, '#2a201c').line('M33 122L48 129', 4, across(['#f0e4c0', '#b8a07a'], 32, 50)).line('M42 126L39 132M46 128L43 134', 3, '#d8c8a0').edge('#1a1410');
-	const coin = L().oval(96, 160, 15, 11, '#6a3d10').oval(95, 158, 15, 11, round(GOLD, 89, 151, 25)).oval(95, 158, 11, 7.4, '#c8881e').oval(95, 158, 10, 6.4, round(GOLD, 90, 153, 22)).rect(94, 153, 2, 10, '#8a4f0c').rect(89, 157, 12, 2, '#8a4f0c').rect(87, 152, 3, 3, '#2a1608').rect(99, 161, 3, 2, '#2a1608').rect(102, 153, 2, 2, '#2a1608').edge('#2a1808');
-	const cookie = L().oval(178, 161, 37, 15, '#7a4422').oval(177, 156, 37, 16, (x, y) => ramp(['#f8d890', '#e0a858', '#b8783a', '#8a5228'], (y - 140) / 32 + (((x * 7 + y * 13) >> 2) % 5 === 0 ? 0.2 : 0), x, y));
-	for (const [x, y] of [[156, 152], [170, 147], [186, 150], [200, 157], [164, 162], [182, 163], [194, 146]]) cookie.oval(x, y, 3.4, 2.4, '#5a2c18').rect(x - 2, y - 2, 2, 1, '#a86a3e');
-	cookie.fill('M206 144L220 146L218 158L210 156L208 150Z', '#4a5e38').edge('#2a160e');
-	const spray = L().rect(276, 128, 12, 38, across(['#c8d4d8', '#7a8a94', '#38444e'], 276, 288)).rect(262, 160, 40, 9, down(['#f07a4a', '#a83a28'], 160, 169)).fill('M258 118L306 118L300 130L264 130Z', across(['#ffe066', '#e09a20', '#8a5214'], 258, 306)).rect(254, 112, 56, 7, across(['#e8f0f0', '#9aacb4', '#4a5a64'], 254, 310));
-	for (let x = 258; x < 308; x += 8) spray.rect(x, 114, 3, 3, '#1c2830');
+	bg.rect(0, 0, W, H, (x, y) => ramp(['#5a9aa0', '#38707e', '#234c60', '#163446', '#0d2030', '#08131f'], dist(x, y * 1.2, 142, 60) / 190, x, y));
+	// Far away: the lagoon with the ship, lit from a hole in the roof. Drawn big, then moved back.
+	const K = 0.66, X = (x) => (x - 142) * K + 146, Y = (y) => (y - 116) * K + 88;
+	const far = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${X(+x).toFixed(1)} ${Y(+y).toFixed(1)}`);
+	bg.fill(far('M50 116Q46 34 104 16Q150 -2 200 22Q240 44 234 116Z'), down(['#e8f4c8', '#a8dcc0', '#6abcb0', '#4a9a9c'], 14, 88));
+	bg.fill(far('M128 6L160 6L196 116L94 116Z'), (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] > 0.55 ? '#f8ffe0' : null));
+	bg.fill(far('M92 92Q100 106 112 110L176 110Q190 104 196 84L182 90L108 92Z'), down(['#a0704a', '#6a4a3a', '#443638'], 66, 84)).line(far('M96 97L188 96'), 1, '#d0a060').line(far('M92 92L74 82'), 1, '#6a4a3a');
+	for (const [x, a] of [[117, 34], [143, 24], [169, 36]]) bg.line(far(`M${x} ${a}L${x} 92`), 2, '#5a4438');
+	for (const [x, y, w, h] of [[117, 38, 24, 17], [117, 60, 30, 22], [143, 29, 26, 18], [143, 51, 34, 27], [169, 40, 20, 16], [169, 60, 26, 18]]) bg.fill(far(`M${x - w / 2} ${y}L${x + w / 2} ${y}Q${x + w / 2 + 5} ${y + h / 2} ${x + w / 2} ${y + h}L${x - w / 2} ${y + h}Q${x - w / 2 + 5} ${y + h / 2} ${x - w / 2} ${y}Z`), across(['#fff8e0', '#e0d4b8', '#b0a494'], X(x - w / 2), X(x + w / 2 + 4)));
+	bg.rect(146, 21, 9, 6, '#24222c').rect(148, 23, 1, 1, '#fff8e0').rect(151, 23, 1, 1, '#fff8e0').rect(149, 25, 2, 1, '#fff8e0');
+	bg.rect(85, 84, 122, 14, down(['#a0e8d8', '#5ab0b0', '#357c88'], 84, 98));
+	for (const [x, h] of [[92, 26], [102, 16], [180, 13], [194, 22], [203, 32]]) bg.fill(`M${x - 4} 0L${x + 4} 0L${x} ${h}Z`, across(['#38707e', '#163446'], x - 4, x + 4));
+	// The kids in raincoats on the far shore, no bigger than they look from here.
+	bg.fill('M62 92Q84 84 108 88Q122 90 128 98L128 108L56 108Z', down(['#5a8a82', '#2f5a60'], 85, 106));
+	for (const [x, y, c, h] of [[86, 70, '#e8c04a', '#4a3028'], [94, 68, '#c84a40', '#2a2024'], [102, 70, '#4a80b8', '#b8863e'], [110, 72, '#6a9a4a', '#3a2820']]) bg.rect(x - 2, y + 14, 2, 5, '#2c3c54').rect(x + 1, y + 14, 2, 5, '#2c3c54').fill(`M${x - 2} ${y + 5}L${x + 3} ${y + 5}L${x + 4} ${y + 15}L${x - 3} ${y + 15}Z`, c).oval(x + 0.5, y + 2.5, 2.4, 2.8, '#e8b888').rect(x - 2, y - 1, 5, 2, h);
+	bg.rect(80, 80, 3, 4, '#fff4a0').rect(80, 79, 3, 1, '#3a3a40').line('M84 78L82 79', 1, '#e8c04a');
+	// Up close: the lawn. Crumbs of earth like boulders.
+	bg.fill('M0 112Q60 98 130 106Q220 114 320 100L320 180L0 180Z', (x, y) => ramp(['#c8b070', '#94824e', '#5e5a38', '#35402c', '#1c2822'], (y - 100) / 84 + Math.abs(x - 150) / 420, x, y));
+	for (let i = 0; i < 26; i++) { const x = rnd() * W, y = 116 + rnd() * 60, r = 2 + rnd() * 5; bg.oval(x, y + 1, r, r * 0.6, '#2c3224').oval(x, y, r, r * 0.6, round(['#d8c088', '#94804e', '#5a5034'], x - r * 0.4, y - r * 0.4, r * 1.5)); }
+	const blade = (l, x, w, lean, top, y) => l.fill(`M${x} ${y}Q${x + lean * 0.2} ${(y + top) / 2} ${x + lean} ${top}Q${x + w + lean * 0.4} ${(y + top) / 2} ${x + w} ${y}Z`, across(['#d8f078', '#8ac83e', '#4a8e30', '#1f5a2c'], x + Math.min(0, lean), x + w + Math.max(0, lean) * 0.6)).line(`M${x + w / 2} ${y}Q${x + w / 2 + lean * 0.3} ${(y + top) / 2} ${x + lean} ${top + 8}`, 1, '#c8e868');
+	for (const a of [[34, 13, 16, 20, 136], [52, 11, -12, 48, 130], [226, 12, 14, 34, 132], [244, 12, -10, 10, 134]]) blade(bg, ...a);
+	// The sprinkler: a tower from down here.
+	const spray = L().rect(269, 44, 16, 96, across(['#d8e4e8', '#8a9aa4', '#38444e'], 269, 285)).rect(266, 78, 22, 6, across(['#ffe066', '#8a5214'], 266, 288)).fill('M252 26L302 26L294 46L260 46Z', across(['#ffe066', '#e09a20', '#8a5214'], 252, 302)).rect(246, 18, 62, 9, across(['#f0f8f8', '#9aacb4', '#4a5a64'], 246, 308)).fill('M254 138L300 138L306 150L248 150Z', across(['#f07a4a', '#a83a28', '#5a1c1c'], 248, 306));
+	for (let x = 251; x < 306; x += 9) spray.rect(x, 21, 4, 3, '#1c2830');
 	spray.edge('#101c20');
+	const front = L();
+	for (const a of [[-8, 20, 16, -10, 186], [16, 15, -14, 26, 184], [296, 17, 14, -6, 186], [312, 18, -12, 34, 186]]) blade(front, ...a);
+	front.edge('#123020');
+	// An ant, and two kids just small enough to ride it.
+	const ant = L();
+	ant.line('M147 128L141 139L137 140M153 129L152 140M160 128L166 138L170 139', 1, '#5a2418').oval(165, 122, 10, 6.4, round(['#f0905a', '#b04a2c', '#5a2018'], 162, 119, 12)).oval(152, 124, 5.6, 4.2, round(['#f0905a', '#a84428', '#5a2018'], 150, 122, 8)).oval(141, 122, 6.4, 5.4, round(['#f8a868', '#b84c2c', '#5a2018'], 138, 119, 9)).line('M139 117L133 110L129 111M142 117L141 109L137 107', 1, '#7a3020').oval(138, 121, 1.4, 1.8, '#140a0c');
+	for (const [x, c, h] of [[150, '#f05a80', '#f0c850'], [156, '#4a90e0', '#3a2620']]) ant.rect(x - 1, 115, 4, 6, c).rect(x - 1, 111, 4, 4, SKIN[0]).rect(x - 1, 110, 4, 2, h).rect(x - 1, 120, 2, 4, '#3a4a68');
+	ant.edge('#160c10');
+	const key = L().oval(38, 146, 14, 13, across(['#fffbe8', '#e0d0a8', '#a08a68'], 24, 52)).rect(31, 154, 14, 9, across(['#f4e8c8', '#b09a74'], 30, 46)).rect(31, 143, 5, 6, '#2a201c').rect(41, 143, 5, 6, '#2a201c').fill('M38 150L41 154L36 154Z', '#2a201c').line('M34 158L34 162M38 158L38 162M42 158L42 162', 1, '#6a5848').line('M50 152L84 168', 6, across(['#f0e4c0', '#b8a07a'], 48, 86)).line('M72 163L67 173M80 167L75 177', 4, '#d8c8a0').edge('#1a1410');
+	const coin = L().oval(109, 146, 19, 21, '#6a3d10').oval(106, 145, 19, 21, round(GOLD, 98, 133, 36)).oval(106, 145, 15, 16.6, '#c8881e').oval(106, 145, 13.6, 15.2, round(GOLD, 99, 135, 32)).rect(105, 134, 3, 22, '#8a4f0c').rect(96, 143, 21, 3, '#8a4f0c').rect(98, 136, 4, 4, '#2a1608').rect(111, 149, 4, 3, '#2a1608').rect(111, 137, 3, 3, '#2a1608').edge('#2a1808');
+	const cookie = L().oval(207, 160, 45, 16, '#7a4422').oval(206, 154, 45, 18, (x, y) => ramp(['#f8d890', '#e0a858', '#b8783a', '#8a5228'], (y - 136) / 36 + (((x * 7 + y * 13) >> 2) % 5 === 0 ? 0.2 : 0), x, y));
+	for (const [x, y] of [[180, 150], [196, 144], [214, 148], [232, 155], [190, 161], [212, 163], [222, 142]]) cookie.oval(x, y, 3.6, 2.6, '#5a2c30').rect(Math.round(x) - 2, y - 2, 2, 1, '#a86a6e');
+	cookie.edge('#2a160e');
 	return {
-		start: 0.2, bg,
-		layers: [{ l: kids }, { l: key }, { l: bone, o: 0 }, { l: ant, dy: (t) => (Math.sin(t * 5) > 0 ? 1 : 0) }, { l: cookie, o: 2 }, { l: coin, o: 1 }, { l: spray, o: 3 }],
+		start: 0.35, bg,
+		layers: [{ l: spray, o: 3 }, { l: ant, dy: (t) => (Math.sin(t * 5) > 0 ? 1 : 0) }, { l: front }, { l: key, o: 0 }, { l: coin, o: 1 }, { l: cookie, o: 2 }],
 		anim(g, t) {
-			for (let i = 0; i < 34; i++) { const p = (t * 0.7 + i * 0.137) % 1, d = i % 2 ? 1 : -1, x = 282 + d * p * (14 + (i % 6) * 9), y = 112 - Math.sin(p * 3) * (16 + (i % 5) * 9) + p * 22; g.fillStyle = i % 3 ? '#a8f0f8' : '#ffffff'; g.fillRect(Math.round(x), Math.round(y), i % 4 ? 2 : 3, i % 4 ? 2 : 3); }
-			g.fillStyle = '#e8fff0';
-			for (let i = 0; i < 12; i++) g.fillRect(Math.round(66 + ((i * 31 + t * 5) % 150)), 112 + ((i * 5) % 12), 4, 1);
-			for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i * 0.4) % 1; g.fillRect([72, 100, 204][i], Math.round([34, 14, 30][i] + p * p * 78), 1, 2); }
+			// Drops as big as a car, if you are the size of an ant.
+			for (let i = 0; i < 18; i++) { const p = (t * 0.45 + i * 0.137) % 1, d = i % 2 ? 1 : -1, x = Math.round(277 + d * (18 + p * (14 + (i % 5) * 9))), y = Math.round(18 - Math.sin(p * 3) * 14 + p * p * 96), s = i % 3 ? 3 : 4; g.fillStyle = '#8adcf0'; g.fillRect(x, y, s, s + 1); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 2); }
+			g.fillStyle = '#e8fff0'; for (let i = 0; i < 8; i++) g.fillRect(Math.round(130 + ((i * 31 + t * 3) % 76)), 86 + ((i * 5) % 11), 3, 1);
+			g.fillStyle = Math.sin(t * 7) > 0 ? '#ffffff' : '#ffe890'; g.fillRect(81, 81, 1, 2);
 		},
 	};
 }
