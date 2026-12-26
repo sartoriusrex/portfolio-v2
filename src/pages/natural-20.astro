@@ -98,7 +98,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					<h2 id="reset-h">What should be forgotten?</h2>
 					<label><input type="checkbox" value="pages" checked /> <span>Pages found, rolls and this certificate</span></label>
 					<label><input type="checkbox" value="scores" /> <span>Game scores</span></label>
-					<label><input type="checkbox" value="secrets" /> <span>Secrets found, and Deus Mode with them</span></label>
+					<label><input type="checkbox" value="secrets" /> <span>Secrets found, with your inventory and Deus Mode</span></label>
 					<label><input type="checkbox" value="cheats" /> <span>Cheat codes used</span></label>
 					<label><input type="checkbox" value="knot" /> <span>Golden tokens, and that you got out of the Digital Knot</span></label>
 					<p class="fine">There is no undo. Afterwards you start again on the home page.</p>
@@ -122,6 +122,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { CLASSES } from '../lib/adventure/rules.js';
 			import { readWins } from '../lib/adventure/wins.js';
 			import { finished } from '../lib/knot/token.js';
+			import { inventory, ITEMS } from '../lib/inventory.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
 			type Page = { n: number; slug: string; title: string };
@@ -257,6 +258,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			const bits: string[] = [];
 			if (goats) bits.push(`Goat sightings: ${goats}`);
 			if (cheats.length) bits.push(`Cheat codes used: ${cheats.length} of ${ALL_CHEATS.length}`);
+			const things = inventory();
+			if (things.length) bits.push(`Inventory: ${things.map((id) => ITEMS[id]).join(', ')}`);
 			$('fame-extra').textContent = bits.join(' · ');
 
 			const list = $('list');

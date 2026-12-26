@@ -42,6 +42,8 @@ export const SECRETS = [
 	'clackers-flag', // keyboard: click the flag that an I or a P brings
 	'404-noose', // 404: click the noose under the last 4
 	'alert-ring', // system alert: open ring.exe
+	'dialup-bomb', // dial-up: click the ticking bomb
+	'clackers-vx', // keyboard: type V and X
 ];
 export const SECRET_COUNT = SECRETS.length;
 
@@ -71,6 +73,8 @@ export const SECRET_PAGES = {
 	'clackers-flag': 'split-ortho-clackers',
 	'404-noose': '404',
 	'alert-ring': 'enormous-butter-seal',
+	'dialup-bomb': 'dial-up-time-capsule',
+	'clackers-vx': 'split-ortho-clackers',
 };
 
 /** The main-site pages a secret can be on ("upstairs" on the iddt map), in map order. */

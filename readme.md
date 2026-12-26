@@ -89,6 +89,8 @@ src/
     achievements.js   Olympus: page secrets, games played/won, terminal, the Deus unlock
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
+    inventory.js      things the visitor carries (the giant needle)
+    gas.js            what the VX gas on the Nyquist page does to you
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
     terminal-guide.ts   every terminal command and its result, for the admin page
     cheat-info.js     what to type and one line per cheat, for the prize
@@ -257,6 +259,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.bulletTime` | `{until}` / `{paused: msLeft}` / `{ended}` | `lib/bullet-time.js` |
 | `secrets.cheats` | `[names]` of cheats used (badge) | `lib/cheat-log.js`, `konami.js` |
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
+| `secrets.inventory` | `[ids]` of things carried (today only `needle`) | `lib/inventory.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
@@ -453,7 +456,7 @@ all of these are done, in any order:
 2. one win at Hearts and one at Solitaire (`noteGameWon`),
 3. at least one run of each of the other 5 games (`PLAY_GAMES`; pressing Start counts,
    `noteGamePlayed`),
-4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (15 today) page secrets
+4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (21 today) page secrets
    (`noteSecret`). Cheat codes don't count.
 
 `checkOlympus()` runs after every note. When the last one lands, it stores `unlocked`
@@ -637,6 +640,8 @@ our own.
 | Pong, Galaga-style shooters, Snake, Klondike, Hearts | the games |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
+| Speed (the bus that must stay above 50) | the bomb on the 2003 links page |
+| The Rock (VX gas, green glass beads, the needle) | Nyquist page |
 | D&D (d20, natural 20, Critical Hit) | the Roll system |
 
 ## The admin page

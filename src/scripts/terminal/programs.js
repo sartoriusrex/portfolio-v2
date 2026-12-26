@@ -13,6 +13,7 @@
 // Ctrl+C stops any of them.
 
 import { noteSecret } from '../../lib/achievements.js';
+import { breatheIn } from '../../lib/gas.js';
 import { randomCatFact } from '../../lib/cat-facts.js';
 import { CHEERS, Door, JOKES, pickOne, QUESTIONS, react, REPLY_WIN, RIDDLES, RIMSHOTS, solves } from '../../lib/dos-content.ts';
 import { FACTS, factFor } from '../../lib/poop-facts.js';
@@ -452,6 +453,20 @@ export async function counter(ctx) {
 	}
 }
 
+export async function bomb(ctx) {
+	noteSecret('dialup-bomb');
+	for (let i = 0; i < 4; i++) tone({ freq: i % 2 ? 2100 : 1700, at: i * 0.25, dur: 0.03, vol: 0.05 });
+	noise({ at: 1, dur: 1.2, vol: 0.2, freq: 300, to: 900 });
+	ctx.out(
+		line('tick, tock, tick, tock...', C.err),
+		art(
+			['                 ______________________', '                |ROUTE 50 []_[]_[]_[]_|)', '                |_____________________|)', '                  (o)             (o)', '', '==================.                       .==================', '   ||        ||   /                        \\   ||        ||'],
+			C.dim,
+		),
+		line('A gray city bus races by at 52 mph, jumps the gap in the highway, and is gone.', C.head),
+	);
+}
+
 // ---------------------------------------------------------------- 13 the orchestra
 
 export async function piano(ctx) {
@@ -680,6 +695,7 @@ export async function clack(ctx) {
 	let lit = '';
 	let typed = '';
 	let says = '';
+	let news = '';
 	await ctx.screen({
 		label: 'Keebio Nyquist',
 		buttons: [['Quit', 'Escape']],
@@ -689,12 +705,13 @@ export async function clack(ctx) {
 			...nyquistArt(lit).lines,
 			line(),
 			line(says || typed || ' ', says ? C.head : C.white),
+			line(news || ' ', C.err),
 			line('Type, or tap a key, to light it up. It knows one name. Esc quits.', C.dim),
 		],
 		key: (k) => {
 			if (k === 'Escape' || k === 'Esc') return true;
 			lit = CAPS[k] ?? (k.length === 1 ? k.toUpperCase() : k);
-			says = '';
+			says = news = '';
 			noise({ dur: 0.04, vol: 0.15, type: 'highpass', freq: 1500 });
 			if (lit.length === 1) typed = (typed + lit.toLowerCase()).slice(-30);
 			if (typed.endsWith('dennis')) {
@@ -708,6 +725,14 @@ export async function clack(ctx) {
 				playFile(`/sounds/${name}.mp3`);
 				says = text;
 				noteSecret('clackers-name');
+			}
+			if (/(vx|xv)$/.test(typed)) {
+				typed = '';
+				const { cry, then } = breatheIn();
+				noise({ dur: 0.3, vol: 0.3, type: 'highpass', freq: 3600 });
+				says = `A green glass ball rolls in and breaks. Gas! ${cry}`;
+				news = then;
+				noteSecret('clackers-vx');
 			}
 		},
 	});

@@ -68,6 +68,7 @@ export const SCENES = {
 		],
 		secret: 'epsteindidntkillhimself',
 		how: 'text',
+		also: { secret: 'clackers-vx', how: 'side' },
 	},
 	'1C': {
 		films: ['Speed', 'Die Hard'],
@@ -84,6 +85,7 @@ export const SCENES = {
 		],
 		secret: 'howdoyouturnthison',
 		how: 'side',
+		also: { secret: 'dialup-bomb', how: 'text' },
 	},
 	'1D': {
 		films: ['Léon: The Professional', 'The Fifth Element'],

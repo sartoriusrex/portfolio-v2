@@ -64,7 +64,7 @@ const ROOMS = {
 	'strider-pixel-ranger': { 'strider.txt': picture(P.striderArt), 'touch-moon': exe(P.moon) },
 	'outraged-velvet-pasha': { 'donut.txt': picture(P.donutArt), 'tv.txt': picture(P.tvArt), 'poke-donut': exe(P.pokeDonut) },
 	'velvet-thunder-trumpet': { 'leaked-footage': exe(P.footage), rec: exe(P.rec) },
-	'dial-up-time-capsule': { 'links.txt': { read: P.links }, counter: exe(P.counter) },
+	'dial-up-time-capsule': { 'links.txt': { read: P.links }, counter: exe(P.counter), bomb: exe(P.bomb) },
 	'alphabet-kazoo-orchestra': { piano: exe(P.piano) },
 	'liquid-neon-lava': { lava: exe(P.lava) },
 	'split-ortho-clackers': { 'nyquist.txt': picture(() => P.nyquistArt()), type: exe(P.clack) },

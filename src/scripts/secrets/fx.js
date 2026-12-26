@@ -180,7 +180,7 @@ function injectStyles() {
 	transform: translate(-50%, -150%); opacity: 0;
 	background: #05050c; color: #fff700; border: 3px solid #ff3cf0;
 	box-shadow: 4px 4px 0 #00ffff; font: 22px/1.1 'VT323', 'Fira Mono', monospace;
-	letter-spacing: 0.04em; text-align: center; pointer-events: none;
+	letter-spacing: 0.04em; text-align: center; white-space: pre-line; pointer-events: none;
 	transition: transform 200ms cubic-bezier(0.2, 1.5, 0.4, 1), opacity 150ms;
 }
 .secret-toast.on { transform: translate(-50%, 0); opacity: 1; }
