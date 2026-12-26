@@ -1,7 +1,7 @@
 // What the two screens of the adventure share: the terminal page (screen.js)
 // and terminal mode (text.js).
 import { choose, front, names, party, several, view } from '../../lib/adventure/game.js';
-import { CLASSES, ITEMS } from '../../lib/adventure/rules.js';
+import { CLASSES, GEAR, ITEMS } from '../../lib/adventure/rules.js';
 import { figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { allStones, epitaph } from '../../lib/adventure/graves.js';
@@ -48,6 +48,15 @@ export const title = (g) => (several(g) ? names(g) : `${g.hero.name} the ${CLASS
 export function nextFront(g) {
 	const list = party(g);
 	front(g, list[(list.indexOf(g.hero) + 1) % list.length].seat);
+}
+/** What the hero in front can give away: gold, items, gear. @returns {{ id: string, t: string, n: number, note?: string }[]} */
+export function gifts(g) {
+	const h = g.hero;
+	return [
+		...[...new Set([10, 50, 200, h.gold])].filter((n) => n > 0 && n <= h.gold).sort((a, b) => a - b).map((n) => ({ id: 'gold', t: n === h.gold ? `All of the gold (${n})` : `${n} gold`, n })),
+		...Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]).map(([i, n]) => ({ id: i, t: ITEMS[i].name, note: n > 1 ? `one of ${n}` : ITEMS[i].note, n: 1 })),
+		...h.gear.map((x) => ({ id: x, t: GEAR[x].name, note: GEAR[x].note, n: 1 })),
+	];
 }
 /** Nobody in a party has the same name: the second Marla is Marla II. */
 export function freeName(name, taken) {
@@ -128,8 +137,9 @@ export function toward(ids, from, [dx, dy]) {
 
 export const PARTY_HELP = [
 	'With several heroes, you pick who does something each time it matters. The dice, the prizes and the bruises are theirs.',
-	'The one with the arrow did something last, and is the one who uses things from the bag. W or a tap on a name changes that.',
-	'There is one purse and one bag for everybody. Gear can be handed over in the bag.',
+	'The one with the arrow did something last, and is the one whose bag you open. W or a tap on a name changes that.',
+	'Everybody has their own gold and their own bag. In the bag you can give things and gold to each other.',
+	'Gold you earn is shared out evenly, and so is the price of beds and tickets. In shops, everybody pays for themselves.',
 	'In a fight everybody has a turn. Whoever falls is out until the fight is over. It is only lost when all of you are down.',
 ];
 export const HELP = [

@@ -158,10 +158,12 @@ export function startBattle({ hero, others = [], mates = others.length ? [] : ma
 	const size = 1 + more.length;
 	const b = {
 		fight, seed, round: 1, over: '', turn: 0, order: /** @type {string[]} */ ([]), edge,
-		us: [fighter(hero, 'you', true), ...more.map((h) => fighter(h, `you${h.seat}`, true)), ...(f.alone ? [] : mates).map((m, i) => fighter(m, `mate${i}`, false))],
+		us: [fighter(hero, 'you', true), ...more.map((h) => ({ ...fighter(h, `you${h.seat}`, true), items: { ...h.items } })), ...(f.alone ? [] : mates).map((m, i) => fighter(m, `mate${i}`, false))],
 		them: kinds.map((x, i) => monster(x, i, scale, kinds.filter((y) => y === x).length > 1 ? kinds.slice(0, i + 1).filter((y) => y === x).length : 0, size, kinds.length)),
 		items: { ...hero.items }, brawl: Boolean(f.brawl), news: /** @type {News[]} */ ([]), start: '', tamed: false, finisher: false,
 	};
+	// Several players: everybody has a bag. One: it is b.items, as in older saved games.
+	if (others.length) Object.assign(b.us[0], { items: b.items });
 	if (edge.health) b.them[0].hp = Math.round(b.them[0].hp * edge.health);
 	if (edge.donut) {
 		b.them[0].hp = Math.round(b.them[0].hp / 2);
@@ -194,6 +196,7 @@ export function startBattle({ hero, others = [], mates = others.length ? [] : ma
 
 const say = (b, t, c) => void b.news.push({ t, c });
 const alive = (list) => list.filter((x) => x.hp > 0);
+const bag = (b, x) => x.items ?? b.items;
 const players = (b) => b.us.filter((x) => x.player);
 /** The player whose turn it is. */
 export const now = (b) => b.us.find((x) => x.player && x.id === b.order[b.turn]) ?? b.us[0];
@@ -283,7 +286,7 @@ export function actions(b) {
 		const off = b.brawl && s !== 'voice' ? 'fists only' : you.mp < q.mana ? 'not enough magic' : q.once && you.used.includes(s) ? 'used' : undefined;
 		list.push({ id: `spell:${s}`, label: q.name, note: `${q.mana} magic. ${q.note}`, off, aim: ['backstab', 'smite', 'ice'].includes(s), kinds: s === 'ice' ? ICE : undefined });
 	}
-	for (const [i, n] of Object.entries(b.items)) {
+	for (const [i, n] of Object.entries(bag(b, you))) {
 		if (!n || !ITEMS[i] || b.brawl) continue;
 		list.push({ id: `item:${i}`, label: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, aim: i === 'vial', kinds: i === 'vial' ? { drink: 'Drink it', throw: 'Throw it at an enemy' } : undefined });
 	}
@@ -385,7 +388,7 @@ function cast(b, x, id, target, kind) {
 		const was = JSON.parse(b.start);
 		const used = [...x.used];
 		const mp = x.mp;
-		Object.assign(b, { us: was.us, them: was.them, items: was.items });
+		Object.assign(b, { us: was.us, them: was.them, items: was.us[0].items ?? was.items });
 		Object.assign(b.us.find((y) => y.id === x.id), { used, mp });
 		// Whoever came in later is gone again (they stand at the end of the order).
 		b.order = b.order.filter((id) => [...b.us, ...b.them].some((y) => y.id === id));
@@ -395,8 +398,9 @@ function cast(b, x, id, target, kind) {
 
 function use(b, x, id, target, kind) {
 	const item = ITEMS[id];
-	if (!b.items[id]) return say(b, 'You look for it in your bag. It isn’t there.', 'dim');
-	b.items[id] -= 1;
+	const mine = bag(b, x);
+	if (!mine[id]) return say(b, 'You look for it in your bag. It isn’t there.', 'dim');
+	mine[id] -= 1;
 	if (item.heal || item.mana) {
 		const h = heal(x, item.heal ?? 0);
 		const m = Math.min(x.maxMp - x.mp, item.mana ?? 0);
@@ -644,9 +648,9 @@ export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests, other
 	if (FOES[f.foes[0]].unbeatable) return 1;
 	const last = fight === 'dragon';
 	const all = [hero, ...others];
-	const goal = last ? dragonRisk(deeds, all.reduce((n, h) => n + h.weapon.up + h.armor.up, 0) / all.length, (hero.items.potion ?? 0) / all.length) : f.boss ? bossRisk(quests) : f.risk;
+	const goal = last ? dragonRisk(deeds, all.reduce((n, h) => n + h.weapon.up + h.armor.up, 0) / all.length, all.reduce((n, h) => n + (h.items.potion ?? 0), 0) / all.length) : f.boss ? bossRisk(quests) : f.risk;
 	const search = (me, extra, them) => {
-		const key = JSON.stringify([me.cls, me.level, me.weapon, me.armor, me.gear, me.spells, me.items, extra, fight, goal, ...(them.length ? [them.map((h) => [h.cls, h.level, h.stats, h.weapon, h.armor, h.gear, h.spells])] : [])]);
+		const key = JSON.stringify([me.cls, me.level, me.weapon, me.armor, me.gear, me.spells, me.items, extra, fight, goal, ...(them.length ? [them.map((h) => [h.cls, h.level, h.stats, h.weapon, h.armor, h.gear, h.spells, h.items])] : [])]);
 		const known = tuned.get(key);
 		if (known) return known;
 		let [low, high] = [0.05, 60];
@@ -664,10 +668,8 @@ export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests, other
 	const f2 = figures(hero);
 	const rested = (h) => Object.assign({ ...h }, { hp: figures(h).maxHp, mp: figures(h).maxMp });
 	if (last) return search({ ...hero, hp: f2.maxHp, mp: f2.maxMp }, { ...(edge.donut && { donut: true }), ...(edge.held && { held: true }) }, others.map(rested));
-	// Everybody brings a potion or two into the shared bag.
 	const as = (make) => {
 		const [me, ...them] = all.map((h) => Object.assign(make(h), { seat: h.seat, name: h.name }));
-		if (them.length) me.items = { ...me.items, potion: 2 * all.length };
 		return [me, {}, them];
 	};
 	const own = search(...as((h) => decorated(h, 0, false)));

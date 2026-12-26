@@ -1,6 +1,6 @@
 // The five bosses, Cid and the Citadel, the three reasons for the dragon's rage,
 // Crom's Gate, the dragon herself, and what became of everybody.
-import { arrive, bard, clue, crowd, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, names, NEEDED, note, onward, pass, pick, price, QUESTS, scene, several, size, sleep, take, VISITS } from '../game.js';
+import { arrive, bard, clue, crowd, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, names, NEEDED, note, onward, party, pass, pick, price, QUESTS, scene, several, size, sleep, take, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 import { CLASSES, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
@@ -51,7 +51,7 @@ ${name(g)} is holding a small box that goes “beep” whenever something moves.
 Very slowly, you both look up at the ceiling.`,
 	options: [
 		{ t: 'Fight', note: 'it heard you coming', fight: 'xenomorph', edge: { surprised: true }, to: 'xeno.won' },
-		{ t: 'Close every tunnel but one, with ice', when: (g) => g.hero.spells.includes('ice'), to: 'xeno.sealed' },
+		{ t: 'Close every tunnel but one, with ice', when: (g) => party(g).some((h) => h.spells.includes('ice')), to: 'xeno.sealed' },
 		{ t: 'Do what Bill said: get it into a narrow place', when: (g) => g.flags.billAdvice, to: 'xeno.sealed' },
 		{ t: 'Back up, very slowly', to: 'town' },
 	],

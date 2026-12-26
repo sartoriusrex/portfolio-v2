@@ -17,7 +17,7 @@ import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { hasArt, picture as artwork } from './art.js';
 import { cardFile, download, party as crew } from './card.js';
-import { ARROWS, flewAway, freeName, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -89,7 +89,7 @@ export function openAdventure({ onClose } = {}) {
 			if (!o.key) do n += 1; while (taken.has(String(n)));
 			const key = o.key ?? String(n);
 			const b = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', 'data-key': key, 'aria-disabled': Boolean(o.off) && 'true', onclick: () => !o.off && o.go() },
-				el('span', { cls: 'tale-key', 'aria-hidden': 'true' }, key), el('span', { cls: 'tale-label' }, o.t, (o.note || o.off) && el('small', {}, ` ${[o.note, o.off].filter(Boolean).join('. ')}`))));
+				el('span', { cls: 'tale-key', 'aria-hidden': 'true' }, key), el('span', { cls: 'tale-label' }, o.t, (o.note || o.off) && el('small', {}, ` ${[o.note, o.off].filter(Boolean).join('. ').replace('.. ', '. ')}`))));
 			if (o.on) b.addEventListener('focus', o.on);
 			buttons.push(b);
 			return el('li', {}, b);
@@ -101,7 +101,7 @@ export function openAdventure({ onClose } = {}) {
 		const day = [el('span', {}, `${s.gold} gold`), el('span', {}, `Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`)];
 		// Several heroes: one line each, and a tap puts somebody in front. (A fight lists them anyway.)
 		if (s.party.length && !g.battle) return el('header', { cls: 'tale-status' }, el('ul', { cls: 'tale-heroes', 'aria-label': 'Heroes. Pick who is in front' }, s.party.map((h) => el('li', { cls: h.on ? 'on' : '' },
-			el('button', { type: 'button', 'aria-pressed': String(h.on), onclick: () => toFront(h.seat) }, el('span', { 'aria-hidden': 'true' }, h.on ? '► ' : '  '), `${h.name}, ${h.cls}`), bar('Health', h.hp, h.maxHp, 'hp'), bar('Magic', h.mp, h.maxMp, 'mp')))), el('span', {}, `Level ${s.level}`), ...day);
+			el('button', { type: 'button', 'aria-pressed': String(h.on), onclick: () => toFront(h.seat) }, el('span', { 'aria-hidden': 'true' }, h.on ? '► ' : '  '), `${h.name}, ${h.cls}, ${h.gold} gold`), bar('Health', h.hp, h.maxHp, 'hp'), bar('Magic', h.mp, h.maxMp, 'mp')))), el('span', {}, `Level ${s.level}`), day[1]);
 		return el('header', { cls: 'tale-status' }, el('span', { cls: 'tale-name' }, `${s.name}, ${s.cls}, level ${s.level}`), bar('Health', s.hp, s.maxHp, 'hp'), bar('Magic', s.mp, s.maxMp, 'mp'), ...day);
 	}
 	function toFront(seat) {
@@ -368,7 +368,7 @@ export function openAdventure({ onClose } = {}) {
 
 	const backToGame = () => show(gamePage);
 	/** The same page for the other heroes: they step to the front. */
-	const others = () => (several(g) && !g.battle ? party(g).filter((h) => h !== g.hero).map((h) => ({ t: h.name, note: 'steps to the front', go: () => toFront(h.seat) })) : []);
+	const others = (what = '') => (several(g) && !g.battle ? party(g).filter((h) => h !== g.hero).map((h) => ({ t: `${h.name}${what}`, note: `${h.gold} gold, ${CLASSES[h.cls].name}`, go: () => toFront(h.seat) })) : []);
 	const back = [{ t: 'Back to the game', go: backToGame }];
 	function mapPage(which) {
 		const region = placeById[g.at]?.region;
@@ -388,13 +388,21 @@ export function openAdventure({ onClose } = {}) {
 		draw: () => {
 			const h = g.hero;
 			const items = Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]);
-			const gear = several(g) && !g.battle ? h.gear.flatMap((x) => party(g).filter((y) => y !== h).map((y) => ({ t: `Give ${y.name}: ${GEAR[x].name}`, go: () => { hand(g, x, y.seat); save(); draw(); } }))) : [];
-			return [heading(several(g) ? `The bag, and what ${h.name} is wearing` : 'Your bag'), el('p', {}, `${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name}${h.weapon.up ? ` +${h.weapon.up}` : ''}. Armor: ${ARMOR[h.armor.id].name}${h.armor.up ? ` +${h.armor.up}` : ''}.`),
+			return [heading(several(g) ? `${h.name}’s bag` : 'Your bag'), el('p', {}, `${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name}${h.weapon.up ? ` +${h.weapon.up}` : ''}. Armor: ${ARMOR[h.armor.id].name}${h.armor.up ? ` +${h.armor.up}` : ''}.`),
 				h.gear.length > 0 && el('ul', {}, h.gear.map((x) => el('li', {}, `${GEAR[x].name}. ${GEAR[x].note}`))),
 				el('p', { cls: 'dim' }, items.length ? 'Pick something to use it now. In a fight you use things from the list there.' : 'There’s nothing else in it but sand.'),
-				choices([...back, ...items.map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } })), ...gear, ...others()])];
+				choices([...back, ...items.map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } })), ...(several(g) && !g.battle && gifts(g).length ? [{ t: 'Give something to a partner', go: () => show(givePage()) }] : []), ...others('’s bag')])];
 		},
 	};
+	/** Giving something away: first what, then to whom. */
+	function givePage(gift, said = '') {
+		return {
+			esc: () => show(gift ? givePage() : bagPage),
+			draw: () => (gift
+				? [heading('Who gets it?'), el('p', { cls: 'big' }, gift.t), choices([...party(g).filter((h) => h !== g.hero).map((h) => ({ t: h.name, note: CLASSES[h.cls].name, go: () => { hand(g, gift.id, h.seat, gift.n); save(); show(givePage(undefined, `${gift.t}: ${h.name} has it now.`)); } })), { t: 'Keep it', go: () => show(givePage()) }])]
+				: [heading(`What does ${g.hero.name} give away?`), said && el('p', { cls: 'good' }, said), choices([{ t: 'Back to the bag', go: () => show(bagPage) }, ...gifts(g).map((x) => ({ t: x.t, note: x.note, go: () => show(givePage(x)) }))])]).filter(Boolean),
+		};
+	}
 	const sheetPage = {
 		esc: backToGame,
 		draw: () => {

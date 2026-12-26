@@ -2,7 +2,7 @@
 // screen on the terminal page (screen.js), in letters. Runs as a full-screen
 // program of the terminal (src/scripts/terminal/programs.js explains ctx).
 import { figures } from '../../lib/adventure/combat.js';
-import { BOSSES, deeds, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
+import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { textMap, textPlace } from '../../lib/adventure/maps.js';
@@ -12,7 +12,7 @@ import { placeById } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { C, line, runs, seg } from '../terminal/text.js';
 import { cardFile, download } from './card.js';
-import { ARROWS, flewAway, freeName, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 const NEWS = { good: C.exec, bad: C.err, big: C.head, dim: C.dim };
 const signed = (n) => (n < 0 ? String(n) : `+${n}`);
@@ -160,8 +160,8 @@ export async function adventure(ctx) {
 	function gamePage() {
 		const v = view(g);
 		const s = v.status;
-		const all = (g.battle ? [] : s.party).map((h) => `${h.on ? '>' : ' '} ${`${h.name}, ${h.cls}`.padEnd(36)} Health ${`${h.hp}/${h.maxHp}`.padEnd(8)} Magic ${h.mp}/${h.maxMp}`);
-		const top = `${all.length ? '' : `${s.name}, ${s.cls}, `}level ${s.level}${all.length ? '' : `   Health ${s.hp}/${s.maxHp}   Magic ${s.mp}/${s.maxMp}`}   ${s.gold} gold   Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`;
+		const all = (g.battle ? [] : s.party).map((h) => `${h.on ? '>' : ' '} ${`${h.name}, ${h.cls}, ${h.gold} gold`.padEnd(46)} Health ${`${h.hp}/${h.maxHp}`.padEnd(8)} Magic ${h.mp}/${h.maxMp}`);
+		const top = `${all.length ? '' : `${s.name}, ${s.cls}, `}level ${s.level}${all.length ? '' : `   Health ${s.hp}/${s.maxHp}   Magic ${s.mp}/${s.maxMp}`}${all.length ? '' : `   ${s.gold} gold`}   Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`;
 		const news = v.news.map((n) => [n.t, NEWS[n.c] ?? C.white]);
 		const esc = () => (ask ? (ask = null) : show(savePage));
 		if (v.ending) return { head: '*** YOU WON ***', body: [...v.text.split('\n\n').map((t) => [t]), [`Unlocked: the user directory and the Beefy Bard${saves.wins.bard ? ', the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`, C.head]], opts: [{ t: 'Keep a picture of it', note: 'a file: your hero, your days, and your dumbest death', go: () => void cardFile(g).then(download, () => {}) }, { t: 'Open the user directory', go: () => ctx.leave('/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }], esc: () => show(titlePage) };
@@ -195,14 +195,18 @@ export async function adventure(ctx) {
 	function bagPage() {
 		const h = g.hero;
 		return {
-			head: several(g) ? `The bag, and what ${h.name} is wearing` : 'Your bag', esc: toGame, body: [[`${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name} +${h.weapon.up}. Armor: ${ARMOR[h.armor.id].name} +${h.armor.up}.`], ...h.gear.map((x) => [`${GEAR[x].name}. ${GEAR[x].note}`])],
-			opts: [back, ...Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]).map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); writeSaves(saves, slot); } })), ...(several(g) && !g.battle ? h.gear.flatMap((x) => party(g).filter((y) => y !== h).map((y) => ({ t: `Give ${y.name}: ${GEAR[x].name}`, go: () => (hand(g, x, y.seat), writeSaves(saves, slot)) }))) : [])],
+			head: several(g) ? `${h.name}’s bag` : 'Your bag', esc: toGame, body: [[`${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name} +${h.weapon.up}. Armor: ${ARMOR[h.armor.id].name} +${h.armor.up}.`], ...h.gear.map((x) => [`${GEAR[x].name}. ${GEAR[x].note}`])],
+			opts: [back, ...Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]).map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); writeSaves(saves, slot); } })), ...(several(g) && !g.battle && gifts(g).length ? [{ t: 'Give something to a partner', go: () => show(givePage()) }] : []), ...others('’s bag')],
 		};
 	}
+	const others = (what = '') => (several(g) && !g.battle ? party(g).filter((h) => h !== g.hero).map((h) => ({ t: `${h.name}${what}`, note: `${h.gold} gold, ${CLASSES[h.cls].name}`, go: () => (front(g, h.seat), writeSaves(saves, slot)) })) : []);
+	const givePage = (gift, said = '') => () => (gift
+		? { head: 'Who gets it?', body: [[gift.t, C.head]], esc: () => show(givePage()), opts: [...party(g).filter((h) => h !== g.hero).map((h) => ({ t: h.name, note: CLASSES[h.cls].name, go: () => (hand(g, gift.id, h.seat, gift.n), writeSaves(saves, slot), show(givePage(undefined, `${gift.t}: ${h.name} has it now.`))) })), { t: 'Keep it', go: () => show(givePage()) }] }
+		: { head: `What does ${g.hero.name} give away?`, body: said ? [[said, C.exec]] : [], esc: () => show(bagPage), opts: [{ t: 'Back to the bag', go: () => show(bagPage) }, ...gifts(g).map((x) => ({ t: x.t, note: x.note, go: () => show(givePage(x)) }))] });
 	function sheetPage() {
 		const h = g.hero;
 		const f = figures(h);
-		return { head: `${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`, esc: toGame, opts: [back], body: [[`Armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`], ...STATS.map((s) => [`${s.padEnd(14)}${String(f.stats[s]).padStart(3)}   ${signed(bonus(f.stats[s]))}`, undefined, true]), [' '], ...h.spells.map((s) => [`${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`])] };
+		return { head: `${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`, esc: toGame, opts: [back, ...others()], body: [[`Armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`], ...STATS.map((s) => [`${s.padEnd(14)}${String(f.stats[s]).padStart(3)}   ${signed(bonus(f.stats[s]))}`, undefined, true]), [' '], ...h.spells.map((s) => [`${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`])] };
 	}
 	function journalPage() {
 		return {
@@ -262,7 +266,7 @@ export async function adventure(ctx) {
 			const on = i === chosen;
 			if (on) row = out.length;
 			const color = o.off ? C.dim : C.link;
-			wrap(`${o.t}${o.note || o.off ? ` (${[o.note, o.off].filter(Boolean).join('. ')})` : ''}`, w - 6).forEach((t, k) => out.push([seg(k ? '     ' : `${on ? '>' : ' '}${o.key.padStart(2)}  `, on ? C.head : C.dim, { key: o.key }), seg(t, on ? C.white : color, { key: o.key })]));
+			wrap(`${o.t}${o.note || o.off ? ` (${[o.note, o.off].filter(Boolean).join('. ').replace('.. ', '. ')})` : ''}`, w - 6).forEach((t, k) => out.push([seg(k ? '     ' : `${on ? '>' : ' '}${o.key.padStart(2)}  `, on ? C.head : C.dim, { key: o.key }), seg(t, on ? C.white : color, { key: o.key })]));
 		});
 		out.push(line(), line(now.field ? 'Type your name, then Enter. Esc goes back.' : `Number, or arrows and Enter.${now.game ? ' M map, I bag, C character, J journal, S save, ? help.' : ''}${now.all?.length && !g.battle ? ' W changes who is in front.' : ''} Esc ${now.game ? 'saves and leaves' : 'goes back'}.`, C.dim));
 		return out;
