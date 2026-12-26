@@ -7,13 +7,8 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../fonts/Fira_mono/FiraMono-Regular.eot'); /* IE9 Compat Modes */
   src: local('Fira Mono'), local('Fira-Mono-Regular'),
-       url('../fonts/Fira_mono/FiraMono-Regular.eot?#iefix') format('embedded-opentype'), /* IE6-IE8 */
-       url('../fonts/Fira_mono/FiraMono-Regular.woff2') format('woff2'), /* Super Modern Browsers */
-       url('../fonts/Fira_mono/FiraMono-Regular.woff') format('woff'), /* Modern Browsers */
-       url('../fonts/Fira_mono/FiraMono-Regular.ttf') format('truetype'), /* Safari, Android, iOS */
-       url('../fonts/Fira_mono/FiraMono-Regular.svg') format('svg'); /* Legacy iOS */
+       url('../fonts/Fira_mono/FiraMono-Regular.woff2') format('woff2');
 }
 /* Fira_mono-Bold - latin */
 @font-face {
@@ -21,13 +16,8 @@
   font-style: normal;
   font-weight: bold;
   font-display: swap;
-  src: url('../fonts/Fira_mono/FiraMono-Bold.eot'); /* IE9 Compat Modes */
   src: local('Fira Mono Bold'), local('Fira-Mono-Bold'),
-       url('../fonts/Fira_mono/FiraMono-Bold.eot?#iefix') format('embedded-opentype'), /* IE6-IE8 */
-       url('../fonts/Fira_mono/FiraMono-Bold.woff2') format('woff2'), /* Super Modern Browsers */
-       url('../fonts/Fira_mono/FiraMono-Bold.woff') format('woff'), /* Modern Browsers */
-       url('../fonts/Fira_mono/FiraMono-Bold.ttf') format('truetype'), /* Safari, Android, iOS */
-       url('../fonts/Fira_mono/FiraMono-Bold.svg') format('svg'); /* Legacy iOS */
+       url('../fonts/Fira_mono/FiraMono-Bold.woff2') format('woff2');
 }
 
 /* Fira_mono-Medium - latin */
@@ -36,13 +26,8 @@
   font-style: normal;
   font-weight: medium;
   font-display: swap;
-  src: url('../fonts/Fira_mono/FiraMono-Medium.eot'); /* IE9 Compat Modes */
   src: local('Fira Mono Medium'), local('Fira-Mono-Medium'),
-       url('../fonts/Fira_mono/FiraMono-Medium.eot?#iefix') format('embedded-opentype'), /* IE6-IE8 */
-       url('../fonts/Fira_mono/FiraMono-Medium.woff2') format('woff2'), /* Super Modern Browsers */
-       url('../fonts/Fira_mono/FiraMono-Medium.woff') format('woff'), /* Modern Browsers */
-       url('../fonts/Fira_mono/FiraMono-Medium.ttf') format('truetype'), /* Safari, Android, iOS */
-       url('../fonts/Fira_mono/FiraMono-Medium.svg') format('svg'); /* Legacy iOS */
+       url('../fonts/Fira_mono/FiraMono-Medium.woff2') format('woff2');
 }
 
 @font-face {
@@ -50,13 +35,8 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../fonts/VT323/VT323-Regular.eot'); /* IE9 Compat Modes */
   src: local('VT323-Regular'), local('VT323-Regular'),
-       url('../fonts/VT323/VT323-Regular.eot?#iefix') format('embedded-opentype'), /* IE6-IE8 */
-       url('../fonts/VT323/VT323-Regular.woff2') format('woff2'), /* Super Modern Browsers */
-       url('../fonts/VT323/VT323-Regular.woff') format('woff'), /* Modern Browsers */
-       url('../fonts/VT323/VT323-Regular.ttf') format('truetype'), /* Safari, Android, iOS */
-       url('../fonts/VT323/VT323-Regular.svg') format('svg'); /* Legacy iOS */
+       url('../fonts/VT323/VT323-Regular.woff2') format('woff2');
 }
 
 *{

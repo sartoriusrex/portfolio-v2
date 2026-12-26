@@ -1,4 +1,5 @@
-import { animateEgg } from './animations';
+// The egg and its animation are only needed once somebody has answered.
+const loadAnimations = () => import('./animations');
 
 const emailLink = document.getElementById('email-link');
 const submitBtn = document.getElementById('submit-answer');
@@ -18,6 +19,8 @@ function scrollEggIntoView() {
     });
 }
 
+formEl.addEventListener('change', () => loadAnimations().catch(() => {}), { once: true });
+
 submitBtn.addEventListener('click', function (e) {
     e.preventDefault();
     e.stopPropagation();
@@ -29,7 +32,10 @@ submitBtn.addEventListener('click', function (e) {
 
     // Wait a frame so the egg's container has its final layout before measuring.
     requestAnimationFrame(scrollEggIntoView);
-    animateEgg();
+    loadAnimations().then(
+        ({ animateEgg }) => animateEgg(),
+        () => emailLink.classList.add('shown'), // no egg, but still the way to write
+    );
 
     emailLink.href = `mailto:dmai.developer@gmail.com?subject=i-chose-${selected.value}`;
 });
