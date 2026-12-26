@@ -1,12 +1,13 @@
 // The picture to keep after a win (issue #77): made in the browser, sent nowhere
 // unless the player shares it.
 import { matesOf } from '../../lib/adventure/combat.js';
+import { names, party as heroes, several } from '../../lib/adventure/game.js';
 import { dumbest, epitaph } from '../../lib/adventure/graves.js';
 import { CLASSES, MATES } from '../../lib/adventure/rules.js';
 import { drawArt, H, W } from './art.js';
 
 /** Who stands on the mountain at the end. */
-export const party = (g) => ({ who: [g.hero.cls, ...(CLASSES[g.hero.cls].mate === 'all' ? Object.keys(MATES) : [CLASSES[g.hero.cls].mate])].slice(0, 5), tamed: Boolean(g.flags.tamed) });
+export const party = (g) => ({ who: several(g) ? heroes(g).map((h) => h.cls) : [g.hero.cls, ...(CLASSES[g.hero.cls].mate === 'all' ? Object.keys(MATES) : [CLASSES[g.hero.cls].mate])].slice(0, 5), tamed: Boolean(g.flags.tamed) });
 
 /** @returns {Promise<HTMLCanvasElement>} 1152 x 1008 */
 export async function winCard(g) {
@@ -34,9 +35,10 @@ export async function winCard(g) {
 	const mates = matesOf(g.hero.cls, 0).map((m) => m.name);
 	const worst = dumbest(g);
 	const top = H * 6;
-	say(`${g.hero.name} the ${CLASSES[g.hero.cls].name}`, top + 74, 76, '#ffffff');
+	const all = heroes(g).map((h) => `a ${CLASSES[h.cls].name}`);
+	say(several(g) ? names(g) : `${g.hero.name} the ${CLASSES[g.hero.cls].name}`, top + 74, 76, '#ffffff');
 	say(g.flags.tamed ? 'made friends with the Black Dragon' : 'beat the Black Dragon', top + 122, 46, '#ff8ac8');
-	say(`with ${mates.length > 1 ? `${mates.slice(0, -1).join(', ')} and ${mates.at(-1)}` : mates[0]}`, top + 164, 36, '#c0c0c0');
+	say(several(g) ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : `with ${mates.length > 1 ? `${mates.slice(0, -1).join(', ')} and ${mates.at(-1)}` : mates[0]}`, top + 164, 36, '#c0c0c0');
 	say(`${g.day} ${g.day === 1 ? 'day' : 'days'}   ·   level ${g.hero.level}   ·   ${g.deaths === 0 ? 'never died' : g.deaths === 1 ? 'died once' : `died ${g.deaths} times`}`, top + 218, 44, '#55ffff');
 	if (worst) say(`Dumbest death: day ${worst.day}. ${epitaph(worst.by)}`, top + 268, 38, '#ffff55');
 	say('dennismai.dev', top + 328, 34, '#9a9a9a');
@@ -46,7 +48,7 @@ export async function winCard(g) {
 export async function cardFile(g) {
 	const c = await winCard(g);
 	const blob = await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
-	return new File([blob], `${g.hero.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero'}-beat-the-dragon.png`, { type: 'image/png' });
+	return new File([blob], `${names(g).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero'}-beat-the-dragon.png`, { type: 'image/png' });
 }
 export function download(file) {
 	const a = document.createElement('a');

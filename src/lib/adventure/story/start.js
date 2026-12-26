@@ -1,9 +1,9 @@
 // The three openings, waking up after dying, and the road itself.
-import { clue, give, go, gold, health, mate, note, onward, pass, pick, scene } from '../game.js';
+import { clue, give, go, gold, has, health, mate, note, onward, party, pass, pick, purse, scene, several, take } from '../game.js';
 import { AMBUSHES, CLASSES, MATES } from '../rules.js';
 import { placeById } from '../world.js';
 
-const mateLine = (g) => (CLASSES[g.hero.cls].mate === 'all' ? 'Behind you stand Ferris, Brother Carlton, Willow and Dame Sarah, and not one of them is looking at the road. They’re all looking at your hair.' : `Next to you walks ${MATES[CLASSES[g.hero.cls].mate].full}, who ${{ thief: 'skipped guild school today and regrets absolutely nothing', cleric: 'blesses total strangers by dancing at them', wizard: 'has read ahead and is already bored', paladin: 'sleeps with one eye open and doesn’t trust anything with gears in it' }[CLASSES[g.hero.cls].mate]}.`);
+const mateLine = (g) => (several(g) ? `${party(g).map((h) => `${h.name} the ${CLASSES[h.cls].name}`).join(', ').replace(/, ([^,]*)$/, ' and $1')} have decided to do this together, and every single one of you is pretty sure that somebody else has a plan.` : CLASSES[g.hero.cls].mate === 'all' ? 'Behind you stand Ferris, Brother Carlton, Willow and Dame Sarah, and not one of them is looking at the road. They’re all looking at your hair.' : `Next to you walks ${MATES[CLASSES[g.hero.cls].mate].full}, who ${{ thief: 'skipped guild school today and regrets absolutely nothing', cleric: 'blesses total strangers by dancing at them', wizard: 'has read ahead and is already bored', paladin: 'sleeps with one eye open and doesn’t trust anything with gears in it' }[CLASSES[g.hero.cls].mate]}.`);
 
 const WHY = `A black dragon is burning down the west side of the peninsula, one place every ten days, as if she had it all marked on a calendar. Whole armies went up there to talk her out of it, and none of them came back. So the king sent for heroes, and when no heroes showed up, he sent for whoever was available.
 
@@ -284,14 +284,14 @@ scene('road.ambush', {
 		if (a === 'rabbit')
 			return [
 				{ t: 'Laugh at the rabbit', fight: 'rabbit', do: (h) => (h.flags.laughed = true), to: 'road.rabbit' },
-				{ t: 'Throw the Holy Hand Grenade of Palestine', when: (h) => (h.hero.items.grenade ?? 0) > 0, do: (h) => h.hero.items.grenade--, to: 'road.grenade' },
+				{ t: 'Throw the Holy Hand Grenade of Palestine', when: (h) => has(h, 'grenade'), do: (h) => take(h, 'grenade'), to: 'road.grenade' },
 				{ t: 'Respect the rabbit, and go around. It takes half a day', do: (h) => pass(h, 12), to: 'road.on' },
 			];
 		return [
 			{ t: 'Fight', fight: a, to: 'road.won' },
 			{ t: `Talk to ${a === 'camper' ? 'him' : one ? 'it' : 'them'}`, roll: ['charm', one ? 17 : 14], to: 'road.talked', no: 'road.badtalk' },
 			{ t: 'Sneak past', note: (h) => (h.hero.gear.includes('cloak') ? 'the Cloak helps' : ''), roll: ['dexterity', g.hero.gear.includes('cloak') ? 10 : 15], to: 'road.snuck', no: 'road.caught' },
-			{ t: 'Pay them', when: () => ['bandits', 'robbers', 'goblins'].includes(a), cost: Math.max(15, Math.round(g.hero.gold * 0.15)), to: 'road.paid' },
+			{ t: 'Pay them', when: () => ['bandits', 'robbers', 'goblins'].includes(a), cost: Math.max(15, Math.round(purse(g) * 0.15)), to: 'road.paid' },
 			{ t: 'Let the Sicilian handle it', when: (h) => h.flags.sicilian === true && ['bandits', 'robbers', 'goblins'].includes(a), do: (h) => (h.flags.sicilian = 'used'), to: 'road.wits' },
 			{ t: `Outrun ${a === 'camper' ? 'him' : one ? 'it' : 'them'}`, when: (h) => h.trip?.ride === 'horse', roll: ['speed', 12], to: 'road.outrun', no: 'road.caught' },
 		];

@@ -7,6 +7,12 @@
 //   view(g)              { title, place, text, options, battle }
 //   choose(g, number)    picks an option (its number in view().options)
 //
+// Several heroes (issue #78): g.hero is whoever is in front, the rest are in
+// g.others (missing with one hero). Everybody has their own gold and their own bag.
+// An option of view() with who: true is something one of them says or does: ask the
+// players who (volunteers() has the list) and call choose(g, n, { who: seat }).
+// That hero steps to the front, so what comes of it is theirs, too.
+//
 // The story is in story/*.js. A scene:
 //   scene('miri.door', {
 //     text: 'words' | (g) => 'words',
@@ -18,7 +24,7 @@
 //   do: (g) => {}        what it changes            roll: ['charm', 14], no: 'scene if you fail'
 //   fight: 'bandits', edge: {} | (g) => {}, ran: 'scene if you run'   (to: the scene if you win)
 
-import { act, actions, die, figures, matesOf, newHero, random, startBattle, ODD } from './combat.js';
+import { act, actions, die, figures, matesOf, newHero, now, random, startBattle, ODD } from './combat.js';
 import { AMBUSHES, ARMOR, bonus, CLASSES, FIGHTS, GEAR, ITEMS, WEAPONS } from './rules.js';
 import { bury, stoneNear, whereabouts } from './graves.js';
 import { placeById, PLACES, ROADS } from './world.js';
@@ -48,9 +54,14 @@ export const MOTIVES = ['egg', 'hoard', 'tunnel'];
 
 // ---------------------------------------------------------------- a new game
 
-export function newGame({ name, cls, rolls, seed }) {
+/** others: [{ name, cls, rolls }], the heroes of the other players. */
+export function newGame({ name, cls, rolls, seed, others = [] }) {
 	/** @type {Game} */
 	const g = { v: VERSION, seed: seed | 0, hero: newHero(name, cls, rolls), day: 1, hour: 8, at: '', scene: '', quests: {}, bosses: {}, clues: [], flags: {}, seen: {}, news: [], battle: null, after: null, back: '', inn: '', deaths: 0, burned: [], steps: 0, won: 0 };
+	if (others.length) {
+		g.hero.seat = 0;
+		g.others = others.map((o, i) => Object.assign(newHero(o.name, o.cls, o.rolls), { seat: i + 1 }));
+	}
 	g.start = pick(g, ['hemingway', 'santa-casper', 'kapa']);
 	g.motive = pick(g, MOTIVES);
 	g.at = g.inn = g.start;
@@ -62,36 +73,134 @@ export const pick = (g, list) => list[Math.floor(random(g) * list.length)];
 
 // ---------------------------------------------------------------- helpers the story uses
 
-export const has = (g, thing) => (g.hero.items[thing] ?? 0) > 0 || g.hero.gear.includes(thing) || g.hero.weapon.id === thing || g.hero.armor.id === thing;
-export const is = (g, ...cls) => cls.includes(g.hero.cls);
-export const bard = (g) => g.hero.cls === 'bard';
-export const mate = (g) => matesOf(g.hero.cls, 0)[0];
-export const note = (g, t, c) => void g.news.push({ t, c });
+/** Every hero that people play, in the order they were made. */
+export const party = (g) => (g.others?.length ? [g.hero, ...g.others].sort((a, b) => a.seat - b.seat) : [g.hero]);
+export const size = (g) => 1 + (g.others?.length ?? 0);
+export const several = (g) => size(g) > 1;
+/** "Marla, Bob and Zed" */
+export const names = (g) => {
+	const list = party(g).map((h) => h.name);
+	return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0];
+};
+/** Puts somebody else in front. Not in a fight. */
+export function front(g, seat) {
+	const i = g.battle ? -1 : (g.others ?? []).findIndex((h) => h.seat === seat);
+	if (i < 0) return;
+	[g.hero, g.others[i]] = [g.others[i], g.hero];
+}
+/** The hero in front gives another one a piece of gear, an item (n of them), or n gold: hand(g, 'gold', seat, 50). */
+export function hand(g, thing, seat, n = 1) {
+	const to = g.others?.find((h) => h.seat === seat);
+	if (g.battle || !to || !(n > 0)) return;
+	if (thing === 'gold') {
+		const sum = Math.min(n, g.hero.gold);
+		g.hero.gold -= sum;
+		to.gold += sum;
+		return;
+	}
+	if (ITEMS[thing]) {
+		const some = Math.min(n, g.hero.items[thing] ?? 0);
+		g.hero.items[thing] = (g.hero.items[thing] ?? 0) - some;
+		to.items[thing] = (to.items[thing] ?? 0) + some;
+		return;
+	}
+	if (!g.hero.gear.includes(thing)) return;
+	g.hero.gear = g.hero.gear.filter((x) => x !== thing);
+	if (!to.gear.includes(thing)) to.gear.push(thing);
+}
+export const has = (g, thing) => party(g).some((h) => (h.items[thing] ?? 0) > 0 || h.gear.includes(thing) || h.weapon.id === thing || h.armor.id === thing);
+export const is = (g, ...cls) => party(g).some((h) => cls.includes(h.cls));
+export const bard = (g) => is(g, 'bard');
+/** Who the hero in front talks to: the companion, or the next hero in line. */
+export const mate = (g) => (several(g) ? party(g)[(g.hero.seat + 1) % size(g)] : matesOf(g.hero.cls, 0)[0]);
+/** More than one friend is there: the Bard's three and a half, or two other heroes. */
+export const crowd = (g) => (several(g) ? size(g) > 2 : g.hero.cls === 'bard');
+/** With several heroes, whatever happens to one ability says whose it is. */
+export const note = (g, t, c) => void g.news.push({ t: several(g) && /^(Strength|Intelligence|Constitution|Charm|Dexterity|Speed) [+-]\d/.test(t) ? `${g.hero.name}: ${t}` : t, c });
 export const done = (g) => Object.values(g.quests).filter((q) => q === 'done').length;
 export const deeds = (g) => done(g) + ['terminator', 'trump', 'predator'].filter((b) => g.bosses[b]).length;
 export const keys = (g) => ['xenomorph', 'karen'].filter((b) => g.bosses[b]).length;
 
+/** What all of them have together. */
+export const purse = (g) => party(g).reduce((n, h) => n + h.gold, 0);
+/** What comes in is shared out evenly. What is lost or paid: first the hero in front, then the others help. */
 export function gold(g, n) {
+	if (several(g)) {
+		if (n >= 0) {
+			const each = Math.floor(n / size(g));
+			party(g).forEach((h) => (h.gold += each));
+			g.hero.gold += n - each * size(g);
+			return note(g, each ? `+${n} gold, shared out: ${each} each.` : `${g.hero.name}: +${n} gold.`, 'good');
+		}
+		const all = [g.hero, ...party(g).filter((h) => h !== g.hero)];
+		let left = -n;
+		const paid = all.map((h) => {
+			const part = Math.min(h.gold, left);
+			h.gold -= part;
+			left -= part;
+			return part && `${h.name}: -${part} gold.`;
+		});
+		return note(g, paid.filter(Boolean).join(' ') || 'There’s no gold left to lose.', 'bad');
+	}
 	g.hero.gold = Math.max(0, g.hero.gold + n);
 	note(g, n >= 0 ? `+${n} gold.` : `${n} gold.`, n >= 0 ? 'good' : 'bad');
+}
+/** Beds and tickets are for everybody, so everybody pays the same. Whoever can't is helped out. */
+function split(g, n) {
+	const paid = new Map(party(g).map((h) => [h, 0]));
+	for (let left = n; left > 0; ) {
+		const can = party(g).filter((h) => h.gold > 0);
+		if (!can.length) break;
+		const each = Math.max(1, Math.floor(left / can.length));
+		for (const h of can) {
+			const part = Math.min(h.gold, each, left);
+			h.gold -= part;
+			left -= part;
+			paid.set(h, paid.get(h) + part);
+		}
+	}
+	note(g, [...paid].filter(([, x]) => x).map(([h, x]) => `${h.name}: -${x} gold.`).join(' '), 'bad');
 }
 /** Gives a thing: item, gear, weapon, armor or spell. The old weapon or armor is sold. */
 export function give(g, id, n = 1) {
 	const h = g.hero;
+	const who = several(g) ? `${h.name} has` : 'You have';
 	if (ITEMS[id]) h.items[id] = (h.items[id] ?? 0) + n;
 	else if (GEAR[id]) h.gear.includes(id) || h.gear.push(id);
 	else if (WEAPONS[id]) h.weapon = { id, up: h.weapon.up };
 	else if (ARMOR[id]) h.armor = { id, up: h.armor.up };
 	else h.spells.includes(id) || h.spells.push(id);
 	const thing = ITEMS[id] ?? GEAR[id] ?? WEAPONS[id] ?? ARMOR[id];
-	if (thing) note(g, `You have: ${thing.name}${n > 1 ? ` (${n})` : ''}.${thing.note ? ` ${thing.note}` : ''}`, 'good');
+	if (thing) note(g, `${who}: ${thing.name}${n > 1 ? ` (${n})` : ''}.${thing.note ? ` ${thing.note}` : ''}`, 'good');
 }
-export const take = (g, id, n = 1) => void (g.hero.items[id] = Math.max(0, (g.hero.items[id] ?? 0) - n));
+/** Takes things away: from the hero in front, or from whoever has them. */
+export function take(g, id, n = 1) {
+	const h = [g.hero, ...party(g)].find((x) => (x.items[id] ?? 0) >= n) ?? g.hero;
+	h.items[id] = Math.max(0, (h.items[id] ?? 0) - n);
+}
+/** What helps, helps everybody. What hurts, hurts the one in front. */
 export function health(g, n) {
+	if (several(g)) {
+		for (const h of n > 0 ? party(g) : [g.hero]) {
+			const was = h.hp;
+			h.hp = Math.max(1, Math.min(figures(h).maxHp, h.hp + n));
+			if (n < 0 && h.hp !== was) note(g, `${h.name}: ${h.hp - was} health.`, 'bad');
+			else if (h.hp !== was) note(g, `${h.name}: +${h.hp - was} health.`, 'good');
+		}
+		return;
+	}
 	const f = figures(g.hero);
 	const was = g.hero.hp;
 	g.hero.hp = Math.max(1, Math.min(f.maxHp, g.hero.hp + n));
 	if (g.hero.hp !== was) note(g, `${g.hero.hp > was ? '+' : ''}${g.hero.hp - was} health.`, n > 0 ? 'good' : 'bad');
+}
+/** Health and magic for everybody: a share of all there is, or full. */
+export function rest(g, share = 1) {
+	for (const h of party(g)) {
+		const f = figures(h);
+		h.hp = Math.min(f.maxHp, h.hp + Math.round(f.maxHp * share));
+		h.mp = Math.min(f.maxMp, h.mp + Math.round(f.maxMp * share));
+	}
 }
 /** A side quest is done, or a boss is beaten: you grow. */
 export function finish(g, quest) {
@@ -100,10 +209,12 @@ export function finish(g, quest) {
 	grow(g, `Quest done: ${QUESTS[quest]}.`);
 }
 function grow(g, t) {
-	const was = figures(g.hero).maxHp;
-	g.hero.level += 1;
-	g.hero.hp += figures(g.hero).maxHp - was;
-	note(g, `${t} You feel stronger (level ${g.hero.level}).`, 'big');
+	for (const h of party(g)) {
+		const was = figures(h).maxHp;
+		h.level += 1;
+		h.hp += figures(h).maxHp - was;
+	}
+	note(g, `${t} You ${several(g) ? 'all ' : ''}feel stronger (level ${g.hero.level}).`, 'big');
 }
 export const begin = (g, quest) => void (g.quests[quest] ??= 'open');
 export function clue(g, id, text) {
@@ -206,9 +317,7 @@ function stretch(g) {
 		let hours = roadHours(g, step, t.ride);
 		t.awake = (t.awake ?? 0) + hours;
 		if (step / r.speed > 4 && t.ride !== 'train') {
-			const f = figures(g.hero);
-			g.hero.hp = Math.min(f.maxHp, g.hero.hp + Math.round(f.maxHp * 0.3));
-			g.hero.mp = Math.min(f.maxMp, g.hero.mp + Math.round(f.maxMp * 0.3));
+			rest(g, 0.3);
 		}
 		// A night's sleep after every ten hours on the road.
 		while (t.awake >= 9.99) (hours += 9), (t.awake -= 10);
@@ -275,7 +384,15 @@ export function go(g, id) {
 	s.enter?.(g, first);
 }
 const value = (v, g) => (typeof v === 'function' ? v(g) : v);
+/** With several heroes, one of them is the companion of whoever is in front. */
+function told(g, t) {
+	if (!several(g)) return t;
+	const all = t.replace(/[Yy]our companion/g, mate(g).name);
+	return size(g) > 2 ? all.replace(/\b(takes|so) the two of you/gi, '$1 all of you').replace(/\bboth of you\b/g, 'all of you') : all;
+}
 
+/** Where everybody buys with their own gold. Everywhere else the others help out. */
+const OWN = ['shop', 'smith'];
 /** The options on the screen now, with why some are off. */
 function options(g) {
 	const s = SCENES[g.scene];
@@ -283,7 +400,7 @@ function options(g) {
 		.filter((o) => o && (!o.when || o.when(g)))
 		.map((o) => {
 			const cost = value(o.cost, g);
-			return { ...o, t: value(o.t, g), cost, off: value(o.off, g) || (cost > g.hero.gold ? 'not enough gold' : '') };
+			return { ...o, t: value(o.t, g), cost, off: value(o.off, g) || (cost > (OWN.includes(g.scene) ? g.hero.gold : purse(g)) ? 'not enough gold' : '') };
 		});
 }
 /** The chance to make a roll, for the label. */
@@ -294,37 +411,80 @@ export function check(g, [stat, dc]) {
 }
 const signed = (n) => (n < 0 ? `${n}` : `+${n}`);
 
+/** Menus, and the ways out of a scene: nobody has to be picked for those. */
+const MENUS = ['town', 'spot', 'travel', 'ride', 'shop', 'smith', 'board', 'gossip', 'won', 'cards'];
+const AWAY = ['town', 'spot', 'road.on', 'travel'];
+/** Is this something that one of several heroes does? */
+function personal(g, o, all) {
+	if (!several(g)) return false;
+	if (o.roll || o.to === 'shop' || o.to === 'smith') return !(g.scene === 'shop' || g.scene === 'smith');
+	if (o.fight) return Boolean(FIGHTS[value(o.fight, g)]?.alone);
+	return !MENUS.includes(g.scene) && all.length > 1 && !AWAY.includes(o.to);
+}
+/** Who could take option n, and with what chance. @returns {{ seat: number, name: string, note: string, off?: string }[]} */
+export function volunteers(g, n) {
+	const list = options(g);
+	const t = told(g, list[n]?.t ?? '');
+	return party(g).map((h) => {
+		// Tried out on a copy: some things are easier for somebody with the right gear.
+		const c = JSON.parse(JSON.stringify(g));
+		front(c, h.seat);
+		const o = same(c, n, t, list.length);
+		const r = o?.roll && check(c, o.roll);
+		return { seat: h.seat, name: h.name, note: [CLASSES[h.cls].name, r && (r.sure ? `${o.roll[0]}: cannot fail` : `${o.roll[0]}: d20${signed(r.plus)} against ${o.roll[1]}`), `${h.hp} health`, o?.cost && `${h.gold} gold`].filter(Boolean).join(', '), off: o ? o.off || undefined : 'not this one' };
+	});
+}
+/** Option n, or wherever it is on the list of the hero who is in front now. */
+function same(g, n, t, many) {
+	const list = options(g);
+	// The words can change with the hero (a name in them), the place on the list hardly ever does.
+	return list.find((o) => told(g, o.t) === t) ?? (list.length === many ? list[n] : undefined);
+}
+
 /** Everything a screen needs. */
 export function view(g) {
 	const s = SCENES[g.scene];
 	const f = figures(g.hero);
-	const status = { name: g.hero.name, cls: CLASSES[g.hero.cls].name, hp: g.hero.hp, maxHp: f.maxHp, mp: g.hero.mp, maxMp: f.maxMp, gold: g.hero.gold, day: g.day, hour: g.hour, level: g.hero.level };
+	const status = { name: g.hero.name, cls: CLASSES[g.hero.cls].name, hp: g.hero.hp, maxHp: f.maxHp, mp: g.hero.mp, maxMp: f.maxMp, gold: g.hero.gold, day: g.day, hour: g.hour, level: g.hero.level, party: /** @type {any[]} */ ([]) };
+	const turn = g.battle && now(g.battle).id;
+	if (several(g)) status.party = party(g).map((h) => {
+		const id = h === g.hero ? 'you' : `you${h.seat}`;
+		const x = g.battle?.us.find((y) => y.id === id) ?? h;
+		return { seat: h.seat, name: h.name, cls: CLASSES[h.cls].name, hp: x.hp, maxHp: figures(h).maxHp, mp: x.mp, maxMp: figures(h).maxMp, gold: h.gold, on: g.battle ? id === turn : h === g.hero };
+	});
 	if (g.battle) {
 		const b = g.battle;
-		const you = b.us[0];
+		const you = now(b);
 		return {
-			title: 'A fight', place: g.at, news: g.news, text: '', status: { ...status, hp: you.hp, mp: you.mp }, fighters: { us: b.us, them: b.them }, round: b.round,
+			title: 'A fight', turn: several(g) && !b.over ? you.name : '', place: g.at, news: g.news, text: '', status: { ...status, name: you.name, cls: CLASSES[you.cls].name, hp: you.hp, maxHp: you.maxHp, mp: you.mp, maxMp: you.maxMp }, fighters: { us: b.us, them: b.them }, round: b.round,
 			options: b.over ? [{ t: b.over === 'lost' ? 'Everything goes dark' : 'Go on' }] : actions(b).map((a) => ({ t: a.label, note: a.note, off: a.off, id: a.id, aim: a.aim && b.them.filter((x) => x.hp > 0).length > 1, kinds: a.kinds })),
 		};
 	}
 	return {
-		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: value(s.text, g) ?? '', status, ending: s.ending, map: s.map,
-		options: options(g).map((o) => ({ t: o.t, note: [o.roll && (check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined, place: o.place, spot: o.spot })),
+		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: told(g, value(s.text, g) ?? ''), status, ending: s.ending, map: s.map,
+		options: options(g).map((o, _, all) => ({ t: told(g, o.t), who: personal(g, o, all) || undefined, note: [o.roll && (several(g) ? `${o.roll[0]} against ${o.roll[1]}` : check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined, place: o.place, spot: o.spot })),
 	};
 }
 
 /**
- * Picks option n (from 0). In a fight: more = { target, kind }.
- * @param {Game} g @param {number} n @param {{ target?: string, kind?: string }} [more]
+ * Picks option n (from 0). In a fight: more = { target, kind }. With several heroes: { who: seat }.
+ * @param {Game} g @param {number} n @param {{ target?: string, kind?: string, who?: number }} [more]
  */
 export function choose(g, n, more = {}) {
 	g.steps += 1;
 	g.rolled = 0;
 	if (g.battle) return fightOn(g, n, more);
-	const o = options(g)[n];
+	const list = options(g);
+	let o = list[n];
+	if (o && more.who !== undefined && more.who !== g.hero.seat) {
+		const [t, was] = [told(g, o.t), g.hero.seat];
+		front(g, more.who);
+		o = same(g, n, t, list.length);
+		if (!o || o.off) front(g, was);
+	}
 	if (!o || o.off) return;
 	g.news = [];
-	if (o.cost) gold(g, -o.cost);
+	if (o.cost) several(g) && ['spot', 'ride'].includes(g.scene) && !o.roll ? split(g, o.cost) : gold(g, -o.cost);
 	let to = o.to;
 	if (o.roll) {
 		const c = check(g, o.roll);
@@ -336,7 +496,7 @@ export function choose(g, n, more = {}) {
 			g.hero.gear = g.hero.gear.filter((x) => x !== 'coin');
 			note(g, `You roll a ${d}. The lucky d20 rolls over by itself: ${again}. Then it’s just a die.`);
 			ok = again + c.plus >= c.dc;
-		} else note(g, c.sure ? 'You smile. It’s over before it began.' : `You roll ${d}${signed(c.plus)} against ${c.dc}: ${ok ? (d === 20 ? 'a natural 20!' : 'you make it.') : d === 1 ? 'a natural 1. Oh no.' : 'you fail.'}`, ok ? 'good' : 'bad');
+		} else note(g, c.sure ? 'You smile. It’s over before it began.' : several(g) ? `${g.hero.name} rolls ${d}${signed(c.plus)} against ${c.dc}: ${ok ? (d === 20 ? 'a natural 20!' : 'made it.') : d === 1 ? 'a natural 1. Oh no.' : 'it’s not enough.'}` : `You roll ${d}${signed(c.plus)} against ${c.dc}: ${ok ? (d === 20 ? 'a natural 20!' : 'you make it.') : d === 1 ? 'a natural 1. Oh no.' : 'you fail.'}`, ok ? 'good' : 'bad');
 		if (!ok) {
 			o.fail?.(g);
 			return void go(g, value(o.no, g) ?? g.scene);
@@ -361,7 +521,7 @@ function begun(g, fight, edge, won, ran) {
 		if (ODD[luck.odd].first) luck.first = true;
 	}
 	if (g.flags.spirits) delete g.flags.spirits;
-	g.battle = startBattle({ hero: g.hero, fight, quests: done(g), deeds: deeds(g), seed: Math.floor(random(g) * 2 ** 31), edge: luck });
+	g.battle = startBattle({ hero: g.hero, others: g.others, fight, quests: done(g), deeds: deeds(g), seed: Math.floor(random(g) * 2 ** 31), edge: luck });
 	g.news.push(...g.battle.news);
 	g.battle.news = [];
 }
@@ -375,9 +535,12 @@ function fightOn(g, n, more) {
 		return;
 	}
 	g.news = [];
-	const you = b.us[0];
-	Object.assign(g.hero, { hp: Math.max(1, you.hp), mp: you.mp });
-	g.hero.items = b.items;
+	for (const h of party(g)) {
+		// Somebody who sat this one out is not in there.
+		const x = b.us.find((y) => y.id === (h === g.hero ? 'you' : `you${h.seat}`));
+		if (x) Object.assign(h, { hp: Math.max(1, x.hp), mp: x.mp }, x.items && { items: x.items });
+	}
+	if (!several(g)) g.hero.items = b.items;
 	g.battle = null;
 	const { won, ran, fight } = g.after;
 	g.after = null;
@@ -391,7 +554,7 @@ function fightOn(g, n, more) {
 		if (bard(g)) give(g, 'corn');
 	} else if (fight !== 'dragon') {
 		const f = FIGHTS[fight] ?? AMBUSHES.find((x) => x.id === fight);
-		gold(g, Math.round((14 + g.hero.level * 4) * (f.risk ?? 0.2) * 5 * (0.7 + random(g) * 0.6)));
+		gold(g, Math.round((14 + g.hero.level * 4) * (f.risk ?? 0.2) * 5 * (0.7 + random(g) * 0.6) * size(g)));
 	}
 	go(g, won);
 }
@@ -400,18 +563,18 @@ export function revive(g) {
 	const b = g.battle;
 	if (!b || b.over !== 'lost') return;
 	b.over = '';
-	b.us[0].hp = Math.round(b.us[0].maxHp * 0.6);
+	b.us.forEach((x) => x.player && (x.hp = Math.round(x.maxHp * 0.6)));
 	b.turn = b.order.indexOf('you');
 	g.news = [];
-	note(g, 'A green mushroom rolls out of your pocket. 1UP. You stand up again.', 'big');
+	note(g, several(g) ? 'A green mushroom rolls out of somebody’s pocket. 1UP. Everybody takes a bite, and everybody stands up again.' : 'A green mushroom rolls out of your pocket. 1UP. You stand up again.', 'big');
 }
 /** You wake somewhere safe, poorer. The dragon costs more: she burns another place, and what you used is gone. */
 function died(g, fight) {
 	g.deaths += 1;
 	bury(g, fight);
-	const loss = Math.round(g.hero.gold * (fight === 'dragon' ? 0.25 : 0.1));
-	const f = figures(g.hero);
-	Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp });
+	const share = fight === 'dragon' ? 0.25 : 0.1;
+	const loss = Math.round(g.hero.gold * share);
+	rest(g);
 	g.trip = null;
 	// The bosses you meet on the road come back for a second try, but not right away.
 	g.flags.rematch = { ...g.flags.rematch, [fight]: g.day + 5 };
@@ -419,7 +582,10 @@ function died(g, fight) {
 	if (fight === 'dragon') Object.assign(g, { inn: 'hemingway' }, { flags: { ...g.flags, lostDragon: true, surprise: false } });
 	g.at = g.inn;
 	pass(g, fight === 'dragon' ? 72 : 24);
-	if (loss) gold(g, -loss);
+	if (several(g)) {
+		party(g).forEach((h) => (h.gold -= Math.round(h.gold * share)));
+		note(g, `All of you lose ${share === 0.25 ? 'a quarter' : 'a tenth'} of your gold.`, 'bad');
+	} else if (loss) gold(g, -loss);
 	if (fight === 'dragon') burn(g);
 	g.lostTo = fight;
 	go(g, fight === 'dragon' ? 'died.dragon' : 'died');
@@ -427,8 +593,7 @@ function died(g, fight) {
 
 /** A night in a bed. */
 export function sleep(g) {
-	const f = figures(g.hero);
-	Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp });
+	rest(g);
 	pass(g, ((8 - g.hour + 24) % 24) || 24);
 	g.inn = placeById[g.at]?.inside ?? g.at;
 	note(g, 'You sleep. Health and magic are full. If you die, you wake up here.', 'good');

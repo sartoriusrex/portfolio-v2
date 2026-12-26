@@ -13,7 +13,7 @@ const trombone = (at = 0) => [[233, 0, 0.26], [220, 0.3, 0.26], [208, 0.6, 0.26]
 const fanfare = (at = 0) => [523, 659, 784, 1047].forEach((freq, i) => tone({ at: at + i * 0.09, freq, type: 'square', dur: i === 3 ? 0.35 : 0.1, vol: 0.06 }));
 
 /** What to compare before and after a choice. */
-export const hearing = (g) => ({ us: g.battle?.us[0].hp, them: g.battle?.them.reduce((n, x) => n + x.hp, 0), level: g.hero.level });
+export const hearing = (g) => ({ us: g.battle?.us.reduce((n, x) => n + (x.player ? x.hp : 0), 0), them: g.battle?.them.reduce((n, x) => n + x.hp, 0), level: g.hero.level });
 /** Plays what has just happened. @param {any} g @param {ReturnType<typeof hearing>} was */
 export function play(g, was) {
 	const now = hearing(g);

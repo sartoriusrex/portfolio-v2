@@ -2,9 +2,12 @@
 // middle, and the special rules. Run: node scripts/adventure-test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { act, actions, die, figures, matesOf, newHero, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
+import { act, actions, die, figures, matesOf, newHero, now, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
 import '../src/lib/adventure/story/index.js';
 import { choose, destinations, fare, newGame, onward, travel, view } from '../src/lib/adventure/game.js';
+import * as G from '../src/lib/adventure/game.js';
+import { cleanStones as stonesOnly } from '../src/lib/adventure/graves.js';
+import { works } from '../src/lib/adventure/saves.js';
 import { ECHOES } from '../src/lib/adventure/story/echoes.js';
 import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
 
@@ -111,6 +114,96 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	while (w.trip) onward(w);
 	assert.ok(w.day * 24 + w.hour - from >= far.km / 4.5 + 9 * Math.floor(far.km / 45) - 2, 'nights');
 }
+// Several heroes (issue #78).
+{
+	const six = [3, 3, 3, 3, 3, 3];
+	const g = G.newGame({ name: 'Ann', cls: 'thief', rolls: six, seed: 5, others: [{ name: 'Bob', cls: 'wizard', rolls: six }, { name: 'Cy', cls: 'wizard', rolls: six }] });
+	assert.equal(G.names(g), 'Ann, Bob and Cy');
+	assert.deepEqual(G.party(g).map((h) => [h.gold, h.items.potion]), [[60, 2], [60, 2], [60, 2]], 'everybody has their own');
+	G.give(g, 'cloak');
+	G.front(g, 2);
+	assert.deepEqual([g.hero.name, G.mate(g).name], ['Cy', 'Ann']);
+	assert.ok(G.has(g, 'cloak') && !g.hero.gear.includes('cloak'), 'the party has it, but Cy does not wear it');
+	G.front(g, 0);
+	const golds = () => G.party(g).map((h) => h.gold);
+	G.hand(g, 'gold', 1, 50);
+	G.hand(g, 'gold', 2, 999);
+	G.hand(g, 'potion', 1);
+	G.hand(g, 'vial', 1);
+	assert.deepEqual(golds(), [0, 110, 70], 'nobody gives more than they have');
+	assert.deepEqual(G.party(g).map((h) => h.items.potion), [1, 3, 2]);
+	assert.ok(!g.others.some((h) => h.items.vial));
+	G.gold(g, 31);
+	assert.deepEqual(golds(), [11, 120, 80], 'shared out, the rest goes to the front');
+	G.gold(g, -21);
+	assert.deepEqual(golds(), [0, 110, 80], 'the others help out');
+	G.take(g, 'potion', 3);
+	assert.equal(g.others.find((h) => h.name === 'Bob').items.potion, 0, 'taken from whoever has it');
+	G.party(g).forEach((h) => ((h.gold = 60), (h.items.potion = 2)));
+	G.hand(g, 'cloak', 1);
+	assert.deepEqual(G.party(g).map((h) => h.gear.length), [0, 1, 0]);
+	G.health(g, -10);
+	assert.deepEqual(G.party(g).map((h) => h.hp < figures(h).maxHp), [true, false, false], 'only the one in front is hurt');
+	assert.deepEqual(G.view(g).status.party.map((x) => x.on), [true, false, false]);
+
+	// Who does it? Asked for rolls and decisions, not for going on.
+	{
+		const q = JSON.parse(JSON.stringify(g));
+		q.ambush = 'bandits';
+		G.go(q, 'road.ambush');
+		const list = view(q).options;
+		const n = list.findIndex((o) => /^Sneak/.test(o.t));
+		assert.ok(list[n].who);
+		const who = G.volunteers(q, n);
+		assert.deepEqual(who.map((h) => h.name), ['Ann', 'Bob', 'Cy']);
+		assert.match(who[1].note, /against 10/, 'Bob wears the cloak');
+		assert.match(who[2].note, /against 15/);
+		choose(q, n, { who: 1 });
+		assert.equal(q.hero.name, 'Bob');
+		assert.match(q.news[0].t, /^Bob rolls .* against 10/);
+		G.go(q, 'town');
+		assert.ok(view(q).options.every((o) => !o.who));
+	}
+
+	// A fight: everybody gets a turn, somebody who falls is skipped, and it is only lost when all are down.
+	const b = startBattle({ hero: g.hero, others: g.others, fight: 'bandits', k: 0.05, seed: 3 });
+	b.them.forEach((x) => (x.hp = x.maxHp = 9999));
+	const first = now(b);
+	act(b, { id: 'item:potion' });
+	assert.deepEqual(b.us.map((x) => x.items.potion).sort(), [1, 2, 2]);
+	assert.equal(b.us.find((x) => x.id === first.id).items.potion, 1, 'a potion comes out of the own bag');
+	act(b, { id: 'defend' });
+	act(b, { id: 'defend' });
+	const turns = [];
+	for (let i = 0; i < 6; i++) turns.push(now(b).name), act(b, { id: 'defend' });
+	assert.deepEqual([...new Set(turns.slice(0, 3))].sort(), ['Ann', 'Bob', 'Cy']);
+	assert.deepEqual(turns.slice(0, 3), turns.slice(3));
+	b.us.find((x) => x.name !== now(b).name).hp = 0;
+	const left = new Set();
+	for (let i = 0; i < 4; i++) left.add(now(b).name), act(b, { id: 'defend' });
+	assert.equal(left.size, 2);
+	assert.equal(b.over, '');
+	b.us.forEach((x) => (x.hp = Math.min(x.hp, 1)));
+	b.them.forEach((x) => Object.assign(x, { hit: 99, power: 99 }));
+	for (let i = 0; i < 9 && !b.over; i++) act(b, { id: 'attack' });
+	assert.equal(b.over, 'lost');
+	assert.equal(startBattle({ hero: g.hero, others: g.others, fight: 'brawl', k: 1, seed: 1 }).us.length, 1, 'a duel is a duel');
+
+	// All of them wake up again, all of them grow, one stone for all.
+	g.battle = b;
+	g.after = { won: 'town', ran: 'town', fight: 'rabbit' };
+	G.choose(g, 0);
+	assert.ok(G.party(g).every((h) => h.hp === figures(h).maxHp));
+	assert.equal(g.falls[0].name, 'Ann & Bob & Cy');
+	assert.equal(stonesOnly(g.falls).length, 1);
+	G.finish(g, 'fire');
+	assert.deepEqual(G.party(g).map((h) => h.level), [1, 1, 1]);
+	const file = JSON.parse(JSON.stringify(g));
+	assert.ok(works(file));
+	file.others[0].cls = 'dentist';
+	assert.ok(!works(file));
+}
+
 // Graves: every fight has its words, a death leaves a stone, another hero can find it.
 {
 	const { allStones, cleanStones, dumbest, EPITAPHS, stoneHere, stoneNear } = await import('../src/lib/adventure/graves.js');

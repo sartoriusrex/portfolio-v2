@@ -320,3 +320,45 @@
 		display: none;
 	}
 }
+/* Several heroes on one device (issue #78): one line each at the top. */
+.tale-status .tale-heroes {
+	display: grid;
+	flex: 1 1 100%;
+	gap: 0.15em;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.tale-heroes li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.8em;
+	align-items: center;
+}
+.tale-heroes button {
+	flex: 1 1 8em;
+	padding: 0.1em 0;
+	color: var(--fg);
+	white-space: pre-wrap;
+}
+.tale-heroes .on button {
+	color: var(--yellow);
+}
+.tale-heroes .tale-bar {
+	min-width: 8em;
+}
+@media (pointer: coarse) {
+	.tale-heroes button {
+		min-height: 40px;
+	}
+}
+@media (max-width: 800px) {
+	.tale-heroes button {
+		flex-basis: 100%;
+		min-height: 32px;
+	}
+	.tale-heroes .tale-bar {
+		flex: 1;
+		min-width: 0;
+	}
+}

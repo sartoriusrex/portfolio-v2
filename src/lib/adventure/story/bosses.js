@@ -1,6 +1,6 @@
 // The five bosses, Cid and the Citadel, the three reasons for the dragon's rage,
 // Crom's Gate, the dragon herself, and what became of everybody.
-import { arrive, bard, clue, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, note, NEEDED, onward, pass, pick, price, QUESTS, scene, sleep, take, VISITS } from '../game.js';
+import { arrive, bard, clue, crowd, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, names, NEEDED, note, onward, party, pass, pick, price, QUESTS, scene, several, size, sleep, take, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 import { CLASSES, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
@@ -12,7 +12,7 @@ const back = [{ t: 'Go on', to: 'town' }];
 const name = (g) => mate(g).name;
 /** Goes on with the journey, or into the town if there is none. */
 export const onroad = [{ t: 'Go on', to: 'road.on' }];
-const sarah = (g) => is(g, 'wizard', 'ventriloquist', 'bard');
+const sarah = (g) => !several(g) && is(g, 'wizard', 'ventriloquist', 'bard');
 
 // ================================================================ the Xenomorph
 
@@ -51,7 +51,7 @@ ${name(g)} is holding a small box that goes “beep” whenever something moves.
 Very slowly, you both look up at the ceiling.`,
 	options: [
 		{ t: 'Fight', note: 'it heard you coming', fight: 'xenomorph', edge: { surprised: true }, to: 'xeno.won' },
-		{ t: 'Close every tunnel but one, with ice', when: (g) => g.hero.spells.includes('ice'), to: 'xeno.sealed' },
+		{ t: 'Close every tunnel but one, with ice', when: (g) => party(g).some((h) => h.spells.includes('ice')), to: 'xeno.sealed' },
 		{ t: 'Do what Bill said: get it into a narrow place', when: (g) => g.flags.billAdvice, to: 'xeno.sealed' },
 		{ t: 'Back up, very slowly', to: 'town' },
 	],
@@ -425,7 +425,7 @@ const TALK = {
 };
 scene('camp', {
 	title: 'The last camp',
-	text: (g) => `${bard(g) ? `All four of them are sitting around the fire, and for a while nobody says anything. Then Ferris tells the one about ${g.quests.wedding === 'done' ? 'the wedding, and Carlton shows everybody how the prince cried, and Willow makes the smoke look like him' : 'the substitute teacher, and Carlton acts out every single pupil, and Willow makes the smoke look like the principal'}. Even Dame Sarah laughs, and it sounds like a door that hasn’t been opened in a very long time.\n\n“Whatever happens up there,” says Willow, “your hair looks great.”` : TALK[CLASSES[g.hero.cls].mate](g)}${g.flags.volleyball ? `\n\nYou’ve put the volleyball down next to the fire, so that he can see the stars. ${g.seen.peak ? 'He hasn’t said anything since. You didn’t expect him to.' : 'He hasn’t said anything. He’s never said anything. It has helped more than you can say.'}` : ''}
+	text: (g) => `${several(g) ? `Nobody’s talking. You’ve been talking for weeks, all of you, and all of it was nonsense, and now that there’s finally something to say, nobody wants to be the one who says it.\n\n“If I don’t make it,” says ${name(g)}, “you can have my stuff.”\n\n“I already took your stuff,” you say.\n\nIt’s not even that funny, but you laugh until the snow comes down off the trees.` : bard(g) ? `All four of them are sitting around the fire, and for a while nobody says anything. Then Ferris tells the one about ${g.quests.wedding === 'done' ? 'the wedding, and Carlton shows everybody how the prince cried, and Willow makes the smoke look like him' : 'the substitute teacher, and Carlton acts out every single pupil, and Willow makes the smoke look like the principal'}. Even Dame Sarah laughs, and it sounds like a door that hasn’t been opened in a very long time.\n\n“Whatever happens up there,” says Willow, “your hair looks great.”` : TALK[CLASSES[g.hero.cls].mate](g)}${g.flags.volleyball ? `\n\nYou’ve put the volleyball down next to the fire, so that he can see the stars. ${g.seen.peak ? 'He hasn’t said anything since. You didn’t expect him to.' : 'He hasn’t said anything. He’s never said anything. It has helped more than you can say.'}` : ''}
 
 ${done(g) >= 5 ? 'From up here you can see lights all over the country, in places where it was dark when you first came through, and you know the names of the people who lit them.' : 'From up here you can see a few lights, far down below, and a whole lot of dark in between. You think about all the places you never went.'}
 
@@ -460,7 +460,7 @@ Her voice is quiet. You don’t hear it so much as feel it, coming up through th
 
 She stands up, and it takes a while. You keep thinking that must be all of her, and then there’s more.
 
-“The others came for the gold, or for a song. What did YOU come for?”${g.flags.lostDragon ? '\n\nShe tilts her head. “Again,” she adds.' : ''}${g.flags.volleyball && g.seen.peak === 1 ? `\n\nIt’s completely silent up here, and in that silence, from inside your bag, somebody says one word.\n\n“Serve,” says the volleyball.\n\nYou look at ${bard(g) ? 'your friends' : name(g)}. ${bard(g) ? 'They’re all' : `${name(g)} is`} looking at the dragon. The dragon is looking at you. Nobody else heard it, and you decide right there that you’re never going to bring it up.` : ''}`,
+“The others came for the gold, or for a song. What did YOU come for?”${g.flags.lostDragon ? '\n\nShe tilts her head. “Again,” she adds.' : ''}${g.flags.volleyball && g.seen.peak === 1 ? `\n\nIt’s completely silent up here, and in that silence, from inside your bag, somebody says one word.\n\n“Serve,” says the volleyball.\n\nYou look at ${crowd(g) ? 'your friends' : name(g)}. ${crowd(g) ? 'They’re all' : `${name(g)} is`} looking at the dragon. The dragon is looking at you. Nobody else heard it, and you decide right there that you’re never going to bring it up.` : ''}`,
 	options: (g) => [
 		{ t: 'Speak to her about why', to: 'peak.why' },
 		{ t: 'Put on the Cloak, and get close', when: () => has(g, 'cloak'), to: 'peak.cloak' },
@@ -495,7 +495,7 @@ scene('peak.why', {
 scene('peak.cloak', { title: 'The peak', text: (g) => 'You’re nobody. You’re just a line of footprints in the snow, getting closer.\n\n“How charming,” says the dragon. She closes her eyes and breathes in through her nose. “Leather. Soup. Fear. ' + (g.flags.donut ? 'A cat. ' : '') + 'When did you last wash, hero?”\n\nBut you’re already very, very close.', options: fightNow({ first: true }, 'The first hit is yours') });
 scene('peak.charge', { title: 'The peak', text: (g) => `You don’t say anything. You’ve come a long way, and you’ve said a lot of things along the way, and not one of them was as good as this.
 
-You run. And behind you ${bard(g) ? 'four people take a breath, and scream, and run with you' : `${name(g)} takes a breath, and screams, and runs with you`}. Somewhere, somebody has an electric guitar. There’s no electricity. It doesn’t matter.`, options: fightNow({ charge: true }, 'Charge') });
+You run. And behind you ${crowd(g) ? `${several(g) ? ['two', 'three'][size(g) - 3] : 'four'} people take a breath, and scream, and run with you` : `${name(g)} takes a breath, and screams, and runs with you`}. Somewhere, somebody has an electric guitar. There’s no electricity. It doesn’t matter.`, options: fightNow({ charge: true }, 'Charge') });
 scene('peak.garlic', { title: 'The peak', text: 'You hold up the garlic.\n\nShe bends down and gives it a sniff. “That,” says the dragon, “is vampires.”\n\nShe waits, with a certain amount of patience, for you to put it away again. Then she stops waiting.', options: fightNow(lost) });
 scene('peak.tickle', { title: 'The peak', text: 'You reach up under her chin and wiggle your fingers.\n\nNot a thing moves in that face.\n\n“There was a man who did that,” she says. “He had a cousin, who said that he should not.”', options: fightNow(lost) });
 scene('peak.creed', { title: 'The peak', text: '“Can you take me higher,” you sing, with your eyes closed and your arms spread wide.\n\nWhen you open your eyes, she’s nodding along.\n\n“I like that one,” says the dragon. “People are so unfair about them.” Then she takes you higher.', options: fightNow(lost) });
@@ -520,7 +520,7 @@ ${{ egg: g.flags.egg === 'have' ? 'Something goes “crack” behind her, and a 
 
 “I did most of it,” says Donut, and straightens her tiara.
 
-Then the sun comes up over the edge of the world, all at once, and hits you from behind, and you raise your fist. ${bard(g) ? 'Your friends raise theirs' : `${name(g)} raises one too`}. Karl raises one, too, and in that sleeveless jacket it looks like he’s been practicing. And next to you, very carefully, so that nobody gets knocked off the mountain, a dragon raises one as well. Somewhere, a power chord.
+Then the sun comes up over the edge of the world, all at once, and hits you from behind, and you raise your fist. ${crowd(g) ? 'Your friends raise theirs' : `${name(g)} raises one too`}. Karl raises one, too, and in that sleeveless jacket it looks like he’s been practicing. And next to you, very carefully, so that nobody gets knocked off the mountain, a dragon raises one as well. Somewhere, a power chord.
 
 The picture stops.`;
 
@@ -539,7 +539,7 @@ ${{ egg: g.flags.egg === 'have' ? '“His name is Reginald,” says the dragon. 
 
 Then the sun comes up over the edge of the world, all at once, and hits you from behind.
 
-You raise your fist. ${bard(g) ? 'Your friends raise theirs' : `${name(g)} raises one too`}. Somewhere, a power chord.
+You raise your fist. ${crowd(g) ? 'Your friends raise theirs' : `${name(g)} raises one too`}. Somewhere, a power chord.
 
 The picture stops.`),
 	options: [{ t: 'Whatever became of everybody?', to: 'cards' }],
@@ -553,7 +553,7 @@ const CARDS = [
 	(g) => (g.quests.fire === 'done' ? ['Port Nakatomi', 'was rebuilt, in stone this time. The guard with no shoes got new shoes. They threw him a party, in a tall building. He didn’t go.'] : ['Port Nakatomi', 'is still burning a little. People come from all over to see it.']),
 	(g) => (g.flags.karl === 'given' ? null : g.flags.donut ? ['Donut', 'went back to the inn as a legend and told everybody that she’d done it all by herself. Nobody had the nerve to ask about the clean shirt.'] : g.flags.soap ? ['Donut', 'hasn’t forgotten about the biscuit. Every year, on that exact day, you find something in your left shoe.'] : g.quests.donut === 'done' ? ['Donut', 'is Queen of the sewers, and of most of the street. The rats pay taxes. She calls them “the interns”.'] : ['The rats', 'have a mayor now, and he’s doing a pretty good job. The buses are on time.']),
 	(g) => (g.quests.wedding === 'done' ? ['Prince Mastro', bard(g) ? 'became a better man, all because of your hair. He opened a home for pigs. He lives in it.' : 'got married again, and again. He still sings your song at every single one of them, although he only knows the part with his name in it.'] : null),
-	(g) => (g.quests.gang === 'done' ? ['Mikey, Dusty, Luke and Bill', 'still play every Thursday. There’s a hero in their game called ' + g.hero.name + '. Level ' + g.hero.level + '. There’s a fifth chair at the table, and nobody’s allowed to put a coat on it.'] : g.quests.gang ? ['Mikey', 'kept playing alone for a long time. Then one day he moved the screen out of the way, looked at the three empty chairs, and went out to look for them himself. That’s another story, though, and it’s longer than yours.'] : null),
+	(g) => (g.quests.gang === 'done' ? ['Mikey, Dusty, Luke and Bill', 'still play every Thursday. ' + (several(g) ? `There are ${['two', 'three', 'four'][size(g) - 2]} heroes in their game called ${names(g)}. All of them are level ${g.hero.level}.` : `There’s a hero in their game called ${g.hero.name}. Level ${g.hero.level}.`) + ' There’s a fifth chair at the table, and nobody’s allowed to put a coat on it.'] : g.quests.gang ? ['Mikey', 'kept playing alone for a long time. Then one day he moved the screen out of the way, looked at the three empty chairs, and went out to look for them himself. That’s another story, though, and it’s longer than yours.'] : null),
 	(g) => (g.flags.play || g.seen['gang.play'] ? ['Kevin the elf', 'made it to level four, and is believed to have opened a bakery.'] : null),
 	(g) => (g.seen['willy.fair'] ? ['The Inferno', 'was seen off Port Zissou, and off Kapa, and once, by a very drunk man, going over the moon. There’s always somebody at the wheel, with two good eyes. The golf course was never built.'] : g.seen['willy.out'] ? ['Goondock Cove', g.flags.goondock ? 'is still there, and they’ve put your name on a bench. If you look at it from the side, it says something else.' : 'is a golf course with eighteen holes. On the fourteenth, when the wind is just right, you can hear a bone piano.'] : ['Goondock Cove', 'was mowed on Monday.']),
 	(g) => (g.quests.boys === 'done' ? ['The Hotel Desert California', 'is run by a girl named Star. You can check out any time you like, and you can also leave. The Frog brothers do the security. Nothing has happened since, and they’re ready for it.'] : null),
@@ -570,8 +570,8 @@ const CARDS = [
 	(g) => (g.flags.volleyball ? ['The volleyball', 'lives on your mantelpiece. He hasn’t said a word since the mountain. You’ve never had a better friend.'] : g.start === 'kapa' && g.seen['start.kapa.wilson'] ? ['The volleyball', 'is still out there.'] : null),
 	(g) => (g.flags.artax ? ['The horse', 'has his own stone now. You bring the flowers yourself.'] : g.seen['swamp.saved'] ? ['The horse', 'lives in a meadow without a single drop of standing water. You tell him every day.'] : null),
 	(g) => (g.flags.citadel ? ['Cid', 'fixed everything on the list, and was absolutely miserable until something fell off.'] : null),
-	(g) => (bard(g) ? ['The band', 'got back together. It was you. It was always going to be you. The hair went on without you, and it has a career of its own now.'] : [mate(g).name, { Ferris: 'gave everything back, one door after the other, and got invited to stay for dinner at every single one. He’s only stolen one thing since then, and it was a red cart, and it was for a friend.', Carlton: 'finished the dance for the dragon. He only danced it once, up on the peak, alone, in the snow. The people who saw it say that they aren’t sad anymore, and they can’t explain why.', Willow: 'read all of the books again, and wrote a different last page into every one of them.', Sarah: 'still does her pull-ups. But she sleeps now, with both eyes closed, next to a fence, with children on the other side.' }[mate(g).name]]),
-	(g) => [g.hero.name, `needed ${g.day} days, ${g.deaths === 0 ? 'never died' : g.deaths === 1 ? 'died once' : `died ${g.deaths} times`}, and opened a small bar in ${placeById[g.start].name}. It’s clean and well lighted. When people ask about the dragon, you pour them something, look out of the window for a while, and say: “It was the friends we made along the way.” It’s a terrible line. It’s also true.`],
+	(g) => (several(g) ? ['The party', 'still meets once a year, on the day of the dragon. Everybody tells it a little differently, and in every version it was somebody else who screamed. They’re all right.'] : bard(g) ? ['The band', 'got back together. It was you. It was always going to be you. The hair went on without you, and it has a career of its own now.'] : [mate(g).name, { Ferris: 'gave everything back, one door after the other, and got invited to stay for dinner at every single one. He’s only stolen one thing since then, and it was a red cart, and it was for a friend.', Carlton: 'finished the dance for the dragon. He only danced it once, up on the peak, alone, in the snow. The people who saw it say that they aren’t sad anymore, and they can’t explain why.', Willow: 'read all of the books again, and wrote a different last page into every one of them.', Sarah: 'still does her pull-ups. But she sleeps now, with both eyes closed, next to a fence, with children on the other side.' }[mate(g).name]]),
+	(g) => [names(g), `needed ${g.day} days, ${g.deaths === 0 ? 'never died' : g.deaths === 1 ? 'died once' : `died ${g.deaths} times`}, and opened a small bar in ${placeById[g.start].name}. It’s clean and well lighted. When people ask about the dragon, you pour them something, look out of the window for a while, and say: “It was the friends we made along the way.” It’s a terrible line. It’s also true.`],
 ];
 const cards = (g) => CARDS.map((f) => f(g)).filter(Boolean);
 scene('cards', {

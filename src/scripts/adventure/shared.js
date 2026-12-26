@@ -1,7 +1,7 @@
 // What the two screens of the adventure share: the terminal page (screen.js)
 // and terminal mode (text.js).
-import { choose, view } from '../../lib/adventure/game.js';
-import { ITEMS } from '../../lib/adventure/rules.js';
+import { choose, front, names, party, several, view } from '../../lib/adventure/game.js';
+import { CLASSES, GEAR, ITEMS } from '../../lib/adventure/rules.js';
 import { figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { allStones, epitaph } from '../../lib/adventure/graves.js';
@@ -42,6 +42,28 @@ export function tellGame(g, saves) {
 export const graves = (g, saves) => allStones(g.stones ?? [], saves.graves, g.falls ?? []);
 export const graveLine = (s) => `${s.name}, day ${s.day}, ${s.where}. ${epitaph(s.by)}`;
 
+/** "Marla the Thief", or everybody's names. */
+export const title = (g) => (several(g) ? names(g) : `${g.hero.name} the ${CLASSES[g.hero.cls].name}`);
+/** The next hero steps to the front. */
+export function nextFront(g) {
+	const list = party(g);
+	front(g, list[(list.indexOf(g.hero) + 1) % list.length].seat);
+}
+/** What the hero in front can give away: gold, items, gear. @returns {{ id: string, t: string, n: number, note?: string }[]} */
+export function gifts(g) {
+	const h = g.hero;
+	return [
+		...[...new Set([10, 50, 200, h.gold])].filter((n) => n > 0 && n <= h.gold).sort((a, b) => a - b).map((n) => ({ id: 'gold', t: n === h.gold ? `All of the gold (${n})` : `${n} gold`, n })),
+		...Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]).map(([i, n]) => ({ id: i, t: ITEMS[i].name, note: n > 1 ? `one of ${n}` : ITEMS[i].note, n: 1 })),
+		...h.gear.map((x) => ({ id: x, t: GEAR[x].name, note: GEAR[x].note, n: 1 })),
+	];
+}
+/** Nobody in a party has the same name: the second Marla is Marla II. */
+export function freeName(name, taken) {
+	const has = (n) => taken.some((t) => t.toLowerCase() === n.toLowerCase());
+	return has(name) ? [' II', ' III', ' IV'].map((x) => name.slice(0, 16) + x).find((n) => !has(n)) ?? name : name;
+}
+
 /** The switch for the sounds. slot: the open game, or -1. */
 export const soundSwitch = (saves, slot, then = () => {}) => ({
 	t: `Sound: ${saves.sound ? 'on' : 'off'}`,
@@ -72,9 +94,11 @@ export function pickAndSave(saves, slot, i, more) {
 	saves.graves = allStones(saves.graves, g.falls ?? []);
 	if (view(g).ending && !g.counted) {
 		g.counted = true;
-		saves.wins[g.hero.cls] = (saves.wins[g.hero.cls] ?? 0) + 1;
+		// Every class in the party has won.
+		const classes = [...new Set(party(g).map((h) => h.cls))];
+		for (const c of classes) saves.wins[c] = (saves.wins[c] ?? 0) + 1;
 		// The last prize. It has no effect in the adventure itself.
-		if (g.hero.cls === 'ventriloquist') {
+		if (classes.includes('ventriloquist')) {
 			resumeDeus();
 			startDeusForever();
 		}
@@ -111,6 +135,13 @@ export function toward(ids, from, [dx, dy]) {
 		.sort((p, q) => p.ahead + p.side * 2 - q.ahead - q.side * 2)[0]?.id;
 }
 
+export const PARTY_HELP = [
+	'With several heroes, you pick who does something each time it matters. The dice, the prizes and the bruises are theirs.',
+	'The one with the arrow did something last, and is the one whose bag you open. W or a tap on a name changes that.',
+	'Everybody has their own gold and their own bag. In the bag you can give things and gold to each other.',
+	'Gold you earn is shared out evenly, and so is the price of beds and tickets. In shops, everybody pays for themselves.',
+	'In a fight everybody has a turn. Whoever falls is out until the fight is over. It is only lost when all of you are down.',
+];
 export const HELP = [
 	'Pick a choice with its number, with the arrow keys and Enter, or with a tap.',
 	'On the map, the arrow keys jump from place to place. Enter goes there.',

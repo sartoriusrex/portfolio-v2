@@ -1,7 +1,7 @@
 // People you meet on the way (each once per game), nights at the campfire, and
 // three places that belong to no quest: the Labyrinth, the Temple of the
 // Crescent Moon, and the sewers after the cat has left.
-import { arrive, bard, burn, clue, ENCOUNTERS, give, gold, has, health, mate, note, pass, pick, price, scene, take, VISITS } from '../game.js';
+import { arrive, bard, burn, clue, ENCOUNTERS, give, gold, has, health, mate, note, pass, pick, price, rest, scene, several, size, take, VISITS } from '../game.js';
 import { die, figures } from '../combat.js';
 import { CLASSES } from '../rules.js';
 import { SPOTS } from './towns.js';
@@ -178,10 +178,13 @@ end('spoon.soup', 'The child opens his mouth, and then he closes it again. He lo
 
 const night = (id, need, texts) => {
 	ENCOUNTERS.push({ scene: id, when: (g) => g.day >= need });
-	scene(id, { title: 'At the campfire', enter: (g) => health(g, 20), text: (g) => (bard(g) ? texts.bard : texts[CLASSES[g.hero.cls].mate]), options: (g) => [{ t: 'Add some wood, and listen', do: () => (g.flags.friend = (g.flags.friend ?? 0) + 1), to: `${id}.more` }, { t: 'Try to sleep', to: 'road.on' }] });
-	scene(`${id}.more`, { title: 'At the campfire', text: (g) => (bard(g) ? texts.bard2 : texts[`${CLASSES[g.hero.cls].mate}2`]), options: on('Sleep') });
+	scene(id, { title: 'At the campfire', enter: (g) => health(g, 20), text: (g) => (several(g) ? texts.party(name(g), size(g)) : bard(g) ? texts.bard : texts[CLASSES[g.hero.cls].mate]), options: (g) => [{ t: 'Add some wood, and listen', do: () => (g.flags.friend = (g.flags.friend ?? 0) + 1), to: `${id}.more` }, { t: 'Try to sleep', to: 'road.on' }] });
+	scene(`${id}.more`, { title: 'At the campfire', text: (g) => (several(g) ? texts.party2(name(g), size(g)) : bard(g) ? texts.bard2 : texts[`${CLASSES[g.hero.cls].mate}2`]), options: on('Sleep') });
 };
+// party: with several players there are no companions, so it’s about you.
 night('camp1', 3, {
+	party: (a) => `${a} can’t sleep.\n\n“Do you ever think,” says ${a}, “that we should’ve asked about the money first?”\n\n“What money?”\n\n“Exactly,” says ${a}.`,
+	party2: (a) => `So you go through the plan together, all of it, from the beginning to the end. Walk around, get stronger, find two keys, kill a dragon. It sounds a lot better when you say it fast.\n\n“And if it goes wrong?” asks ${a}.\n\n“Then at least there’s somebody else to blame,” you say, and you shake hands on that, and it’s honestly the best you’ve slept in a week.`,
 	thief: '“You know,” says Ferris, with his hands behind his head, “I had a big test today. At guild school. On European socialism, or locks.”\n\n“Won’t you get in trouble?”\n\n“I’ve been sick nine times this term,” says Ferris. “It’s getting pretty tough coming up with new illnesses. If I go for ten, I’m probably going to have to cough up a lung.”',
 	thief2: '“I had this friend,” he says after a while. “Always scared of everything. His dad loved a cart more than he loved him. So I took it out for a day, just to show him that nothing would happen.” He laughs, and then he isn’t laughing. “Well, something happened. It went out a window.”\n\nHe pokes at the fire. “I never told him that I was scared, too.”',
 	cleric: 'Brother Carlton has folded his clothes. All of them. There’s a crease in his socks.\n\n“I grew up in a very big house,” he says. “We had a man who brought the toast. And then I heard the call.” He listens for a moment, in case it’s about to come again. “It had quite a beat, actually.”',
@@ -194,6 +197,8 @@ night('camp1', 3, {
 	bard2: 'You sing something quiet, without the lute. It isn’t one of the big ones. It’s about a road, and it doesn’t have a chorus.\n\nWhen you stop, nobody claps. Willow is asleep. Carlton is pretending to be. And Dame Sarah is sitting down, and all of them have seen it, and nobody’s going to mention it.\n\n“You know,” says Ferris quietly, “it’s not actually the hair.”',
 });
 night('camp2', 12, {
+	party: (a) => `Somebody’s been eating the good biscuits. Nobody’s saying anything about it, but everybody’s looking at everybody, and ${a} has crumbs.`,
+	party2: (a, n) => `“FINE,” says ${a}, after about an hour of that, and pulls out the bag, and there are exactly ${['two', 'three', 'four'][n - 2]} left. One each. “I was saving them. For the last night. I COUNTED.”\n\nSo you eat them right there. It isn’t the last night. It just feels like the kind of thing you shouldn’t wait with.`,
 	thief: '“What if we just didn’t go?” says Ferris. “I mean it. There’s a museum in Bayside. There’s a parade on Friday. We could be IN the parade.”',
 	thief2: 'You think about the parade. You’d be good at it.\n\n“I know,” says Ferris after a while. “I know. It’s just that nobody ever writes a song about the day they skipped school and everything was fine.” He throws a pine cone into the fire, and it goes up in sparks. “Somebody should.”',
 	cleric: '“Do you think she prays?” asks Carlton. “The dragon.”\n\nThat’s never even occurred to you.\n\n“I do it for her,” he says. “Just in case she doesn’t have anybody.”',
@@ -268,7 +273,7 @@ cup('Drink from the golden one, with the rubies. It’s fit for a king', 'temple
 cup('Drink from the plain wooden one', 'temple.wisely');
 cup('Drink from the one that says WORLD’S BEST DAD', 'temple.dad');
 scene('temple.poorly', { title: 'The room of cups', enter: (g) => (health(g, -Math.round(g.hero.hp * 0.7)), (g.hero.stats.constitution -= 1), note(g, 'Constitution -1.', 'bad')), text: 'It’s delicious. Then your hair is white, and then your hair is on the floor.\n\nAt the last moment your companion knocks the cup out of your hand, and some of it comes back. The hair does. The years mostly do.\n\n“He chose,” says the knight, “poorly.”', options: [{ t: 'Say that it was a trick question', to: 'town' }] });
-scene('temple.wisely', { title: 'The room of cups', enter: (g) => { g.hero.stats.constitution += 3; const f = figures(g.hero); Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp }); note(g, 'Constitution +3. Health and magic are full.', 'big'); }, text: 'That’s the cup of a carpenter.\n\nIt tastes like water. It tastes the way water did when you were a kid and you’d been running around all day.\n\n“You have chosen wisely,” says the knight. He looks at the door behind you, and at the light in it, and then he sits back down with his book. “Take the leap a bit further to the left,” he says, “on the way out. It’s slippery.”', options: [{ t: 'Leave the cup here. It must not pass the seal', to: 'town' }] });
+scene('temple.wisely', { title: 'The room of cups', enter: (g) => { g.hero.stats.constitution += 3; rest(g); note(g, 'Constitution +3. Health and magic are full.', 'big'); }, text: 'That’s the cup of a carpenter.\n\nIt tastes like water. It tastes the way water did when you were a kid and you’d been running around all day.\n\n“You have chosen wisely,” says the knight. He looks at the door behind you, and at the light in it, and then he sits back down with his book. “Take the leap a bit further to the left,” he says, “on the way out. It’s slippery.”', options: [{ t: 'Leave the cup here. It must not pass the seal', to: 'town' }] });
 scene('temple.dad', { title: 'The room of cups', enter: (g) => (learn(g, 'charm'), health(g, 40)), text: 'The knight looks at it, and his lip starts to tremble.\n\n“My daughter made that,” he says. That was seven hundred years ago.\n\nHe asks you to sit down for a moment, and he tells you all about her. It’s neither wise nor poor. It’s just a good hour, in a small room with candles.', options: [{ t: 'Wash the cup, and put it back', to: 'town' }] });
 
 // ---------------------------------------------------------------- the sewers, afterwards
