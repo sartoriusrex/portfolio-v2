@@ -82,3 +82,24 @@ export function person(l, x, y, { top, legs, shoes = '#1c1a24', skin = SKIN, sle
 	for (const [s, [e, h], c] of /** @type {any} */ ([[-1, left, sleeve], [1, right, sleeve.slice(1)]])) l.line(`M${x + s * (w - 2)} ${y + 19}L${x + e[0]} ${y + e[1]}L${x + h[0]} ${y + h[1]}`, 7, across(c, x + Math.min(s * w, e[0], h[0]) - 3, x + Math.max(s * w, e[0], h[0]) + 3)).oval(x + h[0], y + h[1], 3.6, 3.6, skin[s < 0 ? 0 : 1]);
 	return l;
 }
+
+/** A scene's drawing (see art/), ready to be painted again and again. */
+export const bakeScene = (art) => ({ bg: art.bg.bake(), anim: art.anim, hot: -1, layers: art.layers.map((k) => ({ ...k, c: k.l.bake() })) });
+
+/** Paints a baked scene as it looks at time t. The layer whose `o` is v.hot gets its glow. */
+export function paint(g, v, t) {
+	g.drawImage(v.bg, 0, 0);
+	for (const k of v.layers) {
+		const x = k.dx?.(t) ?? 0, y = k.dy?.(t) ?? 0;
+		g.save();
+		if (k.clip) {
+			g.beginPath();
+			g.rect(0, 0, W, k.clip);
+			g.clip();
+		}
+		if (k.o !== undefined && k.o === v.hot) g.drawImage(k.glow, x, y);
+		g.drawImage(k.c, x, y);
+		g.restore();
+	}
+	v.anim?.(g, t);
+}

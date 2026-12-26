@@ -2,6 +2,7 @@
 import { SCENES, START, FRONT, OUT, EXIT, KINDS } from '../src/lib/knot/scenes.js';
 import { ALL_CHEATS } from '../src/lib/cheat-log.js';
 import { SECRETS } from '../src/lib/achievements.js';
+import { everyScene, fastest } from '../src/lib/knot/paths.js';
 
 const problems = [];
 const ids = Object.keys(SCENES);
@@ -44,10 +45,20 @@ for (const id of ids) {
 	if (!toExit.has(id)) problems.push(`no way out from ${id}`);
 }
 
+// The two ways the exit page gives away: click through them.
+const tour = everyScene();
+for (const [name, way] of [['fastest way', fastest()], ['way past every scene', tour]]) {
+	if (!way.length) problems.push(`no ${name}`);
+	if (way.length && way[0][0] !== START) problems.push(`the ${name} does not begin at ${START}`);
+	way.forEach(([id, k], i) => {
+		if (SCENES[id].things[k][1] !== (way[i + 1]?.[0] ?? EXIT)) problems.push(`the ${name} breaks at ${id}`);
+	});
+}
+if (new Set(tour.map(([id]) => id)).size !== ids.length) problems.push('the way past every scene misses some');
+
 if (problems.length) {
 	console.error(problems.join('\n'));
 	process.exit(1);
 }
-const shortest = Math.min(...last.map((id) => fromStart.get(id))) + 1;
-console.log(`The knot holds: ${ids.length} scenes, ${used.length} secrets, ${shortest} clicks on the shortest way out.`);
+console.log(`The knot holds: ${ids.length} scenes, ${used.length} secrets, ${fastest().length} clicks on the shortest way out, ${tour.length} past every scene.`);
 console.log('Only at the exit:', [...known].filter((k) => !used.includes(k)).join(', '));

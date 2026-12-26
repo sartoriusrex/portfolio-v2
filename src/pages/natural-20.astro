@@ -54,6 +54,10 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					<span class="badge__icon" aria-hidden="true">🐉</span>
 					<span><b>Dragon badge: Hero of the Horns.</b> <span id="dragon-as"></span></span>
 				</p>
+				<p class="badge" id="knot" hidden>
+					<span class="badge__icon" aria-hidden="true">🪢</span>
+					<span><b>Knot badge: Untier of the Knot.</b> Found the way out of <a href="/the-digital-knot-exit.html">the Digital Knot</a>.</span>
+				</p>
 				<p class="seal" aria-hidden="true">✦ 20 ✦</p>
 				<p class="sign">Signed, the wizard (and Dennis)</p>
 			</section>
@@ -96,7 +100,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					<label><input type="checkbox" value="scores" /> <span>Game scores</span></label>
 					<label><input type="checkbox" value="secrets" /> <span>Secrets found, and Deus Mode with them</span></label>
 					<label><input type="checkbox" value="cheats" /> <span>Cheat codes used</span></label>
-					<label><input type="checkbox" value="knot" /> <span>Golden tokens</span></label>
+					<label><input type="checkbox" value="knot" /> <span>Golden tokens, and that you got out of the Digital Knot</span></label>
 					<p class="fine">There is no undo. Afterwards you start again on the home page.</p>
 					<p class="reset__buttons">
 						<button type="button" id="reset-cancel">Cancel</button>
@@ -117,6 +121,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { CLASSES } from '../lib/adventure/rules.js';
 			import { readWins } from '../lib/adventure/wins.js';
+			import { finished } from '../lib/knot/token.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
 			type Page = { n: number; slug: string; title: string };
@@ -173,6 +178,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				$('dragon-as').textContent = `Beat the Black Dragon as the ${names}.`;
 				$('dragon').hidden = false;
 			}
+
+			// Knot badge: got out of the labyrinth of film scenes.
+			if (earned && finished()) $('knot').hidden = false;
 
 			// Hall of Fame: the best score from each game's own list.
 			// low: true where a lower score is better (time to win, points taken).

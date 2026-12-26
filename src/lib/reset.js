@@ -7,7 +7,7 @@ const PARTS = {
 	// Deus Mode comes from the secrets, so it goes with them.
 	secrets: ['secrets.olympus', 'secrets.deus', 'secrets.deusCheat', 'secrets.creatures', 'secrets.prize', 'green-glass-terminal.progress'],
 	cheats: ['secrets.cheats'],
-	knot: ['knot.tokens'],
+	knot: ['knot.tokens', 'knot.out'],
 };
 
 /** @param {string[]} parts names from PARTS */

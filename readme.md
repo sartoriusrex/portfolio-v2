@@ -388,7 +388,7 @@ forget). New
 program: a function in `programs.js` (the `ctx` it gets is described at the top), added to
 its room in `ROOMS` (`fs.js`). A new Roll page needs an entry in `ROOMS` or `GAMES`.
 
-## The Digital Knot (in progress, #74)
+## The Digital Knot (#74)
 
 A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
 
@@ -403,6 +403,11 @@ A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
   scene shows "NOT DRAWN YET" and named boxes until it has a picture.)
 - **On screen** nothing says where an object leads. Objects are real buttons, in left-to-right order.
 - Nothing is saved: being kicked out, or closing the tab, ends the try.
+- **The exit** is `/the-digital-knot-exit.html`: all codes and secrets, Deus Mode, and two ways through
+  (`lib/knot/paths.js`). Only for visitors who got out (`knot.out` in localStorage) or with `?peek`.
+  Getting out also gives a badge on the Critical Hit page, and from the next game on the console
+  describes every object (`explain` in `game.js`).
+- **Admin map:** `/admin-chicken-9-knot.html`: a diagram, every scene and its objects, "Play from here".
 
 ## Game levels and the prize
 

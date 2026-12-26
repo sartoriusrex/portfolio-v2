@@ -1,10 +1,10 @@
 // The Digital Knot, the game: shows a scene, lets the visitor click its four objects or
 // highlight its quotes, and moves them along. Nothing on screen says where an object leads.
 import { SCENES, FRONT, OUT, EXIT, KINDS } from '../../lib/knot/scenes.js';
-import { addToken, leave, moveTo, whereAmI } from '../../lib/knot/token.js';
+import { addToken, finish, finished, leave, moveTo, whereAmI } from '../../lib/knot/token.js';
 import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
-import { W, H, Layer } from './pixel.js';
+import { W, H, Layer, bakeScene, paint } from './pixel.js';
 
 const FRAME_MS = 60;
 const PRESS_MS = 500; // a long press
@@ -61,7 +61,13 @@ async function choose(k) {
 		return;
 	}
 	if (to === OUT) return over("You've been kicked out. Try again.", hidden(KINDS[k]));
-	if (to === EXIT) return over('You are out of the knot.', '');
+	if (to === EXIT) {
+		finish();
+		leave();
+		// replace: the browser's Back button must not lead back into the last scene.
+		location.replace('/the-digital-knot-exit.html');
+		return;
+	}
 	reveal(KINDS[k]);
 	moveTo(to);
 	await show(to);
@@ -91,6 +97,15 @@ function over(title, secret) {
 	h.focus();
 }
 
+/** For those who got out before: what every object does and means, in the console. */
+function explain(scene) {
+	const does = (k, to) => (to === OUT ? 'kicks you out' : to === EXIT ? 'THE WAY OUT' : to === FRONT ? 'back to the front page' : `${['forward', 'back', 'sideways', 'gently back'][k]} to ${to}, ${SCENES[to].films.join(' / ')}`);
+	const how = { text: 'highlight a quote', on: scene.things[0][0], back: scene.things[1][0], side: scene.things[2][0], out: scene.things[3][0] };
+	const lines = scene.things.map(([name, to, why], k) => `${name}: ${does(k, to)}.\n    ${why}`);
+	const secrets = [scene, scene.also].filter((s) => s?.secret).map((s) => `Something is hidden here: ${how[s.how]}.`);
+	console.log(`%c${id}  ${scene.films.join(' / ')}%c\n\n${[...lines, ...secrets].join('\n\n')}`, 'font-size:16px;font-weight:bold', '');
+}
+
 // ---------------------------------------------------------------- a scene
 
 async function show(next) {
@@ -107,7 +122,7 @@ async function show(next) {
 	canvas.setAttribute('aria-label', scene.setting);
 	stage.append(canvas);
 	const art = make ? make() : { bg: new Layer().rect(0, 0, W, H, '#14142a').text('NOT DRAWN YET', 108, 60, '#ffe45c', 2), layers: [], anim: null };
-	const v = { g: canvas.getContext('2d'), bg: art.bg.bake(), anim: art.anim, hot: -1, layers: art.layers.map((k) => ({ ...k, c: k.l.bake() })) };
+	const v = { g: canvas.getContext('2d'), ...bakeScene(art) };
 
 	// The buttons, left to right: their order must not give away which is which.
 	const spots = [];
@@ -143,6 +158,7 @@ async function show(next) {
 	);
 	view = v;
 	draw();
+	if (finished()) explain(scene);
 	pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) * (art.start ?? 0.5);
 	main.classList.add('fresh');
 	edges();
@@ -154,22 +170,7 @@ async function show(next) {
 
 let clock = 1;
 function draw() {
-	const v = view;
-	if (!v) return;
-	v.g.drawImage(v.bg, 0, 0);
-	for (const k of v.layers) {
-		const x = k.dx?.(clock) ?? 0, y = k.dy?.(clock) ?? 0;
-		v.g.save();
-		if (k.clip) {
-			v.g.beginPath();
-			v.g.rect(0, 0, W, k.clip);
-			v.g.clip();
-		}
-		if (k.o !== undefined && k.o === v.hot) v.g.drawImage(k.glow, x, y);
-		v.g.drawImage(k.c, x, y);
-		v.g.restore();
-	}
-	v.anim?.(v.g, clock);
+	if (view) paint(view.g, view, clock);
 }
 /** With animations paused nothing redraws by itself, but the outline still has to. */
 const still = () => motionOff() && draw();

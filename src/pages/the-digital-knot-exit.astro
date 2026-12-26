@@ -1,0 +1,205 @@
+---
+// The exit of The Digital Knot (issue #74): every code, secret and way through. Only for
+// visitors who got out (localStorage "knot.out"), or with ?peek from the admin page.
+import Keep from '../components/Keep.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import { ALL_CHEATS } from '../lib/cheat-log.js';
+import { CHEATS } from '../lib/cheat-info.js';
+import { PLAY_GAMES, SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
+import { SECRET_INFO } from '../lib/secret-info.js';
+import { bySlug } from '../lib/rolls.js';
+import { SCENES } from '../lib/knot/scenes.js';
+import { everyScene, fastest } from '../lib/knot/paths.js';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+const told = new Set(Object.values(SCENES).flatMap((s) => [s.secret, s.also?.secret]));
+const hrefOf = (id: string) => UPSTAIRS.find((u) => u.page === SECRET_PAGES[id])?.href ?? `/${SECRET_PAGES[id]}.html`;
+const secrets = SECRETS.map((id) => {
+	const [where, ...rest] = SECRET_INFO[id].split(': ');
+	return { id, where, what: rest.join(': '), href: hrefOf(id) };
+});
+const ways = [
+	{ title: 'The fastest way out', steps: fastest() },
+	{ title: 'The way past every scene, once each', steps: everyScene() },
+];
+const games = new Intl.ListFormat('en-US').format(PLAY_GAMES.map(([slug]) => bySlug[slug].title));
+const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Out of the Digital Knot</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<style set:html={fontFace}></style>
+		<script is:inline>
+			(function () {
+				var out = null, motion = null;
+				try { out = localStorage.getItem('knot.out'); motion = localStorage.getItem('motion'); } catch (e) {}
+				if (!out && !new URLSearchParams(location.search).has('peek')) location.replace('/');
+				if (motion === 'off' || (motion !== 'on' && matchMedia('(prefers-reduced-motion: reduce)').matches)) document.documentElement.classList.add('motion-off');
+			})();
+		</script>
+	</head>
+	<body>
+		<main>
+			<canvas id="picture" width="320" height="180" role="img" aria-label="The back door of a movie theater stands open. Outside it is morning. On the carpet lies a rope with no knot in it."></canvas>
+			<button type="button" id="motion" aria-pressed="false">Pause animations</button>
+			<h1>You're out of the knot.</h1>
+			<p class="lede">Hardly anyone gets this far. So here is everything this website has been hiding.</p>
+
+			<section>
+				<h2>Your badge</h2>
+				<p>You are now an <b>Untier of the Knot</b>. <span id="badge">The badge goes on your Critical Hit certificate, which you get for finding all 20 pages behind the <a href="/roll.html">Roll</a>.</span></p>
+			</section>
+
+			<section>
+				<h2>The ways through</h2>
+				{
+					ways.map((w) => (
+						<details>
+							<summary>
+								{w.title}: {w.steps.length} clicks
+							</summary>
+							<ol>
+								{w.steps.map(([id, k]) => (
+									<li>
+										<b>{SCENES[id].things[k][0]}</b> <span>{SCENES[id].films.join(', ')}</span>
+									</li>
+								))}
+							</ol>
+						</details>
+					))
+				}
+				<p>Play again, and your browser's console (F12 on most computers) tells you what every object does, and why.</p>
+			</section>
+
+			<section>
+				<h2>All {ALL_CHEATS.length} cheat codes</h2>
+				<p>Type them on almost any page. On a phone, use the T box. The labyrinth gives most of these away. The {only} codes and secrets marked <i>★</i> are only told here.</p>
+				<dl>
+					{
+						ALL_CHEATS.map((id) => (
+							<div>
+								<dt>
+									<code>{CHEATS[id][0]}</code>
+									{!told.has(id) && <i title="Only told here">★</i>}
+								</dt>
+								<dd>{CHEATS[id][1]}</dd>
+							</div>
+						))
+					}
+				</dl>
+			</section>
+
+			<section>
+				<h2>All {SECRETS.length} page secrets</h2>
+				<dl>
+					{
+						secrets.map((s) => (
+							<div>
+								<dt>
+									<a href={s.href}>{s.where}</a>
+									{!told.has(s.id) && <i title="Only told here">★</i>}
+								</dt>
+								<dd>{s.what}</dd>
+							</div>
+						))
+					}
+				</dl>
+			</section>
+
+			<section>
+				<h2>Deus Mode</h2>
+				<p>15 minutes of divine powers in the games. To earn it, do all of these, in any order:</p>
+				<ul>
+					<li>On the <a href="/green-glass-terminal.html">terminal page</a>, solve all 5 riddles, ask all 10 questions and hear all 10 jokes.</li>
+					<li>Win one game of <a href="/queen-spade-heartbreak.html">Hearts</a>.</li>
+					<li>Win one game of <a href="/velvet-deck-patience.html">Solitaire</a>.</li>
+					<li>Play each of these at least once: {games}.</li>
+					<li>Find at least {SECRETS_NEEDED} of the {SECRETS.length} page secrets above.</li>
+				</ul>
+				<p>Two shortcuts: the code <code>whosyourdaddy</code> gives you one minute of it. And whoever wins the adventure on the terminal page as the Ventriloquist gets it with no time limit.</p>
+			</section>
+
+			<p class="home"><a href="/">Back to the front page</a></p>
+		</main>
+		<noscript>This page needs JavaScript. <a href="/">Back to the front page</a></noscript>
+		<style is:global>
+			:root { color-scheme: dark; }
+			* { box-sizing: border-box; }
+			body { margin: 0; background: #05050c; color: #f6f1e4; font: 24px/1.3 'VT323', ui-monospace, monospace; -webkit-text-size-adjust: 100%; }
+			main { max-width: 960px; margin: 0 auto; padding: 0 16px 80px; overflow-wrap: anywhere; }
+			canvas { display: block; width: calc(100% + 32px); margin: 0 -16px; image-rendering: pixelated; }
+			h1 { margin: 4px 0 8px; font-size: clamp(44px, 9vw, 72px); line-height: 1; font-weight: 400; color: #ffe45c; text-wrap: balance; }
+			h2 { margin: 48px 0 8px; font-size: 36px; line-height: 1.1; font-weight: 400; color: #ff3cf0; }
+			p, ul { max-width: 38em; margin: 0 0 12px; }
+			.lede { font-size: 28px; }
+			b { font-weight: 400; color: #ffe45c; }
+			a, code { color: #00ffff; font: inherit; }
+			i { font-style: normal; color: #ffe45c; }
+			ul { padding-left: 1.2em; }
+			details { margin: 0 0 12px; border: 3px solid #4a4668; }
+			summary { min-height: 44px; padding: 8px 12px; cursor: pointer; color: #00ffff; }
+			ol { margin: 0; padding: 4px 12px 12px 2.6em; }
+			li span { color: #b8b4c8; }
+			li span::before { content: '\00b7\00a0'; }
+			dl { margin: 0; }
+			dl div { display: grid; grid-template-columns: minmax(0, 19em) minmax(0, 1fr); gap: 0 24px; padding: 6px 0; border-top: 1px solid #2c2a44; }
+			dd { margin: 0; }
+			dd::first-letter { text-transform: uppercase; }
+			.home { margin-top: 48px; }
+			#motion { display: block; min-height: 44px; margin: 0 0 0 auto; padding: 0; font: 18px 'VT323', monospace; color: #b8b4c8; background: none; border: 0; cursor: pointer; }
+			#motion:hover { color: #fff; }
+			:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
+			@media (max-width: 640px) { dl div { grid-template-columns: minmax(0, 1fr); } }
+		</style>
+		<script>
+			import exit from '../scripts/knot/art/exit.js';
+			import { bakeScene, paint } from '../scripts/knot/pixel.js';
+			import { readProgress } from '../lib/roll-progress.js';
+			import { rolls } from '../lib/rolls.js';
+
+			const p = readProgress();
+			if (p.nat20 || rolls.every((r) => p.seen.includes(r.slug))) {
+				const link = Object.assign(document.createElement('a'), { href: '/natural-20.html', textContent: 'Critical Hit certificate' });
+				document.getElementById('badge')?.replaceChildren('The badge is on your ', link, '.');
+			}
+
+			const root = document.documentElement;
+			const button = document.getElementById('motion') as HTMLButtonElement;
+			const g = (document.getElementById('picture') as HTMLCanvasElement).getContext('2d');
+			const view = bakeScene(exit());
+			const off = () => root.classList.contains('motion-off');
+			let clock = 1, last = 0;
+			function frame(now: number) {
+				if (off()) return;
+				if (now - last >= 60) {
+					clock += Math.min(0.1, (now - last) / 1000);
+					last = now;
+					paint(g, view, clock);
+				}
+				requestAnimationFrame(frame);
+			}
+			const sync = () => {
+				button.textContent = off() ? 'Play animations' : 'Pause animations';
+				button.setAttribute('aria-pressed', String(off()));
+			};
+			button.addEventListener('click', () => {
+				root.classList.toggle('motion-off');
+				try {
+					localStorage.setItem('motion', off() ? 'off' : 'on');
+				} catch {}
+				sync();
+				requestAnimationFrame(frame);
+			});
+			sync();
+			paint(g, view, clock);
+			requestAnimationFrame(frame);
+		</script>
+	</body>
+</html>

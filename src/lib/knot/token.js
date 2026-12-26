@@ -1,10 +1,12 @@
 // The golden tokens and where a visitor stands in The Digital Knot.
 // localStorage "knot.tokens" = how many tokens; sessionStorage "knot.at" = the scene
-// they are in (only in this tab, gone when it closes: nothing in the knot is saved).
+// they are in (only in this tab, gone when it closes: nothing in the knot is saved);
+// localStorage "knot.out" = when they first got out, for the badge and the exit page.
 import { SCENES, START } from './scenes.js';
 
 const TOKENS = 'knot.tokens';
 const AT = 'knot.at';
+const DONE = 'knot.out';
 
 export function tokens() {
 	try {
@@ -54,4 +56,28 @@ export function enter() {
 	if (!whereAmI()) return false; // storage is blocked: keep the token
 	setTokens(tokens() - 1);
 	return true;
+}
+
+/** Has this visitor ever found the way out? */
+export function finished() {
+	try {
+		return Boolean(localStorage.getItem(DONE));
+	} catch {
+		return false;
+	}
+}
+
+/** Remembers the first time they got out. */
+export function finish() {
+	if (finished()) return;
+	try {
+		localStorage.setItem(DONE, new Date().toISOString());
+	} catch {}
+}
+
+/** For the admin page. */
+export function unfinish() {
+	try {
+		localStorage.removeItem(DONE);
+	} catch {}
 }
