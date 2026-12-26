@@ -1,0 +1,75 @@
+/* The adventure's story and test tools pages (admin). */
+:root {
+	color-scheme: dark;
+}
+body {
+	margin: 0;
+	background: #222;
+	color: #fefefe;
+	font: 15px/1.5 'Fira Mono', 'Courier New', monospace;
+}
+main {
+	max-width: 1100px;
+	margin: 0 auto;
+	padding: 2rem 1rem 4rem;
+	overflow-wrap: anywhere;
+}
+h1,
+h2,
+h3,
+summary {
+	color: #f5d300;
+}
+a {
+	color: #08f7fe;
+}
+i {
+	color: #ff9500;
+}
+button,
+.button,
+input,
+select,
+textarea {
+	box-sizing: border-box;
+	max-width: 100%;
+	min-height: 44px;
+	padding: 0 0.7rem;
+	border: 1px solid #08f7fe;
+	background: #111;
+	color: #fefefe;
+	font: inherit;
+}
+.button {
+	display: inline-block;
+	line-height: 42px;
+}
+button[aria-pressed='true'] {
+	background: #08f7fe;
+	color: #000;
+}
+textarea {
+	width: 100%;
+	padding: 0.5rem;
+}
+input[type='number'] {
+	width: 6.5rem;
+}
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem 1rem;
+	align-items: center;
+}
+details {
+	margin-top: 0.5rem;
+	padding: 0 0.8rem;
+	border: 1px solid #555;
+}
+summary {
+	padding: 0.5rem 0;
+	cursor: pointer;
+}
+[hidden] {
+	display: none !important;
+}

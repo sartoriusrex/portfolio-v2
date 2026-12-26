@@ -1,0 +1,193 @@
+---
+// The user directory: the prize for winning the adventure (issue #48). Every
+// page, command, secret and cheat code, made from the same lists the site uses.
+// Visitors who have not won get a polite no. Leaves out the pages that nobody
+// should find a link to, and the Critical Hit page (that one has to be rolled).
+import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
+import { ALL_CHEATS } from '../lib/cheat-log.js';
+import { CHEATS } from '../lib/cheat-info.js';
+import { rolls } from '../lib/rolls.js';
+import { SECRET_INFO } from '../lib/secret-info.js';
+import { TERMINAL_GUIDE } from '../lib/terminal-guide.ts';
+import '../styles/fonts.scss';
+
+const MAIN = [
+	['/', 'Home', 'where it starts'],
+	['/about.html', 'About', 'who I am'],
+	['/contact.html', 'Contact', 'how to reach me'],
+	['/changelog.html', 'Change log', 'what changed, and when'],
+	['/roll.html', 'Roll', 'the die: a random one of the 20 below'],
+	['/404.html', '404', 'the page that is not there'],
+	['/green-glass-terminal.html#adventure', 'The adventure', 'straight to your saved games'],
+];
+const DOS = [
+	['MENU (or 0), 1 to 6', 'The menu and its options. 6 calls Zeus, once you have earned him.'],
+	['DIR, TYPE README.TXT', 'The files, and what is in them. TYPE ADVENT.TXT too.'],
+	['CLS, ECHO, DATE, TIME, VER, CD, EXIT', 'What they did in 1993.'],
+	['CHEESE, WIZARD, RAPTOR, WIN, FORMAT, DEL, SUDO', 'Not what they did in 1993.'],
+	['RTFM or MAN', 'The manual. Counts as a secret.'],
+	['DEUS or ZEUS', 'Deus Mode again, once you have earned it.'],
+];
+const ADVENTURE = [
+	['1, 2, 3…', 'Pick a choice. Arrows and Enter, or a tap, do the same.'],
+	['Arrow keys on the map', 'Jump from place to place. Enter goes there.'],
+	['M  I  C  J  S  ?', 'Map, bag, character, journal, save, help.'],
+	['Esc', 'Back.'],
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<AudioUnlock />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="description" content="The user directory. Members only." />
+		<title>User directory // Dennis Mai</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+	</head>
+	<body>
+		<main id="locked">
+			<h1>User directory</h1>
+			<p>Access denied. This one is for dragon slayers.</p>
+			<p><a href="/green-glass-terminal.html#adventure">There is a dragon over here.</a></p>
+		</main>
+		<template id="directory">
+			<main>
+				<h1>User directory</h1>
+				<p>You beat the dragon, so you may know everything. This is everything. Please do not leave it on a bus.</p>
+				<nav aria-label="On this page">
+					<a href="#pages">Pages</a> <a href="#cheats">Cheat codes</a> <a href="#secrets">Secrets</a> <a href="#deus">Deus Mode</a> <a href="#dos">DOS commands</a> <a href="#terminal">Terminal mode</a> <a href="#adventure">The adventure</a>
+				</nav>
+
+				<h2 id="pages">Pages</h2>
+				<ul class="pages">
+					{MAIN.map(([href, name, what]) => <li><a href={href}>{name}</a> {what}</li>)}
+					{rolls.map((r) => <li><a href={`/${r.slug}.html`}>{r.title}</a> number {r.n} on the die</li>)}
+				</ul>
+				<p>One page is missing from this list. You have to roll it.</p>
+
+				<h2 id="cheats">Cheat codes</h2>
+				<p>Type them on any page of the normal website. On a phone: the T box in the corner of the Roll pages.</p>
+				<dl>
+					{ALL_CHEATS.map((c) => <div><dt><code>{CHEATS[c]?.[0] ?? c}</code></dt><dd>{CHEATS[c]?.[1]}</dd></div>)}
+				</dl>
+
+				<h2 id="secrets">Secrets</h2>
+				<ul>{Object.values(SECRET_INFO).map((s) => <li>{s}</li>)}</ul>
+
+				<h2 id="deus">Deus Mode</h2>
+				<p>
+					Fifteen minutes of being a god in the games. Two ways: type <code>whosyourdaddy</code> or <code>poweroverwhelming</code> for one minute of it, or earn it. To earn it, finish everything on the
+					<a href="/green-glass-terminal.html">terminal's</a> menu, play the games, win at Hearts and at Solitaire, and find ten of the secrets above. Then Zeus comes by himself, and number 6 on that menu calls him back.
+				</p>
+				<p>A third way is rumored: win the adventure as the Beefy Bard, and then once more as whoever comes after him. That one does not run out.</p>
+				<p><code>bullettime</code> gives you 15 minutes of slow motion, then needs a break of 30.</p>
+
+				<h2 id="dos">DOS commands</h2>
+				<p>On the <a href="/green-glass-terminal.html">terminal page</a>.</p>
+				<dl>{DOS.map(([a, b]) => <div><dt><code>{a}</code></dt><dd>{b}</dd></div>)}</dl>
+
+				<h2 id="terminal">Terminal mode</h2>
+				<p>Type <code>whiterabbit</code> or <code>dejavu</code>, and the whole site becomes a terminal.</p>
+				{
+					TERMINAL_GUIDE.map((g) => (
+						<details>
+							<summary>{g.title}</summary>
+							<dl>{g.rows.map(([a, b]) => <div><dt><code>{a}</code></dt><dd>{b}</dd></div>)}</dl>
+						</details>
+					))
+				}
+
+				<h2 id="adventure">The adventure</h2>
+				<dl>{ADVENTURE.map(([a, b]) => <div><dt><code>{a}</code></dt><dd>{b}</dd></div>)}</dl>
+				<p><a href="/green-glass-terminal.html#adventure">Back to the peninsula.</a> Somebody beefy is waiting.</p>
+			</main>
+		</template>
+	</body>
+</html>
+
+<style>
+	@font-face {
+		font-family: 'VT323';
+		src: url('../fonts/VT323/VT323-Regular.woff2') format('woff2');
+	}
+	:root {
+		color-scheme: dark;
+	}
+	body {
+		margin: 0;
+		background: #000;
+		color: #c0c0c0;
+		font: 22px/1.3 'VT323', 'Courier New', monospace;
+	}
+	main {
+		max-width: 62rem;
+		margin: 0 auto;
+		padding: 2rem 1rem 5rem;
+		overflow-wrap: anywhere;
+	}
+	h1,
+	h2,
+	summary {
+		color: #ffff55;
+		font-weight: 400;
+	}
+	h2 {
+		margin: 2.5rem 0 0.5rem;
+		padding-top: 0.5rem;
+		border-top: 1px solid #444;
+	}
+	a {
+		color: #55ffff;
+	}
+	code {
+		color: #ffffff;
+		font: inherit;
+	}
+	nav a {
+		display: inline-block;
+		margin-right: 1rem;
+		padding: 0.4rem 0;
+	}
+	dl {
+		margin: 0;
+	}
+	dl div {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		gap: 0 1.5rem;
+		padding: 0.25rem 0;
+		border-bottom: 1px solid #222;
+	}
+	dd {
+		margin: 0;
+	}
+	.pages {
+		columns: 26ch;
+		padding-left: 1.2rem;
+	}
+	summary {
+		padding: 0.5rem 0;
+		cursor: pointer;
+	}
+	@media (max-width: 640px) {
+		dl div {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
+
+<script>
+	import { readWins } from '../lib/adventure/wins.js';
+
+	if (Object.keys(readWins()).length) {
+		const all = document.getElementById('directory') as HTMLTemplateElement;
+		document.getElementById('locked')?.replaceWith(all.content);
+		// The link's target did not exist yet when the page opened.
+		if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+	}
+</script>

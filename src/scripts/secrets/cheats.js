@@ -24,7 +24,7 @@ import { papers } from './scenes/papers.js';
 import { doll } from './scenes/doll.js';
 import { eye } from './scenes/eye.js';
 import { enterTerminal, resumeTerminal } from './terminal-mode.js';
-import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, sprite, flipped, toast, tone } from './fx.js';
+import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, screenTaken, sprite, flipped, toast, tone } from './fx.js';
 
 // Each returns true if it ran (the badge counts only those), false if it was
 // refused (another cheat effect, the Goat or Zeus has the screen).
@@ -86,8 +86,7 @@ addEventListener(
 	'keydown',
 	(e) => {
 		if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-		// Terminal mode (terminal/) has the keyboard to itself.
-		if (document.documentElement.classList.contains('term-on')) return;
+		if (screenTaken()) return;
 		const t = e.target;
 		// (The games' level buttons are radio inputs: nothing to type in there.)
 		if (t instanceof HTMLElement && !t.matches('input[type="radio"]') && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;

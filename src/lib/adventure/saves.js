@@ -1,0 +1,86 @@
+// Saved adventures (issue #48), only in this browser. localStorage:
+//   "adventure.saves"  { v, slots: [game or null, x3], wins: { class: times } }
+//   "adventure.at"     when it was last played (ms)
+// Both are kept for 3 months after the last time somebody played: Keep.astro
+// leaves them alone when it clears the rest after 30 days, and removes them when
+// the 3 months are over. Every access is wrapped.
+//
+// A game can be saved to a file and loaded somewhere else (another browser, a
+// phone), because Safari may empty a site's storage after a week.
+
+import { SCENES, VERSION, view } from './game.js';
+import { CLASSES } from './rules.js';
+import { AT, cleanWins, KEEP_DAYS, KEY, stored } from './wins.js';
+
+export { KEEP_DAYS };
+export const SLOTS = 3;
+const KIND = 'dennismai.dev adventure';
+
+/** @typedef {{ v: number, slots: (any|null)[], wins: Record<string, number> }} Saves */
+
+/** @returns {Saves} */
+export function readSaves() {
+	const s = stored();
+	return {
+		v: VERSION,
+		slots: Array.from({ length: SLOTS }, (_, i) => (works(s?.slots?.[i]) ? s.slots[i] : null)),
+		wins: cleanWins(s?.wins),
+	};
+}
+/** Takes over what another tab has saved in the meantime. Only while no game is open. @param {Saves} s */
+export function refresh(s) {
+	if (!stored()) return;
+	const now = readSaves();
+	s.slots = now.slots;
+	mergeWins(s, now.wins);
+}
+const mergeWins = (s, wins) => Object.entries(wins).forEach(([c, n]) => (s.wins[c] = Math.max(s.wins[c] ?? 0, n)));
+/**
+ * @param {Saves} s
+ * @param {number} [slot] only this game has changed: the others are left as another tab may have saved them
+ * @returns {boolean} false if this browser does not allow it
+ */
+export function writeSaves(s, slot) {
+	const now = slot === undefined ? null : stored();
+	if (now?.v === s.v && Array.isArray(now.slots)) {
+		s.slots = s.slots.map((g, i) => (i === slot ? g : works(now.slots[i]) ? now.slots[i] : null));
+		mergeWins(s, cleanWins(now.wins));
+	}
+	try {
+		localStorage.setItem(KEY, JSON.stringify(s));
+		localStorage.setItem(AT, String(Date.now()));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** Can this game be played? (A file from somewhere, or a save from an older version.) */
+export function works(g) {
+	try {
+		if (g?.v !== VERSION || !CLASSES[g.hero?.cls] || !SCENES[g.scene] || typeof g.hero.name !== 'string') return false;
+		const v = view(JSON.parse(JSON.stringify(g)));
+		return Array.isArray(v.options) && (v.options.length > 0 || Boolean(v.ending));
+	} catch {
+		return false;
+	}
+}
+
+/** Which classes can be played: the Bard after a win, the Ventriloquist after a win as the Bard. */
+export function unlocked(wins) {
+	const won = Object.keys(wins);
+	return Object.keys(CLASSES).filter((c) => (c === 'bard' ? won.length > 0 : c === 'ventriloquist' ? won.includes('bard') : true));
+}
+
+export const toFile = (g, wins) => JSON.stringify({ kind: KIND, saved: new Date().toISOString(), wins, game: g });
+export const fileName = (g) => `adventure-${g.hero.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero'}-day-${g.day}.json`;
+/** @returns {{ game: any, wins: Record<string, number> } | null} null if it is not one of ours */
+export function fromFile(text) {
+	try {
+		const f = JSON.parse(text);
+		if (f?.kind !== KIND || !works(f.game)) return null;
+		return { game: f.game, wins: cleanWins(f.wins) };
+	} catch {
+		return null;
+	}
+}

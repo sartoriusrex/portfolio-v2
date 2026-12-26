@@ -4,7 +4,8 @@
 // For 15 minutes every game is easier (infinite lives and a per-game power;
 // see each game). State lives only in this browser (localStorage
 // "secrets.deus" = { until: <ms timestamp> }, or { forever: true } when switched
-// on from the admin page with no time limit); every access is wrapped.
+// on from the admin page with no time limit), or { paused: <ms left> } while the
+// adventure is open; every access is wrapped.
 //
 //   import { deusActive, deusRemainingMs, startDeus, onDeusChange } from '../../lib/deus.js';
 //   if (deusActive()) lives = Infinity;
@@ -18,6 +19,16 @@ import { readProgress } from './roll-progress.js';
 const KEY = 'secrets.deus';
 export const DEUS_MS = 15 * 60 * 1000;
 const EVENT = 'deuschange';
+
+/** Time left of a Deus Mode on hold (pauseDeus), else 0. */
+function onHold() {
+	try {
+		const left = JSON.parse(localStorage.getItem(KEY) || 'null')?.paused;
+		return typeof left === 'number' && left > 0 ? left : 0;
+	} catch {
+		return 0;
+	}
+}
 
 function until() {
 	try {
@@ -84,7 +95,30 @@ export function startDeus(ms = DEUS_MS) {
 	notify();
 }
 
-/** Admin: Deus Mode with no time limit, until endDeus(). */
+/**
+ * Puts a running Deus Mode on hold: the time left is frozen as { paused: <ms> }
+ * and deusActive() is false until resumeDeus(). For the adventure (issue #48),
+ * where it does nothing. One with no time limit just stays on.
+ */
+export function pauseDeus() {
+	const left = deusRemainingMs();
+	if (!left || left === Infinity) return;
+	try {
+		localStorage.setItem(KEY, JSON.stringify({ paused: left }));
+	} catch {}
+	notify();
+}
+
+/** Restarts the clock of a Deus Mode on hold. */
+export function resumeDeus() {
+	const left = onHold();
+	if (left) startDeus(left);
+}
+
+/**
+ * Deus Mode with no time limit, until endDeus(): from the admin page, or for
+ * winning the adventure as the Ventriloquist.
+ */
 export function startDeusForever() {
 	try {
 		localStorage.setItem(KEY, JSON.stringify({ forever: true }));

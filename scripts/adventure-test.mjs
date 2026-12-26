@@ -1,0 +1,135 @@
+// Checks the adventure's fights: every action of every class, saving in the
+// middle, and the special rules. Run: node scripts/adventure-test.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { act, actions, die, figures, matesOf, newHero, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
+import '../src/lib/adventure/story/index.js';
+import { choose, destinations, fare, newGame, onward, travel, view } from '../src/lib/adventure/game.js';
+import { ECHOES } from '../src/lib/adventure/story/echoes.js';
+import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
+
+// Fairness of the classes: the four normal ones have equally many points.
+for (const c of ['thief', 'cleric', 'wizard', 'paladin']) assert.equal(STATS.reduce((n, s) => n + CLASSES[c].stats[s], 0), 54, c);
+for (const f of [...Object.values(FIGHTS), ...AMBUSHES]) for (const x of f.foes) assert.ok(FOES[x], x);
+for (const c of Object.values(CLASSES)) assert.ok(WEAPONS[c.weapon] && ARMOR[c.armor] && SPELLS[c.skill]);
+const s = { seed: 3 };
+const seen = new Set(Array.from({ length: 2000 }, () => die(s, 20)));
+assert.equal(seen.size, 20);
+assert.equal(Math.max(...seen), 20);
+
+// Every action, everywhere, without anything odd in the numbers or the words.
+let fights = 0;
+for (const cls of Object.keys(CLASSES)) {
+	for (const fight of [...Object.keys(FIGHTS), ...AMBUSHES.map((a) => a.id)]) {
+		const hero = yardstick(cls, 4);
+		hero.spells = Object.keys(SPELLS);
+		hero.gear = Object.keys(GEAR);
+		hero.mp = 999;
+		for (const i of Object.keys(ITEMS)) hero.items[i] = 2;
+		const b = startBattle({ hero, fight, k: 1, seed: fights });
+		const pick = { seed: fights };
+		for (let t = 0; t < 60 && !b.over; t++) {
+			const list = actions(b).filter((a) => !a.off && a.id !== 'run');
+			const a = list[die(pick, list.length) - 1];
+			const kinds = Object.keys(a.kinds ?? { x: 1 });
+			const news = act(b, { id: a.id, target: b.them[die(pick, b.them.length) - 1].id, kind: kinds[die(pick, kinds.length) - 1] });
+			assert.ok(news.length, `${cls} ${fight} ${a.id}: no news`);
+			for (const n of news) assert.ok(!/undefined|NaN|null|\[object/.test(n.t), n.t);
+			for (const x of [...b.us, ...b.them]) assert.ok(Number.isInteger(x.hp) && x.hp >= 0 && x.hp <= x.maxHp && x.mp !== NaN && !(x.mp < 0), `${x.name} ${x.hp}/${x.maxHp} ${x.mp}`);
+		}
+		fights += 1;
+	}
+}
+
+// A battle saved in the middle goes on exactly the same.
+const one = startBattle({ hero: yardstick('wizard', 2), fight: 'bandits', seed: 5 });
+act(one, { id: 'attack' });
+const two = JSON.parse(JSON.stringify(one));
+assert.deepEqual(act(one, { id: 'spell:fireball' }), act(two, { id: 'spell:fireball' }));
+
+const start = (more, o = {}) => {
+	const hero = Object.assign(yardstick('paladin', 3), more);
+	return startBattle({ hero, k: 1, seed: 9, edge: { first: true }, ...o });
+};
+// The Holy Hand Grenade ends the rabbit at once.
+let b = start({ items: { grenade: 1 } }, { fight: 'rabbit' });
+act(b, { id: 'item:grenade' });
+assert.equal(b.over, 'won');
+// Donut halves the dragon.
+b = start({}, { fight: 'dragon', edge: { donut: true, first: true } });
+assert.ok(b.them[0].hp <= Math.round(b.them[0].maxHp / 2)); // less, if your companion was quicker than you
+// Thrown blood: 30% now, 50 after the round. Drunk: nothing hurts.
+b = start({ items: { vial: 1 } }, { fight: 'terminator' });
+const was = b.them[0].maxHp;
+act(b, { id: 'item:vial', kind: 'throw' });
+assert.ok(b.them[0].hp <= was - Math.round(was * 0.3) && b.them[0].state.acid);
+b = start({ items: { vial: 1 } }, { fight: 'terminator' });
+act(b, { id: 'item:vial', kind: 'drink' });
+for (let i = 0; i < 5 && !b.over; i++) act(b, { id: 'defend' });
+assert.equal(b.us[0].hp, b.us[0].maxHp);
+// Xenomorph armor lets a quarter through; lipstick is all the charm there is; Mango is fast.
+const h = Object.assign(newHero('A', 'thief', [1, 1, 1, 1, 1, 1]), { armor: { id: 'xeno', up: 0 }, gear: ['lipstick', 'mango'] });
+assert.equal(figures(h).takes, 0.25);
+assert.equal(figures(h).stats.charm, 20);
+assert.equal(figures(h).stats.speed, 12 + 2 + 4);
+// The Bard brings everybody, others bring one. No running from bosses. Trump leaves alive.
+assert.equal(matesOf('bard', 1).length, 4);
+assert.equal(matesOf('thief', 1).length, 1);
+assert.ok(actions(start({}, { fight: 'karen' })).find((a) => a.id === 'run')?.off);
+b = start({ items: { growler: 9 } }, { fight: 'trump', k: 0.4 });
+let words = '';
+for (let i = 0; i < 9 && !b.over; i++) words += act(b, { id: 'item:growler' }).map((n) => n.t).join(' ');
+assert.equal(b.over, 'won');
+assert.match(words, /golf cart/);
+// Trump brings eight people; with the maga echo only one, who hurts nobody but himself.
+b = start({}, { fight: 'trump' });
+assert.equal(b.them.length, 8);
+b = start({}, { fight: 'trumpmaga' });
+assert.equal(b.them.length, 3);
+assert.equal(b.order[0], b.them[1].id); // always first, or nobody would see what he does
+// Every echo in a fight leaves somebody to fight, and every cheat code and secret of the site has an echo.
+for (const odd of Object.keys(ODD)) for (const fight of ['bandits', 'camper']) assert.ok(start({}, { fight, edge: { odd } }).them.length);
+const known = ['cheat-log.js', 'achievements.js'].flatMap((f) => [.../(?:ALL_CHEATS|SECRETS) = \[([^\]]*)\]/.exec(readFileSync(new URL(`../src/lib/${f}`, import.meta.url), 'utf8'))[1].matchAll(/^\s*'([^']+)'/gm)].map((m) => m[1]));
+assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
+// The fare is paid once, a walk has nights, and there is a second try against the bosses of the road.
+{
+	const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+	g.hero.gold = 500;
+	g.at = 'bayside';
+	g.scene = 'travel';
+	const to = destinations(g).find((d) => d.rides.includes('carriage') && d.km > 90 && fare(g, d.km, 'carriage') < 500);
+	Object.assign(g, { going: to, scene: 'ride' });
+	const i = view(g).options.findIndex((o) => o.t === 'By carriage');
+	const price = fare(g, to.km, 'carriage');
+	choose(g, i);
+	assert.ok(g.hero.gold >= 500 - price && g.trip !== undefined, 'paid once');
+	const w = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+	w.at = 'bayside';
+	const far = destinations(w).filter((d) => d.km >= 135)[0];
+	const from = w.day * 24 + w.hour;
+	travel(w, far.id, 'walk');
+	while (w.trip) onward(w);
+	assert.ok(w.day * 24 + w.hour - from >= far.km / 4.5 + 9 * Math.floor(far.km / 45) - 2, 'nights');
+}
+// Two tabs: saving one game leaves the one from the other tab alone, and no win gets lost.
+{
+	const box = new Map();
+	globalThis.localStorage = /** @type {any} */ ({ getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) });
+	const { readSaves, refresh, writeSaves } = await import('../src/lib/adventure/saves.js');
+	const game = (name, seed) => newGame({ name, cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed });
+	const [one, two] = [readSaves(), readSaves()];
+	one.slots[0] = game('One', 1);
+	writeSaves(one, 0);
+	two.slots[1] = game('Two', 2);
+	two.wins.thief = 1;
+	writeSaves(two, 1);
+	one.slots[0].day = 9;
+	writeSaves(one, 0);
+	const now = readSaves();
+	assert.deepEqual(now.slots.map((g) => g?.hero.name ?? null), ['One', 'Two', null]);
+	assert.equal(now.slots[0].day, 9);
+	assert.equal(now.wins.thief, 1);
+	refresh(two);
+	assert.equal(two.slots[0].day, 9);
+}
+console.log(`ok: ${fights} fights with every action, and the special rules`);

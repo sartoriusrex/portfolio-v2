@@ -65,7 +65,7 @@ Run `npm run build` and `npm run check` before every commit. `check` should repo
 - **Every push costs Netlify build minutes.** Work on a feature branch, batch the
   commits, and push only when I ask for it. Agents: commit, never push.
 - Issues and plans live in GitHub issues on `sartoriusrex/portfolio-v2` (for example
-  #46 Deus Mode, #48 the planned D&D adventure).
+  #46 Deus Mode, #48 the D&D adventure).
 
 ## Project layout
 
@@ -246,7 +246,9 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `liquid-neon-lava.settings` | `{palette, useCustom, custom, deus: {…}}` | liquid neon |
 | `green-glass-terminal.progress` | `{seen, done, deus}` | terminal page |
 | `secrets.olympus` | `{secrets, played, won, terminal, unlocked, zeusPending}` | `lib/achievements.js` |
-| `secrets.deus` | `{until}` or `{forever: true}` (admin) | `lib/deus.js` |
+| `adventure.saves` | `{v, slots: [game or null, ×3], wins: {class: times}}` | `lib/adventure/saves.js` |
+| `adventure.at` | ms of the last save (kept 3 months from then) | `lib/adventure/saves.js` |
+| `secrets.deus` | `{until}`, `{paused: msLeft}` or `{forever: true}` (admin, or a win as the Ventriloquist) | `lib/deus.js` |
 | `secrets.deusCheat` | `{at}`: last Deus cheat (cooldown) | `lib/deus.js` |
 | `secrets.bulletTime` | `{until}` / `{paused: msLeft}` / `{ended}` | `lib/bullet-time.js` |
 | `secrets.cheats` | `[names]` of cheats used (badge) | `lib/cheat-log.js`, `konami.js` |
@@ -260,8 +262,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 before any other script reads storage): every page load stores `site.lastVisit`. If
 the previous visit was more than 30 days ago, **every** key is wiped except those in
 `KEEP` (`motion`, an accessibility choice, and `site.lastVisit`). New keys are covered
-automatically. Exceptions go in `KEEP`. Planned: the D&D adventure (#48) keeps its save
-in `KEEP` and expires it itself after 3 months.
+automatically. Exceptions go in `KEEP`. The adventure's two keys are in it, and expire 3 months after
+the last time somebody played.
 
 Pages without `Base`/`Roll` (`roll.astro`, `natural-20.astro`, the admin page) include
 `<Keep />` and `<AudioUnlock />` themselves.
@@ -276,7 +278,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 |------|--------|-----------|
 | ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: the game pad in the T box, or swipe the arrows and tap twice) | `pad-codes.js` → `konami.js` |
 | BABA ↑↓ BA ←→ BA | four turtles share a pizza; an extra life (badge name: `turtles`) | `pad-codes.js` → `scenes/turtles.js` |
-| ↑←↓← | lost in a foggy wood, then on to a Roll page not found yet (badge name: `lostwoods`). Off on the pages that use the arrow keys (`ARROW_PAGES`: the 7 games, paint, keyboard) | `pad-codes.js` → `scenes/woods.js` |
+| ↑←↓← | lost in a foggy wood, then on to a Roll page not found yet (badge name: `lostwoods`). Off on the pages that use the arrow keys (`ARROW_PAGES`: the 7 games, paint, keyboard). No code of any kind works while the adventure is open (`screenTaken`) | `pad-codes.js` → `scenes/woods.js` |
 | `iddqd` | rain of fire | `cheats.js` |
 | `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
@@ -469,7 +471,7 @@ the Goat to 50%). The player never slows. Hearts, Solitaire and Noodle Maze aren
 affected. Games read `bulletTimeActive()` live, draw `drawSlowBadge()` in the HUD,
 store `slow: true` on scores and show `slowMark()` (⏱). Green "⏱ BULLET m:ss" badge on
 every page, stacked under the Deus one. `pauseBulletTime` / `resumeBulletTime`
-exist for the D&D adventure; nothing calls them yet.
+stop and restart its clock while somebody plays the adventure.
 
 ## Secrets, the Goat and other site-wide surprises
 
@@ -629,6 +631,52 @@ features and Roll-page-only features. It also has the "Deus Mode (no timer)" swi
 | `OLYMPUS`, `SECRET_INFO` | hand-written |
 | `SITEWIDE`, `ROLL_ONLY` | hand-written |
 
+### The adventure
+
+A text adventure with dice (#48): option 5 of the terminal page, `green-glass-terminal.html#adventure`,
+and `./adventure` in room 7 of terminal mode. Same game and same saves everywhere.
+
+| Where | What |
+|-------|------|
+| `src/lib/adventure/game.js` | the engine: `newGame`, `view` (what to show), `choose` (what was picked). No DOM; a game is plain data |
+| `src/lib/adventure/story/` | the story, as scenes: towns, side quests (`quests.js`, `west.js`), bosses, Karl and Donut (`karl.js`), road, jobs |
+| `src/lib/adventure/story/echoes.js` | what every cheat code and every secret of the site does in the game. A new one needs an entry here, or `adventure-test.mjs` fails |
+| `src/lib/adventure/saves.js`, `wins.js` | three saved games, files to download and load, what a win unlocks |
+| `src/scripts/adventure/screen.js`, `text.js`, `shared.js` | the screen on the terminal page, the one in terminal mode, and what they share (also stops the Deus and Bullet Time clocks) |
+| `src/pages/user-directory.astro` | the prize: every page, command, secret and cheat code. Locked without a win |
+
+A new side quest needs an entry in `QUESTS` (`game.js`), a rumor in `GOSSIP` (`towns.js`), a card for the
+ending in `CARDS` (`bosses.js`), and its place in the computer player's goals (`scripts/adventure-play.mjs`).
+
+### The adventure's admin pages
+
+The D&D adventure (#48) is too big for one section, so it gets its own admin pages, linked
+from the contents of the admin page and hidden the same way.
+
+| Page | Shows |
+|------|-------|
+| `admin-chicken-9-world.html` | every map (world, regions, places) as pictures or as terminal text |
+| `admin-chicken-9-rules.html` | classes, gear, spells, monsters, and the odds of dying, measured in the browser |
+| `admin-chicken-9-story.html` | every scene and choice, read from the game itself |
+| `admin-chicken-9-tools.html` | test tools: jump to any scene, set quests, items and wins, manage the saves |
+
+The maps come from `src/lib/adventure/`: `world.js` (coasts, rivers, roads, places, landmarks, in
+km), `local-maps.js` (the plan of each town, mine and ruin), `pixels.js` (colors and little
+pictures), `maps.js` (turns them into a picture or into text). A new place needs an entry in
+`PLACES` and a plan with the same id in `LOCAL`.
+
+Fights: `rules.js` holds the tables, `combat.js` plays them (no DOM; a battle is plain data and
+can be saved in the middle). Nobody sets monster strength by hand: before a fight, `tune()` plays
+it a few hundred times and scales the enemies until the chance of dying matches the `risk` in
+`rules.js` (required bosses: `bossRisk`, the dragon: `dragonRisk`). After changing a number, run
+the scripts:
+
+```sh
+node scripts/adventure-test.mjs            # every action of every class, and the special rules
+node scripts/adventure-play.mjs 48         # whole games by a computer player: hours, deaths, wins
+node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, dragon, rounds)
+```
+
 ## Accessibility, motion, mobile and sound
 
 - **Motion.** `<html class="motion-off">` is decided inline in the `<head>` before
@@ -764,6 +812,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
 | add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
+| add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
 | add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |
 | add a localStorage key | wrap every access; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |

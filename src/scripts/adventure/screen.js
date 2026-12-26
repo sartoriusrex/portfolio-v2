@@ -1,0 +1,443 @@
+// The adventure's screen on the terminal page (issue #48). All rules and words
+// are in src/lib/adventure; this only draws view() and passes choices to
+// choose(). Opened by the terminal's menu (option 5) and by #adventure.
+//
+// Keys: number, or arrows and Enter, or a tap. M map, I bag, C character,
+// J journal, S save, ? help, Esc back.
+
+import './screen.css';
+import { figures } from '../../lib/adventure/combat.js';
+import { BOSSES, deeds, keys, newGame, QUESTS, revive, view } from '../../lib/adventure/game.js';
+import '../../lib/adventure/story/index.js';
+import { LOCAL } from '../../lib/adventure/local-maps.js';
+import { paint, placeLegend, placePicture, regionPicture, worldPicture } from '../../lib/adventure/maps.js';
+import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
+import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
+import { placeById, REGIONS } from '../../lib/adventure/world.js';
+import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
+import { ARROWS, flewAway, HELP, holdTimers, NO_AIM, pickAndSave, tellGame, toward, usable, useNow } from './shared.js';
+
+/** Makes an element. Text always goes in as text, never as HTML. */
+function el(tag, props = {}, ...kids) {
+	const e = document.createElement(tag);
+	for (const [k, v] of Object.entries(props)) {
+		if (v === undefined || v === false) continue;
+		if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+		else if (k === 'cls') e.className = v;
+		else e.setAttribute(k, v === true ? '' : String(v));
+	}
+	e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
+	return e;
+}
+const signed = (n) => (n < 0 ? String(n) : `+${n}`);
+const paragraphs = (text) => text.split(/\n\n+/).filter(Boolean).map((t) => el('p', {}, t));
+
+let isOpen = false;
+/** @param {{ onClose?: () => void }} [opts] */
+export function openAdventure({ onClose } = {}) {
+	if (isOpen) return;
+	isOpen = true;
+	const saves = readSaves();
+	const release = holdTimers();
+	/** @type {any} */
+	let g = null;
+	let slot = 0;
+	let saved = true;
+	/** What the screen shows: { draw, esc } */
+	let page = null;
+	/** A choice inside a choice: which enemy, which kind. */
+	let ask = null;
+
+	const root = el('section', { cls: 'adv', 'aria-label': 'The adventure' });
+	const under = [...document.body.children].filter((x) => !x.hasAttribute('inert'));
+	document.body.append(root);
+	under.forEach((x) => x.setAttribute('inert', ''));
+	document.documentElement.classList.add('adv-on');
+
+	function close() {
+		if (!isOpen) return;
+		isOpen = false;
+		document.removeEventListener('keydown', onKey, true);
+		under.forEach((x) => x.removeAttribute('inert'));
+		document.documentElement.classList.remove('adv-on');
+		root.remove();
+		release();
+		onClose?.();
+	}
+	function save() {
+		if (!g) return;
+		saves.slots[slot] = g;
+		saved = writeSaves(saves, slot);
+	}
+	const show = (p) => {
+		page = p;
+		draw();
+	};
+
+	// ------------------------------------------------------------ building blocks
+
+	/** @type {HTMLButtonElement[]} */
+	let buttons = [];
+	/** Numbered choices. key: what to type (else the next free number). */
+	function choices(list) {
+		buttons = [];
+		const taken = new Set(list.map((o) => o.key).filter(Boolean));
+		let n = 0;
+		return el('ol', { cls: 'adv-options' }, list.map((o) => {
+			if (!o.key) do n += 1; while (taken.has(String(n)));
+			const key = o.key ?? String(n);
+			const b = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', 'data-key': key, 'aria-disabled': Boolean(o.off) && 'true', onclick: () => !o.off && o.go() },
+				el('span', { cls: 'adv-key', 'aria-hidden': 'true' }, key), el('span', { cls: 'adv-label' }, o.t, (o.note || o.off) && el('small', {}, ` ${[o.note, o.off].filter(Boolean).join('. ')}`))));
+			if (o.on) b.addEventListener('focus', o.on);
+			buttons.push(b);
+			return el('li', {}, b);
+		}));
+	}
+	const bar = (label, now, max, cls) => el('span', { cls: `adv-bar ${cls}` }, el('i', { style: `width:${Math.max(0, Math.min(100, (now / max) * 100))}%`, 'aria-hidden': 'true' }), el('b', {}, `${label} ${now}/${max}`));
+	function status(v) {
+		const s = v.status;
+		return el('header', { cls: 'adv-status' }, el('span', { cls: 'adv-name' }, `${s.name}, ${s.cls}, level ${s.level}`), bar('Health', s.hp, s.maxHp, 'hp'), bar('Magic', s.mp, s.maxMp, 'mp'), el('span', {}, `${s.gold} gold`), el('span', {}, `Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`));
+	}
+	const TOOLS = [['m', 'Map', () => show(mapPage())], ['i', 'Bag', () => show(bagPage)], ['c', 'Character', () => show(sheetPage)], ['j', 'Journal', () => show(journalPage)], ['s', 'Save', () => show(savePage)], ['?', 'Help', () => show(helpPage)]];
+	const tools = () => el('nav', { cls: 'adv-tools', 'aria-label': 'Game' }, TOOLS.map(([k, t, f]) => el('button', { type: 'button', onclick: f }, el('kbd', { 'aria-hidden': 'true' }, k.toUpperCase()), ` ${t}`)));
+	const heading = (t) => el('h2', { tabindex: '-1' }, t);
+	const news = (list) => list.length > 0 && el('div', { cls: 'adv-news' }, list.map((n) => el('p', { cls: n.c ?? '' }, n.t)));
+
+	/** Drawing the big maps takes a moment, so they are kept. @type {Record<string, any>} */
+	const pictures = {};
+	const picture = (id) => (pictures[id] ??= id === 'world' ? worldPicture() : LOCAL[id] && !id.startsWith('region:') ? placePicture(id) : regionPicture(id.slice(7)));
+	/**
+	 * A map with a pin. tap(id): a place or spot was tapped.
+	 * @returns {{ box: HTMLElement, pin: (id?: string) => void }}
+	 */
+	function map(id, { here, tap, names = true } = {}) {
+		const p = picture(id);
+		const canvas = /** @type {HTMLCanvasElement} */ (el('canvas', { role: 'img', 'aria-label': `Map: ${p.title}` }));
+		paint(canvas, p, { zoom: 2, names, here });
+		const mark = el('span', { cls: 'adv-pin', 'aria-hidden': 'true' });
+		mark.hidden = true;
+		const inner = el('div', { cls: `adv-map-inner${id === 'world' ? ' wide' : ''}` }, canvas, mark);
+		const box = el('div', { cls: 'adv-map' }, inner);
+		const pin = (to) => {
+			const l = p.labels.find((x) => x.id === to);
+			mark.hidden = !l;
+			if (!l) return;
+			mark.style.left = `${(l.x / p.pixels.w) * 100}%`;
+			mark.style.top = `${(l.y / p.pixels.h) * 100}%`;
+			if (inner.offsetWidth > box.clientWidth) box.scrollTo({ left: (l.x / p.pixels.w) * inner.offsetWidth - box.clientWidth / 2 });
+		};
+		if (tap)
+			canvas.addEventListener('click', (e) => {
+				const r = canvas.getBoundingClientRect();
+				const [x, y] = [((e.clientX - r.left) / r.width) * p.pixels.w, ((e.clientY - r.top) / r.height) * p.pixels.h];
+				// The labels sit at the foot of things: aim a little higher.
+				const l = p.labels.filter((q) => q.id).map((q) => [Math.hypot(q.x - x, q.y - (id === 'world' ? 6 : 14) - y), q]).sort((a, b) => a[0] - b[0])[0];
+				if (l && l[0] < 40) tap(l[1].id);
+			});
+		if (here) setTimeout(() => pin(names && id === 'world' ? here : undefined));
+		return { box, pin };
+	}
+
+	// ------------------------------------------------------------ before the game
+
+	const titlePage = {
+		esc: close,
+		draw: () => {
+			refresh(saves);
+			const games = saves.slots.map((s, i) => ({ s, i })).filter((x) => x.s);
+			const free = saves.slots.findIndex((s) => !s);
+			return [
+				el('pre', { cls: 'adv-logo', 'aria-hidden': 'true' }, '      /\\                 /\\\n     /  \\_    __     ___/  \\\n    / ^    \\_/  \\___/   ^   \\\n   /   ^  ^   ^     ^  ^  ^  \\'),
+				heading('The Black Dragon of the Devil’s Horns'),
+				el('p', {}, 'A choose-your-own adventure with dice. It takes several hours, and most people lose the first time.'),
+				choices([
+					...games.map(({ s, i }) => ({ t: `Continue: ${s.hero.name} the ${CLASSES[s.hero.cls].name}`, note: `day ${s.day}, level ${s.hero.level}, ${placeById[s.at]?.name ?? 'on the road'}${s.won ? ', won' : ''}`, go: () => play(i) })),
+					{ t: 'Start a new adventure', off: free < 0 ? 'all three places are taken: delete one first' : '', go: () => show(newPage(free)) },
+					{ t: 'Load a game from a file', off: free < 0 ? 'all three places are taken: delete one first' : '', go: () => load(free) },
+					...(Object.keys(saves.wins).length ? [{ t: 'The user directory', note: 'your prize', go: () => (location.href = '/user-directory.html') }] : []),
+					...(games.length ? [{ t: 'Delete a game', go: () => show(deletePage) }] : []),
+					{ t: 'Back to the terminal', go: close },
+				]),
+				el('p', { cls: 'dim' }, `Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Nothing leaves your browser. Some browsers (Safari) may forget sites you haven’t opened for a week: press S in the game to keep a copy as a file, or to move it to your phone.`),
+			];
+		},
+	};
+	const deletePage = {
+		esc: () => show(titlePage),
+		draw: () => [heading('Delete a game'), el('p', {}, 'Which one? It can’t be undone.'), choices([
+			...saves.slots.map((s, i) => s && { t: `${s.hero.name} the ${CLASSES[s.hero.cls].name}, day ${s.day}`, go: () => { saves.slots[i] = null; writeSaves(saves, i); show(titlePage); } }).filter(Boolean),
+			{ t: 'None of them', go: () => show(titlePage) },
+		])],
+	};
+	function load(into) {
+		const input = /** @type {HTMLInputElement} */ (el('input', { type: 'file', accept: '.json,application/json' }));
+		input.addEventListener('change', async () => {
+			const file = input.files?.[0];
+			const f = file && file.size < 2e6 ? fromFile(await file.text()) : null;
+			if (!f) return show({ esc: () => show(titlePage), draw: () => [heading('That didn’t work'), el('p', {}, 'This file isn’t a saved adventure, or it’s from a different version.'), choices([{ t: 'Back', go: () => show(titlePage) }])] });
+			for (const [c, n] of Object.entries(f.wins)) saves.wins[c] = Math.max(saves.wins[c] ?? 0, n);
+			saves.slots[into] = f.game;
+			writeSaves(saves, into);
+			play(into);
+		});
+		input.click();
+	}
+	function newPage(into) {
+		let name = '';
+		let cls = '';
+		/** @type {number[]} */
+		let rolls = [];
+		const start = (c) => {
+			cls = c;
+			rolls = STATS.map(() => 1 + Math.floor(Math.random() * 6));
+			show(rollPage);
+		};
+		const begin = () => {
+			g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) });
+			refresh(saves);
+			const free = saves.slots.findIndex((s) => !s);
+			if (free < 0) {
+				g = null;
+				return show(titlePage);
+			}
+			slot = free;
+			tellGame(g);
+			save();
+			show(gamePage);
+		};
+		const namePage = {
+			esc: () => show(titlePage),
+			draw: () => {
+				const input = /** @type {HTMLInputElement} */ (el('input', { type: 'text', maxlength: 20, id: 'adv-name', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go' }));
+				input.value = name;
+				buttons = [];
+				setTimeout(() => input.focus());
+				return [heading('A new adventure'), el('form', { cls: 'adv-form', onsubmit: (e) => { e.preventDefault(); name = input.value.trim().slice(0, 20); if (name) show(classPage); } }, el('label', { for: 'adv-name' }, 'What is your name?'), input, el('button', { type: 'submit' }, 'That’s my name')), el('p', { cls: 'dim' }, 'It stays in this browser. The dragon will know it anyway.')];
+			},
+		};
+		const classPage = {
+			esc: () => show(namePage),
+			draw: () => {
+				const can = unlocked(saves.wins);
+				return [heading(`What are you, ${name}?`), choices(Object.entries(CLASSES).filter(([c]) => can.includes(c)).map(([c, k]) => ({ t: k.name, note: `${k.blurb} ${k.weak}`, go: () => start(c) }))), el('p', { cls: 'dim' }, can.includes('ventriloquist') ? 'That’s everybody.' : 'There are others. They’re waiting for you to win.')];
+			},
+		};
+		const rollPage = {
+			esc: () => show(classPage),
+			draw: () => {
+				const k = CLASSES[cls];
+				return [heading(`${name} the ${k.name}`), el('p', {}, k.noDice ? 'No dice. Nobody dares to roll against that hair.' : 'One die for every ability:'), table(STATS.map((s, i) => [s, k.noDice ? String(k.stats[s]) : `${k.stats[s]} + ${rolls[i]} = ${k.stats[s] + rolls[i]}`, signed(bonus(k.stats[s] + (k.noDice ? 0 : rolls[i])))]), ['Ability', 'Value', 'Bonus']), choices([{ t: 'Begin', go: begin }, ...(k.noDice ? [] : [{ t: 'Roll again', note: 'nobody is looking', go: () => start(cls) }]), { t: 'Somebody else', go: () => show(classPage) }])];
+			},
+		};
+		return namePage;
+	}
+	function play(i) {
+		refresh(saves);
+		if (!saves.slots[i]) return show(titlePage);
+		slot = i;
+		ask = null;
+		g = saves.slots[i];
+		tellGame(g);
+		save();
+		show(gamePage);
+	}
+	const table = (rows, head) => el('table', {}, el('thead', {}, el('tr', {}, head.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c, i) => el(i ? 'td' : 'th', i ? {} : { scope: 'row' }, c))))));
+
+	// ------------------------------------------------------------ the game
+
+	function pick(i, more) {
+		ask = null;
+		saved = pickAndSave(saves, slot, i, more);
+		const path = flewAway(saves, slot);
+		if (path) {
+			setTimeout(() => isOpen && (location.href = path), 2200);
+			buttons = [];
+			return show({ esc: () => {}, draw: () => [el('div', { cls: 'adv-end' }, heading('88 MILES PER HOUR'), el('p', {}, 'Two lines of fire on the road. Your game is saved right here. You, on the other hand...'))] });
+		}
+		show(gamePage);
+	}
+	const gamePage = {
+		esc: () => (ask ? ((ask = null), draw()) : show(savePage)),
+		draw: () => {
+			const v = view(g);
+			if (v.ending) return ending(v);
+			if (v.fighters) return fight(v);
+			const travel = v.map;
+			const town = g.scene === 'town';
+			let m = null;
+			const list = v.options.map((o, i) => ({
+				t: o.t, note: o.note, off: o.off, key: o.spot ? String(o.spot) : undefined, go: () => pick(i),
+				on: travel && o.place ? () => m?.pin(o.place) : town && o.spot ? () => m?.pin(String(o.spot)) : undefined, id: o.place ?? (o.spot && String(o.spot)),
+			}));
+			const tap = (id) => {
+				const i = v.options.findIndex((o) => (travel ? o.place : String(o.spot)) === id);
+				if (i >= 0) pick(i);
+			};
+			if (travel) m = map('world', { here: g.at, tap });
+			else if (town) m = map(g.at, { tap, names: false });
+			const words = el('div', { cls: 'adv-words' }, heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
+			if (travel) buttons.forEach((b, i) => (b.dataset.place = v.options[i].place ?? ''));
+			return [status(v), el('div', { cls: m ? `adv-two${travel ? ' travel' : ''}` : '' }, m && m.box, words), tools()];
+		},
+	};
+	function fight(v) {
+		const b = g.battle;
+		const side = (list, label) => el('ul', { 'aria-label': label }, list.map((x) => el('li', { cls: x.hp > 0 ? '' : 'out' }, el('span', {}, x.name), bar('', x.hp, x.maxHp, 'hp'))));
+		let list;
+		if (b.over === 'lost' && hasExtraLife()) list = [{ t: 'Use your extra life', note: 'the green mushroom. Back on your feet, in the middle of the fight', go: () => { if (takeExtraLife()) revive(g); save(); draw(); } }, { t: 'Keep it. Everything goes dark', go: () => pick(0) }];
+		else if (ask) {
+			const o = v.options[ask.i];
+			const more = ask.more;
+			if (o.kinds && !more.kind) list = Object.entries(o.kinds).map(([kind, t]) => ({ t, go: () => next(ask.i, { ...more, kind }) }));
+			else list = b.them.filter((x) => x.hp > 0).map((x) => ({ t: x.name, note: `${x.hp} health`, go: () => pick(ask.i, { ...more, target: x.id }) }));
+			list.push({ t: 'Something else', go: () => { ask = null; draw(); } });
+		} else list = v.options.map((o, i) => ({ t: o.t, note: o.note, off: o.off, go: () => next(i, {}) }));
+		function next(i, more) {
+			const o = v.options[i];
+			if (o.kinds && !more.kind) return void ((ask = { i, more }), draw());
+			// The kinds that hit everybody, or only you, need no enemy.
+			if (o.aim && !NO_AIM.includes(more.kind)) return void ((ask = { i, more }), draw());
+			pick(i, more);
+		}
+		return [status(v), heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`), el('div', { cls: 'adv-sides' }, side(v.fighters.us, 'Your side'), side(v.fighters.them, 'The others')), news(v.news), choices(list), tools()];
+	}
+	function ending(v) {
+		const can = unlocked(saves.wins);
+		return [el('div', { cls: 'adv-end' }, heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
+	}
+
+	// ------------------------------------------------------------ the pages behind the keys
+
+	const backToGame = () => show(gamePage);
+	const back = [{ t: 'Back to the game', go: backToGame }];
+	function mapPage(which) {
+		const region = placeById[g.at]?.region;
+		const at = which ?? (g.battle || g.trip ? 'world' : 'here');
+		const id = at === 'world' ? 'world' : at === 'region' ? `region:${region}` : g.at;
+		return {
+			esc: backToGame,
+			draw: () => {
+				const list = choices([...back, ...[['here', placeById[g.at]?.name], ['region', REGIONS.find((r) => r.id === region)?.name], ['world', 'The whole peninsula']].filter(([k, n]) => k !== at && n && (k !== 'region' || g.at !== 'citadel')).map(([k, n]) => ({ t: n, go: () => show(mapPage(k)) }))]);
+				return [heading(picture(id).title), map(id, { here: at === 'here' ? undefined : g.at, names: at !== 'here' }).box, at === 'here' && el('ol', { cls: 'adv-legend' }, placeLegend(g.at).map((l) => el('li', {}, `${l.name}. ${l.note}`))), list];
+			},
+		};
+	}
+	const bagPage = {
+		esc: backToGame,
+		draw: () => {
+			const h = g.hero;
+			const items = Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]);
+			return [heading('Your bag'), el('p', {}, `${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name}${h.weapon.up ? ` +${h.weapon.up}` : ''}. Armor: ${ARMOR[h.armor.id].name}${h.armor.up ? ` +${h.armor.up}` : ''}.`),
+				h.gear.length > 0 && el('ul', {}, h.gear.map((x) => el('li', {}, `${GEAR[x].name}. ${GEAR[x].note}`))),
+				el('p', { cls: 'dim' }, items.length ? 'Pick something to use it now. In a fight you use things from the list there.' : 'There’s nothing else in it but sand.'),
+				choices([...back, ...items.map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } }))])];
+		},
+	};
+	const sheetPage = {
+		esc: backToGame,
+		draw: () => {
+			const h = g.hero;
+			const f = figures(h);
+			return [heading(`${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`), el('p', {}, `Health ${h.hp}/${f.maxHp}, magic ${h.mp}/${f.maxMp}, armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`), table(STATS.map((s) => [s, String(f.stats[s]), signed(bonus(f.stats[s]))]), ['Ability', 'Value', 'Bonus']), el('ul', {}, h.spells.map((s) => el('li', {}, `${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`))), choices(back)];
+		},
+	};
+	const journalPage = {
+		esc: backToGame,
+		draw: () => {
+			const line = (k, name, state) => el('li', { cls: state === 'done' ? 'good' : state === 'lost' ? 'dim' : '' }, `${name}${{ done: ': done', lost: ': lost', open: '' }[state] ?? ''}`);
+			const quests = Object.entries(QUESTS).filter(([k]) => g.quests[k]);
+			const beaten = Object.entries(BOSSES).filter(([k]) => g.bosses[k]);
+			return [heading('Journal'), el('p', {}, `The black dragon lives on the tallest peak of the Devil’s Horns. To get up there you need two keys (you have ${keys(g)}) and at least three finished quests. The more you have done, the better your chances: so far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`),
+				quests.length > 0 && el('h3', {}, 'Quests'), quests.length > 0 && el('ul', {}, quests.map(([k, n]) => line(k, n, g.quests[k]))),
+				beaten.length > 0 && el('h3', {}, 'Beaten'), beaten.length > 0 && el('ul', {}, beaten.map(([k, n]) => line(k, n, 'done'))),
+				g.parcel && el('p', {}, `A parcel for ${placeById[g.parcel.to].name}: ${g.parcel.pay} gold.`),
+				el('h3', {}, 'Clues'), g.clues.length ? el('ul', {}, g.clues.map((c) => el('li', {}, c.text))) : el('p', { cls: 'dim' }, 'None yet. People talk in taverns and carriages.'), choices(back)];
+		},
+	};
+	const savePage = {
+		esc: backToGame,
+		draw: () => {
+			const name = fileName(g);
+			const file = new File([toFile(g, saves.wins)], name, { type: 'application/json' });
+			const share = Boolean(navigator.canShare?.({ files: [file] }));
+			return [heading('Save'), el('p', {}, saved ? `Saved. This browser keeps it for ${KEEP_DAYS / 30} months after you last played.` : 'This browser doesn’t let the game save anything (storage is blocked). Keep a file, or it’s gone when you close the page.'), el('p', {}, 'With a file you can go on in another browser, or on your phone: choose “Load a game from a file” there.'), choices([...back,
+				{ t: 'Download it as a file', go: () => { const a = /** @type {HTMLAnchorElement} */ (el('a', { href: URL.createObjectURL(file), download: name })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); } },
+				...(share ? [{ t: 'Send it to yourself', note: 'mail, messages, AirDrop', go: () => navigator.share({ files: [file], title: 'My adventure' }).catch(() => {}) }] : []),
+				{ t: 'Leave the game', note: 'you can go on later', go: () => { g = null; show(titlePage); } }])];
+		},
+	};
+	const helpPage = {
+		esc: backToGame,
+		draw: () => [heading('Help'), el('ul', {}, HELP.map((t) => el('li', {}, t))), choices(back)],
+	};
+
+	// ------------------------------------------------------------ drawing and keys
+
+	function draw() {
+		root.replaceChildren(...page.draw().filter(Boolean));
+		root.scrollTop = 0;
+		const h = /** @type {HTMLElement|null} */ (root.querySelector('h2'));
+		if (!root.querySelector('form')) h?.focus({ preventScroll: true });
+	}
+	let typed = '';
+	let typing = 0;
+	function press(key) {
+		const b = buttons.find((x) => x.dataset.key === key);
+		if (b) b.click();
+	}
+	function onKey(e) {
+		if (!isOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+		const field = e.target instanceof HTMLInputElement;
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			e.stopPropagation();
+			return page.esc();
+		}
+		if (field) return;
+		// Nothing typed here reaches the page underneath (the cheat codes check for themselves: screenTaken in secrets/fx.js).
+		if (e.key.length === 1) e.stopPropagation();
+		if (e.repeat && (e.key === 'Enter' || e.key === ' ')) return e.preventDefault();
+		if (/^\d$/.test(e.key)) {
+			e.preventDefault();
+			clearTimeout(typing);
+			typed += e.key;
+			const now = typed;
+			// "1" may become "12": wait a moment, if there is such a choice.
+			if (buttons.some((b) => b.dataset.key !== now && b.dataset.key?.startsWith(now))) typing = window.setTimeout(() => { typed = ''; press(now); }, 600);
+			else {
+				typed = '';
+				press(now);
+			}
+			return;
+		}
+		if (e.key === 'Enter' && typed) {
+			e.preventDefault();
+			clearTimeout(typing);
+			const now = typed;
+			typed = '';
+			return press(now);
+		}
+		if (e.key === 'Enter' && !(document.activeElement instanceof HTMLButtonElement) && buttons.length === 1) {
+			e.preventDefault();
+			return buttons[0].click();
+		}
+		const arrow = ARROWS[e.key];
+		if (arrow && buttons.length) {
+			e.preventDefault();
+			if (page === gamePage && g.scene === 'travel') {
+				const id = toward(buttons.map((b) => b.dataset.place ?? '').filter(Boolean), document.activeElement?.dataset?.place || g.at, arrow);
+				return buttons.find((b) => id && b.dataset.place === id)?.focus();
+			}
+			const i = buttons.indexOf(/** @type {any} */ (document.activeElement));
+			const by = arrow[0] + arrow[1];
+			return buttons[i < 0 ? (by > 0 ? 0 : buttons.length - 1) : (i + by + buttons.length) % buttons.length].focus();
+		}
+		const tool = g && ![titlePage, deletePage].includes(page) && TOOLS.find(([k]) => k === e.key.toLowerCase());
+		if (tool) {
+			e.preventDefault();
+			/** @type {() => void} */ (tool[2])();
+		}
+	}
+	document.addEventListener('keydown', onKey, true);
+	show(titlePage);
+}

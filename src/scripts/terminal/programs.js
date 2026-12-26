@@ -317,7 +317,7 @@ export async function pokeCats(ctx) {
 export async function dos(ctx) {
 	ctx.out(line('DennisDOS 20.0, in a window, in a terminal, on a website.', C.head));
 	for (;;) {
-		ctx.out(line(), '  1  Answer a riddle', '  2  Answer a question', '  3  Hear a joke', '  4  Pass through the green glass door', '  5  Exit to Linux');
+		ctx.out(line(), '  1  Answer a riddle', '  2  Answer a question', '  3  Hear a joke', '  4  Pass through the green glass door', '  5  Go on an adventure (several hours, with dice)', '  6  Exit to Linux');
 		const n = (await ctx.ask('C:\\>')).trim().toLowerCase();
 		if (n === '1') {
 			const r = pickOne(RIDDLES);
@@ -352,9 +352,16 @@ export async function dos(ctx) {
 					break;
 				}
 			}
-		} else if (/^(5|exit|quit|q)$/.test(n)) return;
-		else if (n) ctx.out(line('Bad command or option. Choose 1-5.', C.err));
+		} else if (n === '5') await quest(ctx);
+		else if (/^(6|exit|quit|q)$/.test(n)) return;
+		else if (n) ctx.out(line('Bad command or option. Choose 1-6.', C.err));
 	}
+}
+
+/** The adventure (issue #48), in letters. Loaded when somebody starts it. */
+export async function quest(ctx) {
+	const { adventure } = await import('../adventure/text.js');
+	await adventure(ctx);
 }
 
 // ---------------------------------------------------------------- 8 Strider

@@ -82,11 +82,11 @@ const EXTRA: Record<string, string[]> = {
 		'Cats by Vecteezy, credited on the page.',
 	],
 	'green-glass-terminal': [
-		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, plus 5 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-4." MENU goes back.',
+		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, 5 the adventure (own pages, see the contents), plus 6 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-5." MENU goes back.',
 		'Riddles (5): 3 tries, then the answer; counts only when solved. Questions (10, about the visitor): any answer counts, with a witty reply. Jokes (10): setup, Enter, punchline. Unseen ones come first. Progress line on the menu: "Riddles 2/5 · Questions 4/10 · Jokes 7/10".',
 		'Storage: "green-glass-terminal.progress" = {seen, done, deus}.',
 		'Finishing 5/5 riddles + 10/10 questions + 10/10 jokes is only one of the Deus Mode requirements (see "Deus Mode: what Olympus wants" below). If the rest is missing: "Olympus is watching, but not yet impressed. Still to do: win at Hearts · win at Solitaire · play every game (3/5) · find secrets (4/10)." and the menu shows "Olympus still wants: …" under the progress line.',
-		'When everything is met (checked here on load, at the menu and after each finished item, and on every other page the moment the last thing happens): "*** ACHIEVEMENT UNLOCKED: DEUS MODE ***" and Zeus. After that, DEUS / ZEUS or option 5 restarts the 15 minutes; before, DEUS / ZEUS is just an unknown command and option 5 does not exist.',
+		'When everything is met (checked here on load, at the menu and after each finished item, and on every other page the moment the last thing happens): "*** ACHIEVEMENT UNLOCKED: DEUS MODE ***" and Zeus. After that, DEUS / ZEUS or option 6 restarts the 15 minutes; before, DEUS / ZEUS is just an unknown command and option 6 does not exist.',
 		'Option 4 is the old green glass door game (below).',
 		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins, except the riddle\'s own words, plurals too: "green", "glass" and "door" ("Nice try. That\'s the door itself.") and "boots" ("Nice try. The boots are already through."); "a green apple" still wins · anything else → "No, try again."',
 		'Winning brings the Goat one time in three ("You got through the green glass door. The Goat approves.").',
@@ -252,6 +252,7 @@ const tree: Item[] = [
 			'Visitors only get here by finding all 20 Roll pages (their next roll lands here). Anyone else sees "No peeking!" and their progress.',
 			'This link adds ?peek so you can see it anyway.',
 			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes and the two terminal ones). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n".`,
+			'Dragon badge "Hero of the Horns" on the certificate after winning the adventure; it names the classes. It goes with the saved games, 3 months after the last play.',
 			'Tell me: a "Send me feedback" button opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
 			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time, and [Hard] and so on the level.',
 		],
@@ -298,7 +299,7 @@ const CHEATS: [string, string][] = [
 	['maga', 'White page, golden light from above, and six Bible quotes scroll by, dark on white. ON PURPOSE it can\'t be ended: no Esc, no click (browser shortcuts still work). It ends by itself a few seconds after the last quote reaches the middle, about 45 s. Animations paused: all quotes at once for 30 s.'],
 	['myprecious', 'The Ember Watcher: a huge bloodshot eye in violet and orange fire; its lids part sideways, its pupil is a slit. The whole ball turns to look around, then at you. Costs a life. 7 s.'],
 	['B A B A ↑ ↓ B A ← → B A', 'The Turtles code (badge name: turtles): four turtles in colored masks drop into a sewer, pose, and share a pizza ("Cowabunga!"). Gives an extra life, like the green mushroom: a lost life comes back, and a spare one doesn\'t add up. Ending it early (Esc or a click) still gives the life. Animations paused: one picture. 8 s. Phones: the pad in the T box.'],
-	['↑ ← ↓ ←', 'The Lost Woods code (badge name: lostwoods): a small hero in green walks those four directions through a foggy wood. Three times he comes back in on the other side ("Haven\'t we been here before?"); the fourth is the way out, and the visitor lands on a random Roll page they haven\'t found yet (all 20 found: any other one). About 8 s. Esc or a click turns back: no trip, but the code counts. Animations paused: one picture, then the trip. OFF on the pages that use the arrow keys: the 7 games, Pixel Smudge and Nyquist (keyboard, pad and text alike). Can\'t be swiped.'],
+	['↑ ← ↓ ←', 'The Lost Woods code (badge name: lostwoods): a small hero in green walks those four directions through a foggy wood. Three times he comes back in on the other side ("Haven\'t we been here before?"); the fourth is the way out, and the visitor lands on a random Roll page they haven\'t found yet (all 20 found: any other one). About 8 s. Esc or a click turns back: no trip, but the code counts. Animations paused: one picture, then the trip. OFF on the pages that use the arrow keys: the 7 games, Pixel Smudge and Nyquist (keyboard, pad and text alike). Can\'t be swiped. While the adventure is open, no code of any kind works.'],
 ];
 // The animations that need no cheat code (those are under Cheat codes):
 // [what, how to start it, kind]. "Secret" counts toward Olympus; "Luck" and
@@ -714,6 +715,10 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 					<li><a href="#olympus">Deus Mode: what Olympus wants</a></li>
 					<li><a href="#everywhere">Everywhere</a></li>
 					<li><a href="#roll-only">Roll pages only</a></li>
+					<li><a href="/admin-chicken-9-world.html">The adventure: the world and its maps</a> (own page)</li>
+					<li><a href="/admin-chicken-9-rules.html">The adventure: rules, gear, monsters and odds</a> (own page)</li>
+				<li><a href="/admin-chicken-9-story.html">The adventure: every scene and choice</a> (own page)</li>
+				<li><a href="/admin-chicken-9-tools.html">The adventure: test tools</a> (own page)</li>
 				</ol>
 			</nav>
 			<a class="to-top" href="#toc-h">↑ Contents</a>

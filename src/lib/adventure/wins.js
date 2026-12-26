@@ -1,0 +1,20 @@
+// Who has won the adventure with which class. In its own file so that the user
+// directory does not have to load the whole game. See saves.js for the storage.
+export const KEY = 'adventure.saves';
+export const AT = 'adventure.at';
+export const KEEP_DAYS = 90;
+
+/** What is stored, or null when there is nothing or the 3 months are over. @returns {any} */
+export function stored() {
+	try {
+		if (Date.now() - Number(localStorage.getItem(AT)) > KEEP_DAYS * 864e5) return null;
+		const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+		return s && typeof s === 'object' ? s : null;
+	} catch {
+		return null;
+	}
+}
+const NAMES = ['thief', 'cleric', 'wizard', 'paladin', 'bard', 'ventriloquist'];
+/** @param {any} wins @returns {Record<string, number>} */
+export const cleanWins = (wins) => Object.fromEntries(Object.entries(wins ?? {}).filter(([c, n]) => NAMES.includes(c) && Number(n) > 0).map(([c, n]) => [c, Number(n)]));
+export const readWins = () => cleanWins(stored()?.wins);

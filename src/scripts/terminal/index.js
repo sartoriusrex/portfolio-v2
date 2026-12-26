@@ -452,6 +452,10 @@ export function openTerminal({ saved, save, onExit, isCode }) {
 		const top = view.scrollTop;
 		stage.replaceChildren(...ls.map(draw));
 		view.scrollTop = top;
+		// Long pages: a program can say which line has to be in sight (0: start at the top).
+		const row = opts.scrollTo?.();
+		if (row === 0) view.scrollTop = 0;
+		else if (row) stage.children[row]?.scrollIntoView({ block: 'nearest' });
 	}
 	/** @param {string} k @param {KeyboardEvent} [e] */
 	function press(k, e) {
@@ -540,6 +544,7 @@ export function openTerminal({ saved, save, onExit, isCode }) {
 				return;
 			}
 			if (e.ctrlKey || e.altKey || e.metaKey || /^F\d+$/.test(e.key)) return;
+			if (screen.opts.scrolls && /^(PageUp|PageDown|Home|End)$/.test(e.key)) return;
 			// A focused key button works like a button; Tab still walks to them.
 			if (e.target instanceof Element && bar.contains(e.target) && /^(Enter| |Tab)$/.test(e.key)) return;
 			if (e.key === 'Tab' && (e.shiftKey || !screen.opts.buttons.some(([, b]) => b === 'Tab'))) return;
