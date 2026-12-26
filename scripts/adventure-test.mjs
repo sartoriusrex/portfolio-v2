@@ -132,6 +132,25 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	assert.deepEqual(G.party(g).map((h) => h.hp < figures(h).maxHp), [true, false, false], 'only the one in front is hurt');
 	assert.deepEqual(G.view(g).status.party.map((x) => x.on), [true, false, false]);
 
+	// Who does it? Asked for rolls and decisions, not for going on.
+	{
+		const q = JSON.parse(JSON.stringify(g));
+		q.ambush = 'bandits';
+		G.go(q, 'road.ambush');
+		const list = view(q).options;
+		const n = list.findIndex((o) => /^Sneak/.test(o.t));
+		assert.ok(list[n].who);
+		const who = G.volunteers(q, n);
+		assert.deepEqual(who.map((h) => h.name), ['Ann', 'Bob', 'Cy']);
+		assert.match(who[1].note, /against 10/, 'Bob wears the cloak');
+		assert.match(who[2].note, /against 15/);
+		choose(q, n, { who: 1 });
+		assert.equal(q.hero.name, 'Bob');
+		assert.match(q.news[0].t, /^Bob rolls .* against 10/);
+		G.go(q, 'town');
+		assert.ok(view(q).options.every((o) => !o.who));
+	}
+
 	// A fight: everybody gets a turn, somebody who falls is skipped, and it is only lost when all are down.
 	const b = startBattle({ hero: g.hero, others: g.others, fight: 'bandits', k: 0.05, seed: 3 });
 	b.them.forEach((x) => (x.hp = x.maxHp = 9999));

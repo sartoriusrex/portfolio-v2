@@ -2,7 +2,7 @@
 // screen on the terminal page (screen.js), in letters. Runs as a full-screen
 // program of the terminal (src/scripts/terminal/programs.js explains ctx).
 import { figures } from '../../lib/adventure/combat.js';
-import { BOSSES, deeds, hand, keys, newGame, party, QUESTS, revive, several, view } from '../../lib/adventure/game.js';
+import { BOSSES, deeds, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { textMap, textPlace } from '../../lib/adventure/maps.js';
@@ -184,8 +184,12 @@ export async function adventure(ctx) {
 			} else opts = v.options.map((o, i) => ({ ...o, go: () => next(i, {}) }));
 			return { top, all, head: ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : v.turn ? `${v.turn}, it’s you. Round ${v.round}` : `A fight, round ${v.round}`, body: [...v.fighters.us.map(side), ...v.fighters.them.map(side), [' '], ...news], opts, esc, game: true };
 		}
+		if (ask) {
+			const { i } = ask;
+			return { top, all, head: 'Who?', body: [[v.options[i].t, C.head]], opts: [...volunteers(g, i).map((h) => ({ t: h.name, note: h.note, off: h.off, go: () => pick(i, { who: h.seat }) })), { t: 'Something else', go: () => ((ask = null), (chosen = 0)) }], esc, game: true };
+		}
 		const map = v.map ? 'world' : g.scene === 'town' ? g.at : undefined;
-		return { top, all, head: v.title, map, travel: v.map, body: [...news, ...v.text.split('\n\n').filter(Boolean).map((t) => [t])], opts: v.options.map((o, i) => ({ ...o, key: o.spot ? String(o.spot) : undefined, go: () => pick(i) })), esc, game: true };
+		return { top, all, head: v.title, map, travel: v.map, body: [...news, ...v.text.split('\n\n').filter(Boolean).map((t) => [t])], opts: v.options.map((o, i) => ({ ...o, key: o.spot ? String(o.spot) : undefined, go: () => (o.who ? ((ask = { i }), (chosen = 0)) : pick(i)) })), esc, game: true };
 	}
 	const mapPage = (world) => () => ({ head: world ? 'The peninsula' : placeById[g.at].name, map: world ? 'world' : g.at, all: world, body: world ? graves(g, saves).reverse().map((s) => [`† ${graveLine(s)}`, C.dim]) : LOCAL[g.at].spots.map((s, i) => [`${i + 1}  ${s[5]}. ${s[6]}`]), opts: [back, world ? { t: 'Here', go: () => show(mapPage(false)) } : { t: 'The whole peninsula', go: () => show(mapPage(true)) }], esc: toGame });
 	function bagPage() {
@@ -307,7 +311,7 @@ export async function adventure(ctx) {
 				if (id) chosen = now.opts.findIndex((o) => o.place === id);
 			} else chosen = (chosen + ARROWS[k][0] + ARROWS[k][1] + now.opts.length) % now.opts.length;
 			return;
-		} else if (g && k.toLowerCase() === 'w' && several(g) && !g.battle) nextFront(g), writeSaves(saves, slot);
+		} else if (g && k.toLowerCase() === 'w' && several(g) && !g.battle) (ask = null), nextFront(g), writeSaves(saves, slot);
 		else if (g && TOOLS[k.toLowerCase()]) show(TOOLS[k.toLowerCase()]);
 		else return;
 		if (quit) return true;

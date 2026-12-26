@@ -7,7 +7,7 @@
 
 import './screen.css';
 import { figures } from '../../lib/adventure/combat.js';
-import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view } from '../../lib/adventure/game.js';
+import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { paint, placeLegend, placePicture, regionPicture, worldPicture } from '../../lib/adventure/maps.js';
@@ -106,6 +106,7 @@ export function openAdventure({ onClose } = {}) {
 	}
 	function toFront(seat) {
 		if (g.battle) return;
+		ask = null;
 		if (seat === undefined) nextFront(g);
 		else front(g, seat);
 		save();
@@ -303,16 +304,18 @@ export function openAdventure({ onClose } = {}) {
 			const v = view(g);
 			if (v.ending) return ending(v);
 			if (v.fighters) return fight(v);
+			if (ask) return whoPage(v);
+			const go = (i) => (v.options[i].who ? ((ask = { i }), draw()) : pick(i));
 			const travel = v.map;
 			const town = g.scene === 'town';
 			let m = null;
 			const list = v.options.map((o, i) => ({
-				t: o.t, note: o.note, off: o.off, key: o.spot ? String(o.spot) : undefined, go: () => pick(i),
+				t: o.t, note: o.note, off: o.off, key: o.spot ? String(o.spot) : undefined, go: () => go(i),
 				on: travel && o.place ? () => m?.pin(o.place) : town && o.spot ? () => m?.pin(String(o.spot)) : undefined, id: o.place ?? (o.spot && String(o.spot)),
 			}));
 			const tap = (id) => {
 				const i = v.options.findIndex((o) => (travel ? o.place : String(o.spot)) === id);
-				if (i >= 0) pick(i);
+				if (i >= 0) go(i);
 			};
 			if (travel) m = map('world', { here: g.at, tap });
 			else if (town) m = map(g.at, { tap, names: false });
@@ -321,6 +324,8 @@ export function openAdventure({ onClose } = {}) {
 			return [status(v), el('div', { cls: m ? `tale-two${travel ? ' travel' : ''}` : '' }, m && m.box, words), tools()];
 		},
 	};
+	/** Several heroes: who does it? */
+	const whoPage = (v) => [status(v), heading('Who?'), el('p', { cls: 'big' }, v.options[ask.i].t), choices([...volunteers(g, ask.i).map((h) => ({ t: h.name, note: h.note, off: h.off, go: () => pick(ask.i, { who: h.seat }) })), { t: 'Something else', go: () => { ask = null; draw(); } }]), tools()];
 	function fight(v) {
 		const b = g.battle;
 		const side = (list, label) => el('ul', { 'aria-label': label }, list.map((x) => el('li', { cls: x.hp > 0 ? '' : 'out' }, el('span', {}, x.name), bar('', x.hp, x.maxHp, 'hp'))));

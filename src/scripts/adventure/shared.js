@@ -127,7 +127,8 @@ export function toward(ids, from, [dx, dy]) {
 }
 
 export const PARTY_HELP = [
-	'With several heroes, one is in front. That one rolls the dice, goes shopping and gets the prizes. W puts the next one in front, or tap a name at the top.',
+	'With several heroes, you pick who does something each time it matters. The dice, the prizes and the bruises are theirs.',
+	'The one with the arrow did something last, and is the one who uses things from the bag. W or a tap on a name changes that.',
 	'There is one purse and one bag for everybody. Gear can be handed over in the bag.',
 	'In a fight everybody has a turn. Whoever falls is out until the fight is over. It is only lost when all of you are down.',
 ];

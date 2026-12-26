@@ -7,9 +7,11 @@
 //   view(g)              { title, place, text, options, battle }
 //   choose(g, number)    picks an option (its number in view().options)
 //
-// Several heroes (issue #78): g.hero is whoever is in front. That one rolls the
-// dice, goes shopping and gets the prizes, and carries the purse and the bag for
-// everybody. The rest are in g.others (missing with one hero). front() swaps.
+// Several heroes (issue #78): g.hero is whoever is in front, and carries the purse
+// and the bag for everybody. The rest are in g.others (missing with one hero).
+// An option of view() with who: true is something one of them says or does: ask the
+// players who (volunteers() has the list) and call choose(g, n, { who: seat }).
+// That hero steps to the front, so what comes of it is theirs, too.
 //
 // The story is in story/*.js. A scene:
 //   scene('miri.door', {
@@ -356,13 +358,36 @@ export function check(g, [stat, dc]) {
 	if (stat === 'charm' && g.hero.gear.includes('lipstick')) return { plus, dc, sure: true };
 	return { plus, dc, sure: false };
 }
-/** Somebody else in the party would be better at this. */
-function better(g, [stat]) {
-	const plus = (h) => bonus(figures(h).stats[stat]);
-	const best = party(g).reduce((a, h) => (plus(h) > plus(a) ? h : a), g.hero);
-	return best === g.hero ? '' : `${best.name} would have ${signed(plus(best) - bonus(figures(g.hero).stats[stat]) + check(g, [stat, 0]).plus)}`;
-}
 const signed = (n) => (n < 0 ? `${n}` : `+${n}`);
+
+/** Menus, and the ways out of a scene: nobody has to be picked for those. */
+const MENUS = ['town', 'spot', 'travel', 'ride', 'shop', 'smith', 'board', 'gossip', 'won', 'cards'];
+const AWAY = ['town', 'spot', 'road.on', 'travel'];
+/** Is this something that one of several heroes does? */
+function personal(g, o, all) {
+	if (!several(g)) return false;
+	if (o.roll || o.to === 'shop' || o.to === 'smith') return !(g.scene === 'shop' || g.scene === 'smith');
+	if (o.fight) return Boolean(FIGHTS[value(o.fight, g)]?.alone);
+	return !MENUS.includes(g.scene) && all.length > 1 && !AWAY.includes(o.to);
+}
+/** Who could take option n, and with what chance. @returns {{ seat: number, name: string, note: string, off?: string }[]} */
+export function volunteers(g, n) {
+	const t = view(g).options[n]?.t;
+	return party(g).map((h) => {
+		// Tried out on a copy: some things are easier for somebody with the right gear.
+		const c = JSON.parse(JSON.stringify(g));
+		front(c, h.seat);
+		const o = same(c, n, t);
+		const r = o?.roll && check(c, o.roll);
+		return { seat: h.seat, name: h.name, note: [CLASSES[h.cls].name, r && (r.sure ? `${o.roll[0]}: cannot fail` : `${o.roll[0]}: d20${signed(r.plus)} against ${o.roll[1]}`), `${h.hp} health`].filter(Boolean).join(', '), off: o ? o.off || undefined : 'not this one' };
+	});
+}
+/** Option n, or wherever it is on the list of the hero who is in front now. */
+function same(g, n, t) {
+	const list = options(g);
+	// The words can change with the hero (a name in them), the place on the list hardly ever does.
+	return list.find((o) => told(g, o.t) === t) ?? list[n];
+}
 
 /** Everything a screen needs. */
 export function view(g) {
@@ -385,19 +410,25 @@ export function view(g) {
 	}
 	return {
 		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: told(g, value(s.text, g) ?? ''), status, ending: s.ending, map: s.map,
-		options: options(g).map((o) => ({ t: told(g, o.t), note: [o.roll && (check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.roll && better(g, o.roll), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined, place: o.place, spot: o.spot })),
+		options: options(g).map((o, _, all) => ({ t: told(g, o.t), who: personal(g, o, all) || undefined, note: [o.roll && (several(g) ? `${o.roll[0]} against ${o.roll[1]}` : check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined, place: o.place, spot: o.spot })),
 	};
 }
 
 /**
- * Picks option n (from 0). In a fight: more = { target, kind }.
- * @param {Game} g @param {number} n @param {{ target?: string, kind?: string }} [more]
+ * Picks option n (from 0). In a fight: more = { target, kind }. With several heroes: { who: seat }.
+ * @param {Game} g @param {number} n @param {{ target?: string, kind?: string, who?: number }} [more]
  */
 export function choose(g, n, more = {}) {
 	g.steps += 1;
 	g.rolled = 0;
 	if (g.battle) return fightOn(g, n, more);
-	const o = options(g)[n];
+	let o = options(g)[n];
+	if (o && more.who !== undefined && more.who !== g.hero.seat) {
+		const [t, was] = [told(g, o.t), g.hero.seat];
+		front(g, more.who);
+		o = same(g, n, t);
+		if (!o || o.off) front(g, was);
+	}
 	if (!o || o.off) return;
 	g.news = [];
 	if (o.cost) gold(g, -o.cost);
