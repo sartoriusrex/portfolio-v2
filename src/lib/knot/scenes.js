@@ -17,6 +17,7 @@ export const LEVELS = [
 	['Coming attractions', 'Action, 1988 to 2004'],
 	['After-school adventures', 'Lost treasure and strange friends'],
 	['The rec room', 'Comedies for a sick day'],
+	['The comedy aisle', 'Rented on every sleepover, 1993 to 2004'],
 	['Once upon a sword', 'Fairy tales, warriors and spirits'],
 	["Don't go in there", 'Water, space and things under the ground'],
 	['The horror shelf', 'Rented on a Friday, regretted by midnight'],
@@ -229,6 +230,70 @@ export const SCENES = {
 		how: 'text',
 	},
 	'4A': {
+		films: ['The Waterboy', 'Dodgeball'],
+		setting: 'A locker room between a football field and a small gym.',
+		quotes: [
+			['The Waterboy', "Mama says that alligators are ornery 'cause they got all them teeth but no toothbrush."],
+			['Dodgeball', 'If you can dodge a wrench, you can dodge a ball.'],
+		],
+		things: [
+			['Water jug', '4B', "It's his whole career, and it carries him to the big game."],
+			['Alligator tail', '3B', "Mama cooked it. You're home again."],
+			['Blindfold', '4D', 'He puts it on to win. You feel your way sideways.'],
+			['Flying wrench', OUT, "You didn't dodge."],
+		],
+		secret: 'thereisnocowlevel',
+		how: 'text',
+	},
+	'4B': {
+		films: ['The Mask', 'Dumb and Dumber'],
+		setting: 'A nightclub with a dog-shaped van parked at the stage.',
+		quotes: [
+			['The Mask', 'Somebody stop me!'],
+			['Dumb and Dumber', "So you're telling me there's a chance."],
+		],
+		things: [
+			['Wooden mask', '4C', 'Put it on at night, and nothing can stop you.'],
+			['Dog-shaped van', '4A', 'They drove it across the country, for hours, in the wrong direction.'],
+			['Briefcase full of notes', '4D', 'The money is gone, but every note is as good as money. Follow it.'],
+			['Giant mallet', OUT, 'It was meant for the alarm clock.'],
+		],
+		secret: 'terminal-rtfm',
+		how: 'back',
+	},
+	'4C': {
+		films: ['Jumanji', 'Mrs. Doubtfire'],
+		setting: 'A living room with a jungle growing out of the fireplace.',
+		quotes: [
+			['Jumanji', 'What year is it?'],
+			['Mrs. Doubtfire', 'It was a run-by fruiting!'],
+		],
+		things: [
+			['Carved board game', '5A', 'Finish the game, and everything moves on.'],
+			['Gray wig', '4B', 'He changes back in the bathroom, again and again.'],
+			['Frosted cake', '4D', 'With the icing on, it makes a new face in a hurry.'],
+			["Hunter's helmet", OUT, 'He has been after you since 1969, and he just found you.'],
+		],
+		secret: 'about-eyes',
+		how: 'text',
+	},
+	'4D': {
+		films: ['The Big Lebowski', 'Office Space'],
+		setting: 'A bowling alley with office desks between the lanes.',
+		quotes: [
+			['The Big Lebowski', 'The Dude abides.'],
+			['Office Space', 'I believe you have my stapler.'],
+		],
+		things: [
+			['Bowling ball', '4B', "It rolls straight on. Mark it zero if you're over the line."],
+			['Red stapler', '4A', 'They keep moving his desk, and he always wants this back.'],
+			['Persian rug', '4C', 'It tied the room together. In his dream it flies.'],
+			['Cover sheet', OUT, 'You forgot to put it on your report. Now everybody wants to talk to you.'],
+		],
+		secret: 'idclip',
+		how: 'side',
+	},
+	'5A': {
 		films: ['The Princess Bride', 'Robin Hood: Men in Tights'],
 		setting: 'A cliff below a castle. The same actor is in both movies.',
 		quotes: [
@@ -236,15 +301,15 @@ export const SCENES = {
 			['Robin Hood: Men in Tights', 'Unlike some other Robin Hoods, I can speak with an English accent.'],
 		],
 		things: [
-			['Six-fingered glove', '4B', 'It leads to the man he has been looking for all his life.'],
-			["Giant's cloak", '3B', 'It scares the guards at the gate you came from.'],
-			['Green tights', '4D', 'Manly men, on their way through the forest.'],
+			['Six-fingered glove', '5B', 'It leads to the man he has been looking for all his life.'],
+			["Giant's cloak", '4C', 'It scares the guards at the gate you came from.'],
+			['Green tights', '5D', 'Manly men, on their way through the forest.'],
 			['Two cups of wine', OUT, 'Both are poisoned.'],
 		],
 		secret: 'wizard-flag',
 		how: 'text',
 	},
-	'4B': {
+	'5B': {
 		films: ['Shrek', 'Edward Scissorhands'],
 		setting: 'A swamp at the end of a street of pastel houses.',
 		quotes: [
@@ -252,15 +317,15 @@ export const SCENES = {
 			['Edward Scissorhands', "I'm not finished."],
 		],
 		things: [
-			['Onion', '4C', 'It has layers, so you go one deeper.'],
-			['Fairy-tale outhouse', '4A', 'The place where the story starts.'],
-			['Hedge cut like a dinosaur', '4D', 'His gift to the neighbors, one yard further.'],
+			['Onion', '5C', 'It has layers, so you go one deeper.'],
+			['Fairy-tale outhouse', '5A', 'The place where the story starts.'],
+			['Hedge cut like a dinosaur', '5D', 'His gift to the neighbors, one yard further.'],
 			['Pitchfork', OUT, 'The whole town is behind it, and it wants you gone.'],
 		],
 		secret: 'goat',
 		how: 'text',
 	},
-	'4C': {
+	'5C': {
 		films: ['Gladiator', 'Dances with Wolves'],
 		setting: 'A field of wheat that turns into open prairie.',
 		quotes: [
@@ -268,15 +333,15 @@ export const SCENES = {
 			['Dances with Wolves', 'Can you see that you will always be my friend?'],
 		],
 		things: [
-			['Ear of wheat', '5A', 'His hand over the field, on the way home.'],
-			['Handful of sand', '4B', 'He picks it up before every fight, also the last one.'],
-			["Wolf's paw print", '4D', 'Follow the wolf. He knows another way.'],
+			['Ear of wheat', '6A', 'His hand over the field, on the way home.'],
+			['Handful of sand', '5B', 'He picks it up before every fight, also the last one.'],
+			["Wolf's paw print", '5D', 'Follow the wolf. He knows another way.'],
 			["Emperor's thumb", OUT, 'It points down.'],
 		],
 		secret: 'oss',
 		how: 'side',
 	},
-	'4D': {
+	'5D': {
 		films: ['Princess Mononoke', 'Spirited Away', 'Crouching Tiger, Hidden Dragon'],
 		setting: 'A bath house above a bamboo forest at dusk.',
 		quotes: [
@@ -285,30 +350,30 @@ export const SCENES = {
 			['Crouching Tiger, Hidden Dragon', 'A faithful heart makes wishes come true.'],
 		],
 		things: [
-			['Green sword', '4B', 'Stolen by night, over the rooftops, to the next place.'],
-			['Small paper train ticket', '4A', "A one-way ride, and it's the way back that's hard."],
-			['Rattling forest spirit', '4C', 'Where they live, the forest is healthy. They show you a path.'],
+			['Green sword', '5B', 'Stolen by night, over the rooftops, to the next place.'],
+			['Small paper train ticket', '5A', "A one-way ride, and it's the way back that's hard."],
+			['Rattling forest spirit', '5C', 'Where they live, the forest is healthy. They show you a path.'],
 			['Plate of food', OUT, "It isn't yours. The parents ate it and became pigs."],
 		],
 		secret: 'ichooseyou',
 		how: 'back',
 	},
-	'5A': {
+	'6A': {
 		films: ['Jaws'],
 		setting: 'A beach with one yellow barrel far out in the water.',
 		quotes: [
 			['Jaws', "You're gonna need a bigger boat."],
 		],
 		things: [
-			['Air tank', '5B', 'The shot that ends it.'],
-			['Beach closed sign', '4C', 'You should have listened and stayed on the sand.'],
-			['Yellow barrel', '5C', 'It shows where the thing in the water goes.'],
+			['Air tank', '6B', 'The shot that ends it.'],
+			['Beach closed sign', '5C', 'You should have listened and stayed on the sand.'],
+			['Yellow barrel', '6C', 'It shows where the thing in the water goes.'],
 			['Swimming raft', OUT, 'The first place it looks.'],
 		],
 		secret: 'blacksheepwall',
 		how: 'text',
 	},
-	'5B': {
+	'6B': {
 		films: ['Alien, Aliens and Alien 3'],
 		setting: 'A dripping spaceship corridor with one light still blinking.',
 		quotes: [
@@ -317,15 +382,15 @@ export const SCENES = {
 			['Alien 3', "You've been in my life so long, I can't remember anything else."],
 		],
 		things: [
-			['Yellow power loader', '6A', 'The only fair fight in the building.'],
-			["Ship's cat", '5A', 'She went back for the cat.'],
-			['Motion tracker', '5D', 'It beeps faster and faster, so you take the side corridor.'],
+			['Yellow power loader', '7A', 'The only fair fight in the building.'],
+			["Ship's cat", '6A', 'She went back for the cat.'],
+			['Motion tracker', '6D', 'It beeps faster and faster, so you take the side corridor.'],
 			['Leathery egg', OUT, 'Never look inside.'],
 		],
 		secret: 'almanac-egg',
 		how: 'out',
 	},
-	'5C': {
+	'6C': {
 		films: ['The Thing', 'Tremors', 'Predator 1 and 2'],
 		setting: 'A snowed-in outpost between a desert and a jungle.',
 		quotes: [
@@ -335,15 +400,15 @@ export const SCENES = {
 			['Predator 2', 'Want some candy?'],
 		],
 		things: [
-			['Hot wire in a dish', '5B', 'The blood test. Now you know who is who.'],
-			['Big boulder', '5A', "They can't get you on the rock where you began."],
-			['Wet mud', '5D', "It can't see you, so you slip past sideways."],
+			['Hot wire in a dish', '6B', 'The blood test. Now you know who is who.'],
+			['Big boulder', '6A', "They can't get you on the rock where you began."],
+			['Wet mud', '6D', "It can't see you, so you slip past sideways."],
 			['Friendly sled dog', OUT, "That's not a dog."],
 		],
 		secret: 'glurpglurp',
 		how: 'text',
 	},
-	'5D': {
+	'6D': {
 		films: ['Titanic', 'Waterworld', 'Cast Away'],
 		setting: 'A door, a raft and a volleyball on an endless sea.',
 		quotes: [
@@ -352,15 +417,15 @@ export const SCENES = {
 			['Cast Away', 'Wilson!'],
 		],
 		things: [
-			['Volleyball with a face', '6A', 'The best company on the way home.'],
-			["Ship's whistle", '5B', 'Blow it and the lifeboat comes back.'],
-			["Map on a girl's back", '5C', 'It shows dry land, if you can read it.'],
+			['Volleyball with a face', '7A', 'The best company on the way home.'],
+			["Ship's whistle", '6B', 'Blow it and the lifeboat comes back.'],
+			["Map on a girl's back", '6C', 'It shows dry land, if you can read it.'],
 			['Floating door', OUT, 'There was room for two. There is no room for you.'],
 		],
 		secret: 'myprecious',
 		how: 'text',
 	},
-	'6A': {
+	'7A': {
 		films: ['Scream', 'Friday the 13th'],
 		setting: 'A kitchen with a phone ringing, and a lake outside.',
 		quotes: [
@@ -368,15 +433,15 @@ export const SCENES = {
 			['Friday the 13th', 'Kill her, Mommy!'],
 		],
 		things: [
-			['Video cassette', '6B', 'The rules are in there: never say "I\'ll be right back".'],
-			['Cordless phone', '5B', 'You pick it up again, and it all starts over.'],
-			['Canoe', '6D', 'It takes you out on the lake. It looks quiet.'],
+			['Video cassette', '7B', 'The rules are in there: never say "I\'ll be right back".'],
+			['Cordless phone', '6B', 'You pick it up again, and it all starts over.'],
+			['Canoe', '7D', 'It takes you out on the lake. It looks quiet.'],
 			['Pan of popcorn', OUT, "You waited too long. It's burning."],
 		],
 		secret: 'abacabb',
 		how: 'text',
 	},
-	'6B': {
+	'7B': {
 		films: ['The Shining', 'It'],
 		setting: 'A long hotel corridor with a storm drain at the end.',
 		quotes: [
@@ -384,15 +449,15 @@ export const SCENES = {
 			['It', 'We all float down here.'],
 		],
 		things: [
-			['Footprints in the snow', '6C', 'He walked backwards in them, and got out of the maze.'],
-			['Tricycle', '6A', 'Round the corridors, and back where you started.'],
-			['Paper boat', '6D', 'It follows the rain down the street.'],
+			['Footprints in the snow', '7C', 'He walked backwards in them, and got out of the maze.'],
+			['Tricycle', '7A', 'Round the corridors, and back where you started.'],
+			['Paper boat', '7D', 'It follows the rain down the street.'],
 			['Red balloon', OUT, "You shouldn't have taken it."],
 		],
 		secret: 'dialup-666',
 		how: 'side',
 	},
-	'6C': {
+	'7C': {
 		films: ['The Ring', 'The Blair Witch Project', 'The Fog'],
 		setting: 'A television in the middle of a dark wood, with fog rolling in from the sea.',
 		quotes: [
@@ -401,15 +466,15 @@ export const SCENES = {
 			['The Fog', 'Look for the fog.'],
 		],
 		things: [
-			['Copied tape', '7A', 'You made a copy and showed it to someone. That saves you.'],
-			['Map in the creek', '6B', 'He kicked it in, so you walk in circles.'],
-			['Lighthouse radio', '6D', 'She warns the town, and guides you round the fog.'],
+			['Copied tape', '8A', 'You made a copy and showed it to someone. That saves you.'],
+			['Map in the creek', '7B', 'He kicked it in, so you walk in circles.'],
+			['Lighthouse radio', '7D', 'She warns the town, and guides you round the fog.'],
 			['Stone well', OUT, 'Something climbs out of it.'],
 		],
 		secret: 'iwkym',
 		how: 'out',
 	},
-	'6D': {
+	'7D': {
 		films: ['28 Days Later', 'Blade'],
 		setting: 'An empty city street, and a nightclub with wet floors.',
 		quotes: [
@@ -417,15 +482,15 @@ export const SCENES = {
 			['Blade', 'There are worse things out tonight than vampires.'],
 		],
 		things: [
-			['Silver sword', '6B', 'He walks by day, and he clears the way.'],
-			['Hospital gown', '6A', 'You wake up, and everybody is gone.'],
-			['Big HELLO sheet', '6C', 'A plane sees it from the next valley.'],
+			['Silver sword', '7B', 'He walks by day, and he clears the way.'],
+			['Hospital gown', '7A', 'You wake up, and everybody is gone.'],
+			['Big HELLO sheet', '7C', 'A plane sees it from the next valley.'],
 			['Sprinkler tap', OUT, "It doesn't rain water in this club."],
 		],
 		secret: 'heyzoos',
 		how: 'text',
 	},
-	'7A': {
+	'8A': {
 		films: ['Seven', 'The Silence of the Lambs'],
 		setting: 'A library at night, under a cell made of glass.',
 		quotes: [
@@ -433,15 +498,15 @@ export const SCENES = {
 			['The Silence of the Lambs', "I'm having an old friend for dinner."],
 		],
 		things: [
-			['Library card', '7B', 'The reading list gives him away.'],
-			['Case file', '6C', 'Tell him something about yourself, and you get it back.'],
-			['Moth cocoon', '7C', 'It leads to another house.'],
+			['Library card', '8B', 'The reading list gives him away.'],
+			['Case file', '7C', 'Tell him something about yourself, and you get it back.'],
+			['Moth cocoon', '8C', 'It leads to another house.'],
 			['Cardboard box', OUT, "Don't open it."],
 		],
 		secret: 'iwanttoplayagame',
 		how: 'text',
 	},
-	'7B': {
+	'8B': {
 		films: ['The Sixth Sense', 'Donnie Darko'],
 		setting: "A child's tent in a room with a hole in the roof.",
 		quotes: [
@@ -449,15 +514,15 @@ export const SCENES = {
 			['Donnie Darko', 'Why are you wearing that stupid man suit?'],
 		],
 		things: [
-			['Wedding ring', '8A', 'It rolls across the floor, and then he understands.'],
-			['Red doorknob', '7A', 'Red marks where the two worlds touch. It is locked.'],
-			['Rabbit mask', '7D', 'He tells you when the world ends, and where to go.'],
+			['Wedding ring', '9A', 'It rolls across the floor, and then he understands.'],
+			['Red doorknob', '8A', 'Red marks where the two worlds touch. It is locked.'],
+			['Rabbit mask', '8D', 'He tells you when the world ends, and where to go.'],
 			['Jet engine', OUT, 'It falls from nowhere, right on you.'],
 		],
 		secret: 'terminal',
 		how: 'side',
 	},
-	'7C': {
+	'8C': {
 		films: ['The Usual Suspects', "Ocean's Eleven"],
 		setting: 'A police line-up in front of a casino vault.',
 		quotes: [
@@ -465,15 +530,15 @@ export const SCENES = {
 			["Ocean's Eleven", 'The house always wins.'],
 		],
 		things: [
-			['Coffee mug', '7B', 'The name on the bottom was the whole story.'],
-			['Fake vault video', '7A', 'You were watching a recording of before.'],
-			['Notice board', '7D', 'He took every detail from it, and so could you.'],
+			['Coffee mug', '8B', 'The name on the bottom was the whole story.'],
+			['Fake vault video', '8A', 'You were watching a recording of before.'],
+			['Notice board', '8D', 'He took every detail from it, and so could you.'],
 			['Blackjack table', OUT, 'The house always wins.'],
 		],
 		secret: 'money',
 		how: 'out',
 	},
-	'7D': {
+	'8D': {
 		films: ['Memento', 'The Prestige'],
 		setting: 'A stage full of lightbulbs and instant photos.',
 		quotes: [
@@ -481,15 +546,15 @@ export const SCENES = {
 			['The Prestige', 'Are you watching closely?'],
 		],
 		things: [
-			['Top hat', '8A', 'There are many more of them outside. One is yours.'],
-			['Fading photo', '7B', 'It un-develops, because the story runs backwards.'],
-			['Bouncing rubber ball', '7C', 'It appears behind another door.'],
+			['Top hat', '9A', 'There are many more of them outside. One is yours.'],
+			['Fading photo', '8B', 'It un-develops, because the story runs backwards.'],
+			['Bouncing rubber ball', '8C', 'It appears behind another door.'],
 			['Water tank', OUT, "The lock doesn't open this time."],
 		],
 		secret: 'iddt',
 		how: 'text',
 	},
-	'8A': {
+	'9A': {
 		films: ['Full Metal Jacket', 'Major Payne'],
 		setting: 'A barracks with one bed that is not made properly.',
 		quotes: [
@@ -497,15 +562,15 @@ export const SCENES = {
 			['Major Payne', 'Killing is my business, ladies, and business is good.'],
 		],
 		things: [
-			['Polished boots', '8B', 'You pass the inspection and ship out.'],
-			['Bunk bed', '7B', 'Make it again until a coin bounces on it.'],
-			['Toy train', '8D', "The major's own version of a bedtime story."],
+			['Polished boots', '9B', 'You pass the inspection and ship out.'],
+			['Bunk bed', '8B', 'Make it again until a coin bounces on it.'],
+			['Toy train', '9D', "The major's own version of a bedtime story."],
 			['Jelly doughnut', OUT, 'You hid it, and everybody pays for it.'],
 		],
 		secret: 'clackers-name',
 		how: 'text',
 	},
-	'8B': {
+	'9B': {
 		films: ['Forrest Gump'],
 		setting: 'A park bench next to a very long road.',
 		quotes: [
@@ -513,15 +578,15 @@ export const SCENES = {
 			['Forrest Gump', 'Run, Forrest! Run!'],
 		],
 		things: [
-			['Running shoes', '8C', 'He just kept going, from coast to coast.'],
-			['White feather', '8A', 'It drifts back to the bench.'],
-			['Shrimping net', '8D', 'He promised, so he goes where the boats are.'],
+			['Running shoes', '9C', 'He just kept going, from coast to coast.'],
+			['White feather', '9A', 'It drifts back to the bench.'],
+			['Shrimping net', '9D', 'He promised, so he goes where the boats are.'],
 			['Box of chocolates', OUT, "You never know what you're gonna get. You got this one."],
 		],
 		secret: 'clackers-flag',
 		how: 'text',
 	},
-	'8C': {
+	'9C': {
 		films: ['Saving Private Ryan', 'Platoon'],
 		setting: 'A bridge in a broken town, with jungle on the other side.',
 		quotes: [
@@ -529,15 +594,15 @@ export const SCENES = {
 			['Platoon', 'We did not fight the enemy, we fought ourselves.'],
 		],
 		things: [
-			['Dog tags', '9A', 'Read them all, and you find the right name.'],
-			['Letter with a stain', '8B', 'Copied out again each time, to be brought home.'],
-			['Record player', '8D', 'Quiet for one song, before the noise comes round.'],
+			['Dog tags', '10A', 'Read them all, and you find the right name.'],
+			['Letter with a stain', '9B', 'Copied out again each time, to be brought home.'],
+			['Record player', '9D', 'Quiet for one song, before the noise comes round.'],
 			['Signal flare', OUT, 'Everybody can see you now.'],
 		],
 		secret: 'iddqd',
 		how: 'side',
 	},
-	'8D': {
+	'9D': {
 		films: ["Schindler's List", 'Life Is Beautiful'],
 		setting: 'A quiet room with a candle and a typewriter. No jokes, no sound.',
 		quotes: [
@@ -545,30 +610,30 @@ export const SCENES = {
 			['Life Is Beautiful', 'Buongiorno, principessa!'],
 		],
 		things: [
-			['Typed list', '8B', 'The list is life.'],
-			['Candle', '8A', 'Its smoke leads back to the beginning of the movie.'],
-			['Radio', '8C', 'He plays one song so that she can hear he is alive.'],
-			["Child's drawing", '8A', 'No kick-out here. It takes you gently to the start of this level.'],
+			['Typed list', '9B', 'The list is life.'],
+			['Candle', '9A', 'Its smoke leads back to the beginning of the movie.'],
+			['Radio', '9C', 'He plays one song so that she can hear he is alive.'],
+			["Child's drawing", '9A', 'No kick-out here. It takes you gently to the start of this level.'],
 		],
 		secret: '',
 		how: '',
 	},
-	'9A': {
+	'10A': {
 		films: ['Pulp Fiction'],
 		setting: 'A diner booth with a briefcase on the seat.',
 		quotes: [
 			['Pulp Fiction', 'Say "what" again.'],
 		],
 		things: [
-			['Glowing briefcase', '9B', "Nobody ever says what's in it. You take it along."],
-			['Gold watch', '8C', 'He goes back for it, whatever it costs.'],
-			['Milkshake', '9C', 'Five dollars, and worth the detour.'],
+			['Glowing briefcase', '10B', "Nobody ever says what's in it. You take it along."],
+			['Gold watch', '9C', 'He goes back for it, whatever it costs.'],
+			['Milkshake', '10C', 'Five dollars, and worth the detour.'],
 			['Giant syringe', OUT, "Straight to the heart, and you're wide awake on the front page."],
 		],
 		secret: 'maga',
 		how: 'text',
 	},
-	'9B': {
+	'10B': {
 		films: ['Fight Club', 'Billy Elliot'],
 		setting: 'A basement gym with one bare lamp and a ballet bar.',
 		quotes: [
@@ -576,15 +641,15 @@ export const SCENES = {
 			['Billy Elliot', 'Like electricity.'],
 		],
 		things: [
-			['Bar of soap', '10A', "Pink, expensive, and what it's made of opens every door."],
-			['Furniture catalog', '9A', 'Back to the apartment you had before.'],
-			['Ballet shoes', '9D', 'He came for the boxing, and joined the class next door.'],
+			['Bar of soap', '11A', "Pink, expensive, and what it's made of opens every door."],
+			['Furniture catalog', '10A', 'Back to the apartment you had before.'],
+			['Ballet shoes', '10D', 'He came for the boxing, and joined the class next door.'],
 			['Business card', OUT, 'You read it out loud. You broke the first rule.'],
 		],
 		secret: 'kaioken',
 		how: 'out',
 	},
-	'9C': {
+	'10C': {
 		films: ['EuroTrip', 'My Big Fat Greek Wedding'],
 		setting: 'A train through Europe with a wedding in the dining car.',
 		quotes: [
@@ -592,15 +657,15 @@ export const SCENES = {
 			['My Big Fat Greek Wedding', 'Put some Windex on it.'],
 		],
 		things: [
-			['Night train ticket', '9B', 'They only wanted to go to Berlin.'],
-			['Blue spray bottle', '9A', 'It fixes everything, also wrong turns.'],
-			['Bundt cake', '9D', "There's a hole in it, so they put a plant in and pass it on."],
+			['Night train ticket', '10B', 'They only wanted to go to Berlin.'],
+			['Blue spray bottle', '10A', 'It fixes everything, also wrong turns.'],
+			['Bundt cake', '10D', "There's a hole in it, so they put a plant in and pass it on."],
 			['Soccer scarf', OUT, 'Wrong colors, wrong pub.'],
 		],
 		secret: 'paint-goat-gray',
 		how: 'side',
 	},
-	'9D': {
+	'10D': {
 		films: ['Amélie', "Bridget Jones's Diary"],
 		setting: 'A café in Paris, across the street from a flat in London.',
 		quotes: [
@@ -608,15 +673,15 @@ export const SCENES = {
 			["Bridget Jones's Diary", 'I like you very much. Just as you are.'],
 		],
 		things: [
-			['Photo booth album', '10A', 'Put the torn pictures together, and you know who to look for.'],
-			['Red diary', '9B', 'You turn back to the first of January.'],
-			['Garden gnome', '9C', 'It travels the world and sends you pictures.'],
+			['Photo booth album', '11A', 'Put the torn pictures together, and you know who to look for.'],
+			['Red diary', '10B', 'You turn back to the first of January.'],
+			['Garden gnome', '10C', 'It travels the world and sends you pictures.'],
 			['Blue soup', OUT, 'You cooked it for guests. Everybody goes home.'],
 		],
 		secret: 'dialup-counter',
 		how: 'text',
 	},
-	'10A': {
+	'11A': {
 		films: ['Tron', 'Akira', 'Blade Runner'],
 		setting: 'A neon grid that runs into a rainy city at night.',
 		quotes: [
@@ -625,15 +690,15 @@ export const SCENES = {
 			['Blade Runner', 'Like tears in rain.'],
 		],
 		things: [
-			['Red motorcycle', '10B', 'It slides sideways to a stop, exactly where you need it.'],
-			['Arcade cabinet', '9B', 'You were pulled into the computer through this one.'],
-			['Origami unicorn', '10D', 'Somebody knows your dreams, and shows you another way.'],
+			['Red motorcycle', '11B', 'It slides sideways to a stop, exactly where you need it.'],
+			['Arcade cabinet', '10B', 'You were pulled into the computer through this one.'],
+			['Origami unicorn', '11D', 'Somebody knows your dreams, and shows you another way.'],
 			['Red and blue capsule', OUT, 'The powers are too much for you.'],
 		],
 		secret: 'konami',
 		how: 'text',
 	},
-	'10B': {
+	'11B': {
 		films: ['Terminator 1 and 2'],
 		setting: 'A steel mill at night, with a motorcycle at the door.',
 		quotes: [
@@ -641,15 +706,15 @@ export const SCENES = {
 			['Terminator 2', 'Hasta la vista, baby.'],
 		],
 		things: [
-			['Box of roses', '10C', "There's a shotgun in it. This time he came to protect you."],
-			['Photo of a woman in a jeep', '10A', 'A soldier carried it through time, back to the start.'],
-			['Puddle of liquid metal', '10D', 'It flows through the bars and comes up somewhere else.'],
+			['Box of roses', '11C', "There's a shotgun in it. This time he came to protect you."],
+			['Photo of a woman in a jeep', '11A', 'A soldier carried it through time, back to the start.'],
+			['Puddle of liquid metal', '11D', 'It flows through the bars and comes up somewhere else.'],
 			['Metal arm', OUT, 'It has to be destroyed, and you with it.'],
 		],
 		secret: 'wedontneedroads',
 		how: 'side',
 	},
-	'10C': {
+	'11C': {
 		films: ['The Matrix'],
 		setting: 'A white room with one ringing phone.',
 		quotes: [
@@ -658,14 +723,14 @@ export const SCENES = {
 		],
 		things: [
 			['Ringing phone', EXIT, 'The only way out of the machine, and out of the labyrinth.'],
-			['Black cat', '10B', "You've seen it before. They changed something, and you're back."],
-			['Bent spoon', '10D', "It isn't the spoon that bends. You do, sideways."],
+			['Black cat', '11B', "You've seen it before. They changed something, and you're back."],
+			['Bent spoon', '11D', "It isn't the spoon that bends. You do, sideways."],
 			['Blue pill', OUT, 'You wake up in your bed and believe whatever you want.'],
 		],
 		secret: 'bullettime',
 		how: 'text',
 	},
-	'10D': {
+	'11D': {
 		films: ['Star Wars (episodes 4, 5 and 6)'],
 		setting: 'A desert with two suns, and a small moon that is no moon.',
 		quotes: [
@@ -674,9 +739,9 @@ export const SCENES = {
 			['Return of the Jedi', "It's a trap!"],
 		],
 		things: [
-			['Small round droid', '10B', 'He carries the plans, so follow him.'],
-			['Landspeeder', '10A', "Back to the farm. There's nothing left there for you."],
-			['Old freighter', '10C', "She doesn't look like much, but she takes the shortcut."],
+			['Small round droid', '11B', 'He carries the plans, so follow him.'],
+			['Landspeeder', '11A', "Back to the farm. There's nothing left there for you."],
+			['Old freighter', '11C', "She doesn't look like much, but she takes the shortcut."],
 			['Hatch in the metal corridor', OUT, "It's a garbage chute, and the walls are moving."],
 		],
 		secret: 'youshallnotpass',

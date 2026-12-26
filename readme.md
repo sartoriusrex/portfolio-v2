@@ -52,6 +52,7 @@ npm run dev       # dev server (http://localhost:4321)
 npm run build     # static site into dist/
 npm run preview   # serve dist/
 npm run check     # astro check: type-checks .astro files and JSDoc'd JS
+npm run check:knot  # proves that the labyrinth can be solved
 ```
 
 Run `npm run build` and `npm run check` before every commit. `check` should report
@@ -255,6 +256,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
+| `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
+| `knot.at` (**session**Storage) | the labyrinth scene this tab is in | `lib/knot/token.js` |
 | `secrets.terminal` (**session**Storage) | `{cwd, history}` while terminal mode is open | `secrets/terminal-mode.js` |
 | `secrets.cat:<path>` (**session**Storage) | the black cat already crossed this page in this tab | `secrets/black-cat.js` |
 
@@ -384,6 +387,21 @@ describe it in `src/lib/terminal-guide.ts` (the admin page's list; the build fai
 forget). New
 program: a function in `programs.js` (the `ctx` it gets is described at the top), added to
 its room in `ROOMS` (`fs.js`). A new Roll page needs an entry in `ROOMS` or `GAMES`.
+
+## The Digital Knot (in progress, #74)
+
+A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
+
+- **Way in.** About 10 s after the first click, key or scroll on Home, About or Contact, a golden
+  token falls (`scripts/knot/token-drop.js`; `?token` makes it 1 s). "Insert coin" with a token
+  asks to play (`coin.js`); without one it says "Please insert token", then the Cat Facts.
+- **The map** is `src/lib/knot/scenes.js`: 44 scenes, their quotes (one per film, checked against
+  a source), four objects each and where they lead. Run `npm run check:knot` after any change.
+- **Pictures** are drawn in code: the kit is `scripts/knot/pixel.js`, the scenes are in
+  `scripts/knot/art/level-<n>.js`, loaded per level. A scene without a picture shows
+  "NOT DRAWN YET" and named boxes. Drawn so far: 1A to 1D, 6A, 10B, 11B.
+- **On screen** nothing says where an object leads. Objects are real buttons, in left-to-right order.
+- Nothing is saved: being kicked out, or closing the tab, ends the try.
 
 ## Game levels and the prize
 

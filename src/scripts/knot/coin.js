@@ -4,7 +4,7 @@ import { motionOff } from '../secrets/fx.js';
 
 let dialog = null;
 
-function build(catFacts, button) {
+function build(catFacts) {
 	const css = document.createElement('style');
 	css.textContent = `
 .knot-ask { margin: auto; max-width: min(26rem, calc(100vw - 32px)); padding: 24px; color: #fff700; background: #05050c; border: 4px solid #ff3cf0; box-shadow: 0 0 0 4px #00ffff; font: 28px/1.15 'VT323', monospace; text-align: center; }
@@ -28,8 +28,8 @@ function build(catFacts, button) {
 			catFacts();
 		}
 	});
-	// Esc: neither. The token stays, and so do they.
-	dialog.addEventListener('close', () => button.focus());
+	// Esc closes it: neither. The token stays, and the browser gives the button its focus back.
+	// (No 'close' listener for that: it fires late, and would take the focus from the Cat Facts.)
 }
 
 /**
@@ -39,7 +39,7 @@ function build(catFacts, button) {
 export function insertCoin(button, catFacts) {
 	const n = tokens();
 	if (n) {
-		if (!dialog) build(catFacts, button);
+		if (!dialog) build(catFacts);
 		dialog.querySelector('.knot-ask__n').textContent = n > 1 ? `You have ${n} golden tokens.` : 'You have 1 golden token.';
 		dialog.showModal();
 		return;

@@ -1,62 +1,57 @@
 import { W, H, L, ramp, dist } from '../pixel.js';
 
-function mill() {
-	const bg = L(), FL = 140;
-	const heat = ['#ffe08a', '#ffab3d', '#e8661f', '#9c3a1c', '#5a2422', '#2e2029', '#16242f', '#0d1a24'];
-	const glow = (x, y) => dist(x, y, 268, 128) / 205;
-	bg.rect(0, 0, W, H, (x, y) => ramp(heat, 0.2 + glow(x, y) * 0.85, x, y));
-	// Far machinery, then nearer beams.
-	for (const [x, y, w, h] of [[92, 62, 26, 80], [176, 44, 18, 96], [198, 74, 22, 66], [226, 58, 12, 82], [306, 50, 14, 90]]) bg.rect(x, y, w, h, (i, j) => ramp(heat, 0.42 + glow(i, j) * 0.7 + (i === x + w - 1 ? -0.2 : 0) + (j % 12 === 0 ? 0.1 : 0), i, j));
-	bg.rect(0, 40, 214, 3, (x, y) => (y === 40 ? ramp(['#d2763a', '#6b4038', '#2a4450'], (214 - x) / 150, x, y) : '#0a131b'));
-	for (let x = 2; x < 214; x += 14) bg.rect(x, 27, 1, 13, '#0a131b');
-	bg.rect(0, 27, 214, 1, '#0a131b').rect(0, 33, 214, 1, '#0a131b');
-	bg.line('M0 12L214 12M0 3L214 3', 2, '#0a131b'); for (let x = 0; x < 214; x += 18) bg.line(`M${x} 12L${x + 9} 3L${x + 18} 12`, 1, '#0a131b');
-	for (const x of [84, 208]) bg.rect(x, 0, 8, FL, (i) => (i === x + 7 ? '#c25a2a' : i === x + 6 ? '#5a2f2b' : '#0c161f'));
-	// The door to the night, and the motorcycle in it.
-	bg.rect(8, 58, 70, FL - 58, '#0a131b').rect(12, 62, 62, FL - 62, (x, y) => ramp(['#1b4a66', '#2f7f96', '#6fc0c4', '#bfe9df'], (y - 62) / 78, x, y));
-	bg.oval(58, 76, 6, 6, '#dff6ee');
-	const M = '#0a121a';
-	for (const x of [27, 69]) bg.oval(x, 131, 12, 12, M).oval(x, 131, 9, 9, '#3a6a78').oval(x, 131, 7.4, 7.4, M).oval(x, 131, 2, 2, '#9fd0d4');
-	bg.fill('M24 118L40 114L50 108L62 110L66 118L56 130L40 132L30 126Z', M).fill('M18 118L38 113L42 118L22 122Z', '#16303c').line('M69 130L60 104L52 100', 3, M).line('M56 101L49 98', 2, '#9fd0d4').fill('M44 109Q52 104 60 109L58 114L45 114Z', '#2c5d6c').line('M30 133L52 133', 3, '#7fb4ba').rect(44, 119, 10, 9, '#4f8792').rect(45, 121, 8, 1, M).rect(45, 124, 8, 1, M).oval(66, 108, 4, 4, '#fff6cf');
-	// Ladle and stream.
-	bg.line('M262 0L262 20M304 0L304 20', 2, '#0c161f').fill('M254 18L312 14L306 48Q286 58 266 50Z', (x, y) => ramp(['#7c3320', '#3b1f24', '#17171f', '#0c161f'], (y - 14) / 38 + Math.abs(x - 270) / 90, x, y)).fill('M254 18L312 14L310 20L256 24Z', '#ffd66b').fill('M253 17L262 18L262 34L256 30Z', '#ffab3d');
-	// Floor plates, pool.
-	bg.rect(0, FL, W, H - FL, (x, y) => ramp(['#c9622b', '#7a3a2a', '#43302f', '#263038', '#17232c', '#0e1820'], (228 - x) / 205 + (y - FL) / 180, x, y));
-	bg.rect(0, FL, 214, 1, '#3f5560').rect(0, 153, 220, 1, '#0c151c').line('M30 140L2 180M78 140L62 180M126 140L122 180M172 140L182 180', 1, '#0c151c');
-	const pool = 'M212 146Q262 138 320 142L320 180L226 180Q214 164 212 146Z';
-	bg.fill(pool, (x, y) => ramp(['#fff4b8', '#ffd04a', '#ff9426', '#e0531a'], Math.abs(Math.sin(x * 0.09 + Math.sin(y * 0.4) * 2)) * 0.6 + (180 - y) / 130, x, y)).line('M212 146Q214 164 226 180', 3, '#1a1a20').line('M214 147Q262 139 320 143', 2, '#2a1c20');
-	// The visitor.
-	bg.oval(148, 158, 36, 5, (x, y) => ((x + y) & 1 ? '#0a1016' : null));
+function gym() {
+	const bg = L(), FL = 126, lx = 160;
+	const wall = ['#b7ae86', '#8f8a70', '#696a5d', '#4a4f4b', '#30383a', '#1d2429', '#11161b'];
+	bg.rect(0, 0, W, FL, (x, y) => { const row = Math.floor(y / 9), m = y % 9 === 0 || (x + (row & 1) * 11) % 22 === 0; return ramp(wall, dist(x, y * 1.25, lx, 58) / 172 + (m ? 0.13 : 0) + (((x * 7 + row * 31) >> 4) % 5 === 0 ? 0.03 : 0), x, y); });
+	bg.rect(0, FL, W, H - FL, (x, y) => ramp(['#d8c48e', '#a8946c', '#76694f', '#4d483c', '#2f302d', '#1b1f21', '#101417'], dist(x, (y - 148) * 3.2, lx, 0) / 175, x, y));
+	bg.rect(0, FL, W, 2, (x, y) => ramp(['#4d483c', '#1b1f21', '#0b0f12'], Math.abs(x - lx) / 150, x, y));
+	bg.line('M60 180L96 128M250 180L222 128', 1, '#4d483c');
+	for (const [y, h] of [[6, 7], [17, 4]]) bg.rect(0, y, W, h, (x, j) => ramp(['#9c7a55', '#6b5240', '#3f342e', '#1f1c1d'], (j - y) / h + Math.abs(x - lx) / 420, x, j));
+	for (const x of [52, 214, 296]) bg.rect(x, 4, 4, 19, '#2b2624').rect(x, 4, 1, 19, '#8a6a4b');
+	// Mirror and ballet bar.
+	bg.rect(8, 34, 98, 68, '#3a2c22').rect(10, 36, 94, 64, (x, y) => ramp(['#c4d0c0', '#8fa6a2', '#5f7a7d', '#3d565e', '#263b45'], (106 - x) / 105 + ((x + y) % 40 < 8 ? -0.18 : 0), x, y)).rect(56, 36, 1, 64, '#263b45');
+	bg.rect(4, 86, 118, 3, (x, y) => ['#e3b57a', '#a66f42', '#5b3826'][y - 86]);
+	for (const x of [12, 62, 114]) bg.rect(x, 89, 2, 6, '#2b2624');
+	// Stairs up to the street.
+	for (let i = 0; i < 7; i++) bg.rect(268 + i * 9, FL - 6 - i * 9, 60, 9, (x, y) => (y < FL - 4 - i * 9 ? '#6d7470' : '#252d31'));
+	bg.line('M262 104L320 46', 2, '#8a6a4b').rect(262, 104, 2, 24, '#6b5240');
+	// Punching bag.
+	bg.line('M246 22L246 40', 1, '#a5a08c').line('M240 44L246 38L252 44', 1, '#a5a08c').fill('M237 45L255 45Q257 80 255 108Q246 112 237 108Q235 80 237 45Z', (x, y) => ramp(['#c04a3a', '#8c2f2c', '#551d22', '#2c1318'], (x - 235) / 21, x, y)).rect(236, 70, 21, 7, (x, y) => ramp(['#d8d2ba', '#96917f', '#55544c'], (x - 236) / 20, x, y));
+	// Shadows on the floor.
+	const sh = (cx, cy, rx, ry) => bg.oval(cx, cy, rx, ry, (x, y) => ((x + y) & 1 ? '#3b362c' : null));
+	sh(127, 150, 32, 5); sh(204, 152, 26, 5); sh(278, 158, 30, 5);
+	const skin = (a, b) => (x, y) => ramp(['#ffd3a0', '#e0a071', '#ab6b4c', '#6b3f33', '#3d2529'], (x - a) / (b - a), x, y);
+	const flip = (a, b) => (x, y) => ramp(['#ffd3a0', '#e0a071', '#ab6b4c', '#6b3f33'], (b - x) / (b - a), x, y);
+	// The boy, in the middle of a jump.
+	const boy = L();
+	boy.line('M122 77L111 66L101 52', 4, flip(98, 132)).line('M133 77L145 68L153 54', 4, flip(125, 160)).oval(101, 50, 2.3, 2.6, '#ffd3a0').oval(153, 52, 2.3, 2.6, '#ffd3a0');
+	boy.line('M112 101L95 98', 5, flip(88, 118)).line('M146 101L163 105', 5, flip(130, 164)).line('M124 95L112 101', 8, '#2c4d74').line('M132 95L146 101', 8, '#3f6a96');
+	boy.line('M95 98L87 94', 5, '#33303a').line('M163 105L171 111', 5, '#33303a').line('M97 98L94 97', 5, '#d9d4c0').line('M161 104L164 106', 5, '#d9d4c0');
+	boy.fill('M120 75L136 75L135 97L122 97Z', (x, y) => ramp(['#fffbe8', '#ded6bd', '#a29b8b'], (136 - x) / 17, x, y)).fill('M121 91L136 91L136 98L121 98Z', (x) => (x > 129 ? '#3f6a96' : '#2c4d74')).rect(126, 71, 5, 5, '#ab6b4c').rect(125, 75, 7, 2, '#e0a071');
+	boy.oval(128, 64, 6.5, 7.5, flip(120, 136)).fill('M121 64Q119 54 128 55Q137 54 135 63Q131 59 127 60Q123 61 121 64Z', '#4a2c22').rect(128, 64, 1, 2, '#2a1a1e').rect(132, 64, 1, 2, '#2a1a1e').rect(129, 69, 3, 1, '#7c3a34').edge('#17171b');
+	// The fighter.
 	const man = L();
-	const leather = (a, b) => (x, y) => { const t = (x - a) / (b - a); return t < 0.07 ? '#5fa3ad' : t < 0.16 ? '#2c4a56' : t > 0.93 ? '#ffab3d' : t > 0.84 ? '#a34a22' : ramp(['#1e2b34', '#131b22', '#0d1218', '#1d1819'], t, x, y); };
-	man.fill('M130 98L147 98L146 150L129 150Z', leather(129, 147)).fill('M149 98L167 98L170 150L152 150Z', leather(149, 170));
-	man.fill('M127 148L146 148L146 157L122 157Q122 152 127 150Z', leather(122, 147)).fill('M152 148L171 148Q177 152 177 157L152 157Z', leather(151, 178));
-	man.fill('M125 52Q148 43 172 52Q176 76 169 101L128 101Q121 76 125 52Z', leather(122, 174)).fill('M142 47L156 47L154 100L143 100Z', (x, y) => ramp(['#7f8f92', '#59666b', '#8c6a55'], (x - 142) / 14, x, y)).fill('M137 47L143 47L146 76L143 100L139 100L134 62Z', '#0d1218').fill('M162 47L155 47L152 76L154 100L158 100L165 62Z', '#0d1218').line('M137 49L143 74', 1, '#3f6672').line('M161 49L155 74', 1, '#a34a22');
-	man.line('M128 58L116 80L128 92', 12, leather(110, 134)).line('M170 58L181 78L168 90', 12, leather(162, 187));
-	man.rect(143, 40, 12, 9, '#8a4a34').fill('M138 24Q138 14 149 14Q160 14 160 24L159 37Q155 45 149 45Q143 45 139 37Z', (x, y) => ramp(['#7fa3a0', '#a8765a', '#c98055', '#e89455', '#ffbf78'], (x - 138) / 22, x, y));
-	man.fill('M137 25L137 13Q141 8 149 8Q158 7 161 13L161 25L158 18Q149 15 140 18Z', (x) => (x > 158 ? '#8a4a22' : '#1c1718')).rect(138, 25, 23, 2, '#07090c').fill('M139 25L148 25L147 31L141 31Z', '#07090c').fill('M151 25L160 25L158 31L152 31Z', '#07090c').rect(141, 26, 3, 1, '#4f8792').rect(147, 36, 6, 1, '#6b3426').rect(148, 33, 3, 1, '#a35c3c').line('M144 42L154 42', 1, '#a35c3c');
-	man.edge('#05090d');
-	const box = L().fill('M112 93L180 81L184 93L116 106Z', (x, y) => ramp(['#fff6e0', '#e8d6b8', '#b98f6c'], (y - 81 + (x - 112) * 0.17) / 24, x, y)).line('M146 87L149 100', 4, '#c2203a').fill('M112 93L116 106L112 107L107 95Z', '#7a4a3a').line('M112 98L100 92M113 102L101 103M112 95L104 84', 1, '#3f8a4c');
-	for (const [x, y] of [[99, 91], [100, 103], [103, 82], [108, 98]]) box.oval(x, y, 4, 4, (i, j) => ((i + j * 2) % 5 === 0 ? '#ff6a78' : i > x + 1 ? '#8f1228' : '#d8213c'));
-	box.edge('#120a0e');
-	const hands = L().oval(130, 95, 5, 5, (x, y) => ramp(['#a8765a', '#c98055', '#8a4a34'], (y - 90) / 10, x, y)).oval(167, 91, 5, 5, (x, y) => ramp(['#ffbf78', '#c98055', '#8a4a34'], (y - 86) / 10, x, y)).line('M128 93L133 94M127 97L132 98M165 89L170 89M165 93L170 93', 1, '#8a4a34').edge('#120a0e');
-	const photo = L().fill('M10 144L48 139L54 170L15 176Z', '#fff3d8').fill('M13 147L46 143L50 163L17 168Z', (x, y) => ramp(['#ffe2a0', '#f2a256', '#b8552f'], (y - 143) / 22, x, y));
-	photo.fill('M18 159L31 157L31 153L33 153L34 157L46 155L48 162L19 166Z', '#3a4a3c').rect(33, 149, 1, 6, '#3a4a3c').oval(24, 165, 3, 3, '#17120f').oval(43, 162, 3, 3, '#17120f').rect(24, 165, 1, 1, '#8fa9b0').rect(43, 162, 1, 1, '#8fa9b0').fill('M23 152L30 151L30 157L23 158Z', '#8c3a30').fill('M22 146Q23 143 27 143Q31 144 30 150L30 153L28 152L22 152Z', '#5b2f1c').oval(27, 148, 2.2, 2.8, '#f6c49a').rect(23, 146, 7, 1, '#d8213c').edge('#0a1016');
-	const metal = ['#ffffff', '#cfe0e2', '#8fa9b0', '#4c6470', '#22333d'];
-	const puddle = L().fill('M70 164Q76 157 90 160Q102 154 116 159Q132 158 134 165Q136 172 118 172Q106 177 92 173Q72 174 70 164Z', (x, y) => ramp(metal, Math.abs(Math.sin(x * 0.1 + y * 0.42)) * 0.9, x, y)).oval(101, 163, 7, 4, (x, y) => ramp(metal, (y - 159) / 7, x, y)).line('M78 164Q86 161 94 163', 1, '#ffffff').line('M112 169Q122 170 129 166', 1, '#ffab3d').edge('#0a1016');
-	const steel = (a, b) => (x, y) => ramp(['#ffe6b0', '#dfe9e6', '#8fa3aa', '#4c5f6a', '#ff9426'], (x - a) / (b - a), x, y);
-	const arm = L().line('M254 166L255 140', 4, steel(251, 258)).line('M264 166L263 140', 4, steel(260, 267)).line('M259 166L259 140', 2, '#2a343c').rect(251, 151, 16, 3, steel(251, 267)).rect(251, 135, 16, 6, steel(251, 267)).rect(250, 117, 18, 18, (x, y) => ramp(['#ffe6b0', '#b9c9cb', '#6b7f88', '#39474f'], (x - 250) / 18 + ((y - 117) % 5 === 4 ? 0.4 : 0), x, y));
-	for (let i = 0; i < 4; i++) arm.rect(262, 117 + i * 5, 10, 4, steel(258, 273)).set(266, 119 + i * 5, '#1a2229');
-	arm.line('M254 117L252 101', 5, steel(249, 257)).rect(250, 108, 6, 1, '#1a2229').edge('#20120f');
+		man.line('M207 113L217 130L215 148', 11, (x, y) => ramp(['#5c6150', '#3f4539', '#262b27'], (x - 204) / 18, x, y)).line('M196 113L189 131L187 149', 11, (x, y) => ramp(['#8a8b6d', '#5c6150', '#3a3f35'], (x - 183) / 18, x, y));
+	man.fill('M183 151L183 156L176 157L176 160L194 160L194 151Z', skin(174, 200)).fill('M210 150L210 157L205 159L205 161L221 161L221 150Z', skin(195, 222));
+	man.fill('M187 74Q200 69 214 74Q217 88 211 108L192 108Q186 90 187 74Z', skin(186, 216)).line('M190 87Q197 92 201 86Q206 91 212 86', 1, '#8a523d').line('M201 88L201 106M195 96L208 96M196 102L207 102', 1, '#8a523d');
+	man.rect(191, 107, 22, 5, (x) => (x > 199 && x < 204 ? '#d9b55a' : '#2a1c18'));
+	man.line('M212 80L223 95L209 86', 9, '#2a1a1c').line('M212 80L223 95L209 86', 7, skin(196, 228)).oval(207, 84, 5.6, 5.6, '#2a1a1c').oval(207, 84, 4.6, 4.6, skin(200, 218)).rect(203, 85, 9, 2, '#b8b09c');
+	man.line('M190 79L178 92L176 78', 7, skin(172, 196)).oval(176, 75, 4.8, 4.8, skin(170, 186)).rect(172, 75, 9, 2, '#e8e2cc');
+	man.rect(196, 66, 8, 7, '#ab6b4c').oval(199, 60, 7.5, 8.8, skin(191, 209)).fill('M191 58L190 49L194 52L196 46L199 50L203 46L204 51L209 50L207 62L205 56L196 55Z', '#6b4a2c').rect(194, 60, 2, 1, '#2a1a1e').rect(199, 60, 3, 1, '#2a1a1e').rect(198, 58, 5, 1, '#5b3826').rect(195, 65, 4, 1, '#7c2a2c').rect(204, 63, 2, 3, '#8c3a48').edge('#17171b');
+	const lamp = L().line('M160 0L160 24', 1, '#0f1114').fill('M155 22L165 22L174 32L146 32Z', (x, y) => (y > 30 ? '#ffe9a0' : ramp(['#4e7a62', '#2f5145', '#1b302b'], (x - 146) / 28, x, y))).oval(160, 34, 4, 4, '#fffbe0');
+	const soap = L().rect(262, 140, 38, 20, (x, y) => (y % 7 === 6 ? '#3a281d' : ramp(['#a87a4c', '#7a5535', '#4d3524'], (x - 262) / 38, x, y))).rect(260, 137, 42, 4, (x, y) => (y === 137 ? '#d0a066' : '#8c633c')).edge('#15110f');
+	const bar = L().fill('M268 128L288 126L294 131L294 137L273 139L267 134Z', (x, y) => ramp(['#ffd9e6', '#ff9cc0', '#e3608f'], (y - 126) / 12, x, y)).fill('M267 134L273 135L273 139L268 136Z', '#b83c6c').fill('M273 134L294 132L294 137L273 139Z', '#e3608f').line('M276 130L287 129', 1, '#e3608f').edge('#4a1a30');
+	const cat = L().fill('M14 152L42 146L56 160L27 168Z', '#f4efdc').fill('M16 153L41 148L48 155L22 161Z', '#2f63a8').fill('M28 153L34 151L36 154L41 153L42 156L32 158Z', '#ffd02e').line('M25 163L50 158M27 165L52 160', 1, '#a39c88').line('M27 169L56 161', 1, '#8a836f').edge('#14181c');
+	const shoes = L().line('M42 87L40 104M47 87L51 103', 1, '#ffb9c6').rect(40, 85, 9, 5, '#ffb9c6').fill('M36 103Q41 100 43 105L43 118Q40 124 37 118Z', (x, y) => ramp(['#ffe0e4', '#f79fb2', '#c4617c'], (x - 35) / 9, x, y)).fill('M49 102Q54 99 56 104L57 117Q54 123 51 117Z', (x, y) => ramp(['#ffe0e4', '#f79fb2', '#c4617c'], (x - 48) / 10, x, y)).oval(40, 106, 1.6, 2.5, '#8c3a54').oval(53, 105, 1.6, 2.5, '#8c3a54').edge('#2a1a22');
+	const card = L().fill('M146 163L171 160L175 169L149 172Z', '#fffdf0').line('M151 165L161 164', 1, '#b83c6c').line('M153 168L170 166', 1, '#7c7a70').line('M165 163L169 163', 1, '#7c7a70').edge('#3b362c');
 	return {
-		bg, layers: [{ l: man }, { l: box, o: 0 }, { l: hands }, { l: photo, o: 1 }, { l: puddle, o: 2 }, { l: arm, o: 3, dy: (t) => Math.round(Math.sin(t * 0.6) * 2), clip: 162 }],
+		bg, layers: [{ l: lamp, dx: (t) => Math.round(Math.sin(t * 1.3) * 2) }, { l: shoes, o: 2 }, { l: boy, dy: (t) => Math.round(Math.sin(t * 1.8) * 2) }, { l: man, dy: (t) => (Math.sin(t * 3) > 0.3 ? 1 : 0) }, { l: soap }, { l: bar, o: 0 }, { l: cat, o: 1 }, { l: card, o: 3 }],
 		anim(g, t) {
-			for (let y = 49; y < 148; y++) { const w = 5 + Math.round(Math.sin(y * 0.3 - t * 9)); g.fillStyle = '#ff9426'; g.fillRect(295, y, w + 2, 1); g.fillStyle = (y + 900 - Math.floor(t * 40) % 900) % 9 < 5 ? '#fff4b8' : '#ffd04a'; g.fillRect(296, y, w, 1); }
-			for (let i = 0; i < 26; i++) { const p = (i * 0.618 + t * (0.25 + (i % 5) * 0.06)) % 1; g.fillStyle = p < 0.4 ? '#fff4b8' : p < 0.7 ? '#ffab3d' : '#c2481c'; g.fillRect(Math.round(298 + Math.sin(i * 12.9) * 66 * p), Math.round(146 - Math.sin(p * 2.6) * (28 + (i % 7) * 9)), 1, 1); }
-			for (let i = 0; i < 12; i++) { g.fillStyle = '#fff4b8'; g.fillRect(Math.round(230 + ((i * 37 + t * 4) % 84)), 152 + ((i * 11) % 26), 3 + (i % 3), 1); }
-			const r = 0.5 + 0.5 * Math.sin(t * 2.4); g.fillStyle = r > 0.3 ? '#ff2a2a' : '#8f1228'; g.fillRect(154, 27, 2, 2); if (r > 0.8) { g.fillStyle = '#ff9a8a'; g.fillRect(154, 27, 1, 1); }
+			g.fillStyle = '#ffeeb0';
+			for (let i = 0; i < 16; i++) { const p = (i * 0.618 + t * 0.02 * (1 + (i % 3))) % 1; const y = 40 + p * 90, x = 160 + Math.sin(i * 9 + t * 0.3) * (12 + p * 60); if ((i + Math.floor(t * 2)) % 5) g.fillRect(Math.round(x), Math.round(y), 1, 1); }
 		},
 	};
 }
 
-export default { '10B': mill };
+export default { '10B': gym };

@@ -44,4 +44,4 @@ function jaws() {
 	};
 }
 
-export default { '5A': jaws };
+export default { '6A': jaws };
