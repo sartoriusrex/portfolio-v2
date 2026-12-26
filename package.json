@@ -9,7 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "check:knot": "node scripts/check-knot.mjs"
+    "check:knot": "node scripts/check-knot.mjs",
+    "check:cheats": "node scripts/check-cheats.mjs"
   },
   "author": "Dennis Mai",
   "license": "ISC",

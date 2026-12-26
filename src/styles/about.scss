@@ -101,14 +101,20 @@ main:has(> .about-me) {
     }
 }
 
-.plain-image, video {
+.plain-image, video, #thank-you {
     margin-bottom: 1rem;
     width: 100%;
     max-width: 25rem;
+    height: auto;
 
     &.last {
         margin-bottom: 50vh;
     }
+}
+
+#thank-you {
+    display: block;
+    image-rendering: pixelated;
 }
 
 .scroller {
