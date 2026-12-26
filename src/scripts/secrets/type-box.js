@@ -1,14 +1,17 @@
 // The T box: one place on every page to type a cheat code. Phones only open
 // their keyboard for a text field, so a small "T" button sits in the
 // bottom-left corner (on the Roll pages right next to the d20). It opens a
-// little field; Enter or Go hands the phrase to sayCheat (cheats.js).
+// little field; Enter or Go hands the phrase to sayCode (pad-codes.js).
 // Keyboard users can still just type a code anywhere: the global key buffer
 // ignores keys typed into this field, so nothing fires twice.
+//
+// Touch screens also get a small game pad in it, for the codes made of arrows,
+// A, B and C (pad-codes.js).
 //
 // Any other button with data-type-box opens it too (the desktop icon on the
 // System alert page, which hides the T).
 
-import { sayCheat } from './cheats.js';
+import { padEntry, sayCode } from './pad-codes.js';
 
 const MSG = {
 	busy: 'Not now. Something else has the screen.',
@@ -73,12 +76,39 @@ const CSS = `
 .type-box.type-box .type-box__go:hover { color: #f5d300; border-color: #f5d300; }
 .type-box.type-box input:focus-visible,
 .type-box.type-box .type-box__go:focus-visible { outline: 2px solid #f5d300 !important; outline-offset: 1px; }
+.type-box.type-box :is(.type-box__pad, .type-box__said) { display: none; }
+@media (pointer: coarse) {
+	.type-box.type-box .type-box__pad {
+		flex: 1 0 100%; display: grid; grid-template: 'up up up . . c' 44px 'left down right . b a' 44px / 44px 44px 44px 1fr 44px 44px;
+		gap: 4px; align-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+	}
+	/* Its line is always there, so the first press doesn't move the pad. */
+	.type-box.type-box .type-box__said { display: block; flex: 1 0 100%; min-height: 1.2em; color: #f5d300; font-size: 15px; letter-spacing: 0.2em; }
+}
+.type-box.type-box .type-box__pad button {
+	width: 44px; height: 44px; justify-self: center; background: #05050c; border: 2px solid #08f7fe; border-radius: 6px;
+	color: #08f7fe; font-size: 20px; line-height: 1; cursor: pointer; touch-action: manipulation;
+}
+.type-box.type-box .type-box__pad .type-box__ab { border-color: #fe53bb; border-radius: 50%; color: #fe53bb; font-weight: 700; }
+.type-box.type-box .type-box__pad button:active { background: #f5d300; border-color: #f5d300; color: #05050c; }
+.type-box.type-box .type-box__pad button:focus-visible { outline: 2px solid #f5d300 !important; outline-offset: 1px; }
 .type-box.type-box output { flex: 1 0 100%; color: #fe53bb; font-size: 15px; }
 .type-box.type-box output:empty { display: none; }
 .type-box.type-box .type-box__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html.motion-off .type-box.type-box .type-box__btn { transition: none; }
 @media print { .type-box.type-box { display: none; } }
 `;
+
+// \uFE0E: plain arrows, not emoji.
+const PAD = [
+	['up', '↑\uFE0E', 'Up'],
+	['left', '←\uFE0E', 'Left'],
+	['down', '↓\uFE0E', 'Down'],
+	['right', '→\uFE0E', 'Right'],
+	['c', 'C', 'C'],
+	['b', 'B', 'B'],
+	['a', 'A', 'A'],
+];
 
 function build() {
 	const css = document.createElement('style');
@@ -91,9 +121,14 @@ function build() {
 	if (document.querySelector('.roll-die')) box.classList.add('type-box--roll');
 	box.innerHTML = `
 		<form class="type-box__pop" id="type-box-pop" hidden>
+			<div class="type-box__pad" role="group" aria-label="Game pad">${PAD.map(
+				([step, sign, name]) =>
+					`<button type="button" data-step="${step}" aria-label="${name}" style="grid-area:${step}"${step.length === 1 ? ' class="type-box__ab"' : ''}>${sign}</button>`,
+			).join('')}</div>
+			<span class="type-box__said" aria-hidden="true"></span>
 			<label for="type-box-input">Got somethin' to say?</label>
 			<input id="type-box-input" type="text" autocomplete="off" spellcheck="false"
-				autocapitalize="none" autocorrect="off" enterkeyhint="go" maxlength="40" />
+				autocapitalize="none" autocorrect="off" enterkeyhint="go" maxlength="80" />
 			<button type="submit" class="type-box__go">Go</button>
 			<output aria-live="polite"></output>
 		</form>
@@ -107,6 +142,10 @@ function build() {
 	const input = /** @type {HTMLInputElement} */ (box.querySelector('input'));
 	const note = /** @type {HTMLOutputElement} */ (box.querySelector('output'));
 
+	const pad = /** @type {HTMLElement} */ (box.querySelector('.type-box__pad'));
+	const said = /** @type {HTMLElement} */ (box.querySelector('.type-box__said'));
+	const entry = padEntry();
+
 	const isOpen = () => !pop.hidden;
 	const OTHERS = '[data-type-box]';
 	/** What opened it: gets the focus back. @type {HTMLElement} */
@@ -116,7 +155,8 @@ function build() {
 		opener = by;
 		pop.hidden = false;
 		btn.setAttribute('aria-expanded', 'true');
-		note.textContent = '';
+		note.textContent = said.textContent = '';
+		entry.reset();
 		// Right here in the click handler, or iOS won't open the keyboard.
 		input.focus();
 		addEventListener('pointerdown', onOutside, true);
@@ -149,7 +189,10 @@ function build() {
 		e.preventDefault();
 		const phrase = input.value.trim();
 		if (!phrase) return;
-		const result = sayCheat(phrase);
+		answer(sayCode(phrase));
+	});
+
+	function answer(/** @type {'ran' | 'busy' | 'unknown'} */ result) {
 		if (result === 'ran') {
 			input.value = '';
 			// The effect may have taken focus (the iddt map does): leave it there.
@@ -161,6 +204,20 @@ function build() {
 		}
 		note.textContent = '';
 		requestAnimationFrame(() => (note.textContent = MSG[result] ?? MSG.unknown));
+	}
+
+	// The field keeps the focus: a phone keyboard going away halfway would move
+	// the pad from under the finger. (Not on pointerdown: WebKit then drops the click.)
+	pad.addEventListener('mousedown', (e) => e.preventDefault());
+	pad.addEventListener('click', (e) => {
+		const key = e.target instanceof Element ? e.target.closest('button') : null;
+		if (!key) return;
+		note.textContent = '';
+		said.textContent = [...(said.textContent ?? '').replaceAll('\uFE0E', ''), key.textContent?.[0]].slice(-12).join('\uFE0E') + '\uFE0E';
+		const result = entry.feed(key.dataset.step ?? '');
+		if (!result) return;
+		said.textContent = '';
+		answer(result);
 	});
 
 	input.addEventListener('input', () => (note.textContent = ''));

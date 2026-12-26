@@ -11,7 +11,7 @@ export const filesUnlocked = () => deusActive() || usedCheats().some((c) => c ==
 
 /** By badge name (ALL_CHEATS): what to type, what happens. @type {Record<string, [string, string]>} */
 const CHEATS = {
-	konami: ['↑ ↑ ↓ ↓ ← → ← → B A', 'A fireball. (Phones: swipe the arrows, tap twice.)'],
+	konami: ['↑ ↑ ↓ ↓ ← → ← → B A', 'A fireball. (Phones: the pad in the T box.)'],
 	iddqd: ['iddqd', 'It rains fire.'],
 	idclip: ['idclip', 'Clipford, on and off.'],
 	thereisnocowlevel: ['thereisnocowlevel', 'There really is no cow level.'],
@@ -39,6 +39,8 @@ const CHEATS = {
 	oss: ['oss', 'Tap, or nap.'],
 	maga: ['maga', 'Take your time. You will have to.'],
 	myprecious: ['myprecious', 'It sees you. It costs a life.'],
+	turtles: ['B A B A ↑ ↓ B A ← → B A', 'Four brothers, one pizza, an extra life. (Phones: the pad in the T box.)'],
+	lostwoods: ['↑ ← ↓ ←', 'Leads to a room you have not found. Not where the arrow keys are taken.'],
 };
 
 const row = (done, title, note = '') => `[${done ? 'x' : ' '}] ${title}${note ? `\n    ${note}` : ''}`;

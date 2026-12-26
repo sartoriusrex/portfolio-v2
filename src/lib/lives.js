@@ -1,4 +1,4 @@
-// Extra and lost lives: the green mushroom gives one, the alien Hunter and
+// Extra and lost lives: the green mushroom and the Turtles code give one, the alien Hunter and
 // the burning eye take one. One number, from -1 to +1, kept only in this browser
 // (localStorage "secrets.lives"; every access is wrapped):
 //

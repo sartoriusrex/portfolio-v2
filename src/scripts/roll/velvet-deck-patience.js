@@ -2,7 +2,7 @@ import { summonGoat } from './goat.js';
 import { goatComes } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelOf, levelPicker, toShow } from './levels.js';
 import { hidePrize, runEnded } from './prize.js';
-import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
+import { dismissOn, holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { noteGameWon } from '../../lib/achievements.js';
 import { FACE_URLS, BACK_URL, cardName, isRed, rankOf, suitOf } from './velvet-deck-patience-cards.js';
@@ -1148,6 +1148,7 @@ function newGame(s) {
 }
 
 // The classic victory: cards bounce off the foundations and leave trails.
+const TRAILS_MS = 2000; // how long the trails stay after the last card
 let cascade = null;
 
 function startCascade() {
@@ -1170,10 +1171,13 @@ function startCascade() {
 	});
 	const order = [];
 	for (let r = 13; r >= 1; r--) for (const f of FOUNDS) for (const id of g.piles[f]) if (rankOf(id) === r) order.push(id);
-	const c = { canvas, raf: 0, active: [], next: 0, lastLaunch: -1e9, last: 0 };
+	const c = { canvas, raf: 0, active: [], next: 0, lastLaunch: -1e9, last: 0, timer: 0, undismiss: () => {} };
 	cascade = c;
+	// Not right away: the second half of a double-click on the last card doesn't count.
+	c.timer = setTimeout(() => (c.undismiss = dismissOn(() => stopCascade())), 500);
 	const frame = (t) => {
 		if (cascade !== c) return;
+		if (motionOff()) return stopCascade();
 		const dt = Math.min(0.05, c.last ? (t - c.last) / 1000 : 0.016);
 		c.last = t;
 		if (c.next < order.length && t - c.lastLaunch > 130) {
@@ -1200,6 +1204,7 @@ function startCascade() {
 		}
 		c.active = c.active.filter((p) => p.x + p.w > 0 && p.x < W);
 		if (c.next < order.length || c.active.length) c.raf = requestAnimationFrame(frame);
+		else c.timer = setTimeout(stopCascade, TRAILS_MS);
 	};
 	c.raf = requestAnimationFrame(frame);
 }
@@ -1209,6 +1214,8 @@ function stopCascade(now = false) {
 	if (!c) return;
 	cascade = null;
 	cancelAnimationFrame(c.raf);
+	clearTimeout(c.timer);
+	c.undismiss();
 	for (const el of cardEls) el.style.visibility = '';
 	if (now || motionOff()) c.canvas.remove();
 	else {
@@ -1310,6 +1317,7 @@ const picker = levelPicker(
 	SLUG,
 	() => {
 		if (!started) newGame();
+		else stopCascade();
 	},
 	{ playing: () => started && !won && !lost, pause, restart, resumeButton: resumeBtn },
 );

@@ -136,13 +136,16 @@ export const JOKES: Joke[] = [
 
 // ------------------------------------------------------------ the old game
 
-// "Pass through the green glass door": exactly as it always was.
+// "Pass through the green glass door": as it always was, except that the words
+// of the riddle itself no longer win.
 const REPLY_STATEMENT = 'Please ask a question.';
 const REPLY_QUESTION = "What you really want to ask is 'Are you an AI?'";
 const REPLY_OFFER = "No, but do you want to play 'Through the green glass door'?";
 const REPLY_RIDDLE = 'What goes through the green glass door? Boots do, but shoes do not';
 export const REPLY_WIN = 'Nice. You win.';
 const REPLY_FAIL = 'No, try again.';
+const REPLY_DOOR = "Nice try. That's the door itself.";
+const REPLY_BOOTS = 'Nice try. The boots are already through.';
 
 const QUESTION_WORDS = new Set(
 	(
@@ -192,11 +195,19 @@ function isYes(text: string): boolean {
 	return !/\b(no|nope|nah|not|dont|never)\b/.test(t.replace(/\bwhy not\b/g, ''));
 }
 
-/** A word with two identical letters in a row (green, door, boots, cheese...). */
-function hasDoubleLetters(text: string): boolean {
-	return text
-		.split(/\s+/)
-		.some((word) => /([a-z])\1/i.test(word.replace(/[^a-z]/gi, '')));
+// Words the riddle gives away, also in the plural or run together ("greenglassdoor").
+const DOOR_WORD = /^(?:(?:green|glass|door)(?:e?s)?)+$/;
+const BOOT_WORD = /^boots?$/;
+
+/** The reply to an answer: any word with two identical letters in a row wins (apple, cheese...). */
+function answerRiddle(text: string): string {
+	const doubles = text
+		.toLowerCase()
+		.split(/[^a-z]+/)
+		.filter((word) => /([a-z])\1/.test(word));
+	if (doubles.some((word) => !DOOR_WORD.test(word) && !BOOT_WORD.test(word))) return REPLY_WIN;
+	if (doubles.some((word) => DOOR_WORD.test(word))) return REPLY_DOOR;
+	return doubles.length ? REPLY_BOOTS : REPLY_FAIL;
 }
 
 /** One visit to the door. */
@@ -205,11 +216,9 @@ export class Door {
 
 	reply(text: string): string {
 		if (this.stage === 'riddle') {
-			if (hasDoubleLetters(text)) {
-				this.stage = 'start';
-				return REPLY_WIN;
-			}
-			return REPLY_FAIL;
+			const answer = answerRiddle(text);
+			if (answer === REPLY_WIN) this.stage = 'start';
+			return answer;
 		}
 		if (this.stage === 'offered' && isYes(text)) {
 			this.stage = 'riddle';

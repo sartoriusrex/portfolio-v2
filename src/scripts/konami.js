@@ -1,66 +1,12 @@
-// ↑ ↑ ↓ ↓ ← → ← → B A, anywhere on the site: a pixel fighter throws an energy
-// fireball across the screen, left to right, with a shout and a whoosh.
-// On touch screens: swipe up, up, down, down, left, right, left, right, then
-// tap twice.
+// ↑ ↑ ↓ ↓ ← → ← → B A (secrets/pad-codes.js reads it): a pixel fighter throws an
+// energy fireball across the screen, left to right, with a shout and a whoosh.
 //
 // Everything is original: the fighter is drawn here, the sound is synthesized
 // with Web Audio, and the shout is the browser's own text-to-speech voice.
 
 import { noteCheat } from '../lib/cheat-log.js';
 
-const CODE = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'];
-const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', b: 'b', B: 'b', a: 'a', A: 'a' };
-
-let progress = 0;
 let busy = false;
-
-function feed(step) {
-	if (step === CODE[progress]) progress += 1;
-	else if (step === 'up') progress = progress >= 2 && progress <= 2 ? 2 : progress === 1 ? 2 : 1;
-	else progress = 0;
-	if (progress === CODE.length) {
-		progress = 0;
-		fire();
-	}
-}
-
-addEventListener(
-	'keydown',
-	(e) => {
-		if (document.documentElement.classList.contains('term-on')) return;
-		const t = e.target;
-		if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-		const step = KEYS[e.key];
-		if (step) feed(step);
-		else if (e.key.length === 1) progress = 0;
-	},
-	true,
-);
-
-// Touch: swipes for the arrows, taps for B and A (only once the arrows are in).
-let touch = null;
-addEventListener(
-	'touchstart',
-	(e) => {
-		if (e.touches.length === 1 && !document.documentElement.classList.contains('term-on')) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-	},
-	{ passive: true },
-);
-addEventListener(
-	'touchend',
-	(e) => {
-		if (!touch) return;
-		const dx = e.changedTouches[0].clientX - touch.x;
-		const dy = e.changedTouches[0].clientY - touch.y;
-		touch = null;
-		if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) {
-			if (progress >= 8) feed(progress === 8 ? 'b' : 'a');
-			return;
-		}
-		feed(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
-	},
-	{ passive: true },
-);
 
 // ---------------------------------------------------------------- sound
 
@@ -152,8 +98,9 @@ const FIGHTER = [
 ];
 const COLORS = { h: '#33135c', s: '#ffc89a', e: '#05050c', b: '#fe53bb', g: '#fefefe' };
 
-function fire() {
-	if (busy) return;
+/** @returns {boolean} false while the fighter is already on screen */
+export function fire() {
+	if (busy) return false;
 	busy = true;
 	noteCheat('konami');
 	sound();
@@ -247,4 +194,5 @@ function fire() {
 		}
 	};
 	requestAnimationFrame(tick);
+	return true;
 }
