@@ -35,6 +35,7 @@ export const ALL_CHEATS = [
 	'maga',
 	'myprecious',
 	'turtles',
+	'lostwoods',
 ];
 
 export function usedCheats() {

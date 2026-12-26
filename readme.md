@@ -276,6 +276,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 |------|--------|-----------|
 | ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: the game pad in the T box, or swipe the arrows and tap twice) | `pad-codes.js` → `konami.js` |
 | BABA ↑↓ BA ←→ BA | four turtles share a pizza; an extra life (badge name: `turtles`) | `pad-codes.js` → `scenes/turtles.js` |
+| ↑←↓← | lost in a foggy wood, then on to a Roll page not found yet (badge name: `lostwoods`). Off on the pages that use the arrow keys (`ARROW_PAGES`: the 7 games, paint, keyboard) | `pad-codes.js` → `scenes/woods.js` |
 | `iddqd` | rain of fire | `cheats.js` |
 | `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
@@ -536,7 +537,7 @@ the About page's red eyes (Roll hint), the Cat Facts box.
 
 Some codes are phrases nobody would guess, so a few pages hide a nudge. Pop-culture
 codes are hinted on the main pages (home, about, contact); game codes on the Roll pages.
-Not every code has a hint (no hint on purpose: Konami, Turtles, `idclip`, `iddt`, the money
+Not every code has a hint (no hint on purpose: Konami, Turtles, Lost Woods, `idclip`, `iddt`, the money
 codes, `goat`, `boo`, the Deus codes).
 
 Mechanisms:
@@ -583,6 +584,7 @@ our own.
 |-----------|-------|
 | Konami code / Street Fighter (hadouken) | arrow-key cheat |
 | Teenage Mutant Ninja Turtles (the NES game's extra-lives code) | arrow-key cheat |
+| The Legend of Zelda (the way through the Lost Woods) | arrow-key cheat |
 | Doom (`iddqd`, `idclip`, `iddt`) | rain of fire, Clipford toggle, the Roll dungeon map |
 | StarCraft (`thereisnocowlevel`, `showmethemoney`, `blacksheepwall`, `poweroverwhelming`) | cheats |
 | Warcraft III (`whosyourdaddy`) | Deus cheat |
