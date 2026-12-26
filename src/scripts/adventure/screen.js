@@ -11,7 +11,7 @@ import { BOSSES, deeds, keys, newGame, QUESTS, revive, view } from '../../lib/ad
 import '../../lib/adventure/story/index.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { paint, placeLegend, placePicture, regionPicture, worldPicture } from '../../lib/adventure/maps.js';
-import { ARMOR, bonus, CLASSES, GEAR, ITEMS, MATES, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
+import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
 import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
@@ -52,12 +52,14 @@ export function openAdventure({ onClose } = {}) {
 	const under = [...document.body.children].filter((x) => !x.hasAttribute('inert'));
 	document.body.append(root);
 	under.forEach((x) => x.setAttribute('inert', ''));
+	document.documentElement.classList.add('adv-on');
 
 	function close() {
 		if (!isOpen) return;
 		isOpen = false;
 		document.removeEventListener('keydown', onKey, true);
 		under.forEach((x) => x.removeAttribute('inert'));
+		document.documentElement.classList.remove('adv-on');
 		root.remove();
 		release();
 		onClose?.();
@@ -217,7 +219,7 @@ export function openAdventure({ onClose } = {}) {
 			esc: () => show(namePage),
 			draw: () => {
 				const can = unlocked(saves.wins);
-				return [heading(`What are you, ${name}?`), choices(Object.entries(CLASSES).filter(([c]) => can.includes(c)).map(([c, k]) => ({ t: k.name, note: `${k.blurb} ${k.weak} ${k.mate === 'all' ? 'Everybody comes along.' : `Comes with ${MATES[k.mate].full}.`}`, go: () => start(c) }))), el('p', { cls: 'dim' }, can.includes('ventriloquist') ? 'That’s everybody.' : 'There are others. They’re waiting for you to win.')];
+				return [heading(`What are you, ${name}?`), choices(Object.entries(CLASSES).filter(([c]) => can.includes(c)).map(([c, k]) => ({ t: k.name, note: `${k.blurb} ${k.weak}`, go: () => start(c) }))), el('p', { cls: 'dim' }, can.includes('ventriloquist') ? 'That’s everybody.' : 'There are others. They’re waiting for you to win.')];
 			},
 		};
 		const rollPage = {
@@ -392,7 +394,7 @@ export function openAdventure({ onClose } = {}) {
 			return page.esc();
 		}
 		if (field) return;
-		// Nothing typed here is a cheat code.
+		// Nothing typed here reaches the page underneath (the cheat codes check for themselves: screenTaken in secrets/fx.js).
 		if (e.key.length === 1) e.stopPropagation();
 		if (e.repeat && (e.key === 'Enter' || e.key === ' ')) return e.preventDefault();
 		if (/^\d$/.test(e.key)) {

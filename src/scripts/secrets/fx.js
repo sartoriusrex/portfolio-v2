@@ -348,3 +348,6 @@ export function flipped(src) {
 }
 
 export const rand = (a, b) => a + Math.random() * (b - a);
+
+/** Terminal mode (terminal/) and the adventure (adventure/screen.js) have the keyboard and the touches to themselves: no codes. */
+export const screenTaken = () => ['term-on', 'adv-on'].some((c) => document.documentElement.classList.contains(c));

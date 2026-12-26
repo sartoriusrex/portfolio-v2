@@ -6,7 +6,7 @@ import { BOSSES, deeds, keys, newGame, QUESTS, revive, view } from '../../lib/ad
 import '../../lib/adventure/story/index.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { textMap, textPlace } from '../../lib/adventure/maps.js';
-import { ARMOR, bonus, CLASSES, GEAR, ITEMS, MATES, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
+import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
 import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
@@ -107,7 +107,7 @@ export async function adventure(ctx) {
 		return { head: 'What is your name?', field: true, body: [['It stays in this browser. The dragon will know it anyway.', C.dim]], opts: matchMedia('(pointer: coarse)').matches ? [{ t: 'Tap here to type it', go: typeName }] : [], esc: () => show(titlePage) };
 	}
 	function classPage() {
-		return { head: `What are you, ${name}?`, body: [], esc: () => show(namePage), opts: Object.entries(CLASSES).filter(([c]) => unlocked(saves.wins).includes(c)).map(([c, k]) => ({ t: k.name, note: `${k.blurb} ${k.weak} ${k.mate === 'all' ? 'Everybody comes along.' : `Comes with ${MATES[k.mate].full}.`}`, go: () => ((cls = c), reroll(), show(rollPage)) })) };
+		return { head: `What are you, ${name}?`, body: [], esc: () => show(namePage), opts: Object.entries(CLASSES).filter(([c]) => unlocked(saves.wins).includes(c)).map(([c, k]) => ({ t: k.name, note: `${k.blurb} ${k.weak}`, go: () => ((cls = c), reroll(), show(rollPage)) })) };
 	}
 	const reroll = () => (rolls = STATS.map(() => 1 + Math.floor(Math.random() * 6)));
 	function rollPage() {

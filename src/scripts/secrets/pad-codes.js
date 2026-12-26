@@ -6,6 +6,7 @@
 import { noteCheat } from '../../lib/cheat-log.js';
 import { fire } from '../konami.js';
 import { sayCheat } from './cheats.js';
+import { screenTaken } from './fx.js';
 import { turtles } from './scenes/turtles.js';
 import { woods } from './scenes/woods.js';
 
@@ -83,7 +84,7 @@ const keys = entry();
 addEventListener(
 	'keydown',
 	(e) => {
-		if (document.documentElement.classList.contains('term-on')) return;
+		if (screenTaken()) return;
 		const t = e.target;
 		if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
 		const step = KEYS[e.key];
@@ -108,7 +109,7 @@ addEventListener(
 	'touchstart',
 	(e) => {
 		touch = null;
-		if (e.touches.length !== 1 || document.documentElement.classList.contains('term-on')) return;
+		if (e.touches.length !== 1 || screenTaken()) return;
 		if (e.target instanceof Element && e.target.closest('.type-box')) return;
 		const { clientX: x, clientY: y } = e.touches[0];
 		touch = { x, y, toX: x, toY: y };

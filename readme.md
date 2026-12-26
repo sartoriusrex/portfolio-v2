@@ -278,7 +278,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 |------|--------|-----------|
 | ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: the game pad in the T box, or swipe the arrows and tap twice) | `pad-codes.js` → `konami.js` |
 | BABA ↑↓ BA ←→ BA | four turtles share a pizza; an extra life (badge name: `turtles`) | `pad-codes.js` → `scenes/turtles.js` |
-| ↑←↓← | lost in a foggy wood, then on to a Roll page not found yet (badge name: `lostwoods`). Off on the pages that use the arrow keys (`ARROW_PAGES`: the 7 games, paint, keyboard) | `pad-codes.js` → `scenes/woods.js` |
+| ↑←↓← | lost in a foggy wood, then on to a Roll page not found yet (badge name: `lostwoods`). Off on the pages that use the arrow keys (`ARROW_PAGES`: the 7 games, paint, keyboard). No code of any kind works while the adventure is open (`screenTaken`) | `pad-codes.js` → `scenes/woods.js` |
 | `iddqd` | rain of fire | `cheats.js` |
 | `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
