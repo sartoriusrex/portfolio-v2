@@ -5,6 +5,7 @@
 // sideways, out. "goes to" is a scene id, or FRONT (the home page), OUT or EXIT.
 // `secret` is an id from cheat-log.js (ALL_CHEATS) or achievements.js (SECRETS); `how` says
 // what reveals it: 'text' (highlight a quote), or an object: 'on', 'back', 'side', 'out'.
+// `also` is a second secret in the same scene, with its own `how`.
 // Every film in a scene has at least one quote.
 
 export const FRONT = 'FRONT';
@@ -29,7 +30,7 @@ export const LEVELS = [
 
 /**
  * @typedef {[name: string, to: string, why: string]} Thing
- * @typedef {{ films: string[], setting: string, quotes: [film: string, text: string][], things: Thing[], secret: string, how: string }} Scene
+ * @typedef {{ films: string[], setting: string, quotes: [film: string, text: string][], things: Thing[], secret: string, how: string, also?: { secret: string, how: string } }} Scene
  */
 
 /** @type {Record<string, Scene>} */
@@ -456,6 +457,7 @@ export const SCENES = {
 		],
 		secret: 'dialup-666',
 		how: 'side',
+		also: { secret: 'turtles', how: 'text' },
 	},
 	'7C': {
 		films: ['The Ring', 'The Blair Witch Project', 'The Fog'],
@@ -473,6 +475,7 @@ export const SCENES = {
 		],
 		secret: 'iwkym',
 		how: 'out',
+		also: { secret: 'lostwoods', how: 'back' },
 	},
 	'7D': {
 		films: ['28 Days Later', 'Blade'],

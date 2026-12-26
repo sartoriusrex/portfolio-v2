@@ -72,3 +72,13 @@ export function face(l, x, y, { skin = SKIN, eyes = '#1a1018', brow = '#3a2018',
 	l.rect(x - 4, y + 8, 8, 7, skin[2]).fill(`M${x - 8} ${y - 5}Q${x - 8} ${y - 12} ${x} ${y - 12}Q${x + 8} ${y - 12} ${x + 8} ${y - 5}L${x + 7} ${y + 5}Q${x + 4} ${y + 12} ${x} ${y + 12}Q${x - 4} ${y + 12} ${x - 7} ${y + 5}Z`, across(skin, x - 10, x + 12));
 	return l.rect(x - 5, y - 3, 4, 1, brow).rect(x + 2, y - 3, 4, 1, brow).rect(x - 4, y - 1, 2, 1, eyes).rect(x + 3, y - 1, 2, 1, eyes).rect(x - 1, y + 7, 5, 1, mouth);
 }
+/**
+ * A standing body for a face at (x, y); the feet are 85 lower. Each arm is [elbow, hand],
+ * measured from the face. Draw the face after it.
+ */
+export function person(l, x, y, { top, legs, shoes = '#1c1a24', skin = SKIN, sleeve = top, w = 13, left = [[-20, 32], [-12, 42]], right = [[20, 32], [12, 42]] }) {
+	l.line(`M${x - 5} ${y + 46}L${x - 8} ${y + 80}`, 8, across(legs, x - 13, x + 2)).line(`M${x + 5} ${y + 46}L${x + 9} ${y + 80}`, 8, across(legs.slice(1), x, x + 16)).rect(x - 15, y + 79, 13, 6, shoes).rect(x + 4, y + 79, 13, 6, shoes);
+	l.fill(`M${x - w} ${y + 17}Q${x} ${y + 10} ${x + w} ${y + 17}L${x + w - 1} ${y + 50}L${x - w + 1} ${y + 50}Z`, across(top, x - w, x + w + 1));
+	for (const [s, [e, h], c] of /** @type {any} */ ([[-1, left, sleeve], [1, right, sleeve.slice(1)]])) l.line(`M${x + s * (w - 2)} ${y + 19}L${x + e[0]} ${y + e[1]}L${x + h[0]} ${y + h[1]}`, 7, across(c, x + Math.min(s * w, e[0], h[0]) - 3, x + Math.max(s * w, e[0], h[0]) + 3)).oval(x + h[0], y + h[1], 3.6, 3.6, skin[s < 0 ? 0 : 1]);
+	return l;
+}

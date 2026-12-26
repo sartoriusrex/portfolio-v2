@@ -24,11 +24,13 @@ for (const [id, s] of Object.entries(SCENES)) {
 	const want = parts.reduce((a, b) => a + b, 0);
 	const have = new Set(s.quotes.map((q) => q[0])).size;
 	if (have !== want) problems.push(`${id}: ${want} films, but quotes from ${have}`);
-	if (s.secret) {
-		used.push(s.secret);
-		if (!known.has(s.secret)) problems.push(`${id}: unknown secret ${s.secret}`);
-		if (s.how !== 'text' && !KINDS.includes(s.how)) problems.push(`${id}: how is "${s.how}"`);
+	const hidden = [s, s.also].filter((h) => h?.secret);
+	for (const h of hidden) {
+		used.push(h.secret);
+		if (!known.has(h.secret)) problems.push(`${id}: unknown secret ${h.secret}`);
+		if (h.how !== 'text' && !KINDS.includes(h.how)) problems.push(`${id}: how is "${h.how}"`);
 	}
+	if (hidden.length === 2 && hidden[0].how === hidden[1].how) problems.push(`${id}: both secrets show up the same way`);
 }
 if (new Set(used).size !== used.length) problems.push('a secret is used twice');
 

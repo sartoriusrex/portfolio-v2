@@ -33,8 +33,13 @@ function secretText(name) {
 	else el.append(`You found a secret. ${SECRET_INFO[name] ?? ''}`);
 	return el;
 }
-function reveal() {
-	const { secret } = SCENES[id];
+/** What this scene gives away for one thing you do: 'text' or one of KINDS. A scene can hold two. */
+function hidden(how) {
+	const scene = SCENES[id];
+	return [scene, scene.also].find((s) => s?.secret && s.how === how)?.secret ?? '';
+}
+function reveal(how) {
+	const secret = hidden(how);
 	if (!secret) return;
 	found.replaceChildren(secretText(secret));
 	found.classList.add('on');
@@ -48,7 +53,6 @@ async function choose(k) {
 	if (busy) return;
 	const scene = SCENES[id];
 	const to = scene.things[k][1];
-	const hides = scene.how === KINDS[k];
 	if (to === FRONT) {
 		// Back out of the very first scene: the token comes back too.
 		leave();
@@ -56,9 +60,9 @@ async function choose(k) {
 		location.href = '/';
 		return;
 	}
-	if (to === OUT) return over("You've been kicked out. Try again.", hides ? scene.secret : '');
+	if (to === OUT) return over("You've been kicked out. Try again.", hidden(KINDS[k]));
 	if (to === EXIT) return over('You are out of the knot.', '');
-	if (hides) reveal();
+	reveal(KINDS[k]);
 	moveTo(to);
 	await show(to);
 }
@@ -226,12 +230,12 @@ function highlight(q) {
 	const s = getSelection();
 	s?.removeAllRanges();
 	s?.addRange(range);
-	if (SCENES[id].how === 'text') reveal();
+	reveal('text');
 }
 // With a mouse: select the text as anywhere else.
 document.addEventListener('selectionchange', () => {
 	const s = getSelection();
-	if (view && s && !s.isCollapsed && quotes.contains(s.anchorNode) && SCENES[id].how === 'text') reveal();
+	if (view && s && !s.isCollapsed && quotes.contains(s.anchorNode)) reveal('text');
 });
 // With a finger: our own long press, so that only the nearest quote is ever selected.
 let press = 0, from = [0, 0];
