@@ -39,6 +39,7 @@ const CHEATS = {
 	oss: ['oss', 'Tap, or nap.'],
 	maga: ['maga', 'Take your time. You will have to.'],
 	myprecious: ['myprecious', 'It sees you. It costs a life.'],
+	turtles: ['B A B A ↑ ↓ B A ← → B A', 'Four brothers, one pizza, an extra life. (Phones: the pad in the T box.)'],
 };
 
 const row = (done, title, note = '') => `[${done ? 'x' : ' '}] ${title}${note ? `\n    ${note}` : ''}`;

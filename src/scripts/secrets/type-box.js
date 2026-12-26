@@ -1,18 +1,17 @@
 // The T box: one place on every page to type a cheat code. Phones only open
 // their keyboard for a text field, so a small "T" button sits in the
 // bottom-left corner (on the Roll pages right next to the d20). It opens a
-// little field; Enter or Go hands the phrase to sayCheat (cheats.js).
+// little field; Enter or Go hands the phrase to sayCode (pad-codes.js).
 // Keyboard users can still just type a code anywhere: the global key buffer
 // ignores keys typed into this field, so nothing fires twice.
 //
-// Touch screens also get a small game pad in it, for the arrow-key code
-// (../konami.js), which has no letters to type.
+// Touch screens also get a small game pad in it, for the codes made of arrows,
+// A, B and C (pad-codes.js).
 //
 // Any other button with data-type-box opens it too (the desktop icon on the
 // System alert page, which hides the T).
 
-import { codeEntry, fire, isKonamiPhrase } from '../konami.js';
-import { sayCheat } from './cheats.js';
+import { padEntry, sayCode } from './pad-codes.js';
 
 const MSG = {
 	busy: 'Not now. Something else has the screen.',
@@ -80,7 +79,7 @@ const CSS = `
 .type-box.type-box :is(.type-box__pad, .type-box__said) { display: none; }
 @media (pointer: coarse) {
 	.type-box.type-box .type-box__pad {
-		flex: 1 0 100%; display: grid; grid-template: 'up up up . b a' 44px 'left down right . b a' 44px / 44px 44px 44px 1fr 44px 44px;
+		flex: 1 0 100%; display: grid; grid-template: 'up up up . . c' 44px 'left down right . b a' 44px / 44px 44px 44px 1fr 44px 44px;
 		gap: 4px; align-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none;
 	}
 	/* Its line is always there, so the first press doesn't move the pad. */
@@ -106,6 +105,7 @@ const PAD = [
 	['left', '←\uFE0E', 'Left'],
 	['down', '↓\uFE0E', 'Down'],
 	['right', '→\uFE0E', 'Right'],
+	['c', 'C', 'C'],
 	['b', 'B', 'B'],
 	['a', 'A', 'A'],
 ];
@@ -144,7 +144,7 @@ function build() {
 
 	const pad = /** @type {HTMLElement} */ (box.querySelector('.type-box__pad'));
 	const said = /** @type {HTMLElement} */ (box.querySelector('.type-box__said'));
-	const entry = codeEntry();
+	const entry = padEntry();
 
 	const isOpen = () => !pop.hidden;
 	const OTHERS = '[data-type-box]';
@@ -189,10 +189,8 @@ function build() {
 		e.preventDefault();
 		const phrase = input.value.trim();
 		if (!phrase) return;
-		answer(isKonamiPhrase(phrase) ? hadouken() : sayCheat(phrase));
+		answer(sayCode(phrase));
 	});
-
-	const hadouken = () => (fire() ? 'ran' : 'busy');
 
 	function answer(/** @type {'ran' | 'busy' | 'unknown'} */ result) {
 		if (result === 'ran') {
@@ -215,10 +213,11 @@ function build() {
 		const key = e.target instanceof Element ? e.target.closest('button') : null;
 		if (!key) return;
 		note.textContent = '';
-		said.textContent = [...(said.textContent ?? '').replaceAll('\uFE0E', ''), key.textContent?.[0]].slice(-10).join('\uFE0E') + '\uFE0E';
-		if (!entry.feed(key.dataset.step ?? '')) return;
+		said.textContent = [...(said.textContent ?? '').replaceAll('\uFE0E', ''), key.textContent?.[0]].slice(-12).join('\uFE0E') + '\uFE0E';
+		const result = entry.feed(key.dataset.step ?? '');
+		if (!result) return;
 		said.textContent = '';
-		answer(hadouken());
+		answer(result);
 	});
 
 	input.addEventListener('input', () => (note.textContent = ''));

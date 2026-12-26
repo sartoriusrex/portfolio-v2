@@ -3,7 +3,7 @@
 // Letters typed in form fields or with Ctrl/Alt/Cmd held don't count. Only
 // letters go into the buffer: spaces, digits and punctuation are skipped and
 // case is ignored, so "I want to play a game!" types iwanttoplayagame.
-// (The arrow-key code lives in ../konami.js.)
+// (The codes with arrows live in pad-codes.js.)
 
 import { noteCheat } from '../../lib/cheat-log.js';
 import { goatStaysAway, summonGoat } from '../roll/goat.js';

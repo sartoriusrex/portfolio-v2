@@ -98,7 +98,7 @@ src/
   scripts/
     site.js           every main page: motion toggle, nav contrast; imports secrets/index.js
     hero.js, about-scene.js, contact-question.js, animations.js, burger-menu.js, …
-    konami.js         the arrow-key code (keyboard, swipes, the T box's pad)
+    konami.js         the fighter and the fireball (the code itself: secrets/pad-codes.js)
     roll-hint.js      the hint card at the bottom of the screen (Roll hints and cheat hints)
     roll/             Roll-page code
       <slug>.js         the bigger pages keep their script here (smaller ones are inline in the .astro)
@@ -113,7 +113,7 @@ src/
       slow-mark.js      the green "⏱SLOW" HUD badge and the ⏱ score mark
       eggs/sfx.js       tiny synthesized sounds for the quieter pages' secrets
     secrets/          site-wide secrets (main site AND Roll pages)
-      index.js          imports konami, paperclip, cheats, deus-hud, olympus, hints, type-box
+      index.js          imports pad-codes, paperclip, cheats, deus-hud, olympus, hints, type-box
       cheats.js         the typed cheat codes (CODES), the key buffer, sayCheat()
       fx.js             shared kit: claimCheat, holdQuiet/releaseQuiet, toast, pixelLayer, loop, tone/noise/playFile, sprite
       classics.js       blacksheepwall, iddt, howdoyouturnthison, the Deus cheats
@@ -128,6 +128,7 @@ src/
       hints.js          [data-cheat-hint] buttons → hint card
       terminal-mode.js  the way into and out of terminal mode (whiterabbit, dejavu)
       black-cat.js      the cat that crosses main pages twice (main pages only)
+      pad-codes.js      the codes with arrows, A and B (keyboard, swipes, the T box's pad and text)
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
       ambient-roll.js   triggers them on Roll-page clicks (Roll layout only)
@@ -273,7 +274,8 @@ fields, and not with Ctrl/Alt/Cmd held.
 
 | Code | Effect | Defined in |
 |------|--------|-----------|
-| ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: the game pad in the T box, or swipe the arrows and tap twice) | `konami.js` |
+| ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: the game pad in the T box, or swipe the arrows and tap twice) | `pad-codes.js` → `konami.js` |
+| BABA ↑↓ BA ←→ BA | four turtles share a pizza; an extra life (badge name: `turtles`) | `pad-codes.js` → `scenes/turtles.js` |
 | `iddqd` | rain of fire | `cheats.js` |
 | `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
@@ -307,13 +309,13 @@ and the terminal's `XYZZY` command use it.
 page): phones only open a keyboard for a text field, so this is the one place to type a
 code. A "T" button sits in the bottom-left corner (on Roll pages right of the d20,
 same cyan glow; on main pages in the corner itself). It opens a small field labelled "Got somethin' to say?",
-focused inside the click handler so iOS opens the keyboard. Enter or Go → `sayCheat`:
+focused inside the click handler so iOS opens the keyboard. Enter or Go → `sayCode` (arrow codes, then `sayCheat`):
 `'ran'` closes and clears it, `'busy'` says "Not now. Something else has the screen.",
 anything else "Nothing happens." Esc, a click outside or the T again closes it, and
 focus goes back to the T (unless the effect took it, like the iddt map). Keys typed in
 it stop at the box, so games don't see them. On touch screens the box also shows a
-game pad (four arrows, B, A) for the Konami code, with the last presses above the field;
-the field takes that code as text as well (`isKonamiPhrase`). Font size stays ≥ 16 px (iOS zooms
+game pad (four arrows, A, B, C) for the codes in `pad-codes.js` and `abacabb`, with the
+last presses above the field; the arrow codes work as text as well (`sayCode`). Font size stays ≥ 16 px (iOS zooms
 smaller fields). Any other button with `data-type-box` opens it too. Don't add other "type a code" fields; point at the T instead.
 
 **One effect at a time.** Each code's function returns `true` if it ran and `false`
@@ -534,7 +536,7 @@ the About page's red eyes (Roll hint), the Cat Facts box.
 
 Some codes are phrases nobody would guess, so a few pages hide a nudge. Pop-culture
 codes are hinted on the main pages (home, about, contact); game codes on the Roll pages.
-Not every code has a hint (no hint on purpose: Konami, `idclip`, `iddt`, the money
+Not every code has a hint (no hint on purpose: Konami, Turtles, `idclip`, `iddt`, the money
 codes, `goat`, `boo`, the Deus codes).
 
 Mechanisms:
@@ -580,6 +582,7 @@ our own.
 | Reference | Where |
 |-----------|-------|
 | Konami code / Street Fighter (hadouken) | arrow-key cheat |
+| Teenage Mutant Ninja Turtles (the NES game's extra-lives code) | arrow-key cheat |
 | Doom (`iddqd`, `idclip`, `iddt`) | rain of fire, Clipford toggle, the Roll dungeon map |
 | StarCraft (`thereisnocowlevel`, `showmethemoney`, `blacksheepwall`, `poweroverwhelming`) | cheats |
 | Warcraft III (`whosyourdaddy`) | Deus cheat |

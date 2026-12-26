@@ -31,4 +31,5 @@ export const CHEAT_INFO = {
 	oss: ['oss', 'an armbar'],
 	maga: ['maga', 'a reading from the Bible'],
 	myprecious: ['myprecious', 'an eye (costs a life)'],
+	turtles: ['B A B A ↑ ↓ B A ← → B A', 'pizza night, and an extra life'],
 };

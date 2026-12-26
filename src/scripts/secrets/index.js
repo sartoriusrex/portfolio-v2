@@ -1,7 +1,7 @@
 // Cheat codes and Clipford: every page. The random surprises (ambient.js)
 // are Roll-pages only and are imported by the Roll layout.
 // Site-wide secrets, loaded on every page (main site and Roll pages).
-import '../konami.js';
+import './pad-codes.js';
 import './paperclip.js';
 import './cheats.js';
 import './deus-hud.js';
