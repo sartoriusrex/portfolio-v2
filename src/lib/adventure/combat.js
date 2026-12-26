@@ -6,6 +6,9 @@
 //   actions(b)            what the player can do now
 //   act(b, { id, ... })   does it, plays everybody else's turn, returns the news
 //   b.over                '' | 'won' | 'lost' | 'ran'
+//
+// With several players (issue #78), others are their heroes: act() then stops at
+// each of them, and now(b) says whose turn it is. Nobody has a companion then.
 
 import { AMBUSHES, ARMOR, bonus, bossRisk, CLASSES, dragonRisk, FIGHTS, FOES, ICE, ITEMS, MATES, SPELLS, STATS, WEAPONS } from './rules.js';
 
@@ -96,12 +99,12 @@ function fighter(h, id, player) {
 		main: f.main, dex: bonus(f.stats.dexterity), takes: f.takes, burn: f.burn, speed: f.speed, spells: [...h.spells], gear: [...h.gear], bursts: WEAPONS[h.weapon.id].bursts ?? 0, weapon: WEAPONS[h.weapon.id].name, weak: h.low ? 0.6 : 1, used: [], state: {},
 	};
 }
-/** k: how strong. More of it goes into the punches than into the health, so fights stay short. */
-function monster(kind, n, k, many) {
+/** k: how strong. More of it goes into the punches than into the health, so fights stay short. size: how many players. From three on there is more to hit, and one or two enemies hit more often instead of only harder. */
+function monster(kind, n, k, many, size = 1, all = 1) {
 	const m = FOES[kind];
-	const health = Math.max(4, Math.round(m.health * (m.dragon ? 0.5 : m.boss ? 0.65 : 0.5) * k ** (m.dragon ? 0.8 : 0.45)));
+	const health = Math.max(4, Math.round(m.health * (m.dragon ? 0.5 : m.boss ? 0.65 : 0.5) * k ** (m.dragon ? 0.8 : 0.45) * Math.max(1, size / 2)));
 	return {
-		id: `foe${n}`, kind, name: many ? `${m.name} ${many}` : m.name, side: 'them', hp: health, maxHp: health, ac: m.ac, hit: m.hit, dice: m.dice, power: k ** 1.1, speed: m.speed, hits: m.hits ?? 1, turns: 0, state: {},
+		id: `foe${n}`, kind, name: many ? `${m.name} ${many}` : m.name, side: 'them', hp: health, maxHp: health, ac: m.ac, hit: m.hit, dice: m.dice, power: k ** 1.1, speed: m.speed, hits: (m.hits ?? 1) + (all < 3 ? Math.max(0, size - 2) : 0), turns: 0, state: {},
 	};
 }
 
@@ -142,19 +145,21 @@ export const ODD = {
 // ---------------------------------------------------------------- a battle
 
 /**
- * @param {{ hero: Hero, mates?: Hero[], fight: string, quests?: number, deeds?: number, seed: number, k?: number, edge?: Record<string, any>, extras?: Record<string, any> }} o
+ * @param {{ hero: Hero, others?: Hero[], mates?: Hero[], fight: string, quests?: number, deeds?: number, seed: number, k?: number, edge?: Record<string, any>, extras?: Record<string, any> }} o
  *   fight: an id from FIGHTS or AMBUSHES. edge: what earlier choices bring
  *   (first, surprised, health: 0.75, noSpecial, less: [kinds not there], donut, held, charge: your friends
  *   hit better; for the dragon: karl: he and Donut fall in, grudge: she goes for you, gentle: turns with weaker fire, grounded, tired).
  */
-export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight, quests = 0, deeds = quests, seed, k, edge = {} }) {
+export function startBattle({ hero, others = [], mates = others.length ? [] : matesOf(hero.cls, hero.level), fight, quests = 0, deeds = quests, seed, k, edge = {} }) {
 	const f = FIGHTS[fight] ?? AMBUSHES.find((a) => a.id === fight);
 	const kinds = f.foes.filter((x, i) => !(edge.less ?? []).includes(x) || f.foes.indexOf(x) !== i);
-	const scale = k ?? tune(hero, fight, quests, { edge, deeds });
+	const more = f.alone ? [] : others;
+	const scale = k ?? tune(hero, fight, quests, { edge, deeds, others: more });
+	const size = 1 + more.length;
 	const b = {
 		fight, seed, round: 1, over: '', turn: 0, order: /** @type {string[]} */ ([]), edge,
-		us: [fighter(hero, 'you', true), ...(f.alone ? [] : mates).map((m, i) => fighter(m, `mate${i}`, false))],
-		them: kinds.map((x, i) => monster(x, i, scale, kinds.filter((y) => y === x).length > 1 ? kinds.slice(0, i + 1).filter((y) => y === x).length : 0)),
+		us: [fighter(hero, 'you', true), ...more.map((h) => fighter(h, `you${h.seat}`, true)), ...(f.alone ? [] : mates).map((m, i) => fighter(m, `mate${i}`, false))],
+		them: kinds.map((x, i) => monster(x, i, scale, kinds.filter((y) => y === x).length > 1 ? kinds.slice(0, i + 1).filter((y) => y === x).length : 0, size, kinds.length)),
 		items: { ...hero.items }, brawl: Boolean(f.brawl), news: /** @type {News[]} */ ([]), start: '', tamed: false, finisher: false,
 	};
 	if (edge.health) b.them[0].hp = Math.round(b.them[0].hp * edge.health);
@@ -169,7 +174,7 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 	if (edge.held) b.them[0].state.stun = 1;
 	if (edge.grounded) b.them[0].ac -= 2;
 	if (edge.tired) b.them[0].power *= 0.93;
-	if (edge.charge) b.us.forEach((x) => !x.player && (x.hit += 2));
+	if (edge.charge) b.us.forEach((x) => x.id !== 'you' && (x.hit += 2));
 	if (FOES[b.them[0].kind].dragon && !edge.grounded) b.them[0].state.air = true;
 	if (edge.odd) {
 		say(b, ODD[edge.odd].t, 'big');
@@ -189,6 +194,11 @@ export function startBattle({ hero, mates = matesOf(hero.cls, hero.level), fight
 
 const say = (b, t, c) => void b.news.push({ t, c });
 const alive = (list) => list.filter((x) => x.hp > 0);
+const players = (b) => b.us.filter((x) => x.player);
+/** The player whose turn it is. */
+export const now = (b) => b.us.find((x) => x.player && x.id === b.order[b.turn]) ?? b.us[0];
+/** "You", or the name when several people are playing. */
+const you_ = (b, x) => (players(b).length > 1 ? x.name : 'You');
 const who = (b, id) => [...b.us, ...b.them].find((x) => x.id === id);
 const pick = (b, list) => list[Math.floor(random(b) * list.length)];
 
@@ -208,7 +218,7 @@ function hurt(b, x, amount, { fire = false, from = '' } = {}) {
 }
 function fall(b, x) {
 	if (x.side === 'them') say(b, `${x.name} goes down.`, 'good');
-	else if (!x.player) say(b, `${x.name} is out cold.`, 'bad');
+	else if (!x.player || players(b).length > 1) say(b, `${x.name} is out cold.`, 'bad');
 }
 const heal = (x, n) => {
 	const was = x.hp;
@@ -265,7 +275,7 @@ function laser(b, x) {
  * @param {Battle} b @returns {{ id: string, label: string, note?: string, off?: string, aim?: boolean, kinds?: Record<string, string> }[]}
  */
 export function actions(b) {
-	const you = b.us[0];
+	const you = now(b);
 	/** @type {ReturnType<typeof actions>} */
 	const list = [{ id: 'attack', label: `Attack with ${you.weapon}`, note: dice(you.dice, you.plus), aim: true }];
 	for (const s of you.spells) {
@@ -291,7 +301,9 @@ export function actions(b) {
 export function act(b, a) {
 	b.news = [];
 	if (b.over) return b.news;
-	const you = b.us[0];
+	const you = now(b);
+	const You = you_(b, you);
+	const s = You === 'You' ? '' : 's';
 	const target = alive(b.them).find((x) => x.id === a.target) ?? alive(b.them)[0];
 	you.state.guard = false;
 	const [what, id] = a.id.split(':');
@@ -303,23 +315,23 @@ export function act(b, a) {
 	else if (what === 'defend') {
 		you.state.guard = true;
 		you.mp = Math.min(you.maxMp, you.mp + 4);
-		say(b, 'You raise your guard and catch your breath.');
+		say(b, s ? `${You} raises a shield arm and takes a breath.` : 'You raise your guard and catch your breath.');
 	} else if (what === 'jump' && b.them[0].state.air) {
 		const d = die(b, 20);
 		if (d === 20 || d + you.dex >= 17) {
 			land(b, b.them[0]);
 			b.them[0].state.stun = 1;
-			say(b, `You roll ${d}+${you.dex}. She dives, you jump, and suddenly you’re riding a dragon. She doesn’t like it. You both come down.`, 'big');
-		} else hurt(b, you, roll(b, [2, 8]), { from: `You roll ${d}+${you.dex}. She dives, you jump, and there is no dragon there. The mountain costs` });
+			say(b, s ? `${You} rolls ${d}+${you.dex}. She dives, ${You} jumps, and suddenly ${You} is riding a dragon. She doesn’t like it. They both come down.` : `You roll ${d}+${you.dex}. She dives, you jump, and suddenly you’re riding a dragon. She doesn’t like it. You both come down.`, 'big');
+		} else hurt(b, you, roll(b, [2, 8]), { from: s ? `${You} rolls ${d}+${you.dex}. She dives, ${You} jumps, and there is no dragon there. The mountain costs` : `You roll ${d}+${you.dex}. She dives, you jump, and there is no dragon there. The mountain costs` });
 	} else if (what === 'run') {
 		const fast = Math.max(...alive(b.them).map((x) => bonus(x.speed)));
 		const d = die(b, 20);
 		if (d + bonus(you.speed) >= 9 + fast) {
-			say(b, `You roll ${d}+${bonus(you.speed)}, and run. It isn’t brave. It works.`);
+			say(b, s ? `${You} rolls ${d}+${bonus(you.speed)}, and yells “RUN!” It isn’t brave. It works.` : `You roll ${d}+${bonus(you.speed)}, and run. It isn’t brave. It works.`);
 			b.over = 'ran';
 			return b.news;
 		}
-		say(b, `You roll ${d}+${bonus(you.speed)}, and run into a tree.`, 'bad');
+		say(b, `${You} roll${s} ${d}+${bonus(you.speed)}, and run${s} into a tree.`, 'bad');
 	}
 	laser(b, you);
 	finish(b);
@@ -374,10 +386,10 @@ function cast(b, x, id, target, kind) {
 		const used = [...x.used];
 		const mp = x.mp;
 		Object.assign(b, { us: was.us, them: was.them, items: was.items });
-		Object.assign(b.us[0], { used, mp });
+		Object.assign(b.us.find((y) => y.id === x.id), { used, mp });
 		// Whoever came in later is gone again (they stand at the end of the order).
 		b.order = b.order.filter((id) => [...b.us, ...b.them].some((y) => y.id === id));
-		say(b, 'Everything runs backwards for a minute. The fight has just begun. Only you remember.', 'good');
+		say(b, 'Everything runs backwards for a minute. The fight has just begun. Only ' + (players(b).length > 1 ? `${x.name} remembers.` : 'you remember.'), 'good');
 	}
 }
 
@@ -452,9 +464,8 @@ function endRound(b) {
 
 /** Karl's plan: when the hero is nearly dead, or would be. It always works. */
 function karlsPlan(b) {
-	const [you] = b.us;
 	const she = b.them[0];
-	you.hp = Math.max(1, you.hp);
+	players(b).forEach((x) => (x.hp = Math.max(1, x.hp)));
 	land(b, she);
 	b.over = 'won';
 	b.tamed = true;
@@ -465,15 +476,16 @@ function karlsPlan(b) {
 	say(b, 'The dragon chews. It gets very quiet. Then, slowly, the end of her tail begins to wag, and takes a piece of the mountain with it.', 'big');
 }
 
+const sum = (list, k) => list.reduce((n, x) => n + x[k], 0);
 function finish(b) {
 	if (b.over) return;
 	const boss = b.them[0];
-	if (b.edge.karl && boss.hp > 0 && b.us[0].hp <= b.us[0].maxHp * 0.25) return karlsPlan(b);
+	if (b.edge.karl && boss.hp > 0 && sum(players(b), 'hp') <= sum(players(b), 'maxHp') * 0.25) return karlsPlan(b);
 	if (FOES[boss.kind].leaves && boss.hp > 0 && boss.hp <= boss.maxHp * FOES[boss.kind].leaves) {
 		say(b, '“We won. Everybody is saying it. Big win.” He gets into a golf cart and leaves. His people run after it.', 'big');
 		b.them.forEach((t) => (t.hp = 0));
 	}
-	if (b.us[0].hp <= 0) b.over = 'lost';
+	if (!alive(players(b)).length) b.over = 'lost';
 	else if (!alive(b.them).length) b.over = 'won';
 	if (b.over === 'won' && b.finisher) say(b, '“FINISH THEM!” says the voice. You have no idea how, so you bend down and give one of them a little teddy bear. “FRIENDSHIP,” says the voice, a little disappointed. “Friendship?”', 'big');
 }
@@ -525,7 +537,7 @@ function foeTurn(b, x) {
 	}
 	for (let i = 0; i < x.hits + half; i++) {
 		const t = aim(b);
-		if (!t || b.us[0].hp <= 0) return;
+		if (!t || !alive(players(b)).length) return;
 		const hidden = t.gear.includes('cloak') && b.round <= 2 && x.kind !== 'predator';
 		const r = toHit(b, x.hit, t.ac, false, Boolean(x.state.blind || hidden));
 		if (!r.hit) {
@@ -541,14 +553,14 @@ function aim(b) {
 	const list = alive(b.us);
 	const shield = list.filter((x) => x.id.startsWith('delta'));
 	if (shield.length) return pick(b, shield);
-	return random(b) < (b.edge.grudge || b.edge.karl ? 0.8 : 0.25) ? list[0] : pick(b, list);
+	return random(b) < (b.edge.grudge || b.edge.karl ? 0.8 : 0.25) ? (players(b).length > 1 ? pick(b, list.filter((x) => x.player)) : list[0]) : pick(b, list);
 }
 
 // ---------------------------------------------------------------- a sensible player, for the tuning
 
 /** What a sensible player would do. Saves the one-use things unless told to. @param {Battle} b */
 export function sensible(b, spend = false) {
-	const you = b.us[0];
+	const you = now(b);
 	const foes = alive(b.them);
 	const can = (id) => actions(b).some((a) => a.id === id && !a.off);
 	const low = you.hp / you.maxHp;
@@ -580,7 +592,7 @@ export function risk({ n = 400, seed = 1, spend = false, ...o }) {
 	let lost = 0;
 	for (let i = 0; i < n; i++) {
 		const b = startBattle({ ...o, seed: seed + i * 7919 });
-		for (let t = 0; t < 80 && !b.over; t++) act(b, sensible(b, spend));
+		for (let t = 0; t < 80 * (1 + (o.others?.length ?? 0)) && !b.over; t++) act(b, sensible(b, spend));
 		if (b.over !== 'won') lost += 1;
 	}
 	return lost / n;
@@ -627,19 +639,20 @@ const tuned = new Map();
  * so a great prize does make the road easier.
  * quests: side quests done. deeds: those plus optional bosses (for the dragon).
  */
-export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests } = {}) {
+export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests, others = [] } = {}) {
 	const f = FIGHTS[fight] ?? AMBUSHES.find((a) => a.id === fight);
 	if (FOES[f.foes[0]].unbeatable) return 1;
 	const last = fight === 'dragon';
-	const goal = last ? dragonRisk(deeds, hero.weapon.up + hero.armor.up, hero.items.potion ?? 0) : f.boss ? bossRisk(quests) : f.risk;
-	const search = (me, extra) => {
-		const key = JSON.stringify([me.cls, me.level, me.weapon, me.armor, me.gear, me.spells, me.items, extra, fight, goal]);
+	const all = [hero, ...others];
+	const goal = last ? dragonRisk(deeds, all.reduce((n, h) => n + h.weapon.up + h.armor.up, 0) / all.length, (hero.items.potion ?? 0) / all.length) : f.boss ? bossRisk(quests) : f.risk;
+	const search = (me, extra, them) => {
+		const key = JSON.stringify([me.cls, me.level, me.weapon, me.armor, me.gear, me.spells, me.items, extra, fight, goal, ...(them.length ? [them.map((h) => [h.cls, h.level, h.stats, h.weapon, h.armor, h.gear, h.spells])] : [])]);
 		const known = tuned.get(key);
 		if (known) return known;
 		let [low, high] = [0.05, 60];
 		for (let i = 0; i < 10; i++) {
 			const mid = Math.sqrt(low * high);
-			if (risk({ hero: me, fight, k: mid, n: last ? 400 : 160, seed: 11, spend: last, edge: extra }) > goal) high = mid;
+			if (risk({ hero: me, others: them, fight, k: mid, n: Math.round((last ? 400 : 160) / (them.length ? 2 : 1)), seed: 11, spend: last, edge: extra }) > goal) high = mid;
 			else low = mid;
 		}
 		const k = Math.sqrt(low * high);
@@ -649,7 +662,14 @@ export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests } = {}
 	// Donut and Miri are counted in. What you did about her reasons is not: that is a real advantage.
 	// She has read about you: measured against the hero as they stand there, only rested.
 	const f2 = figures(hero);
-	if (last) return search({ ...hero, hp: f2.maxHp, mp: f2.maxMp }, { ...(edge.donut && { donut: true }), ...(edge.held && { held: true }) });
-	const own = search(decorated(hero, 0, false), {});
-	return f.boss ? own : Math.sqrt(own * search(yardstick(hero.cls, hero.level), {}));
+	const rested = (h) => Object.assign({ ...h }, { hp: figures(h).maxHp, mp: figures(h).maxMp });
+	if (last) return search({ ...hero, hp: f2.maxHp, mp: f2.maxMp }, { ...(edge.donut && { donut: true }), ...(edge.held && { held: true }) }, others.map(rested));
+	// Everybody brings a potion or two into the shared bag.
+	const as = (make) => {
+		const [me, ...them] = all.map((h) => Object.assign(make(h), { seat: h.seat, name: h.name }));
+		if (them.length) me.items = { ...me.items, potion: 2 * all.length };
+		return [me, {}, them];
+	};
+	const own = search(...as((h) => decorated(h, 0, false)));
+	return f.boss ? own : Math.sqrt(own * search(...as((h) => yardstick(h.cls, h.level))));
 }

@@ -1,6 +1,6 @@
 // Four side quests on the burned side of the peninsula: Santa Casper, Port
 // Zissou, Endor Hollow and Bartertown. Built like the ones in quests.js.
-import { bard, begin, clue, finish, give, gold, health, is, mate, note, pass, scene, VISITS } from '../game.js';
+import { bard, begin, clue, finish, give, gold, health, is, mate, note, pass, rest, scene, several, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 
 const visit = (at, spot, v) => VISITS.push({ at, spot, ...v });
@@ -8,8 +8,7 @@ const back = [{ t: 'Go on', to: 'town' }];
 const name = (g) => mate(g).name;
 const nightfall = (g) => pass(g, ((22 - g.hour + 24) % 24) || 1);
 const full = (g) => {
-	const f = figures(g.hero);
-	Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp });
+	rest(g);
 };
 
 // ================================================================ the boys of Santa Casper
@@ -173,7 +172,7 @@ David is lying across a broken chair, and he looks sixteen.
 
 And then there’s only the earring.
 
-Somebody comes out of the dark behind you: a girl, leading a little boy by the hand. “We’re still half,” she says. “So it wasn’t him. There’s another one. There’s the real one.”${name(g) === 'Sarah' ? '\n\n“There’s always a real one,” says Dame Sarah.' : ''}`,
+Somebody comes out of the dark behind you: a girl, leading a little boy by the hand. “We’re still half,” she says. “So it wasn’t him. There’s another one. There’s the real one.”${!several(g) && name(g) === 'Sarah' ? '\n\n“There’s always a real one,” says Dame Sarah.' : ''}`,
 	options: [{ t: 'A mint on the pillow. Think', to: 'boys.think' }],
 	enter: (g) => (g.flags.boysDead = true),
 });
@@ -437,7 +436,7 @@ scene('trees.elvish', { title: 'The Tallest Stump', enter: (g) => (g.flags.trees
 scene('trees.elvish2', { title: 'The Tallest Stump', text: 'You say it slowly, with all of the little marks above the letters.\n\nThere’s a terrible silence.\n\n“You have just told my mother,” says an elf, “that she is a very good cheese.”\n\n“Well, she IS,” says another one thoughtfully, and somehow that breaks the ice.', options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
 scene('trees.god', { title: 'The Tallest Stump', text: (g) => `Two hundred small furry people take one look at ${name(g)} and fall flat on their faces.
 
-${name(g)} clears ${{ Sarah: 'her', Willow: 'her' }[name(g)] ?? 'his'} throat. “Er,” says the god. “Listen to my friend.”
+${name(g)} clears ${several(g) ? 'a' : ({ Sarah: 'her', Willow: 'her' }[name(g)] ?? 'his')} throat. “Er,” says the god. “Listen to my friend.”
 
 As commandments go, it’s the shortest one they’ve ever had. They write it down.`, options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
 scene('trees.council', {

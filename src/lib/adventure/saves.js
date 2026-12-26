@@ -9,7 +9,7 @@
 // A game can be saved to a file and loaded somewhere else (another browser, a
 // phone), because Safari may empty a site's storage after a week.
 
-import { SCENES, VERSION, view } from './game.js';
+import { names, SCENES, VERSION, view } from './game.js';
 import { allStones } from './graves.js';
 import { CLASSES } from './rules.js';
 import { AT, cleanWins, KEEP_DAYS, KEY, stored } from './wins.js';
@@ -65,7 +65,8 @@ export function writeSaves(s, slot) {
 /** Can this game be played? (A file from somewhere, or a save from an older version.) */
 export function works(g) {
 	try {
-		if (g?.v !== VERSION || !CLASSES[g.hero?.cls] || !SCENES[g.scene] || typeof g.hero.name !== 'string') return false;
+		if (g?.v !== VERSION || !SCENES[g.scene] || ![g.hero, ...(g.others ?? [])].every((h) => CLASSES[h?.cls] && typeof h.name === 'string')) return false;
+		if (g.others?.length > 3 || (g.others?.length && new Set([g.hero, ...g.others].map((h) => h.seat)).size !== g.others.length + 1)) return false;
 		const v = view(JSON.parse(JSON.stringify(g)));
 		return Array.isArray(v.options) && (v.options.length > 0 || Boolean(v.ending));
 	} catch {
@@ -80,7 +81,7 @@ export function unlocked(wins) {
 }
 
 export const toFile = (g, wins) => JSON.stringify({ kind: KIND, saved: new Date().toISOString(), wins, game: g });
-export const fileName = (g) => `adventure-${g.hero.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero'}-day-${g.day}.json`;
+export const fileName = (g) => `adventure-${names(g).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero'}-day-${g.day}.json`;
 /** @returns {{ game: any, wins: Record<string, number> } | null} null if it is not one of ours */
 export function fromFile(text) {
 	try {

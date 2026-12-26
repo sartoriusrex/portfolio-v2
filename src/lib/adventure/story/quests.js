@@ -1,6 +1,6 @@
 // The seven side quests. Each one hangs on spots of the towns (VISITS) and ends
 // with finish(g, id).
-import { arrive, bard, begin, clue, finish, give, go, gold, has, health, is, mate, night, note, pass, pick, price, scene, take, VISITS } from '../game.js';
+import { arrive, bard, begin, clue, finish, give, go, gold, has, health, is, mate, night, note, party, pass, pick, price, scene, take, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 import { WEAPONS } from '../rules.js';
 
@@ -519,11 +519,14 @@ There’s a sign on the table that says SILENCE, and under it, smaller: THIS IS 
 	],
 });
 const learn = (g) => {
-	if (bard(g)) ['greatheal', 'ice', 'aura', 'rewind'].forEach((s) => give(g, s)), note(g, 'You’ve learned all four spells of the tome.', 'good');
-	else {
-		const s = { cleric: 'greatheal', wizard: 'ice', paladin: 'aura', thief: 'rewind' }[g.hero.cls] ?? 'rewind';
-		give(g, s);
-		note(g, `You’ve learned: ${{ greatheal: 'the Tome of healing. Half of all health back, once a fight', ice: 'the Tome of ice: a wall, spikes, snowfall, or a frozen harbor', aura: 'the Tome of protection. Half of all damage, for an hour', rewind: 'the Tome of time. One minute back, once a day' }[s]}.`, 'good');
+	// Everybody learns something.
+	for (const h of party(g)) {
+		const You = party(g).length > 1 ? `${h.name} has` : 'You’ve';
+		const own = h.cls === 'bard' ? ['greatheal', 'ice', 'aura', 'rewind'] : [{ cleric: 'greatheal', wizard: 'ice', paladin: 'aura', thief: 'rewind' }[h.cls] ?? 'rewind'];
+		h.spells = [...new Set([...h.spells, ...own])];
+		const [s] = own;
+		if (own.length > 1) note(g, `${You} learned all four spells of the tome.`, 'good');
+		else note(g, `${You} learned: ${{ greatheal: 'the Tome of healing. Half of all health back, once a fight', ice: 'the Tome of ice: a wall, spikes, snowfall, or a frozen harbor', aura: 'the Tome of protection. Half of all damage, for an hour', rewind: 'the Tome of time. One minute back, once a day' }[s]}.`, 'good');
 	}
 	g.flags.luke = true;
 };
@@ -599,7 +602,7 @@ The coin has three holes in it, and if you hold it up to the window, they line u
 		{ t: 'Refuse. You have some dignity left', when: (g) => !g.flags.shuffled, do: (g) => (g.flags.noShuffle = true), to: 'willy.refuse' },
 	],
 });
-scene('willy.shuffle', { title: 'The attic on the hill', enter: (g) => { give(g, 'icecream'); g.hero.mp = figures(g.hero).maxMp; g.flags.luck = (g.flags.luck ?? 0) + 1; g.flags.spirits = g.flags.shuffled = true; g.flags.noShuffle = false; note(g, 'You’re in very good spirits. Luck +1.', 'good'); }, text: 'So you climb up on a box and lift your shirt. You shake everything you’ve got, plus a few things that you didn’t know you had, and yes, you make the noise.\n\nAfterwards there’s a silence, the kind you only get after truly great music.\n\n“That,” says the boy, “was the best one EVER.” They have tears in their eyes. From a hiding place under the floorboards they bring you the holiest thing they own: a tub of magic chocolate ice cream. It hasn’t melted. It’s never going to melt.', options: [{ t: 'To the restaurant', to: 'willy.restaurant' }] });
+scene('willy.shuffle', { title: 'The attic on the hill', enter: (g) => { give(g, 'icecream'); for (const h of party(g)) h.mp = figures(h).maxMp; g.flags.luck = (g.flags.luck ?? 0) + 1; g.flags.spirits = g.flags.shuffled = true; g.flags.noShuffle = false; note(g, 'You’re in very good spirits. Luck +1.', 'good'); }, text: 'So you climb up on a box and lift your shirt. You shake everything you’ve got, plus a few things that you didn’t know you had, and yes, you make the noise.\n\nAfterwards there’s a silence, the kind you only get after truly great music.\n\n“That,” says the boy, “was the best one EVER.” They have tears in their eyes. From a hiding place under the floorboards they bring you the holiest thing they own: a tub of magic chocolate ice cream. It hasn’t melted. It’s never going to melt.', options: [{ t: 'To the restaurant', to: 'willy.restaurant' }] });
 scene('willy.noshuffle', { title: 'The attic on the hill', text: 'You climb up on a box. You lift your shirt. You move.\n\nNothing happens, and nobody says anything, and everybody looks at the floor. Somewhere a clock is ticking. One of the kids pats you on the arm.', options: [{ t: 'To the restaurant', to: 'willy.restaurant' }] });
 scene('willy.refuse', { title: 'The attic on the hill', text: '“Suit yourself,” says the boy.\n\nThe girl writes something down. “It’s just,” she says, “that everybody who didn’t do it slipped.”\n\n“Slipped where?”\n\n“You’ll see.”', options: [{ t: 'To the restaurant', to: 'willy.restaurant' }] });
 visit('goondock', 1, { when: (g) => g.flags.willyIn && g.quests.willy !== 'done', t: 'Go down again', to: 'willy.cellar' });

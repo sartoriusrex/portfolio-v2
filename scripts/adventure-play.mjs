@@ -1,6 +1,7 @@
 // Plays whole games of the adventure (issue #48) like a first-time player, and
 // says how long they take and how often they are won.
 //   node scripts/adventure-play.mjs [games] [class]
+//   HEROES=3 node scripts/adventure-play.mjs     three heroes on one device
 // Every processor core plays its share. Time: 230 words a minute for new text
 // (half of that for the lines of a fight, which people skim), 3 seconds for a
 // choice, 2 for a screen you have seen before.
@@ -21,7 +22,7 @@ const words = (t) => (t.match(/[\w’'-]+/g) ?? []).length;
 function play(seed, cls) {
 	const r = { seed: seed * 7919 + 13 };
 	const any = (list) => list[die(r, list.length) - 1];
-	const g = G.newGame({ name: 'Robin', cls, rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)), seed: seed * 31 + 5 });
+	const g = G.newGame({ name: 'Robin', cls, rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)), seed: seed * 31 + 5, others: Array.from({ length: Number(process.env.HEROES ?? 1) - 1 }, (_, i) => ({ name: `Hero ${i + 2}`, cls: any(CLS), rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)) })) });
 	if (process.env.ECHOES) remember(g, Object.keys(ECHOES));
 	let want = 2 + die(r, 5); // side quests this player does before the dragon: 3 to 7. More after losing to her
 	const seen = new Set();
@@ -92,6 +93,8 @@ function play(seed, cls) {
 			G.choose(g, o.i);
 			if (g.battle && !was) out.fights += 1;
 		};
+		// Players take turns in front; at the smith, whoever needs it most.
+		if (G.several(g) && (g.scene === 'town' || g.scene === 'smith')) G.front(g, g.scene === 'smith' ? [...G.party(g)].sort((a, b) => a.weapon.up + a.armor.up - b.weapon.up - b.armor.up)[0].seat : die(r, G.size(g)) - 1);
 		const f = figures(g.hero);
 		const by = (re) => on.find((o) => re.test(o.t));
 		if (g.scene === 'town') {

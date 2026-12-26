@@ -2,12 +2,12 @@
 // price on their head. This is how an honest hero pays for upgrades, and nobody
 // is ever stuck without money. Also the way down into the Black Dwarves' mine
 // and the climb up Crom's Peak.
-import { distances, give, gold, health, is, mate, night, note, pass, pick, scene } from '../game.js';
+import { distances, give, gold, health, is, mate, night, note, pass, pick, rest, scene, size } from '../game.js';
 import { figures, random } from '../combat.js';
 import { AMBUSHES } from '../rules.js';
 import { placeById } from '../world.js';
 
-const pay = (g, base) => Math.round((base * (1 + g.hero.level * 0.12)) / 5) * 5;
+const pay = (g, base) => Math.round((base * size(g) * (1 + g.hero.level * 0.12)) / 5) * 5;
 const name = (g) => mate(g).name;
 
 /**
@@ -304,8 +304,8 @@ He scoots over to make room for you, or as much room as a bridge like that has t
 “All you have to decide,” says the old man, “is what to do with the time that is given to you.” Then he pulls out a watch. “I’d say about ten minutes. She’s just woken up.”`,
 	options: [
 		{ t: 'Ask him to come along', to: 'climb.wizard' },
-		{ t: 'Sit down with him, and rest for as long as he lets you', do: (g) => { const f = figures(g.hero); health(g, Math.round(f.maxHp * 0.5)); g.hero.mp = Math.min(f.maxMp, g.hero.mp + Math.round(f.maxMp * 0.5)); }, to: 'climb.rest' },
+		{ t: 'Sit down with him, and rest for as long as he lets you', do: (g) => { rest(g, 0.5); note(g, 'Half of your health and magic is back.', 'good'); }, to: 'climb.rest' },
 	],
 });
-scene('climb.wizard', { title: 'The last bridge', enter: (g) => { const f = figures(g.hero); Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp }); note(g, 'Health and magic are full.', 'good'); }, text: '“I’d be of no help to you whatsoever,” says the old man. “I always leave shortly before things get difficult. It’s something of a habit.”\n\nBut he puts his hand on your head, and it feels like somebody has opened a window in there.\n\n“And now,” he says, suddenly in a great hurry, “look to the east at dawn on the—no. That was somebody else, too.”', options: [{ t: 'Climb the last steps', to: 'peak' }] });
+scene('climb.wizard', { title: 'The last bridge', enter: (g) => { rest(g); note(g, 'Health and magic are full.', 'good'); }, text: '“I’d be of no help to you whatsoever,” says the old man. “I always leave shortly before things get difficult. It’s something of a habit.”\n\nBut he puts his hand on your head, and it feels like somebody has opened a window in there.\n\n“And now,” he says, suddenly in a great hurry, “look to the east at dawn on the—no. That was somebody else, too.”', options: [{ t: 'Climb the last steps', to: 'peak' }] });
 scene('climb.rest', { title: 'The last bridge', text: 'He blows a smoke ring, and then he blows a little ship right through the middle of it, and the two of you just sit there for a while with your legs dangling over the edge of the world.\n\n“Is it going to be all right?” you ask.\n\n“I have no idea,” says the old man cheerfully. “And that’s the only encouraging thing I can tell you.”', options: [{ t: 'Climb the last steps', to: 'peak' }] });

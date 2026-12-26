@@ -1,9 +1,9 @@
 // The three openings, waking up after dying, and the road itself.
-import { clue, give, go, gold, health, mate, note, onward, pass, pick, scene } from '../game.js';
+import { clue, give, go, gold, health, mate, note, onward, party, pass, pick, scene, several } from '../game.js';
 import { AMBUSHES, CLASSES, MATES } from '../rules.js';
 import { placeById } from '../world.js';
 
-const mateLine = (g) => (CLASSES[g.hero.cls].mate === 'all' ? 'Behind you stand Ferris, Brother Carlton, Willow and Dame Sarah, and not one of them is looking at the road. They’re all looking at your hair.' : `Next to you walks ${MATES[CLASSES[g.hero.cls].mate].full}, who ${{ thief: 'skipped guild school today and regrets absolutely nothing', cleric: 'blesses total strangers by dancing at them', wizard: 'has read ahead and is already bored', paladin: 'sleeps with one eye open and doesn’t trust anything with gears in it' }[CLASSES[g.hero.cls].mate]}.`);
+const mateLine = (g) => (several(g) ? `${party(g).map((h) => `${h.name} the ${CLASSES[h.cls].name}`).join(', ').replace(/, ([^,]*)$/, ' and $1')} have decided to do this together, and every single one of you is pretty sure that somebody else has a plan.` : CLASSES[g.hero.cls].mate === 'all' ? 'Behind you stand Ferris, Brother Carlton, Willow and Dame Sarah, and not one of them is looking at the road. They’re all looking at your hair.' : `Next to you walks ${MATES[CLASSES[g.hero.cls].mate].full}, who ${{ thief: 'skipped guild school today and regrets absolutely nothing', cleric: 'blesses total strangers by dancing at them', wizard: 'has read ahead and is already bored', paladin: 'sleeps with one eye open and doesn’t trust anything with gears in it' }[CLASSES[g.hero.cls].mate]}.`);
 
 const WHY = `A black dragon is burning down the west side of the peninsula, one place every ten days, as if she had it all marked on a calendar. Whole armies went up there to talk her out of it, and none of them came back. So the king sent for heroes, and when no heroes showed up, he sent for whoever was available.
 

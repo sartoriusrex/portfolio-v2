@@ -72,7 +72,7 @@ export function bury(g, by) {
 	// A step to the side, so that several stones in one place can be told apart.
 	const [dx, dy] = [[7, 3], [-7, 3], [9, -3], [-9, -3], [0, 7]][n % 5];
 	g.falls = [...(g.falls ?? []), {
-		id: `${g.id ?? 'hero'}.${n}`, name: g.hero.name, cls: g.hero.cls, day: g.day, by,
+		id: `${g.id ?? 'hero'}.${n}`, name: [g.hero, ...(g.others ?? [])].sort((a, b) => a.seat - b.seat).map((h) => h.name).join(' & '), cls: g.others?.length ? 'party' : g.hero.cls, day: g.day, by,
 		x: Math.round(x + dx), y: Math.round(y + dy), at: g.trip ? null : g.at,
 		where: g.trip ? (from === to ? `near ${from}` : `between ${from} and ${to}`) : placeById[g.at].name,
 	}].slice(-60);
