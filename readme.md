@@ -53,6 +53,7 @@ npm run build     # static site into dist/
 npm run preview   # serve dist/
 npm run check     # astro check: type-checks .astro files and JSDoc'd JS
 npm run check:knot  # proves that the labyrinth can be solved
+npm run check:cheats # the names in cheats.js match the effects in cheat-effects.js
 ```
 
 Run `npm run build` and `npm run check` before every commit. `check` should report
@@ -115,7 +116,8 @@ src/
       eggs/sfx.js       tiny synthesized sounds for the quieter pages' secrets
     secrets/          site-wide secrets (main site AND Roll pages)
       index.js          imports pad-codes, paperclip, cheats, deus-hud, olympus, hints, type-box
-      cheats.js         the typed cheat codes (CODES), the key buffer, sayCheat()
+      cheats.js         typed cheat codes: listens on every page, sayCheat()
+      cheat-effects.js  what the codes do (EFFECTS); big, so fetched when a code is typed
       fx.js             shared kit: claimCheat, holdQuiet/releaseQuiet, toast, pixelLayer, loop, tone/noise/playFile, sprite
       classics.js       blacksheepwall, iddt, howdoyouturnthison, the Deus cheats
       kombat.js         abacabb finishing moves
@@ -141,7 +143,7 @@ src/
       text.js           real page → terminal lines, pictures → ASCII
       rain.js           the page dissolving into falling letters
   styles/           one Sass entry per main page + partials
-  fonts/            VT323, Fira Mono, Playfair Display, Raleway
+  fonts/            VT323, Fira Mono (woff2 only)
   images/           SVGs inlined into the HTML (?raw imports)
 public/
   imgs/             favicons, cv.pdf (linked from the footer)
@@ -350,8 +352,9 @@ used up), `sprite(rows, colors)` / `flipped()`, `tone()`, `noise()`, `playFile()
 1. Write the effect: `const done = claimCheat(); if (!done) return false;` … call
    `done()` at the end … `return true`. Give it a motion-off version (a still frame or
    just the toast) and an Esc/click exit for anything longer than a few seconds.
-2. Add it to `CODES` in `src/scripts/secrets/cheats.js` (letters only; the key is the
-   code).
+2. Add it to `EFFECTS` in `src/scripts/secrets/cheat-effects.js` and its name to `NAMES`
+   in `cheats.js` (letters only). `npm run check:cheats` compares the two. Nothing in the
+   effects may count on running while the page loads.
 3. Add the badge name to `ALL_CHEATS` in `src/lib/cheat-log.js`. Codes that share a
    slot map to one name in `BADGE_NAME`. The "Master of Cheats" badge needs all of
    `ALL_CHEATS`, so adding one takes the badge from visitors who had it. That's
