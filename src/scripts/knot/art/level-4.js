@@ -67,7 +67,7 @@ function club() {
 		start: 0.4, bg,
 		layers: [{ l: mask, dy: (t) => (Math.sin(t * 6) > 0 ? 1 : 0), dx: (t) => Math.round(Math.sin(t * 3) * 2) }, { l: van, o: 1 }, { l: orange }, { l: blue }, { l: plinth }, { l: wood, o: 0 }, { l: case_, o: 2 }, { l: mallet, o: 3 }],
 		anim(g, t) {
-			const n = Math.floor(t * 3) % 3; for (let x = 6, i = 0; x < 206; x += 10, i++) if (i % 3 === n) { g.fillStyle = '#ff8ad0'; g.fillRect(x, 129, 3, 3); }
+			const n = Math.floor(t * 3) % 3; for (let x = 6, i = 0; x < 206; x += 10, i++) if (i % 3 === n && (x < 24 || (x > 60 && x < 130))) { g.fillStyle = '#ff8ad0'; g.fillRect(x, 129, 3, 3); }
 			g.fillStyle = '#a8ff6a'; for (let i = 0; i < 10; i++) { const a = t * 2 + i * 0.63; g.fillRect(Math.round(43 + Math.cos(a) * (18 + (i % 3) * 2)), Math.round(114 + Math.sin(a) * 19), 1, 1); }
 			g.fillStyle = '#fffbe0'; for (let i = 0; i < 12; i++) if ((i + Math.floor(t * 2)) % 3) g.fillRect((i * 43 + 20) % 200, 36 + ((i * 23) % 70), 1, 1);
 		},
