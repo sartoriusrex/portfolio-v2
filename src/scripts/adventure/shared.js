@@ -1,7 +1,7 @@
 // What the two screens of the adventure share: the terminal page (screen.js)
 // and terminal mode (text.js).
-import { choose, view } from '../../lib/adventure/game.js';
-import { ITEMS } from '../../lib/adventure/rules.js';
+import { choose, front, names, party, several, view } from '../../lib/adventure/game.js';
+import { CLASSES, ITEMS } from '../../lib/adventure/rules.js';
 import { figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { allStones, epitaph } from '../../lib/adventure/graves.js';
@@ -42,6 +42,19 @@ export function tellGame(g, saves) {
 export const graves = (g, saves) => allStones(g.stones ?? [], saves.graves, g.falls ?? []);
 export const graveLine = (s) => `${s.name}, day ${s.day}, ${s.where}. ${epitaph(s.by)}`;
 
+/** "Marla the Thief", or everybody's names. */
+export const title = (g) => (several(g) ? names(g) : `${g.hero.name} the ${CLASSES[g.hero.cls].name}`);
+/** The next hero steps to the front. */
+export function nextFront(g) {
+	const list = party(g);
+	front(g, list[(list.indexOf(g.hero) + 1) % list.length].seat);
+}
+/** Nobody in a party has the same name: the second Marla is Marla II. */
+export function freeName(name, taken) {
+	const has = (n) => taken.some((t) => t.toLowerCase() === n.toLowerCase());
+	return has(name) ? [' II', ' III', ' IV'].map((x) => name.slice(0, 16) + x).find((n) => !has(n)) ?? name : name;
+}
+
 /** The switch for the sounds. slot: the open game, or -1. */
 export const soundSwitch = (saves, slot, then = () => {}) => ({
 	t: `Sound: ${saves.sound ? 'on' : 'off'}`,
@@ -72,9 +85,11 @@ export function pickAndSave(saves, slot, i, more) {
 	saves.graves = allStones(saves.graves, g.falls ?? []);
 	if (view(g).ending && !g.counted) {
 		g.counted = true;
-		saves.wins[g.hero.cls] = (saves.wins[g.hero.cls] ?? 0) + 1;
+		// Every class in the party has won.
+		const classes = [...new Set(party(g).map((h) => h.cls))];
+		for (const c of classes) saves.wins[c] = (saves.wins[c] ?? 0) + 1;
 		// The last prize. It has no effect in the adventure itself.
-		if (g.hero.cls === 'ventriloquist') {
+		if (classes.includes('ventriloquist')) {
 			resumeDeus();
 			startDeusForever();
 		}
@@ -111,6 +126,11 @@ export function toward(ids, from, [dx, dy]) {
 		.sort((p, q) => p.ahead + p.side * 2 - q.ahead - q.side * 2)[0]?.id;
 }
 
+export const PARTY_HELP = [
+	'With several heroes, one is in front. That one rolls the dice, goes shopping and gets the prizes. W puts the next one in front, or tap a name at the top.',
+	'There is one purse and one bag for everybody. Gear can be handed over in the bag.',
+	'In a fight everybody has a turn. Whoever falls is out until the fight is over. It is only lost when all of you are down.',
+];
 export const HELP = [
 	'Pick a choice with its number, with the arrow keys and Enter, or with a tap.',
 	'On the map, the arrow keys jump from place to place. Enter goes there.',

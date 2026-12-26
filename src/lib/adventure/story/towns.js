@@ -5,7 +5,6 @@
 //   look: 'words'     what you find there; more: options of its own
 import { stoneHere } from '../graves.js';
 import { clue, destinations, fare, give, go, gold, health, is, mate, night, note, pass, pick, price, rest, RIDES, roadHours, scene, SCENES, sleep, travel, VISITS } from '../game.js';
-import { figures } from '../combat.js';
 import { LOCAL } from '../local-maps.js';
 import { ARMOR, CLASSES, ITEMS, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';

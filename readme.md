@@ -667,6 +667,7 @@ and `./adventure` in room 7 of terminal mode. Same game and same saves everywher
 | `src/lib/adventure/game.js` | the engine: `newGame`, `view` (what to show), `choose` (what was picked). No DOM; a game is plain data |
 | `src/lib/adventure/story/` | the story, as scenes: towns, side quests (`quests.js`, `west.js`), bosses, Karl and Donut (`karl.js`), road, jobs |
 | `src/lib/adventure/story/echoes.js` | what every cheat code and every secret of the site does in the game. A new one needs an entry here, or `adventure-test.mjs` fails |
+| `g.hero`, `g.others` | several heroes on one device: `g.hero` is whoever is in front (rolls, shops, gets the prizes, carries the purse and the bag), `g.others` are the rest. `party(g)` has all of them, `front(g, seat)` swaps. Things that rest, teach or strengthen must go through `party(g)`. With one hero `g.others` is missing |
 | `src/lib/adventure/graves.js`, `story/graves.js` | the stones on the map where heroes have died, and stopping at one. A new fight needs its words for the stone, or `adventure-test.mjs` fails |
 | `src/scripts/adventure/art.js`, `card.js`, `sounds.js` | pixel pictures of the bosses and the ending, the picture to keep after a win, and the sounds (off until turned on) |
 | `src/lib/adventure/saves.js`, `wins.js` | three saved games, files to download and load, what a win unlocks |

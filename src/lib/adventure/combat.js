@@ -315,7 +315,7 @@ export function act(b, a) {
 	else if (what === 'defend') {
 		you.state.guard = true;
 		you.mp = Math.min(you.maxMp, you.mp + 4);
-		say(b, s ? `${You} raises a shield arm and takes a breath.` : 'You raise your guard and catch your breath.');
+		say(b, s ? `${You} ducks, and takes a breath.` : 'You raise your guard and catch your breath.');
 	} else if (what === 'jump' && b.them[0].state.air) {
 		const d = die(b, 20);
 		if (d === 20 || d + you.dex >= 17) {

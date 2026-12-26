@@ -1,7 +1,6 @@
 // Four side quests on the burned side of the peninsula: Santa Casper, Port
 // Zissou, Endor Hollow and Bartertown. Built like the ones in quests.js.
 import { bard, begin, clue, finish, give, gold, health, is, mate, note, pass, rest, scene, several, VISITS } from '../game.js';
-import { figures } from '../combat.js';
 
 const visit = (at, spot, v) => VISITS.push({ at, spot, ...v });
 const back = [{ t: 'Go on', to: 'town' }];

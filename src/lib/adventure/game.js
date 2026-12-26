@@ -337,7 +337,7 @@ const value = (v, g) => (typeof v === 'function' ? v(g) : v);
 function told(g, t) {
 	if (!several(g)) return t;
 	const all = t.replace(/[Yy]our companion/g, mate(g).name);
-	return size(g) > 2 ? all.replace(/\b(takes|so) the two of you/gi, '$1 all of you') : all;
+	return size(g) > 2 ? all.replace(/\b(takes|so) the two of you/gi, '$1 all of you').replace(/\bboth of you\b/g, 'all of you') : all;
 }
 
 /** The options on the screen now, with why some are off. */
@@ -385,7 +385,7 @@ export function view(g) {
 	}
 	return {
 		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: told(g, value(s.text, g) ?? ''), status, ending: s.ending, map: s.map,
-		options: options(g).map((o) => ({ t: o.t, note: [o.roll && (check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.roll && better(g, o.roll), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined, place: o.place, spot: o.spot })),
+		options: options(g).map((o) => ({ t: told(g, o.t), note: [o.roll && (check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.roll && better(g, o.roll), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined, place: o.place, spot: o.spot })),
 	};
 }
 

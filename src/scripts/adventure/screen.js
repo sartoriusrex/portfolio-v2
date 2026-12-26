@@ -3,11 +3,11 @@
 // choose(). Opened by the terminal's menu (option 5) and by #adventure.
 //
 // Keys: number, or arrows and Enter, or a tap. M map, I bag, C character,
-// J journal, S save, ? help, Esc back.
+// J journal, S save, W who is in front (with several heroes), ? help, Esc back.
 
 import './screen.css';
 import { figures } from '../../lib/adventure/combat.js';
-import { BOSSES, deeds, keys, newGame, QUESTS, revive, view } from '../../lib/adventure/game.js';
+import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { paint, placeLegend, placePicture, regionPicture, worldPicture } from '../../lib/adventure/maps.js';
@@ -16,8 +16,8 @@ import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, wr
 import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { hasArt, picture as artwork } from './art.js';
-import { cardFile, download, party } from './card.js';
-import { ARROWS, flewAway, graveLine, graves, HELP, holdTimers, NO_AIM, pickAndSave, soundSwitch, tellGame, toward, usable, useNow } from './shared.js';
+import { cardFile, download, party as crew } from './card.js';
+import { ARROWS, flewAway, freeName, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -98,10 +98,22 @@ export function openAdventure({ onClose } = {}) {
 	const bar = (label, now, max, cls) => el('span', { cls: `tale-bar ${cls}` }, el('i', { style: `width:${Math.max(0, Math.min(100, (now / max) * 100))}%`, 'aria-hidden': 'true' }), el('b', {}, `${label} ${now}/${max}`));
 	function status(v) {
 		const s = v.status;
-		return el('header', { cls: 'tale-status' }, el('span', { cls: 'tale-name' }, `${s.name}, ${s.cls}, level ${s.level}`), bar('Health', s.hp, s.maxHp, 'hp'), bar('Magic', s.mp, s.maxMp, 'mp'), el('span', {}, `${s.gold} gold`), el('span', {}, `Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`));
+		const day = [el('span', {}, `${s.gold} gold`), el('span', {}, `Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`)];
+		// Several heroes: one line each, and a tap puts somebody in front. (A fight lists them anyway.)
+		if (s.party.length && !g.battle) return el('header', { cls: 'tale-status' }, el('ul', { cls: 'tale-heroes', 'aria-label': 'Heroes. Pick who is in front' }, s.party.map((h) => el('li', { cls: h.on ? 'on' : '' },
+			el('button', { type: 'button', 'aria-pressed': String(h.on), onclick: () => toFront(h.seat) }, el('span', { 'aria-hidden': 'true' }, h.on ? '► ' : '  '), `${h.name}, ${h.cls}`), bar('Health', h.hp, h.maxHp, 'hp'), bar('Magic', h.mp, h.maxMp, 'mp')))), el('span', {}, `Level ${s.level}`), ...day);
+		return el('header', { cls: 'tale-status' }, el('span', { cls: 'tale-name' }, `${s.name}, ${s.cls}, level ${s.level}`), bar('Health', s.hp, s.maxHp, 'hp'), bar('Magic', s.mp, s.maxMp, 'mp'), ...day);
 	}
-	const TOOLS = [['m', 'Map', () => show(mapPage())], ['i', 'Bag', () => show(bagPage)], ['c', 'Character', () => show(sheetPage)], ['j', 'Journal', () => show(journalPage)], ['s', 'Save', () => show(savePage)], ['?', 'Help', () => show(helpPage)]];
-	const tools = () => el('nav', { cls: 'tale-tools', 'aria-label': 'Game' }, TOOLS.map(([k, t, f]) => el('button', { type: 'button', onclick: f }, el('kbd', { 'aria-hidden': 'true' }, k.toUpperCase()), ` ${t}`)));
+	function toFront(seat) {
+		if (g.battle) return;
+		if (seat === undefined) nextFront(g);
+		else front(g, seat);
+		save();
+		draw();
+	}
+	const TOOLS = [['m', 'Map', () => show(mapPage())], ['i', 'Bag', () => show(bagPage)], ['c', 'Character', () => show(sheetPage)], ['j', 'Journal', () => show(journalPage)], ['s', 'Save', () => show(savePage)], ['w', 'Who’s in front', () => toFront()], ['?', 'Help', () => show(helpPage)]];
+	const toolsNow = () => TOOLS.filter(([k]) => k !== 'w' || (several(g) && !g.battle));
+	const tools = () => el('nav', { cls: 'tale-tools', 'aria-label': 'Game' }, toolsNow().map(([k, t, f]) => el('button', { type: 'button', onclick: f }, el('kbd', { 'aria-hidden': 'true' }, k.toUpperCase()), ` ${t}`)));
 	/** The picture that is on now: it goes on moving when the page is drawn again. */
 	let shown = { id: '', c: /** @type {HTMLCanvasElement | null} */ (null) };
 	function art(id, more) {
@@ -159,7 +171,7 @@ export function openAdventure({ onClose } = {}) {
 				heading('The Black Dragon of the Devil’s Horns'),
 				el('p', {}, 'A choose-your-own adventure with dice. It takes several hours, and most people lose the first time.'),
 				choices([
-					...games.map(({ s, i }) => ({ t: `Continue: ${s.hero.name} the ${CLASSES[s.hero.cls].name}`, note: `day ${s.day}, level ${s.hero.level}, ${placeById[s.at]?.name ?? 'on the road'}${s.won ? ', won' : ''}`, go: () => play(i) })),
+					...games.map(({ s, i }) => ({ t: `Continue: ${title(s)}`, note: `day ${s.day}, level ${s.hero.level}, ${placeById[s.at]?.name ?? 'on the road'}${s.won ? ', won' : ''}`, go: () => play(i) })),
 					{ t: 'Start a new adventure', off: free < 0 ? 'all three places are taken: delete one first' : '', go: () => show(newPage(free)) },
 					{ t: 'Load a game from a file', off: free < 0 ? 'all three places are taken: delete one first' : '', go: () => load(free) },
 					...(Object.keys(saves.wins).length ? [{ t: 'The user directory', note: 'your prize', go: () => (location.href = '/user-directory.html') }] : []),
@@ -174,7 +186,7 @@ export function openAdventure({ onClose } = {}) {
 	const deletePage = {
 		esc: () => show(titlePage),
 		draw: () => [heading('Delete a game'), el('p', {}, 'Which one? It can’t be undone.'), choices([
-			...saves.slots.map((s, i) => s && { t: `${s.hero.name} the ${CLASSES[s.hero.cls].name}, day ${s.day}`, go: () => { saves.slots[i] = null; writeSaves(saves, i); show(titlePage); } }).filter(Boolean),
+			...saves.slots.map((s, i) => s && { t: `${title(s)}, day ${s.day}`, go: () => { saves.slots[i] = null; writeSaves(saves, i); show(titlePage); } }).filter(Boolean),
 			{ t: 'None of them', go: () => show(titlePage) },
 		])],
 	};
@@ -192,6 +204,9 @@ export function openAdventure({ onClose } = {}) {
 		input.click();
 	}
 	function newPage(into) {
+		let count = 1;
+		/** The heroes that are finished. @type {{ name: string, cls: string, rolls: number[] }[]} */
+		let made = [];
 		let name = '';
 		let cls = '';
 		/** @type {number[]} */
@@ -201,8 +216,21 @@ export function openAdventure({ onClose } = {}) {
 			rolls = STATS.map(() => 1 + Math.floor(Math.random() * 6));
 			show(rollPage);
 		};
+		/** The next hero, or the game. */
+		const ready = () => {
+			made.push({ name, cls, rolls });
+			if (made.length === count) return begin();
+			name = '';
+			show(namePage);
+		};
+		const back = (page) => () => {
+			const last = page === namePage && made.pop();
+			if (last) ({ name, cls, rolls } = last), show(rollPage);
+			else show(page === namePage ? countPage : page);
+		};
 		const begin = () => {
-			g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) });
+			const [first, ...others] = made;
+			g = newGame({ ...first, others, seed: Math.floor(Math.random() * 2 ** 31) });
 			refresh(saves);
 			const free = saves.slots.findIndex((s) => !s);
 			if (free < 0) {
@@ -214,14 +242,18 @@ export function openAdventure({ onClose } = {}) {
 			save();
 			show(gamePage);
 		};
-		const namePage = {
+		const countPage = {
 			esc: () => show(titlePage),
+			draw: () => [heading('How many heroes?'), el('p', {}, 'Everybody plays on this one device, and nobody has to share: one person can play all of them, too.'), choices([['One', 'you, and somebody the game plays for you'], ['Two', 'no extras, just the two of you'], ['Three', 'somebody will always be hungry'], ['Four', 'somebody will always be in the bathroom']].map(([t, note], i) => ({ t, note, go: () => { count = i + 1; made = []; name = ''; show(namePage); } })))],
+		};
+		const namePage = {
+			esc: () => back(namePage)(),
 			draw: () => {
 				const input = /** @type {HTMLInputElement} */ (el('input', { type: 'text', maxlength: 20, id: 'tale-name', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go' }));
 				input.value = name;
 				buttons = [];
 				setTimeout(() => input.focus());
-				return [heading('A new adventure'), el('form', { cls: 'tale-form', onsubmit: (e) => { e.preventDefault(); name = input.value.trim().slice(0, 20); if (name) show(classPage); } }, el('label', { for: 'tale-name' }, 'What is your name?'), input, el('button', { type: 'submit' }, 'That’s my name')), el('p', { cls: 'dim' }, 'It stays in this browser. The dragon will know it anyway.')];
+				return [heading(count > 1 ? `Hero ${made.length + 1} of ${count}` : 'A new adventure'), el('form', { cls: 'tale-form', onsubmit: (e) => { e.preventDefault(); name = freeName(input.value.trim().slice(0, 20), made.map((h) => h.name)); if (name) show(classPage); } }, el('label', { for: 'tale-name' }, 'What is your name?'), input, el('button', { type: 'submit' }, 'That’s my name')), el('p', { cls: 'dim' }, 'It stays in this browser. The dragon will know it anyway.')];
 			},
 		};
 		const classPage = {
@@ -235,10 +267,10 @@ export function openAdventure({ onClose } = {}) {
 			esc: () => show(classPage),
 			draw: () => {
 				const k = CLASSES[cls];
-				return [heading(`${name} the ${k.name}`), el('p', {}, k.noDice ? 'No dice. Nobody dares to roll against that hair.' : 'One die for every ability:'), table(STATS.map((s, i) => [s, k.noDice ? String(k.stats[s]) : `${k.stats[s]} + ${rolls[i]} = ${k.stats[s] + rolls[i]}`, signed(bonus(k.stats[s] + (k.noDice ? 0 : rolls[i])))]), ['Ability', 'Value', 'Bonus']), choices([{ t: 'Begin', go: begin }, ...(k.noDice ? [] : [{ t: 'Roll again', note: 'nobody is looking', go: () => start(cls) }]), { t: 'Somebody else', go: () => show(classPage) }])];
+				return [heading(`${name} the ${k.name}`), el('p', {}, k.noDice ? 'No dice. Nobody dares to roll against that hair.' : 'One die for every ability:'), table(STATS.map((s, i) => [s, k.noDice ? String(k.stats[s]) : `${k.stats[s]} + ${rolls[i]} = ${k.stats[s] + rolls[i]}`, signed(bonus(k.stats[s] + (k.noDice ? 0 : rolls[i])))]), ['Ability', 'Value', 'Bonus']), choices([{ t: made.length + 1 < count ? 'Next hero' : 'Begin', go: ready }, ...(k.noDice ? [] : [{ t: 'Roll again', note: 'nobody is looking', go: () => start(cls) }]), { t: 'Somebody else', go: () => show(classPage) }])];
 			},
 		};
-		return namePage;
+		return countPage;
 	}
 	function play(i) {
 		refresh(saves);
@@ -284,7 +316,7 @@ export function openAdventure({ onClose } = {}) {
 			};
 			if (travel) m = map('world', { here: g.at, tap });
 			else if (town) m = map(g.at, { tap, names: false });
-			const words = el('div', { cls: 'tale-words' }, g.scene === 'won' && art('ending', party(g)), heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
+			const words = el('div', { cls: 'tale-words' }, g.scene === 'won' && art('ending', crew(g)), heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
 			if (travel) buttons.forEach((b, i) => (b.dataset.place = v.options[i].place ?? ''));
 			return [status(v), el('div', { cls: m ? `tale-two${travel ? ' travel' : ''}` : '' }, m && m.box, words), tools()];
 		},
@@ -308,7 +340,7 @@ export function openAdventure({ onClose } = {}) {
 			if (o.aim && !NO_AIM.includes(more.kind)) return void ((ask = { i, more }), draw());
 			pick(i, more);
 		}
-		const title = heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`);
+		const title = heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : v.turn ? `${v.turn}, it’s you. Round ${v.round}` : `A fight, round ${v.round}`);
 		const sides = el('div', { cls: 'tale-sides' }, side(v.fighters.us, 'Your side'), side(v.fighters.them, 'The others'));
 		// A boss has a picture. The choices go next to it, so that they stay on the screen.
 		const body = hasArt(g.after?.fight)
@@ -324,12 +356,14 @@ export function openAdventure({ onClose } = {}) {
 		// Made ahead of time: a phone only lets a page share right after a tap.
 		const file = cards.get(g) ?? cardFile(g);
 		cards.set(g, file);
-		return [el('div', { cls: 'tale-end' }, art('ending', party(g)), heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Keep a picture of it', note: 'your hero, your days, and your dumbest death', go: () => file.then(download, () => {}) }, ...(share ? [{ t: 'Share the picture', go: () => file.then((f) => navigator.share({ files: [f] })).catch(() => {}) }] : []), { t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
+		return [el('div', { cls: 'tale-end' }, art('ending', crew(g)), heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Keep a picture of it', note: 'your hero, your days, and your dumbest death', go: () => file.then(download, () => {}) }, ...(share ? [{ t: 'Share the picture', go: () => file.then((f) => navigator.share({ files: [f] })).catch(() => {}) }] : []), { t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
 	}
 
 	// ------------------------------------------------------------ the pages behind the keys
 
 	const backToGame = () => show(gamePage);
+	/** The same page for the other heroes: they step to the front. */
+	const others = () => (several(g) && !g.battle ? party(g).filter((h) => h !== g.hero).map((h) => ({ t: h.name, note: 'steps to the front', go: () => toFront(h.seat) })) : []);
 	const back = [{ t: 'Back to the game', go: backToGame }];
 	function mapPage(which) {
 		const region = placeById[g.at]?.region;
@@ -349,10 +383,11 @@ export function openAdventure({ onClose } = {}) {
 		draw: () => {
 			const h = g.hero;
 			const items = Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]);
-			return [heading('Your bag'), el('p', {}, `${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name}${h.weapon.up ? ` +${h.weapon.up}` : ''}. Armor: ${ARMOR[h.armor.id].name}${h.armor.up ? ` +${h.armor.up}` : ''}.`),
+			const gear = several(g) && !g.battle ? h.gear.flatMap((x) => party(g).filter((y) => y !== h).map((y) => ({ t: `Give ${y.name}: ${GEAR[x].name}`, go: () => { hand(g, x, y.seat); save(); draw(); } }))) : [];
+			return [heading(several(g) ? `The bag, and what ${h.name} is wearing` : 'Your bag'), el('p', {}, `${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name}${h.weapon.up ? ` +${h.weapon.up}` : ''}. Armor: ${ARMOR[h.armor.id].name}${h.armor.up ? ` +${h.armor.up}` : ''}.`),
 				h.gear.length > 0 && el('ul', {}, h.gear.map((x) => el('li', {}, `${GEAR[x].name}. ${GEAR[x].note}`))),
 				el('p', { cls: 'dim' }, items.length ? 'Pick something to use it now. In a fight you use things from the list there.' : 'There’s nothing else in it but sand.'),
-				choices([...back, ...items.map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } }))])];
+				choices([...back, ...items.map(([i, n]) => ({ t: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } })), ...gear, ...others()])];
 		},
 	};
 	const sheetPage = {
@@ -360,7 +395,7 @@ export function openAdventure({ onClose } = {}) {
 		draw: () => {
 			const h = g.hero;
 			const f = figures(h);
-			return [heading(`${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`), el('p', {}, `Health ${h.hp}/${f.maxHp}, magic ${h.mp}/${f.maxMp}, armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`), table(STATS.map((s) => [s, String(f.stats[s]), signed(bonus(f.stats[s]))]), ['Ability', 'Value', 'Bonus']), el('ul', {}, h.spells.map((s) => el('li', {}, `${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`))), choices(back)];
+			return [heading(`${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`), el('p', {}, `Health ${h.hp}/${f.maxHp}, magic ${h.mp}/${f.maxMp}, armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`), table(STATS.map((s) => [s, String(f.stats[s]), signed(bonus(f.stats[s]))]), ['Ability', 'Value', 'Bonus']), el('ul', {}, h.spells.map((s) => el('li', {}, `${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`))), choices([...back, ...others()])];
 		},
 	};
 	const journalPage = {
@@ -390,7 +425,7 @@ export function openAdventure({ onClose } = {}) {
 	};
 	const helpPage = {
 		esc: backToGame,
-		draw: () => [heading('Help'), el('ul', {}, HELP.map((t) => el('li', {}, t))), choices([...back, soundSwitch(saves, slot, draw)])],
+		draw: () => [heading('Help'), el('ul', {}, [...HELP, ...(several(g) ? PARTY_HELP : [])].map((t) => el('li', {}, t))), choices([...back, soundSwitch(saves, slot, draw)])],
 	};
 
 	// ------------------------------------------------------------ drawing and keys
@@ -454,7 +489,7 @@ export function openAdventure({ onClose } = {}) {
 			const by = arrow[0] + arrow[1];
 			return buttons[i < 0 ? (by > 0 ? 0 : buttons.length - 1) : (i + by + buttons.length) % buttons.length].focus();
 		}
-		const tool = g && ![titlePage, deletePage].includes(page) && TOOLS.find(([k]) => k === e.key.toLowerCase());
+		const tool = g && ![titlePage, deletePage].includes(page) && toolsNow().find(([k]) => k === e.key.toLowerCase());
 		if (tool) {
 			e.preventDefault();
 			/** @type {() => void} */ (tool[2])();
