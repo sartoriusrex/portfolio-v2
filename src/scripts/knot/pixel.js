@@ -1,0 +1,61 @@
+// The Digital Knot's drawing kit: pixel art in code, 320 x 180, hard edges, small
+// palettes, ordered dithering. The scenes are in ./art/level-<n>.js. Each returns
+//   { bg: Layer, layers: [{ l: Layer, o?: 0-3, dx?, dy?, clip? }], anim?(g, t), start?: 0-1 }
+// `o` marks an object to click: its place in the scene's `things` (lib/knot/scenes.js).
+// dx and dy move a layer over time; `clip` hides it below that row. `start` is where a
+// narrow screen begins to look (0 = left, 1 = right).
+export const W = 320, H = 180;
+const tmp = Object.assign(document.createElement('canvas'), { width: W, height: H });
+const tc = tmp.getContext('2d', { willReadFrequently: true });
+export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+/** Picks from a list of colors by t (0 to 1), dithered between neighbors. */
+export function ramp(cols, t, x, y) {
+	const f = clamp(t) * (cols.length - 1), i = Math.floor(f);
+	return cols[Math.min(cols.length - 1, i + (f - i > BAYER[(y & 3) * 4 + (x & 3)] ? 1 : 0))];
+}
+const u32 = {};
+const pack = (h) => (u32[h] ??= (255 << 24) | (parseInt(h.slice(5, 7), 16) << 16) | (parseInt(h.slice(3, 5), 16) << 8) | parseInt(h.slice(1, 3), 16));
+/** The same "random" numbers every time, so a scene always looks the same. */
+export function random(seed) {
+	return () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+}
+
+export class Layer {
+	constructor() { this.img = new ImageData(W, H); this.px = new Uint32Array(this.img.data.buffer); }
+	set(x, y, c) { if (x >= 0 && y >= 0 && x < W && y < H && c) this.px[y * W + x] = pack(c); }
+	rect(x, y, w, h, c) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.set(i, j, typeof c === 'function' ? c(i, j) : c); return this; }
+	/** Curves without soft edges: drawn off screen, then only the pixels that are mostly covered count. */
+	mask(draw, c, tr) {
+		tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, W, H);
+		if (tr) tc.setTransform(...tr);
+		draw(tc);
+		const d = tc.getImageData(0, 0, W, H).data;
+		for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 120) this.set(x, y, typeof c === 'function' ? c(x, y) : c);
+		return this;
+	}
+	fill(d, c, tr) { return this.mask((g) => g.fill(new Path2D(d)), c, tr); }
+	line(d, w, c, tr) { return this.mask((g) => { g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d)); }, c, tr); }
+	oval(x, y, rx, ry, c, tr) { return this.mask((g) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }, c, tr); }
+	text(s, x, y, c, k = 1) {
+		for (const ch of s) { (FONT[ch] ?? '').split('').forEach((b, i) => { if (b === '1') this.rect(x + (i % 3) * k, y + Math.floor(i / 3) * k, k, k, c); }); x += 4 * k; }
+		return this;
+	}
+	/** Dark outline around everything drawn so far. */
+	edge(c) {
+		const src = this.px.slice();
+		for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!src[y * W + x] && ((x && src[y * W + x - 1]) || (x < W - 1 && src[y * W + x + 1]) || (y && src[(y - 1) * W + x]) || (y < H - 1 && src[(y + 1) * W + x]))) this.set(x, y, c);
+		return this;
+	}
+	box() { let a = W, b = H, c = 0, d = 0; this.px.forEach((v, i) => { if (v) { const x = i % W, y = (i / W) | 0; a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); } }); return { x: a, y: b, w: c - a + 1, h: d - b + 1 }; }
+	bake() { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); c.getContext('2d').putImageData(this.img, 0, 0); return c; }
+}
+const FONT = {
+	A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100',
+	G: '011100101101011', H: '101101111101101', I: '111010010010111', K: '101101110101101', L: '100100100100111', M: '101111111101101',
+	N: '110101101101101', O: '010101101101010', P: '110101110100100', R: '110101110101101', S: '011100010001110', T: '111010010010010',
+	U: '101101101101011', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', 0: '010101101101010',
+	1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 5: '111100110001110', '-': '000000111000000',
+};
+export const L = () => new Layer();
+export const dist = (x, y, a, b) => Math.hypot(x - a, y - b);

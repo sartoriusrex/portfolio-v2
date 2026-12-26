@@ -3,6 +3,8 @@ import { enableScroll, disableScroll } from './enableDisableScrolling';
 import { noteSecret } from '../lib/achievements.js';
 import { randomCatFact } from '../lib/cat-facts.js';
 import { showRollHint } from './roll-hint';
+import { insertCoin } from './knot/coin.js';
+import './knot/token-drop.js';
 
 starAnimation.pause();
 
@@ -577,7 +579,7 @@ subscribeBtn.addEventListener('click', () => {
 	closeCatBox();
 });
 
-coinButton.addEventListener('click', () => {
+const openCatBox = function () {
 	paused = true;
 	catContainer.inert = false;
 	window.scrollTo(0, 0);
@@ -588,4 +590,7 @@ coinButton.addEventListener('click', () => {
 	starAnimation.restart();
 	disableScroll();
 	cancelBtn.focus();
-});
+};
+
+// With a golden token, "Insert coin" asks about the labyrinth first (knot/coin.js).
+coinButton.addEventListener('click', () => insertCoin(coinButton, openCatBox));
