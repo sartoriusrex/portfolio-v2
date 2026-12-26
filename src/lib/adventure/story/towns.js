@@ -3,6 +3,7 @@
 //   inn: price        a bed (sleep, heal, save point), and gossip
 //   shop: [things]    buys, and smith: true upgrades what you have
 //   look: 'words'     what you find there; more: options of its own
+import { stoneHere } from '../graves.js';
 import { clue, destinations, fare, give, go, gold, health, is, mate, night, note, pass, pick, price, RIDES, scene, SCENES, roadHours, sleep, travel, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 import { LOCAL } from '../local-maps.js';
@@ -248,6 +249,7 @@ scene('town', {
 		parcel(g),
 		...LOCAL[g.at].spots.map(([, , , , , name], i) => ({ t: name, spot: i + 1, when: () => Boolean(SPOTS[g.at]?.[i + 1]) || VISITS.some((v) => v.at === g.at && v.spot === i + 1 && (!v.when || v.when(g))), do: () => (g.spot = i + 1), to: karlIsHere(g, SPOTS[g.at]?.[i + 1]) ? 'karl.meet' : SCENES[lookId(g.at, i + 1)] ? lookId(g.at, i + 1) : 'spot' })),
 		{ t: placeById[g.at].inside ? 'Go back up' : 'Travel', do: () => placeById[g.at].inside && (g.at = placeById[g.at].inside), to: placeById[g.at].inside ? 'town' : 'travel', when: () => !['citadel', 'nublada'].includes(g.at) },
+		{ t: () => `Stop at the grave of ${stoneHere(g)?.name}`, when: () => Boolean(stoneHere(g)), do: () => (g.grave = stoneHere(g)), to: 'grave' },
 		{ t: 'Rest here for a few hours', note: 'a third of your health and magic back', do: () => ((g.flags.restSpot = g.at), pass(g, 6), health(g, Math.round(figures(g.hero).maxHp / 3)), (g.hero.mp = Math.min(figures(g.hero).maxMp, g.hero.mp + Math.round(figures(g.hero).maxMp / 3)))), to: 'town' },
 	],
 });

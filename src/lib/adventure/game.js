@@ -20,6 +20,7 @@
 
 import { act, actions, die, figures, matesOf, newHero, random, startBattle, ODD } from './combat.js';
 import { AMBUSHES, ARMOR, bonus, CLASSES, FIGHTS, GEAR, ITEMS, WEAPONS } from './rules.js';
+import { bury, stoneNear, whereabouts } from './graves.js';
 import { placeById, PLACES, ROADS } from './world.js';
 
 /** @typedef {any} Game */
@@ -232,11 +233,15 @@ export const onward = (g) => (g.trip ? (stretch(g), g.scene) : 'town');
 /** What happens on this stretch: a fight, or somebody to meet. */
 function encounter(g) {
 	const t = g.trip;
-	const [a, b] = [placeById[t.from], placeById[t.to]];
-	const f = 1 - t.left / t.km;
-	const [x, y] = [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f];
+	const [x, y] = whereabouts(t);
 	const region = [...PLACES].sort((p, q) => near([x, y], p) - near([x, y], q))[0].region;
 	g.region = region;
+	// The stone of a hero from another game.
+	const stone = ['train', 'boat'].includes(t.ride) ? null : stoneNear(g, [x, y]);
+	if (stone && random(g) < 0.6) {
+		g.grave = stone;
+		return 'grave';
+	}
 	// What the visitor did elsewhere on the site (story/echoes.js).
 	const odd = g.site?.length && !['train', 'boat'].includes(t.ride) ? ENCOUNTERS.filter((e) => e.odd && g.site.includes(e.odd) && !g.seen[e.scene]) : [];
 	if (odd.length && random(g) < 0.25) return pick(g, odd).scene;
@@ -314,6 +319,7 @@ export function view(g) {
  */
 export function choose(g, n, more = {}) {
 	g.steps += 1;
+	g.rolled = 0;
 	if (g.battle) return fightOn(g, n, more);
 	const o = options(g)[n];
 	if (!o || o.off) return;
@@ -323,6 +329,7 @@ export function choose(g, n, more = {}) {
 	if (o.roll) {
 		const c = check(g, o.roll);
 		const d = die(g, 20);
+		if (!c.sure) g.rolled = d;
 		let ok = c.sure ? true : d === 20 || (d !== 1 && d + c.plus >= c.dc);
 		if (!ok && g.hero.gear.includes('coin') && d <= 10) {
 			const again = die(g, 20);
@@ -401,6 +408,7 @@ export function revive(g) {
 /** You wake somewhere safe, poorer. The dragon costs more: she burns another place, and what you used is gone. */
 function died(g, fight) {
 	g.deaths += 1;
+	bury(g, fight);
 	const loss = Math.round(g.hero.gold * (fight === 'dragon' ? 0.25 : 0.1));
 	const f = figures(g.hero);
 	Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp });

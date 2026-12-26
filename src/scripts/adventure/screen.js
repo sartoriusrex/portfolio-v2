@@ -15,7 +15,7 @@ import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../.
 import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
-import { ARROWS, flewAway, HELP, holdTimers, NO_AIM, pickAndSave, tellGame, toward, usable, useNow } from './shared.js';
+import { ARROWS, flewAway, graveLine, graves, HELP, holdTimers, NO_AIM, pickAndSave, soundSwitch, tellGame, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -113,7 +113,7 @@ export function openAdventure({ onClose } = {}) {
 	function map(id, { here, tap, names = true } = {}) {
 		const p = picture(id);
 		const canvas = /** @type {HTMLCanvasElement} */ (el('canvas', { role: 'img', 'aria-label': `Map: ${p.title}` }));
-		paint(canvas, p, { zoom: 2, names, here });
+		paint(canvas, p, { zoom: 2, names, here, graves: graves(g, saves) });
 		const mark = el('span', { cls: 'adv-pin', 'aria-hidden': 'true' });
 		mark.hidden = true;
 		const inner = el('div', { cls: `adv-map-inner${id === 'world' ? ' wide' : ''}` }, canvas, mark);
@@ -156,6 +156,7 @@ export function openAdventure({ onClose } = {}) {
 					{ t: 'Load a game from a file', off: free < 0 ? 'all three places are taken: delete one first' : '', go: () => load(free) },
 					...(Object.keys(saves.wins).length ? [{ t: 'The user directory', note: 'your prize', go: () => (location.href = '/user-directory.html') }] : []),
 					...(games.length ? [{ t: 'Delete a game', go: () => show(deletePage) }] : []),
+					{ ...soundSwitch(saves, -1, draw), note: saves.sound ? '' : 'dice, hits, and a sad trombone' },
 					{ t: 'Back to the terminal', go: close },
 				]),
 				el('p', { cls: 'dim' }, `Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Nothing leaves your browser. Some browsers (Safari) may forget sites you haven’t opened for a week: press S in the game to keep a copy as a file, or to move it to your phone.`),
@@ -201,7 +202,7 @@ export function openAdventure({ onClose } = {}) {
 				return show(titlePage);
 			}
 			slot = free;
-			tellGame(g);
+			tellGame(g, saves);
 			save();
 			show(gamePage);
 		};
@@ -237,7 +238,7 @@ export function openAdventure({ onClose } = {}) {
 		slot = i;
 		ask = null;
 		g = saves.slots[i];
-		tellGame(g);
+		tellGame(g, saves);
 		save();
 		show(gamePage);
 	}
@@ -317,8 +318,9 @@ export function openAdventure({ onClose } = {}) {
 		return {
 			esc: backToGame,
 			draw: () => {
+				const fallen = graves(g, saves).reverse();
 				const list = choices([...back, ...[['here', placeById[g.at]?.name], ['region', REGIONS.find((r) => r.id === region)?.name], ['world', 'The whole peninsula']].filter(([k, n]) => k !== at && n && (k !== 'region' || g.at !== 'citadel')).map(([k, n]) => ({ t: n, go: () => show(mapPage(k)) }))]);
-				return [heading(picture(id).title), map(id, { here: at === 'here' ? undefined : g.at, names: at !== 'here' }).box, at === 'here' && el('ol', { cls: 'adv-legend' }, placeLegend(g.at).map((l) => el('li', {}, `${l.name}. ${l.note}`))), list];
+				return [heading(picture(id).title), map(id, { here: at === 'here' ? undefined : g.at, names: at !== 'here' }).box, at === 'here' && el('ol', { cls: 'adv-legend' }, placeLegend(g.at).map((l) => el('li', {}, `${l.name}. ${l.note}`))), list, ...(at === 'world' && fallen.length ? [el('h3', {}, fallen.length === 1 ? 'The stone on the map' : 'The stones on the map'), el('ul', {}, fallen.map((s) => el('li', {}, graveLine(s))))] : [])];
 			},
 		};
 	}
@@ -368,7 +370,7 @@ export function openAdventure({ onClose } = {}) {
 	};
 	const helpPage = {
 		esc: backToGame,
-		draw: () => [heading('Help'), el('ul', {}, HELP.map((t) => el('li', {}, t))), choices(back)],
+		draw: () => [heading('Help'), el('ul', {}, HELP.map((t) => el('li', {}, t))), choices([...back, soundSwitch(saves, slot, draw)])],
 	};
 
 	// ------------------------------------------------------------ drawing and keys

@@ -7,7 +7,7 @@ import { cottage, hill, mountain, NAMES, PALETTE, Pixels, SIGNS, SPOT_ART, tree 
 import { inland, land, noise, LANDMARKS, placeById, PLACES, REGIONS, seeded, toRail, toRiver, toRoad } from './world.js';
 
 /** @typedef {{ x: number, y: number, text: string, id?: string, small?: boolean }} Label  x, y in map pixels */
-/** @typedef {{ pixels: Pixels, labels: Label[], title: string }} Picture */
+/** @typedef {{ pixels: Pixels, labels: Label[], title: string, box?: number[], scale?: number }} Picture */
 /** @typedef {{ t: string, c: string }} Char */
 
 export const WORLD_BOX = [-8, 0, 472, 172];
@@ -109,7 +109,7 @@ function putPlaces(p, box, scale, only) {
 /** @returns {Picture} */
 export function worldPicture() {
 	const pixels = drawLand(WORLD_BOX, 1.4, 'world');
-	return { pixels, labels: putPlaces(pixels, WORLD_BOX, 1.4), title: 'The peninsula' };
+	return { pixels, labels: putPlaces(pixels, WORLD_BOX, 1.4), title: 'The peninsula', box: WORLD_BOX, scale: 1.4 };
 }
 
 /** @returns {Picture} */
@@ -117,7 +117,7 @@ export function regionPicture(id) {
 	const r = REGIONS.find((q) => q.id === id) ?? REGIONS[0];
 	const scale = 420 / (r.box[2] - r.box[0]);
 	const pixels = drawLand(r.box, scale, id);
-	return { pixels, labels: putPlaces(pixels, r.box, scale, 'region'), title: r.name };
+	return { pixels, labels: putPlaces(pixels, r.box, scale, 'region'), title: r.name, box: r.box, scale };
 }
 
 // ---------------------------------------------------------------- plans of places
@@ -361,7 +361,7 @@ const char = (t, c) => ({ t, c: PALETTE[c] });
  *   marks: what to write at which place (else 1, 2, 3...). lit: this one stands out.
  * @returns {{ rows: Char[][], list: { n: number, name: string }[] }}
  */
-export function textMap(region, { cols = 78, here, marks, lit } = {}) {
+export function textMap(region, { cols = 78, here, marks, lit, graves = [] } = {}) {
 	const box = REGIONS.find((r) => r.id === region)?.box ?? WORLD_BOX;
 	const step = (box[2] - box[0]) / cols;
 	const rows = Array.from({ length: Math.round((box[3] - box[1]) / step / 2) }, (_, j) =>
@@ -374,6 +374,10 @@ export function textMap(region, { cols = 78, here, marks, lit } = {}) {
 			return char(t, c);
 		}),
 	);
+	for (const s of graves) {
+		const [i, j] = [Math.floor((s.x - box[0]) / step), Math.floor((s.y - box[1]) / step / 2)];
+		if (rows[j]?.[i]) rows[j][i] = char('†', 'white');
+	}
 	const list = [];
 	for (const q of PLACES) {
 		const [i, j] = [Math.floor((q.x - box[0]) / step), Math.floor((q.y - box[1]) / step / 2)];
@@ -401,13 +405,15 @@ export function textPlace(id) {
 
 // ---------------------------------------------------------------- on the screen
 
+/** The stone of a fallen hero (graves.js). */
+const GRAVE = ['..###..', '.#ooo#.', '#ooooo#', '#o###o#', '#oxxxo#', '#o###o#', '#oxxxo#', '#######'];
 const RGB = NAMES.map((n) => [1, 3, 5].map((i) => parseInt(PALETTE[n].slice(i, i + 2), 16)));
 
 /**
  * Draws a picture on a canvas. names: write the places' names on it (big maps).
  * @param {HTMLCanvasElement} canvas @param {Picture} picture @param {{ zoom?: number, names?: boolean, here?: string }} [opts]
  */
-export function paint(canvas, { pixels: p, labels }, { zoom = 2, names = false, here } = {}) {
+export function paint(canvas, { pixels: p, labels, box, scale }, { zoom = 2, names = false, here, graves = [] } = {}) {
 	const small = document.createElement('canvas');
 	[small.width, small.height] = [p.w, p.h];
 	const image = new ImageData(p.w, p.h);
@@ -419,6 +425,16 @@ export function paint(canvas, { pixels: p, labels }, { zoom = 2, names = false, 
 	g.imageSmoothingEnabled = false;
 	g.drawImage(small, 0, 0, canvas.width, canvas.height);
 	const spot = here && labels.find((l) => l.id === here);
+	if (box && scale) {
+		for (const s of graves) {
+			const [x, y] = [Math.round((s.x - box[0]) * scale), Math.round((s.y - box[1]) * scale)];
+			GRAVE.forEach((row, j) => [...row].forEach((c, i) => {
+				if (c === '.') return;
+				g.fillStyle = PALETTE[c === '#' ? 'dark' : c === 'o' ? 'white' : 'stone'];
+				g.fillRect((x + i - 3) * zoom, (y + j - 7) * zoom, zoom, zoom);
+			}));
+		}
+	}
 	if (names) {
 		g.font = "20px 'VT323', monospace";
 		g.textBaseline = 'middle';

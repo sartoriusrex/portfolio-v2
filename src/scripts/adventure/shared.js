@@ -4,6 +4,8 @@ import { choose, view } from '../../lib/adventure/game.js';
 import { ITEMS } from '../../lib/adventure/rules.js';
 import { figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
+import { allStones, epitaph } from '../../lib/adventure/graves.js';
+import { hearing, hello, play } from './sounds.js';
 import { writeSaves } from '../../lib/adventure/saves.js';
 import { remember } from '../../lib/adventure/story/echoes.js';
 import { foundSecrets } from '../../lib/achievements.js';
@@ -30,7 +32,26 @@ export function holdTimers() {
 }
 
 /** The game hears which cheat codes and secrets this visitor knows. */
-export const tellGame = (g) => remember(g, [...usedCheats(), ...foundSecrets()]);
+export function tellGame(g, saves) {
+	remember(g, [...usedCheats(), ...foundSecrets()]);
+	// Where the heroes of the other games have died: they can be met on the road.
+	g.id ??= Math.random().toString(36).slice(2, 10);
+	g.stones = allStones(g.stones ?? [], saves.graves).filter((s) => !s.id.startsWith(`${g.id}.`)).slice(-40);
+}
+/** Every grave for the map, this hero's own included. */
+export const graves = (g, saves) => allStones(g.stones ?? [], saves.graves, g.falls ?? []);
+export const graveLine = (s) => `${s.name}, day ${s.day}, ${s.where}. ${epitaph(s.by)}`;
+
+/** The switch for the sounds. slot: the open game, or -1. */
+export const soundSwitch = (saves, slot, then = () => {}) => ({
+	t: `Sound: ${saves.sound ? 'on' : 'off'}`,
+	go: () => {
+		saves.sound = !saves.sound;
+		writeSaves(saves, slot);
+		if (saves.sound) hello();
+		then();
+	},
+});
 
 /** The DeLorean has started: the game is saved, and this is where the visitor lands. @returns {string} a path, or '' */
 export function flewAway(saves, slot) {
@@ -45,7 +66,10 @@ export function flewAway(saves, slot) {
 /** Picks a choice and saves. A win unlocks things. @returns {boolean} saved? */
 export function pickAndSave(saves, slot, i, more) {
 	const g = saves.slots[slot];
+	const was = hearing(g);
 	choose(g, i, more);
+	if (saves.sound) play(g, was);
+	saves.graves = allStones(saves.graves, g.falls ?? []);
 	if (view(g).ending && !g.counted) {
 		g.counted = true;
 		saves.wins[g.hero.cls] = (saves.wins[g.hero.cls] ?? 0) + 1;
