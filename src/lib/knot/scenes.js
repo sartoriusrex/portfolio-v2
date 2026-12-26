@@ -13,6 +13,8 @@ export const OUT = 'OUT';
 export const EXIT = 'EXIT';
 export const START = '1A';
 export const KINDS = ['on', 'back', 'side', 'out'];
+/** No golden token here: the first scene (it would only pay back the one just used) and the quiet room. */
+export const NO_COIN = [START, '9D'];
 
 export const LEVELS = [
 	['Coming attractions', 'Action, 1988 to 2004'],

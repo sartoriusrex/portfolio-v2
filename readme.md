@@ -402,7 +402,9 @@ A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
   `scripts/knot/art/level-<n>.js`, loaded per level. All 44 are drawn. (A new
   scene shows "NOT DRAWN YET" and named boxes until it has a picture.)
 - **On screen** nothing says where an object leads. Objects are real buttons, in left-to-right order.
-- Nothing is saved: being kicked out, or closing the tab, ends the try.
+- **A golden token on every level** (`scatter` in `lib/knot/token.js`): in a random scene each try, never in the
+  first one or in 9D. Picked up, it pays for another try, right from the kicked-out screen.
+- Nothing else is saved: being kicked out, or closing the tab, ends the try.
 - **The exit** is `/the-digital-knot-exit.html`: all codes and secrets, Deus Mode, and two ways through
   (`lib/knot/paths.js`). Only for visitors who got out (`knot.out` in localStorage) or with `?peek`.
   Getting out also gives a badge on the Critical Hit page, and from the next game on the console

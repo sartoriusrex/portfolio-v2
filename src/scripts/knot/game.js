@@ -1,14 +1,15 @@
 // The Digital Knot, the game: shows a scene, lets the visitor click its four objects or
 // highlight its quotes, and moves them along. Nothing on screen says where an object leads.
 import { SCENES, FRONT, OUT, EXIT, KINDS } from '../../lib/knot/scenes.js';
-import { addToken, finish, finished, leave, moveTo, whereAmI } from '../../lib/knot/token.js';
+import { addToken, coinIn, enter, finish, finished, leave, moveTo, takeCoin, tokens, whereAmI } from '../../lib/knot/token.js';
 import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
-import { W, H, Layer, bakeScene, paint } from './pixel.js';
+import { W, H, Layer, across, bakeScene, paint } from './pixel.js';
 
 const FRAME_MS = 60;
 const PRESS_MS = 500; // a long press
 const NEAR_PX = 28; // this close to a quote counts as on it
+const COIN = 4; // the golden token's `o`, after the four objects
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const main = $('knot'), pan = $('pan'), stage = $('stage'), quotes = $('quotes'), found = $('found'), motionBtn = $('motion');
@@ -41,10 +42,47 @@ function hidden(how) {
 function reveal(how) {
 	const secret = hidden(how);
 	if (!secret) return;
-	found.replaceChildren(secretText(secret));
+	note(secretText(secret));
+}
+/** Shows a note at the top for a few seconds. @param {Node | string} what */
+function note(what) {
+	found.replaceChildren(what);
 	found.classList.add('on');
 	clearTimeout(foundTimer);
 	foundTimer = window.setTimeout(() => found.classList.remove('on'), 9000);
+}
+
+// ---------------------------------------------------------------- the golden token
+
+const have = () => `You have ${tokens() === 1 ? '1 golden token' : `${tokens()} golden tokens`}.`;
+
+/** Where it lies: near the bottom of the picture, as far from the objects as it gets. */
+function coinSpot(boxes) {
+	let best = [W / 2, 160], most = -1;
+	for (let y = 164; y >= 140; y -= 4) {
+		for (let x = 14; x <= W - 14; x += 3) {
+			const gap = Math.min(...boxes.map((b) => Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h))));
+			// Far enough is far enough: then the lowest place wins.
+			const good = Math.min(gap, 30) - (164 - y) / 12;
+			if (good > most) [best, most] = [[x, y], good];
+		}
+	}
+	return best;
+}
+/** The same token as the one that falls on the home page: a rim, and a knot of two loops. */
+function coinLayer([x, y]) {
+	const l = new Layer().oval(x + 2, y, 7.5, 8, '#8a4f0c').oval(x, y, 7.5, 8, across(['#fff6b0', '#ffc928', '#e8a51e'], x - 8, x + 8)).oval(x, y, 5.6, 6.1, across(['#ffe67a', '#ffc928', '#f0b020'], x - 6, x + 6));
+	for (const c of [-2, 2]) for (let a = 0; a < 12; a++) l.set(Math.round(x - 0.5 + c + Math.cos(a / 1.91) * 2), Math.round(y - 0.5 + Math.sin(a / 1.91) * 2.4), '#9a5a0e');
+	return l.edge('#2a1206').edge('#fff6b0');
+}
+function pickUp() {
+	takeCoin(id);
+	view.layers = view.layers.filter((k) => k.o !== COIN);
+	view.hot = -1;
+	stage.querySelector('.coin')?.remove();
+	stage.querySelector('canvas')?.focus({ preventScroll: true });
+	draw();
+	note(`You picked up a golden token. Now you have ${tokens()}.`);
 }
 
 // ---------------------------------------------------------------- moving
@@ -90,6 +128,13 @@ function over(title, secret) {
 		s.append(secretText(secret));
 		box.append(s);
 	}
+	if (tokens()) {
+		const again = document.createElement('p');
+		const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Insert coin' });
+		button.onclick = () => enter() && location.reload();
+		again.append(have(), document.createElement('br'), button);
+		box.append(again);
+	}
 	box.append(p);
 	main.classList.remove('more-l', 'more-r');
 	main.replaceChildren(box);
@@ -102,6 +147,7 @@ function explain(scene) {
 	const does = (k, to) => (to === OUT ? 'kicks you out' : to === EXIT ? 'THE WAY OUT' : to === FRONT ? 'back to the front page' : `${['forward', 'back', 'sideways', 'gently back'][k]} to ${to}, ${SCENES[to].films.join(' / ')}`);
 	const how = { text: 'highlight a quote', on: scene.things[0][0], back: scene.things[1][0], side: scene.things[2][0], out: scene.things[3][0] };
 	const lines = scene.things.map(([name, to, why], k) => `${name}: ${does(k, to)}.\n    ${why}`);
+	if (coinIn(id)) lines.push('Golden token: pick it up.\n    It pays for another try, and you keep it when you are kicked out.');
 	const secrets = [scene, scene.also].filter((s) => s?.secret).map((s) => `Something is hidden here: ${how[s.how]}.`);
 	console.log(`%c${id}  ${scene.films.join(' / ')}%c\n\n${[...lines, ...secrets].join('\n\n')}`, 'font-size:16px;font-weight:bold', '');
 }
@@ -122,6 +168,7 @@ async function show(next) {
 	canvas.setAttribute('aria-label', scene.setting);
 	stage.append(canvas);
 	const art = make ? make() : { bg: new Layer().rect(0, 0, W, H, '#14142a').text('NOT DRAWN YET', 108, 60, '#ffe45c', 2), layers: [], anim: null };
+	if (coinIn(id)) art.layers.push({ l: coinLayer(coinSpot(art.layers.filter((k) => k.o !== undefined).map((k) => k.l.box()))), o: COIN });
 	const v = { g: canvas.getContext('2d'), ...bakeScene(art) };
 
 	// The buttons, left to right: their order must not give away which is which.
@@ -139,12 +186,13 @@ async function show(next) {
 	for (const { o, b } of spots) {
 		const btn = document.createElement('button');
 		btn.type = 'button';
-		btn.setAttribute('aria-label', scene.things[o][0]);
-		if (!make) Object.assign(btn, { textContent: scene.things[o][0] }).style.outline = '2px solid #ffe45c';
+		btn.setAttribute('aria-label', o === COIN ? 'Golden token' : scene.things[o][0]);
+		if (o === COIN) btn.className = 'coin';
+		if (!make && o !== COIN) Object.assign(btn, { textContent: scene.things[o][0] }).style.outline = '2px solid #ffe45c';
 		btn.style.cssText += `left:${((b.x + b.w / 2) / W) * 100}%;top:${((b.y + b.h / 2) / H) * 100}%;width:${(b.w / W) * 100}%;height:${(b.h / H) * 100}%`;
 		btn.onpointerenter = btn.onfocus = () => ((v.hot = o), still());
 		btn.onpointerleave = btn.onblur = () => ((v.hot = -1), still());
-		btn.onclick = () => choose(o);
+		btn.onclick = () => (o === COIN ? pickUp() : choose(o));
 		stage.append(btn);
 	}
 

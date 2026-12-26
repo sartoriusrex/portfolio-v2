@@ -2,10 +2,11 @@
 // localStorage "knot.tokens" = how many tokens; sessionStorage "knot.at" = the scene
 // they are in (only in this tab, gone when it closes: nothing in the knot is saved);
 // localStorage "knot.out" = when they first got out, for the badge and the exit page.
-import { SCENES, START } from './scenes.js';
+import { SCENES, START, NO_COIN } from './scenes.js';
 
 const TOKENS = 'knot.tokens';
 const AT = 'knot.at';
+const COINS = 'knot.coins'; // sessionStorage: the scenes where a token lies in this try
 const DONE = 'knot.out';
 
 export function tokens() {
@@ -37,15 +38,49 @@ export function whereAmI() {
 }
 
 export function moveTo(id) {
+	if (!whereAmI()) scatter();
 	try {
 		sessionStorage.setItem(AT, id);
 	} catch {}
+}
+
+/** A new try: one golden token on each level, each time in another scene. */
+function scatter() {
+	const levels = {};
+	for (const id of Object.keys(SCENES)) if (!NO_COIN.includes(id)) (levels[parseInt(id, 10)] ??= []).push(id);
+	setCoins(Object.values(levels).map((ids) => ids[Math.floor(Math.random() * ids.length)]));
+}
+
+function setCoins(ids) {
+	try {
+		sessionStorage.setItem(COINS, JSON.stringify(ids));
+	} catch {}
+}
+
+function coins() {
+	try {
+		const ids = JSON.parse(sessionStorage.getItem(COINS) ?? '[]');
+		return Array.isArray(ids) ? ids : [];
+	} catch {
+		return [];
+	}
+}
+
+/** Does a token lie in this scene? */
+export const coinIn = (id) => coins().includes(id);
+
+/** Picks it up. It stays theirs, also when they are kicked out. */
+export function takeCoin(id) {
+	if (!coinIn(id)) return;
+	setCoins(coins().filter((c) => c !== id));
+	addToken();
 }
 
 /** Kicked out, or finished. */
 export function leave() {
 	try {
 		sessionStorage.removeItem(AT);
+		sessionStorage.removeItem(COINS);
 	} catch {}
 }
 

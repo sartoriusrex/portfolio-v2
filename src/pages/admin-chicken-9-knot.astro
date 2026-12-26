@@ -59,6 +59,7 @@ const tell = (id: string) => (CHEAT_INFO[id] ? `Code ${CHEAT_INFO[id][0]} (${CHE
 				<a class="button" href="/the-digital-knot-exit.html?peek">See the exit page</a>
 			</p>
 			<p>"Got out" turns on the badge, the exit page and the descriptions in the console. All of this is only in this browser.</p>
+			<p>On every level a golden token lies in one of the scenes, in another one each try. Never in 1A or 9D. Whoever picks it up keeps it.</p>
 
 			<h2>Diagram</h2>
 			<fieldset class="row" id="show">
@@ -200,7 +201,7 @@ const tell = (id: string) => (CHEAT_INFO[id] ? `Code ${CHEAT_INFO[id][0]} (${CHE
 
 <script>
 	import { bakeScene, paint } from '../scripts/knot/pixel.js';
-	import { addToken, finish, finished, moveTo, tokens, unfinish } from '../lib/knot/token.js';
+	import { addToken, finish, finished, leave, moveTo, tokens, unfinish } from '../lib/knot/token.js';
 
 	// The pictures: each is drawn when it comes into view.
 	const ART = import.meta.glob<{ default: Record<string, () => any> }>('../scripts/knot/art/level-*.js');
@@ -232,6 +233,7 @@ const tell = (id: string) => (CHEAT_INFO[id] ? `Code ${CHEAT_INFO[id][0]} (${CHE
 
 	document.querySelectorAll<HTMLElement>('[data-play]').forEach((b) =>
 		b.addEventListener('click', () => {
+			leave(); // a new try, with new golden tokens
 			moveTo(b.dataset.play);
 			location.href = '/the-digital-knot.html';
 		}),
