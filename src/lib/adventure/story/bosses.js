@@ -425,7 +425,7 @@ const TALK = {
 };
 scene('camp', {
 	title: 'The last camp',
-	text: (g) => `${bard(g) ? `All four of them are sitting around the fire, and for a while nobody says anything. Then Ferris tells the one about ${g.quests.wedding === 'done' ? 'the wedding, and Carlton shows everybody how the prince cried, and Willow makes the smoke look like him' : 'the substitute teacher, and Carlton acts out every single pupil, and Willow makes the smoke look like the principal'}. Even Dame Sarah laughs, and it sounds like a door that hasn’t been opened in a very long time.\n\n“Whatever happens up there,” says Willow, “your hair looks great.”` : TALK[CLASSES[g.hero.cls].mate](g)}${g.flags.volleyball ? '\n\nYou’ve put the volleyball down next to the fire, so that he can see the stars. He hasn’t said anything. He’s never said anything. It has helped more than you can say.' : ''}
+	text: (g) => `${bard(g) ? `All four of them are sitting around the fire, and for a while nobody says anything. Then Ferris tells the one about ${g.quests.wedding === 'done' ? 'the wedding, and Carlton shows everybody how the prince cried, and Willow makes the smoke look like him' : 'the substitute teacher, and Carlton acts out every single pupil, and Willow makes the smoke look like the principal'}. Even Dame Sarah laughs, and it sounds like a door that hasn’t been opened in a very long time.\n\n“Whatever happens up there,” says Willow, “your hair looks great.”` : TALK[CLASSES[g.hero.cls].mate](g)}${g.flags.volleyball ? `\n\nYou’ve put the volleyball down next to the fire, so that he can see the stars. ${g.seen.peak ? 'He hasn’t said anything since. You didn’t expect him to.' : 'He hasn’t said anything. He’s never said anything. It has helped more than you can say.'}` : ''}
 
 ${done(g) >= 5 ? 'From up here you can see lights all over the country, in places where it was dark when you first came through, and you know the names of the people who lit them.' : 'From up here you can see a few lights, far down below, and a whole lot of dark in between. You think about all the places you never went.'}
 
@@ -460,7 +460,7 @@ Her voice is quiet. You don’t hear it so much as feel it, coming up through th
 
 She stands up, and it takes a while. You keep thinking that must be all of her, and then there’s more.
 
-“The others came for the gold, or for a song. What did YOU come for?”${g.flags.lostDragon ? '\n\nShe tilts her head. “Again,” she adds.' : ''}`,
+“The others came for the gold, or for a song. What did YOU come for?”${g.flags.lostDragon ? '\n\nShe tilts her head. “Again,” she adds.' : ''}${g.flags.volleyball && g.seen.peak === 1 ? `\n\nIt’s completely silent up here, and in that silence, from inside your bag, somebody says one word.\n\n“Serve,” says the volleyball.\n\nYou look at ${bard(g) ? 'your friends' : name(g)}. ${bard(g) ? 'They’re all' : `${name(g)} is`} looking at the dragon. The dragon is looking at you. Nobody else heard it, and you decide right there that you’re never going to bring it up.` : ''}`,
 	options: (g) => [
 		{ t: 'Speak to her about why', to: 'peak.why' },
 		{ t: 'Put on the Cloak, and get close', when: () => has(g, 'cloak'), to: 'peak.cloak' },

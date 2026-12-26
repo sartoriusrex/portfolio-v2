@@ -1,5 +1,6 @@
+/* The names start with "tale", not "adv": ad blockers hide .adv-label and the like. */
 /* The adventure's screen: the terminal's colors and font, over the whole page. */
-.adv {
+.tale {
 	--fg: #c0c0c0;
 	--bright: #ffffff;
 	--yellow: #ffff55;
@@ -18,43 +19,43 @@
 	font: 24px/1.25 'VT323', 'Courier New', monospace;
 	overflow-wrap: anywhere;
 }
-.adv > * {
+.tale > * {
 	max-width: 44rem;
 	margin-inline: auto;
 }
-.adv h2,
-.adv h3 {
+.tale h2,
+.tale h3 {
 	margin-block: 0.4em;
 	color: var(--cyan);
 	font: inherit;
 	outline: 0;
 }
-.adv h2 {
+.tale h2 {
 	font-size: 1.3em;
 }
-.adv p {
+.tale p {
 	margin-block: 0 0.7em;
 }
-.adv .dim,
-.adv small {
+.tale .dim,
+.tale small {
 	color: var(--dim);
 	font-size: 1em;
 }
-.adv .good {
+.tale .good {
 	color: var(--good);
 }
-.adv .bad {
+.tale .bad {
 	color: var(--bad);
 }
-.adv .big {
+.tale .big {
 	color: var(--yellow);
 }
-.adv ul,
-.adv ol {
+.tale ul,
+.tale ol {
 	margin-block: 0 0.7em;
 	padding-left: 1.4em;
 }
-.adv-logo {
+.tale-logo {
 	margin-block: 0;
 	color: var(--dim);
 	font: inherit;
@@ -62,7 +63,7 @@
 	overflow: hidden;
 }
 
-.adv button {
+.tale button {
 	background: transparent;
 	color: var(--bright);
 	border: 0;
@@ -70,41 +71,41 @@
 	text-align: left;
 	cursor: pointer;
 }
-.adv button:focus-visible,
-.adv input:focus-visible {
+.tale button:focus-visible,
+.tale input:focus-visible {
 	outline: 2px solid var(--cyan);
 	outline-offset: 0;
 }
-.adv ol.adv-options {
+.tale ol.tale-options {
 	list-style: none;
 	padding: 0;
 }
-.adv-options button {
+.tale-options button {
 	display: flex;
 	gap: 0.6em;
 	width: 100%;
 	padding: 0.2em 0.4em;
 }
-.adv-options button:hover,
-.adv-options button:focus {
+.tale-options button:hover,
+.tale-options button:focus {
 	background: #0000aa;
 }
-.adv-options button:hover small,
-.adv-options button:focus small {
+.tale-options button:hover small,
+.tale-options button:focus small {
 	color: #d8d8d8;
 }
-.adv-options button[aria-disabled] {
+.tale-options button[aria-disabled] {
 	color: var(--dim);
 	cursor: not-allowed;
 }
-.adv-key {
+.tale-key {
 	flex: none;
 	min-width: 1.2em;
 	color: var(--yellow);
 	text-align: right;
 }
 
-.adv-status {
+.tale-status {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.1em 1.2em;
@@ -112,10 +113,10 @@
 	padding-bottom: 0.3em;
 	border-bottom: 1px solid #444;
 }
-.adv-name {
+.tale-name {
 	color: var(--bright);
 }
-.adv-bar {
+.tale-bar {
 	position: relative;
 	display: inline-block;
 	min-width: 9.5em;
@@ -123,52 +124,52 @@
 	background: #2a2a2a;
 	line-height: 1.1;
 }
-.adv-bar i {
+.tale-bar i {
 	position: absolute;
 	inset: 0 auto 0 0;
 	background: #8a1c1c;
 }
-.adv-bar.mp i {
+.tale-bar.mp i {
 	background: #24449c;
 }
-.adv-bar b {
+.tale-bar b {
 	position: relative;
 	color: #fff;
 	font-weight: 400;
 }
 
-.adv-news {
+.tale-news {
 	margin-block: 0.4em 0.7em;
 	padding-left: 0.6em;
 	border-left: 3px solid #444;
 }
-.adv-news p {
+.tale-news p {
 	margin: 0;
 }
-.adv-sides {
+.tale-sides {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 1.5em;
 }
-.adv-sides ul {
+.tale-sides ul {
 	list-style: none;
 	padding: 0;
 }
-.adv-sides li {
+.tale-sides li {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: space-between;
 	gap: 0 0.6em;
 	margin-bottom: 0.2em;
 }
-.adv-sides .adv-bar {
+.tale-sides .tale-bar {
 	min-width: 6.5em;
 }
-.adv-sides .out {
+.tale-sides .out {
 	opacity: 0.45;
 }
 
-.adv > .adv-two {
+.tale > .tale-two {
 	display: grid;
 	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 	gap: 1.4em;
@@ -176,29 +177,29 @@
 	margin-top: 0.6em;
 	align-items: start;
 }
-.adv > .adv-two.travel {
+.tale > .tale-two.travel {
 	grid-template-columns: minmax(0, 1fr);
 	max-width: 1344px;
 }
-.adv-two.travel .adv-options {
+.tale-two.travel .tale-options {
 	columns: 24ch;
 }
-.adv-map {
+.tale-map {
 	overflow-x: auto;
 }
-.adv > .adv-map {
+.tale > .tale-map {
 	max-width: 1100px;
 }
-.adv-map-inner {
+.tale-map-inner {
 	position: relative;
 }
-.adv-map canvas {
+.tale-map canvas {
 	display: block;
 	width: 100%;
 	image-rendering: pixelated;
 	cursor: pointer;
 }
-.adv-pin {
+.tale-pin {
 	position: absolute;
 	width: 0;
 	height: 0;
@@ -208,35 +209,35 @@
 	transform: translate(-50%, -260%);
 	pointer-events: none;
 }
-.adv-legend {
+.tale-legend {
 	columns: 32ch;
 }
 
-.adv table {
+.tale table {
 	margin-block: 0 0.7em;
 	border-collapse: collapse;
 }
-.adv th,
-.adv td {
+.tale th,
+.tale td {
 	padding: 0 1.2em 0 0;
 	font-weight: 400;
 	text-align: left;
 }
-.adv thead {
+.tale thead {
 	color: var(--dim);
 }
-.adv tbody th::first-letter {
+.tale tbody th::first-letter {
 	text-transform: uppercase;
 }
-.adv-form {
+.tale-form {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.6em;
 	align-items: center;
 	margin-bottom: 0.7em;
 }
-.adv-form input,
-.adv-form button {
+.tale-form input,
+.tale-form button {
 	padding: 0.15em 0.5em;
 	border: 1px solid #777;
 	border-radius: 0;
@@ -245,7 +246,7 @@
 	font: inherit;
 }
 
-.adv-tools {
+.tale-tools {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.3em 0.6em;
@@ -253,46 +254,69 @@
 	padding-top: 0.4em;
 	border-top: 1px solid #444;
 }
-.adv-tools button {
+.tale-tools button {
 	min-height: 44px;
 	padding: 0.1em 0.5em;
 	color: var(--fg);
 }
-.adv-tools kbd {
+.tale-tools kbd {
 	color: var(--yellow);
 	font: inherit;
 }
-.adv-end {
+.tale-end {
 	margin-top: 8vh;
 	text-align: center;
 }
-.adv-end h2 {
+.tale-end h2 {
 	color: var(--yellow);
 	font-size: 3em;
 }
 
 @media (pointer: coarse) {
-	.adv-options button {
+	.tale-options button {
 		min-height: 44px;
 		align-items: center;
 	}
 }
 @media (max-width: 800px) {
-	.adv {
+	.tale {
 		font-size: 21px;
 	}
-	.adv > .adv-two {
+	.tale > .tale-two {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.4em;
 	}
 	/* The big map is wider than a phone: it scrolls sideways, by itself. */
-	.adv-map-inner.wide {
+	.tale-map-inner.wide {
 		width: 900px;
 	}
-	.adv-sides {
+	.tale-sides {
 		gap: 0.8em;
 	}
-	.adv-bar {
+	.tale-bar {
 		min-width: 7.5em;
+	}
+}
+/* The pictures of the big moments (art.js). */
+.tale-art {
+	display: block;
+	width: min(100%, 34rem);
+	max-height: 38vh;
+	margin: 0 auto 0.6em;
+	object-fit: contain;
+	image-rendering: pixelated;
+}
+/* Boss fights: picture and health on the left, the choices on the right. */
+.tale-boss .tale-art {
+	width: 100%;
+	max-height: 40vh;
+}
+@media (max-width: 800px) {
+	.tale-boss .tale-art {
+		max-height: 17vh;
+	}
+	/* No room on a phone: only in the first round. */
+	.tale-boss.later .tale-art {
+		display: none;
 	}
 }

@@ -11,7 +11,8 @@ import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, wr
 import { placeById } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { C, line, runs, seg } from '../terminal/text.js';
-import { ARROWS, flewAway, HELP, holdTimers, NO_AIM, pickAndSave, tellGame, toward, usable, useNow } from './shared.js';
+import { cardFile, download } from './card.js';
+import { ARROWS, flewAway, graveLine, graves, HELP, holdTimers, NO_AIM, pickAndSave, soundSwitch, tellGame, toward, usable, useNow } from './shared.js';
 
 const NEWS = { good: C.exec, bad: C.err, big: C.head, dim: C.dim };
 const signed = (n) => (n < 0 ? String(n) : `+${n}`);
@@ -63,11 +64,12 @@ export async function adventure(ctx) {
 			head: 'The Black Dragon of the Devil’s Horns',
 			body: [['A choose-your-own adventure with dice. It takes several hours, and most people lose the first time.'], [`Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Some browsers (Safari) may forget sites you haven’t opened for a week: S in the game saves a file.`, C.dim]],
 			opts: [
-				...games.map(({ s, i }) => ({ t: `Continue: ${s.hero.name} the ${CLASSES[s.hero.cls].name}`, note: `day ${s.day}, level ${s.hero.level}`, go: () => ((slot = i), (g = s), (ask = null), tellGame(g), show(gamePage)) })),
+				...games.map(({ s, i }) => ({ t: `Continue: ${s.hero.name} the ${CLASSES[s.hero.cls].name}`, note: `day ${s.day}, level ${s.hero.level}`, go: () => ((slot = i), (g = s), (ask = null), tellGame(g, saves), show(gamePage)) })),
 				{ t: 'Start a new adventure', off: full, go: () => show(namePage) },
 				{ t: 'Load a game from a file', off: full, go: () => load(free) },
 				...(games.length ? [{ t: 'Delete a game', go: () => show(deletePage) }] : []),
 				...(Object.keys(saves.wins).length ? [{ t: 'The user directory (your prize)', go: () => ctx.leave('/user-directory.html') }] : []),
+				{ ...soundSwitch(saves, -1), note: saves.sound ? '' : 'dice, hits, and a sad trombone' },
 				{ t: 'Back to Linux', go: () => (quit = true) },
 			],
 			esc: () => (quit = true),
@@ -87,7 +89,7 @@ export async function adventure(ctx) {
 				for (const [c, n] of Object.entries(f.wins)) saves.wins[c] = Math.max(saves.wins[c] ?? 0, n);
 				saves.slots[into] = g = f.game;
 				slot = into;
-				tellGame(g);
+				tellGame(g, saves);
 				writeSaves(saves, slot);
 				show(gamePage);
 			} else show(() => ({ head: 'That didn’t work', body: [['This file isn’t a saved adventure, or it’s from a different version.']], opts: [{ t: 'Back', go: () => show(titlePage) }], esc: () => show(titlePage) }));
@@ -116,7 +118,7 @@ export async function adventure(ctx) {
 		return {
 			head: `${name} the ${k.name}`, esc: () => show(classPage), body: STATS.map((s, i) => [`${s.padEnd(14)}${String(own[i]).padStart(3)}   ${signed(bonus(own[i]))}`, undefined, true]),
 			opts: [
-				{ t: 'Begin', go: () => { g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) }); refresh(saves); slot = saves.slots.findIndex((s) => !s); if (slot < 0) { g = null; return show(titlePage); } saves.slots[slot] = g; tellGame(g); saved = writeSaves(saves, slot); show(gamePage); } },
+				{ t: 'Begin', go: () => { g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) }); refresh(saves); slot = saves.slots.findIndex((s) => !s); if (slot < 0) { g = null; return show(titlePage); } saves.slots[slot] = g; tellGame(g, saves); saved = writeSaves(saves, slot); show(gamePage); } },
 				...(k.noDice ? [] : [{ t: 'Roll again', note: 'nobody is looking', go: reroll }]),
 				{ t: 'Somebody else', go: () => show(classPage) },
 			],
@@ -135,7 +137,7 @@ export async function adventure(ctx) {
 		const top = `${s.name}, ${s.cls}, level ${s.level}   Health ${s.hp}/${s.maxHp}   Magic ${s.mp}/${s.maxMp}   ${s.gold} gold   Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`;
 		const news = v.news.map((n) => [n.t, NEWS[n.c] ?? C.white]);
 		const esc = () => (ask ? (ask = null) : show(savePage));
-		if (v.ending) return { head: '*** YOU WON ***', body: [...v.text.split('\n\n').map((t) => [t]), [`Unlocked: the user directory and the Beefy Bard${saves.wins.bard ? ', the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`, C.head]], opts: [{ t: 'Open the user directory', go: () => ctx.leave('/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }], esc: () => show(titlePage) };
+		if (v.ending) return { head: '*** YOU WON ***', body: [...v.text.split('\n\n').map((t) => [t]), [`Unlocked: the user directory and the Beefy Bard${saves.wins.bard ? ', the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`, C.head]], opts: [{ t: 'Keep a picture of it', note: 'a file: your hero, your days, and your dumbest death', go: () => void cardFile(g).then(download, () => {}) }, { t: 'Open the user directory', go: () => ctx.leave('/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }], esc: () => show(titlePage) };
 		if (v.fighters) {
 			const b = g.battle;
 			const side = (x) => [`${x.name.padEnd(30)} ${'#'.repeat(Math.ceil((x.hp / x.maxHp) * 20)).padEnd(20, '.')} ${x.hp}/${x.maxHp}`, x.hp > 0 ? (x.side === 'us' ? C.exec : C.orange) : C.dim, true];
@@ -158,7 +160,7 @@ export async function adventure(ctx) {
 		const map = v.map ? 'world' : g.scene === 'town' ? g.at : undefined;
 		return { top, head: v.title, map, travel: v.map, body: [...news, ...v.text.split('\n\n').filter(Boolean).map((t) => [t])], opts: v.options.map((o, i) => ({ ...o, key: o.spot ? String(o.spot) : undefined, go: () => pick(i) })), esc, game: true };
 	}
-	const mapPage = (world) => () => ({ head: world ? 'The peninsula' : placeById[g.at].name, map: world ? 'world' : g.at, all: world, body: world ? [] : LOCAL[g.at].spots.map((s, i) => [`${i + 1}  ${s[5]}. ${s[6]}`]), opts: [back, world ? { t: 'Here', go: () => show(mapPage(false)) } : { t: 'The whole peninsula', go: () => show(mapPage(true)) }], esc: toGame });
+	const mapPage = (world) => () => ({ head: world ? 'The peninsula' : placeById[g.at].name, map: world ? 'world' : g.at, all: world, body: world ? graves(g, saves).reverse().map((s) => [`† ${graveLine(s)}`, C.dim]) : LOCAL[g.at].spots.map((s, i) => [`${i + 1}  ${s[5]}. ${s[6]}`]), opts: [back, world ? { t: 'Here', go: () => show(mapPage(false)) } : { t: 'The whole peninsula', go: () => show(mapPage(true)) }], esc: toGame });
 	function bagPage() {
 		const h = g.hero;
 		return {
@@ -189,7 +191,7 @@ export async function adventure(ctx) {
 			opts: [back, { t: 'Download it as a file', note: 'load it in another browser, or on your phone', go: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toFile(g, saves.wins)], { type: 'application/json' })); a.download = fileName(g); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); } }, { t: 'Leave the game', note: 'you can go on later', go: () => ((g = null), (ask = null), show(titlePage)) }],
 		};
 	}
-	const helpPage = () => ({ head: 'Help', body: HELP.map((t) => [`* ${t}`]), opts: [back], esc: toGame });
+	const helpPage = () => ({ head: 'Help', body: HELP.map((t) => [`* ${t}`]), opts: [back, soundSwitch(saves, slot)], esc: toGame });
 	const TOOLS = { m: mapPage(true), i: bagPage, c: sheetPage, j: journalPage, s: savePage, '?': helpPage };
 
 	// ------------------------------------------------------------ drawing and keys
@@ -206,7 +208,7 @@ export async function adventure(ctx) {
 	function drawMap(p, cols) {
 		if (p.map !== 'world') return chars(textPlace(p.map));
 		const marks = p.travel ? Object.fromEntries(now.opts.filter((o) => o.place).map((o) => [o.place, o.key])) : undefined;
-		const m = textMap(undefined, { cols: Math.min(cols, 100), here: g.at, marks, lit: now.opts[chosen]?.place });
+		const m = textMap(undefined, { cols: Math.min(cols, 100), here: g.at, marks, lit: now.opts[chosen]?.place, graves: graves(g, saves) });
 		return [...chars(m.rows), ...(p.all ? wrap(m.list.map((l) => `${l.n} ${l.name}`).join('   '), cols).map((t) => line(t, C.dim)) : [])];
 	}
 	function draw({ cols }) {

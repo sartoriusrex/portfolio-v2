@@ -1,5 +1,6 @@
 // Saved adventures (issue #48), only in this browser. localStorage:
-//   "adventure.saves"  { v, slots: [game or null, x3], wins: { class: times } }
+//   "adventure.saves"  { v, slots: [game or null, x3], wins: { class: times },
+//                        graves: [where heroes have died], sound: on or off }
 //   "adventure.at"     when it was last played (ms)
 // Both are kept for 3 months after the last time somebody played: Keep.astro
 // leaves them alone when it clears the rest after 30 days, and removes them when
@@ -9,6 +10,7 @@
 // phone), because Safari may empty a site's storage after a week.
 
 import { SCENES, VERSION, view } from './game.js';
+import { allStones } from './graves.js';
 import { CLASSES } from './rules.js';
 import { AT, cleanWins, KEEP_DAYS, KEY, stored } from './wins.js';
 
@@ -16,7 +18,7 @@ export { KEEP_DAYS };
 export const SLOTS = 3;
 const KIND = 'dennismai.dev adventure';
 
-/** @typedef {{ v: number, slots: (any|null)[], wins: Record<string, number> }} Saves */
+/** @typedef {{ v: number, slots: (any|null)[], wins: Record<string, number>, graves: any[], sound: boolean }} Saves */
 
 /** @returns {Saves} */
 export function readSaves() {
@@ -25,6 +27,8 @@ export function readSaves() {
 		v: VERSION,
 		slots: Array.from({ length: SLOTS }, (_, i) => (works(s?.slots?.[i]) ? s.slots[i] : null)),
 		wins: cleanWins(s?.wins),
+		graves: allStones(s?.graves ?? []),
+		sound: s?.sound === true,
 	};
 }
 /** Takes over what another tab has saved in the meantime. Only while no game is open. @param {Saves} s */
@@ -32,6 +36,8 @@ export function refresh(s) {
 	if (!stored()) return;
 	const now = readSaves();
 	s.slots = now.slots;
+	s.sound = now.sound;
+	s.graves = allStones(now.graves, s.graves);
 	mergeWins(s, now.wins);
 }
 const mergeWins = (s, wins) => Object.entries(wins).forEach(([c, n]) => (s.wins[c] = Math.max(s.wins[c] ?? 0, n)));
@@ -45,6 +51,7 @@ export function writeSaves(s, slot) {
 	if (now?.v === s.v && Array.isArray(now.slots)) {
 		s.slots = s.slots.map((g, i) => (i === slot ? g : works(now.slots[i]) ? now.slots[i] : null));
 		mergeWins(s, cleanWins(now.wins));
+		s.graves = allStones(now.graves ?? [], s.graves);
 	}
 	try {
 		localStorage.setItem(KEY, JSON.stringify(s));

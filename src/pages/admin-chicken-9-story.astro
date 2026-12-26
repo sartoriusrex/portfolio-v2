@@ -4,6 +4,7 @@
 import Keep from '../components/Keep.astro';
 import '../lib/adventure/story/index.js';
 import { ECHOES } from '../lib/adventure/story/echoes.js';
+import { EPITAPHS } from '../lib/adventure/graves.js';
 import '../styles/adventure-admin.css';
 ---
 
@@ -28,6 +29,18 @@ import '../styles/adventure-admin.css';
 				<li>Three more bosses can be met on the way: the large man, the Wall, and three red dots.</li>
 				<li>Up Crom's Peak, and the dragon. Her reason is one of three (<span id="motives"></span>), picked at the start; finding it out gives a better way in. Losing costs three days, a quarter of the gold and one more burned place.</li>
 			</ol>
+			<h2>Graves, the volleyball and other extras</h2>
+			<ul>
+				<li>Graves: where a hero dies, a stone appears on the map (M), kept in this browser for all three games. Heroes of the other games can stop at it once: on the road (3 in 5, when they pass within 22 km) or in the town. A flower does nothing; looking for change costs an hour and finds 5 gold or a button.</li>
+				<li>The volleyball: whoever starts in Kapa and still has him at the dragon hears him say one word, “Serve.” Only the first time up there.</li>
+				<li>Pictures: in the five boss fights, the dragon's fight and at the end. Smaller after round 1; they stand still when animations are paused. Not in terminal mode.</li>
+				<li>Sound: dice, hits, a fanfare for a 20 or a win, a sad trombone for a 1 or a loss. Off until turned on, on the start page or under Help.</li>
+				<li>Picture to keep: offered on the YOU WON page, with the dumbest death. The higher the number below, the dumber.</li>
+			</ul>
+			<details>
+				<summary>What is on the stones ({Object.keys(EPITAPHS).length})</summary>
+				<ul>{Object.entries(EPITAPHS).sort((a, b) => b[1][1] - a[1][1]).map(([id, [words, n]]) => <li>{n} <b>{id}</b>: {words}</li>)}</ul>
+			</details>
 			<h2>Echoes of the site</h2>
 			<p>Every cheat code used and every secret found on the site does something in the game, mostly once per game. "road": a stranger on the way. "night" and "town": a line after sleeping or on arriving. "fight": somebody joins an ambush.</p>
 			<details><summary>All {Object.keys(ECHOES).length} of them</summary><ul>{Object.entries(ECHOES).map(([id, e]) => <li><b>{id}</b> <i>[{e.kind}]</i> {e.what}</li>)}</ul></details>

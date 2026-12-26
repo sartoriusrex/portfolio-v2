@@ -246,7 +246,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `liquid-neon-lava.settings` | `{palette, useCustom, custom, deus: {…}}` | liquid neon |
 | `green-glass-terminal.progress` | `{seen, done, deus}` | terminal page |
 | `secrets.olympus` | `{secrets, played, won, terminal, unlocked, zeusPending}` | `lib/achievements.js` |
-| `adventure.saves` | `{v, slots: [game or null, ×3], wins: {class: times}}` | `lib/adventure/saves.js` |
+| `adventure.saves` | `{v, slots: [game or null, ×3], wins: {class: times}, graves: [where heroes died], sound: on or off}` | `lib/adventure/saves.js` |
 | `adventure.at` | ms of the last save (kept 3 months from then) | `lib/adventure/saves.js` |
 | `secrets.deus` | `{until}`, `{paused: msLeft}` or `{forever: true}` (admin, or a win as the Ventriloquist) | `lib/deus.js` |
 | `secrets.deusCheat` | `{at}`: last Deus cheat (cooldown) | `lib/deus.js` |
@@ -641,6 +641,8 @@ and `./adventure` in room 7 of terminal mode. Same game and same saves everywher
 | `src/lib/adventure/game.js` | the engine: `newGame`, `view` (what to show), `choose` (what was picked). No DOM; a game is plain data |
 | `src/lib/adventure/story/` | the story, as scenes: towns, side quests (`quests.js`, `west.js`), bosses, Karl and Donut (`karl.js`), road, jobs |
 | `src/lib/adventure/story/echoes.js` | what every cheat code and every secret of the site does in the game. A new one needs an entry here, or `adventure-test.mjs` fails |
+| `src/lib/adventure/graves.js`, `story/graves.js` | the stones on the map where heroes have died, and stopping at one. A new fight needs its words for the stone, or `adventure-test.mjs` fails |
+| `src/scripts/adventure/art.js`, `card.js`, `sounds.js` | pixel pictures of the bosses and the ending, the picture to keep after a win, and the sounds (off until turned on) |
 | `src/lib/adventure/saves.js`, `wins.js` | three saved games, files to download and load, what a win unlocks |
 | `src/scripts/adventure/screen.js`, `text.js`, `shared.js` | the screen on the terminal page, the one in terminal mode, and what they share (also stops the Deus and Bullet Time clocks) |
 | `src/pages/user-directory.astro` | the prize: every page, command, secret and cheat code. Locked without a win |

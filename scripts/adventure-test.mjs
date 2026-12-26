@@ -111,6 +111,38 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	while (w.trip) onward(w);
 	assert.ok(w.day * 24 + w.hour - from >= far.km / 4.5 + 9 * Math.floor(far.km / 45) - 2, 'nights');
 }
+// Graves: every fight has its words, a death leaves a stone, another hero can find it.
+{
+	const { allStones, cleanStones, dumbest, EPITAPHS, stoneHere, stoneNear } = await import('../src/lib/adventure/graves.js');
+	const all = [...Object.keys(FIGHTS), ...AMBUSHES.map((a) => a.id)];
+	assert.deepEqual(all.filter((f) => !EPITAPHS[f]), [], 'fights without words for the stone');
+	assert.deepEqual(Object.keys(EPITAPHS).filter((f) => !all.includes(f)), []);
+	const g = newGame({ name: 'Marla', cls: 'thief', rolls: [1, 1, 1, 1, 1, 1], seed: 9 });
+	g.id = 'marla';
+	const fall = (by) => {
+		g.battle = Object.assign(startBattle({ hero: g.hero, fight: by, seed: 1 }), { over: 'lost' });
+		g.after = { won: 'town', ran: 'town', fight: by };
+		choose(g, 0);
+	};
+	g.at = 'bayside';
+	fall('dragon');
+	g.trip = { from: 'bayside', to: 'shermer', ride: 'walk', km: 40, left: 20 };
+	fall('rabbit');
+	assert.deepEqual(g.falls.map((s) => s.at), ['bayside', null]);
+	assert.equal(dumbest(g).by, 'rabbit');
+	const h = newGame({ name: 'Bob', cls: 'cleric', rolls: [1, 1, 1, 1, 1, 1], seed: 3 });
+	h.stones = JSON.parse(JSON.stringify(g.falls));
+	h.at = 'bayside';
+	h.scene = 'town';
+	const n = view(h).options.findIndex((o) => o.t === 'Stop at the grave of Marla');
+	assert.ok(n >= 0);
+	choose(h, n);
+	assert.match(view(h).text, /MARLA THE THIEF/);
+	assert.equal(stoneHere(h), undefined, 'only once');
+	assert.ok(stoneNear(h, [g.falls[1].x, g.falls[1].y]));
+	assert.equal(cleanStones([{ id: 'x' }, null, 3, { ...g.falls[0], at: 'nowhere' }]).length, 0);
+	assert.equal(allStones(g.falls, g.falls).length, 2);
+}
 // Two tabs: saving one game leaves the one from the other tab alone, and no win gets lost.
 {
 	const box = new Map();

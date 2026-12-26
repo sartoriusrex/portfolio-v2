@@ -15,7 +15,9 @@ import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../.
 import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
-import { ARROWS, flewAway, HELP, holdTimers, NO_AIM, pickAndSave, tellGame, toward, usable, useNow } from './shared.js';
+import { hasArt, picture as artwork } from './art.js';
+import { cardFile, download, party } from './card.js';
+import { ARROWS, flewAway, graveLine, graves, HELP, holdTimers, NO_AIM, pickAndSave, soundSwitch, tellGame, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -48,18 +50,18 @@ export function openAdventure({ onClose } = {}) {
 	/** A choice inside a choice: which enemy, which kind. */
 	let ask = null;
 
-	const root = el('section', { cls: 'adv', 'aria-label': 'The adventure' });
+	const root = el('section', { cls: 'tale', 'aria-label': 'The adventure' });
 	const under = [...document.body.children].filter((x) => !x.hasAttribute('inert'));
 	document.body.append(root);
 	under.forEach((x) => x.setAttribute('inert', ''));
-	document.documentElement.classList.add('adv-on');
+	document.documentElement.classList.add('tale-on');
 
 	function close() {
 		if (!isOpen) return;
 		isOpen = false;
 		document.removeEventListener('keydown', onKey, true);
 		under.forEach((x) => x.removeAttribute('inert'));
-		document.documentElement.classList.remove('adv-on');
+		document.documentElement.classList.remove('tale-on');
 		root.remove();
 		release();
 		onClose?.();
@@ -83,25 +85,31 @@ export function openAdventure({ onClose } = {}) {
 		buttons = [];
 		const taken = new Set(list.map((o) => o.key).filter(Boolean));
 		let n = 0;
-		return el('ol', { cls: 'adv-options' }, list.map((o) => {
+		return el('ol', { cls: 'tale-options' }, list.map((o) => {
 			if (!o.key) do n += 1; while (taken.has(String(n)));
 			const key = o.key ?? String(n);
 			const b = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', 'data-key': key, 'aria-disabled': Boolean(o.off) && 'true', onclick: () => !o.off && o.go() },
-				el('span', { cls: 'adv-key', 'aria-hidden': 'true' }, key), el('span', { cls: 'adv-label' }, o.t, (o.note || o.off) && el('small', {}, ` ${[o.note, o.off].filter(Boolean).join('. ')}`))));
+				el('span', { cls: 'tale-key', 'aria-hidden': 'true' }, key), el('span', { cls: 'tale-label' }, o.t, (o.note || o.off) && el('small', {}, ` ${[o.note, o.off].filter(Boolean).join('. ')}`))));
 			if (o.on) b.addEventListener('focus', o.on);
 			buttons.push(b);
 			return el('li', {}, b);
 		}));
 	}
-	const bar = (label, now, max, cls) => el('span', { cls: `adv-bar ${cls}` }, el('i', { style: `width:${Math.max(0, Math.min(100, (now / max) * 100))}%`, 'aria-hidden': 'true' }), el('b', {}, `${label} ${now}/${max}`));
+	const bar = (label, now, max, cls) => el('span', { cls: `tale-bar ${cls}` }, el('i', { style: `width:${Math.max(0, Math.min(100, (now / max) * 100))}%`, 'aria-hidden': 'true' }), el('b', {}, `${label} ${now}/${max}`));
 	function status(v) {
 		const s = v.status;
-		return el('header', { cls: 'adv-status' }, el('span', { cls: 'adv-name' }, `${s.name}, ${s.cls}, level ${s.level}`), bar('Health', s.hp, s.maxHp, 'hp'), bar('Magic', s.mp, s.maxMp, 'mp'), el('span', {}, `${s.gold} gold`), el('span', {}, `Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`));
+		return el('header', { cls: 'tale-status' }, el('span', { cls: 'tale-name' }, `${s.name}, ${s.cls}, level ${s.level}`), bar('Health', s.hp, s.maxHp, 'hp'), bar('Magic', s.mp, s.maxMp, 'mp'), el('span', {}, `${s.gold} gold`), el('span', {}, `Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`));
 	}
 	const TOOLS = [['m', 'Map', () => show(mapPage())], ['i', 'Bag', () => show(bagPage)], ['c', 'Character', () => show(sheetPage)], ['j', 'Journal', () => show(journalPage)], ['s', 'Save', () => show(savePage)], ['?', 'Help', () => show(helpPage)]];
-	const tools = () => el('nav', { cls: 'adv-tools', 'aria-label': 'Game' }, TOOLS.map(([k, t, f]) => el('button', { type: 'button', onclick: f }, el('kbd', { 'aria-hidden': 'true' }, k.toUpperCase()), ` ${t}`)));
+	const tools = () => el('nav', { cls: 'tale-tools', 'aria-label': 'Game' }, TOOLS.map(([k, t, f]) => el('button', { type: 'button', onclick: f }, el('kbd', { 'aria-hidden': 'true' }, k.toUpperCase()), ` ${t}`)));
+	/** The picture that is on now: it goes on moving when the page is drawn again. */
+	let shown = { id: '', c: /** @type {HTMLCanvasElement | null} */ (null) };
+	function art(id, more) {
+		if (shown.id !== id || !shown.c) shown = { id, c: artwork(id, more) };
+		return shown.c;
+	}
 	const heading = (t) => el('h2', { tabindex: '-1' }, t);
-	const news = (list) => list.length > 0 && el('div', { cls: 'adv-news' }, list.map((n) => el('p', { cls: n.c ?? '' }, n.t)));
+	const news = (list) => list.length > 0 && el('div', { cls: 'tale-news' }, list.map((n) => el('p', { cls: n.c ?? '' }, n.t)));
 
 	/** Drawing the big maps takes a moment, so they are kept. @type {Record<string, any>} */
 	const pictures = {};
@@ -113,11 +121,11 @@ export function openAdventure({ onClose } = {}) {
 	function map(id, { here, tap, names = true } = {}) {
 		const p = picture(id);
 		const canvas = /** @type {HTMLCanvasElement} */ (el('canvas', { role: 'img', 'aria-label': `Map: ${p.title}` }));
-		paint(canvas, p, { zoom: 2, names, here });
-		const mark = el('span', { cls: 'adv-pin', 'aria-hidden': 'true' });
+		paint(canvas, p, { zoom: 2, names, here, graves: graves(g, saves) });
+		const mark = el('span', { cls: 'tale-pin', 'aria-hidden': 'true' });
 		mark.hidden = true;
-		const inner = el('div', { cls: `adv-map-inner${id === 'world' ? ' wide' : ''}` }, canvas, mark);
-		const box = el('div', { cls: 'adv-map' }, inner);
+		const inner = el('div', { cls: `tale-map-inner${id === 'world' ? ' wide' : ''}` }, canvas, mark);
+		const box = el('div', { cls: 'tale-map' }, inner);
 		const pin = (to) => {
 			const l = p.labels.find((x) => x.id === to);
 			mark.hidden = !l;
@@ -147,7 +155,7 @@ export function openAdventure({ onClose } = {}) {
 			const games = saves.slots.map((s, i) => ({ s, i })).filter((x) => x.s);
 			const free = saves.slots.findIndex((s) => !s);
 			return [
-				el('pre', { cls: 'adv-logo', 'aria-hidden': 'true' }, '      /\\                 /\\\n     /  \\_    __     ___/  \\\n    / ^    \\_/  \\___/   ^   \\\n   /   ^  ^   ^     ^  ^  ^  \\'),
+				el('pre', { cls: 'tale-logo', 'aria-hidden': 'true' }, '      /\\                 /\\\n     /  \\_    __     ___/  \\\n    / ^    \\_/  \\___/   ^   \\\n   /   ^  ^   ^     ^  ^  ^  \\'),
 				heading('The Black Dragon of the Devil’s Horns'),
 				el('p', {}, 'A choose-your-own adventure with dice. It takes several hours, and most people lose the first time.'),
 				choices([
@@ -156,6 +164,7 @@ export function openAdventure({ onClose } = {}) {
 					{ t: 'Load a game from a file', off: free < 0 ? 'all three places are taken: delete one first' : '', go: () => load(free) },
 					...(Object.keys(saves.wins).length ? [{ t: 'The user directory', note: 'your prize', go: () => (location.href = '/user-directory.html') }] : []),
 					...(games.length ? [{ t: 'Delete a game', go: () => show(deletePage) }] : []),
+					{ ...soundSwitch(saves, -1, draw), note: saves.sound ? '' : 'dice, hits, and a sad trombone' },
 					{ t: 'Back to the terminal', go: close },
 				]),
 				el('p', { cls: 'dim' }, `Your games are saved in this browser after every choice, and kept for ${KEEP_DAYS / 30} months after you last played. Nothing leaves your browser. Some browsers (Safari) may forget sites you haven’t opened for a week: press S in the game to keep a copy as a file, or to move it to your phone.`),
@@ -201,18 +210,18 @@ export function openAdventure({ onClose } = {}) {
 				return show(titlePage);
 			}
 			slot = free;
-			tellGame(g);
+			tellGame(g, saves);
 			save();
 			show(gamePage);
 		};
 		const namePage = {
 			esc: () => show(titlePage),
 			draw: () => {
-				const input = /** @type {HTMLInputElement} */ (el('input', { type: 'text', maxlength: 20, id: 'adv-name', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go' }));
+				const input = /** @type {HTMLInputElement} */ (el('input', { type: 'text', maxlength: 20, id: 'tale-name', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go' }));
 				input.value = name;
 				buttons = [];
 				setTimeout(() => input.focus());
-				return [heading('A new adventure'), el('form', { cls: 'adv-form', onsubmit: (e) => { e.preventDefault(); name = input.value.trim().slice(0, 20); if (name) show(classPage); } }, el('label', { for: 'adv-name' }, 'What is your name?'), input, el('button', { type: 'submit' }, 'That’s my name')), el('p', { cls: 'dim' }, 'It stays in this browser. The dragon will know it anyway.')];
+				return [heading('A new adventure'), el('form', { cls: 'tale-form', onsubmit: (e) => { e.preventDefault(); name = input.value.trim().slice(0, 20); if (name) show(classPage); } }, el('label', { for: 'tale-name' }, 'What is your name?'), input, el('button', { type: 'submit' }, 'That’s my name')), el('p', { cls: 'dim' }, 'It stays in this browser. The dragon will know it anyway.')];
 			},
 		};
 		const classPage = {
@@ -237,7 +246,7 @@ export function openAdventure({ onClose } = {}) {
 		slot = i;
 		ask = null;
 		g = saves.slots[i];
-		tellGame(g);
+		tellGame(g, saves);
 		save();
 		show(gamePage);
 	}
@@ -252,7 +261,7 @@ export function openAdventure({ onClose } = {}) {
 		if (path) {
 			setTimeout(() => isOpen && (location.href = path), 2200);
 			buttons = [];
-			return show({ esc: () => {}, draw: () => [el('div', { cls: 'adv-end' }, heading('88 MILES PER HOUR'), el('p', {}, 'Two lines of fire on the road. Your game is saved right here. You, on the other hand...'))] });
+			return show({ esc: () => {}, draw: () => [el('div', { cls: 'tale-end' }, heading('88 MILES PER HOUR'), el('p', {}, 'Two lines of fire on the road. Your game is saved right here. You, on the other hand...'))] });
 		}
 		show(gamePage);
 	}
@@ -275,9 +284,9 @@ export function openAdventure({ onClose } = {}) {
 			};
 			if (travel) m = map('world', { here: g.at, tap });
 			else if (town) m = map(g.at, { tap, names: false });
-			const words = el('div', { cls: 'adv-words' }, heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
+			const words = el('div', { cls: 'tale-words' }, g.scene === 'won' && art('ending', party(g)), heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
 			if (travel) buttons.forEach((b, i) => (b.dataset.place = v.options[i].place ?? ''));
-			return [status(v), el('div', { cls: m ? `adv-two${travel ? ' travel' : ''}` : '' }, m && m.box, words), tools()];
+			return [status(v), el('div', { cls: m ? `tale-two${travel ? ' travel' : ''}` : '' }, m && m.box, words), tools()];
 		},
 	};
 	function fight(v) {
@@ -299,11 +308,23 @@ export function openAdventure({ onClose } = {}) {
 			if (o.aim && !NO_AIM.includes(more.kind)) return void ((ask = { i, more }), draw());
 			pick(i, more);
 		}
-		return [status(v), heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`), el('div', { cls: 'adv-sides' }, side(v.fighters.us, 'Your side'), side(v.fighters.them, 'The others')), news(v.news), choices(list), tools()];
+		const title = heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`);
+		const sides = el('div', { cls: 'tale-sides' }, side(v.fighters.us, 'Your side'), side(v.fighters.them, 'The others'));
+		// A boss has a picture. The choices go next to it, so that they stay on the screen.
+		const body = hasArt(g.after?.fight)
+			? [el('div', { cls: `tale-two tale-boss${v.round > 1 || ask ? ' later' : ''}` }, el('div', {}, title, art(g.after.fight), sides), el('div', {}, news(v.news), choices(list)))]
+			: [title, sides, news(v.news), choices(list)];
+		return [status(v), ...body, tools()];
 	}
+	/** The card of a finished game. @type {Map<any, Promise<File>>} */
+	const cards = new Map();
 	function ending(v) {
 		const can = unlocked(saves.wins);
-		return [el('div', { cls: 'adv-end' }, heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
+		const share = Boolean(navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
+		// Made ahead of time: a phone only lets a page share right after a tap.
+		const file = cards.get(g) ?? cardFile(g);
+		cards.set(g, file);
+		return [el('div', { cls: 'tale-end' }, art('ending', party(g)), heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Keep a picture of it', note: 'your hero, your days, and your dumbest death', go: () => file.then(download, () => {}) }, ...(share ? [{ t: 'Share the picture', go: () => file.then((f) => navigator.share({ files: [f] })).catch(() => {}) }] : []), { t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
 	}
 
 	// ------------------------------------------------------------ the pages behind the keys
@@ -317,8 +338,9 @@ export function openAdventure({ onClose } = {}) {
 		return {
 			esc: backToGame,
 			draw: () => {
+				const fallen = graves(g, saves).reverse();
 				const list = choices([...back, ...[['here', placeById[g.at]?.name], ['region', REGIONS.find((r) => r.id === region)?.name], ['world', 'The whole peninsula']].filter(([k, n]) => k !== at && n && (k !== 'region' || g.at !== 'citadel')).map(([k, n]) => ({ t: n, go: () => show(mapPage(k)) }))]);
-				return [heading(picture(id).title), map(id, { here: at === 'here' ? undefined : g.at, names: at !== 'here' }).box, at === 'here' && el('ol', { cls: 'adv-legend' }, placeLegend(g.at).map((l) => el('li', {}, `${l.name}. ${l.note}`))), list];
+				return [heading(picture(id).title), map(id, { here: at === 'here' ? undefined : g.at, names: at !== 'here' }).box, at === 'here' && el('ol', { cls: 'tale-legend' }, placeLegend(g.at).map((l) => el('li', {}, `${l.name}. ${l.note}`))), list, ...(at === 'world' && fallen.length ? [el('h3', {}, fallen.length === 1 ? 'The stone on the map' : 'The stones on the map'), el('ul', {}, fallen.map((s) => el('li', {}, graveLine(s))))] : [])];
 			},
 		};
 	}
@@ -368,7 +390,7 @@ export function openAdventure({ onClose } = {}) {
 	};
 	const helpPage = {
 		esc: backToGame,
-		draw: () => [heading('Help'), el('ul', {}, HELP.map((t) => el('li', {}, t))), choices(back)],
+		draw: () => [heading('Help'), el('ul', {}, HELP.map((t) => el('li', {}, t))), choices([...back, soundSwitch(saves, slot, draw)])],
 	};
 
 	// ------------------------------------------------------------ drawing and keys
