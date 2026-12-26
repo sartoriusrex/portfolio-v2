@@ -11,6 +11,7 @@ import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, wr
 import { placeById } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { C, line, runs, seg } from '../terminal/text.js';
+import { cardFile, download } from './card.js';
 import { ARROWS, flewAway, graveLine, graves, HELP, holdTimers, NO_AIM, pickAndSave, soundSwitch, tellGame, toward, usable, useNow } from './shared.js';
 
 const NEWS = { good: C.exec, bad: C.err, big: C.head, dim: C.dim };
@@ -136,7 +137,7 @@ export async function adventure(ctx) {
 		const top = `${s.name}, ${s.cls}, level ${s.level}   Health ${s.hp}/${s.maxHp}   Magic ${s.mp}/${s.maxMp}   ${s.gold} gold   Day ${s.day}, ${String(s.hour).padStart(2, '0')}:00`;
 		const news = v.news.map((n) => [n.t, NEWS[n.c] ?? C.white]);
 		const esc = () => (ask ? (ask = null) : show(savePage));
-		if (v.ending) return { head: '*** YOU WON ***', body: [...v.text.split('\n\n').map((t) => [t]), [`Unlocked: the user directory and the Beefy Bard${saves.wins.bard ? ', the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`, C.head]], opts: [{ t: 'Open the user directory', go: () => ctx.leave('/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }], esc: () => show(titlePage) };
+		if (v.ending) return { head: '*** YOU WON ***', body: [...v.text.split('\n\n').map((t) => [t]), [`Unlocked: the user directory and the Beefy Bard${saves.wins.bard ? ', the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`, C.head]], opts: [{ t: 'Keep a picture of it', note: 'a file: your hero, your days, and your dumbest death', go: () => void cardFile(g).then(download, () => {}) }, { t: 'Open the user directory', go: () => ctx.leave('/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }], esc: () => show(titlePage) };
 		if (v.fighters) {
 			const b = g.battle;
 			const side = (x) => [`${x.name.padEnd(30)} ${'#'.repeat(Math.ceil((x.hp / x.maxHp) * 20)).padEnd(20, '.')} ${x.hp}/${x.maxHp}`, x.hp > 0 ? (x.side === 'us' ? C.exec : C.orange) : C.dim, true];

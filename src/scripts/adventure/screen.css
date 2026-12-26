@@ -296,3 +296,16 @@
 		min-width: 7.5em;
 	}
 }
+/* The pictures of the big moments (art.js). */
+.adv-art {
+	display: block;
+	width: min(100%, 34rem);
+	max-height: 38vh;
+	margin: 0 auto 0.6em;
+	object-fit: contain;
+	image-rendering: pixelated;
+}
+/* After the first round of a fight, the choices matter more. */
+.adv-small .adv-art {
+	max-height: 17vh;
+}

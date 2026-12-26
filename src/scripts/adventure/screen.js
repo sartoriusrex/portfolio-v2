@@ -15,6 +15,8 @@ import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../.
 import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
+import { hasArt, picture as artwork } from './art.js';
+import { cardFile, download, party } from './card.js';
 import { ARROWS, flewAway, graveLine, graves, HELP, holdTimers, NO_AIM, pickAndSave, soundSwitch, tellGame, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
@@ -100,6 +102,12 @@ export function openAdventure({ onClose } = {}) {
 	}
 	const TOOLS = [['m', 'Map', () => show(mapPage())], ['i', 'Bag', () => show(bagPage)], ['c', 'Character', () => show(sheetPage)], ['j', 'Journal', () => show(journalPage)], ['s', 'Save', () => show(savePage)], ['?', 'Help', () => show(helpPage)]];
 	const tools = () => el('nav', { cls: 'adv-tools', 'aria-label': 'Game' }, TOOLS.map(([k, t, f]) => el('button', { type: 'button', onclick: f }, el('kbd', { 'aria-hidden': 'true' }, k.toUpperCase()), ` ${t}`)));
+	/** The picture that is on now: it goes on moving when the page is drawn again. */
+	let shown = { id: '', c: /** @type {HTMLCanvasElement | null} */ (null) };
+	function art(id, more) {
+		if (shown.id !== id || !shown.c) shown = { id, c: artwork(id, more) };
+		return shown.c;
+	}
 	const heading = (t) => el('h2', { tabindex: '-1' }, t);
 	const news = (list) => list.length > 0 && el('div', { cls: 'adv-news' }, list.map((n) => el('p', { cls: n.c ?? '' }, n.t)));
 
@@ -276,7 +284,7 @@ export function openAdventure({ onClose } = {}) {
 			};
 			if (travel) m = map('world', { here: g.at, tap });
 			else if (town) m = map(g.at, { tap, names: false });
-			const words = el('div', { cls: 'adv-words' }, heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
+			const words = el('div', { cls: 'adv-words' }, g.scene === 'won' && art('ending', party(g)), heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
 			if (travel) buttons.forEach((b, i) => (b.dataset.place = v.options[i].place ?? ''));
 			return [status(v), el('div', { cls: m ? `adv-two${travel ? ' travel' : ''}` : '' }, m && m.box, words), tools()];
 		},
@@ -300,11 +308,17 @@ export function openAdventure({ onClose } = {}) {
 			if (o.aim && !NO_AIM.includes(more.kind)) return void ((ask = { i, more }), draw());
 			pick(i, more);
 		}
-		return [status(v), heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`), el('div', { cls: 'adv-sides' }, side(v.fighters.us, 'Your side'), side(v.fighters.them, 'The others')), news(v.news), choices(list), tools()];
+		return [status(v), hasArt(g.after?.fight) && el('div', { cls: v.round > 1 || ask ? 'adv-small' : '' }, art(g.after.fight)), heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`), el('div', { cls: 'adv-sides' }, side(v.fighters.us, 'Your side'), side(v.fighters.them, 'The others')), news(v.news), choices(list), tools()];
 	}
+	/** The card of a finished game. @type {Map<any, Promise<File>>} */
+	const cards = new Map();
 	function ending(v) {
 		const can = unlocked(saves.wins);
-		return [el('div', { cls: 'adv-end' }, heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
+		const share = Boolean(navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
+		// Made ahead of time: a phone only lets a page share right after a tap.
+		const file = cards.get(g) ?? cardFile(g);
+		cards.set(g, file);
+		return [el('div', { cls: 'adv-end' }, art('ending', party(g)), heading('YOU WON'), ...paragraphs(v.text), el('p', { cls: 'big' }, `Unlocked: the user directory, with everything there is to find on this site, and the Beefy Bard${can.includes('ventriloquist') ? ', and the Ventriloquist' : ''}${saves.wins.ventriloquist ? ', and Deus Mode, forever' : ''}.`)), choices([{ t: 'Keep a picture of it', note: 'your hero, your days, and your dumbest death', go: () => file.then(download, () => {}) }, ...(share ? [{ t: 'Share the picture', go: () => file.then((f) => navigator.share({ files: [f] })).catch(() => {}) }] : []), { t: 'Open the user directory', go: () => (location.href = '/user-directory.html') }, { t: 'Back to the start', go: () => show(titlePage) }, { t: 'Close', go: close }])];
 	}
 
 	// ------------------------------------------------------------ the pages behind the keys

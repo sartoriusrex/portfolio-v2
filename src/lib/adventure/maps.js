@@ -431,7 +431,7 @@ export function paint(canvas, { pixels: p, labels, box, scale }, { zoom = 2, nam
 			GRAVE.forEach((row, j) => [...row].forEach((c, i) => {
 				if (c === '.') return;
 				g.fillStyle = PALETTE[c === '#' ? 'dark' : c === 'o' ? 'white' : 'stone'];
-				g.fillRect((x + i - 3) * zoom, (y + j - 7) * zoom, zoom, zoom);
+				g.fillRect(x * zoom + (i - 3) * (zoom + 1), y * zoom + (j - 7) * (zoom + 1), zoom + 1, zoom + 1);
 			}));
 		}
 	}
