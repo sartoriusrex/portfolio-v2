@@ -35,7 +35,7 @@ scene('xeno.orbit', { title: 'The Mines of the Black Dwarves', text: '“From ab
 const hunted = (g) => !g.bosses.xenomorph;
 visit('black-mines', 2, { when: hunted, t: 'Go down the main shaft', to: (g) => (g.seen['mine.3'] ? 'xeno.shaft' : 'mine.1'), look: 'The lift still works. You were kind of hoping it wouldn’t.' });
 visit('black-mines', 4, { when: hunted, t: 'Crawl through the vents', roll: ['dexterity', 14], to: 'xeno.vents', no: 'xeno.ventsbad' });
-visit('black-mines', 5, { when: hunted, t: 'Don’t lean over them', to: 'xeno.eggs', look: 'A whole hall full of eggs, sitting in a warm fog. They’re closed, but when you look at one, it opens a little, politely, like somebody holding a door for you.' });
+visit('black-mines', 5, { when: (g) => hunted(g) && !g.seen['xeno.eggs'], t: 'Don’t lean over them', to: 'xeno.eggs', look: 'A whole hall full of eggs, sitting in a warm fog. They’re closed, but when you look at one, it opens a little, politely, like somebody holding a door for you.' });
 visit('black-mines', 6, { when: hunted, t: 'Wait for it here', to: 'xeno.shaft', look: 'The walls aren’t rock anymore. They’re ribs, or pipes, or somehow both, and something down here has been very busy building. “Game over, man,” somebody has scratched into the floor. “Game over.”' });
 visit('black-mines', 5, { when: (g) => !hunted(g), look: 'The dwarves are frying up the eggs. “Waste not,” says the king. You’re suddenly not that hungry.' });
 visit('black-mines', 6, { when: (g) => !hunted(g), look: 'They’re turning the nest into a ballroom. You have to admit, it already had the ceiling for it.' });
@@ -118,8 +118,10 @@ There’s a key stuck in one of the suckers, and it’s clearly been there for a
 
 // ================================================================ the Terminator
 
-ENCOUNTERS.push({ scene: 'term.meet', first: true, when: (g) => g.hero.level >= 3 && !g.bosses.terminator });
-ENCOUNTERS.push({ scene: 'term.again', when: (g) => g.flags.stripped && !g.bosses.terminator && g.day > g.flags.stripped + 6 });
+/** Whoever lost against this one can try again after a few days. */
+const rested = (g, boss) => g.day >= (g.flags.rematch?.[boss] ?? 0);
+ENCOUNTERS.push({ scene: 'term.meet', first: true, again: true, when: (g) => g.hero.level >= 3 && !g.bosses.terminator && !g.flags.stripped && rested(g, 'terminator') });
+ENCOUNTERS.push({ scene: 'term.again', again: true, when: (g) => rested(g, 'terminator') && g.flags.stripped && !g.bosses.terminator && g.day > g.flags.stripped + 6 });
 scene('term.meet', {
 	title: 'On the road',
 	text: (g) => `There’s thunder, and blue light, and then a perfectly round piece of the road is just gone, and a very large man is kneeling in the hole. He stands up. He isn’t wearing any clothes, and it doesn’t bother him one bit, and that’s what bothers you.
@@ -156,7 +158,7 @@ In the next village somebody lends you a coat. It’s orange, and not in a good 
 	options: onroad,
 });
 scene('term.again', { title: 'On the road', text: (g) => `He said he’d be back, and, well, here he is.\n\nHe’s wearing your clothes, and he’s wearing them so much better than you ever did that people are turning around to look at him.\n\n“You are ${g.hero.name},” he says. There’s a gun in the box of roses under his arm.`, options: [{ t: 'This time: fight', fight: 'terminator', to: 'term.won' }, { t: 'Say that you’re somebody else, and point', roll: ['charm', 14], to: 'term.fooled', no: 'term.caught' }] });
-scene('term.fooled', { title: 'On the road', enter: (g) => (g.flags.stripped = g.day + 400), text: '“She went that way,” you say.\n\nHe looks at you for a very long time, with one eye that’s just a little bit red. Then he pulls a notebook out of what used to be your pocket and crosses something out.\n\n“No problemo,” he says.', options: onroad });
+scene('term.fooled', { title: 'On the road', enter: (g) => (g.flags.stripped = g.day + 400), text: '“That way,” you say, and you point at pretty much everything.\n\nHe looks at you for a very long time, with one eye that’s just a little bit red. Then he pulls a notebook out of what used to be your pocket and crosses something out.\n\n“No problemo,” he says.', options: onroad });
 scene('term.caught', { title: 'On the road', text: 'He doesn’t run. He just walks. It doesn’t matter how fast you go, because every time you turn around, he’s still walking, and he’s closer.', options: [{ t: 'Fight', fight: 'terminator', edge: { surprised: true }, to: 'term.won' }] });
 scene('term.smelter', {
 	title: 'The smelter of the Golden Dwarves',
@@ -168,7 +170,7 @@ scene('term.smelter', {
 	text: 'So you run. You steal a cart, and you take it down a canal, and he’s right behind you on a bigger cart, and you go flying through the gilded gate without even wiping your feet.\n\nThen you’re out of road. All that’s left is an iron bridge, and underneath it a whole lake of gold, bubbling away so hot that your eyebrows curl.\n\nHe walks out onto the bridge. It’s a pretty narrow bridge. He’s a pretty heavy man.',
 	options: [{ t: 'Now', note: 'he starts at half of his health', fight: 'terminator', edge: { health: 0.5 }, do: (g) => (g.flags.thumb = true), to: 'term.won' }],
 });
-const keepOr = (id, label) => [{ t: `Take the ${label}, and leave your ${'old weapon'}`, note: (g) => `you have: ${WEAPONS[g.hero.weapon.id].name}, ${WEAPONS[g.hero.weapon.id].dice.join('d')}. This one: ${WEAPONS[id].dice.join('d')}`, do: (g) => give(g, id), to: 'road.on' }, { t: 'Keep your own, and sell it in the next village', do: (g) => gold(g, 700), to: 'road.on' }];
+const keepOr = (id, label) => [{ t: `Take the ${label}, and leave your ${'old weapon'}`, note: (g) => `you have: ${WEAPONS[g.hero.weapon.id].name}, ${WEAPONS[g.hero.weapon.id].dice.join('d')}. This one: ${WEAPONS[id].dice.join('d')}`, do: (g) => give(g, id), to: 'road.on' }, { t: 'Keep your own, and sell his in the next village', do: (g) => gold(g, 700), to: 'road.on' }];
 scene('term.won', {
 	title: 'He won’t be back',
 	text: (g) => `${g.flags.thumb ? 'He goes down into the gold, slowly, without making a sound. The last thing you see of him is his hand, and the last thing the hand does is this: thumbs up.\n\nNobody can explain why you’re all crying.' : 'It takes a long time to stop. Even when there’s almost nothing left of it, the almost nothing keeps crawling after you, until ' + name(g) + ' drops an anvil on it. “You are terminated,” says ' + name(g) + ', and you get the feeling that somebody’s been saving that one up.'}
@@ -183,6 +185,8 @@ ENCOUNTERS.push({ scene: 'trump.wall', first: true, again: true, where: ['plains
 /** Visitors who have sat through the Bible quotes on the site get the weak version. */
 const maga = (g) => found(g, 'maga');
 const wallFight = (g) => (maga(g) ? 'trumpmaga' : 'trump');
+/** Karen stays away once she has met the manager. */
+const noKar = (g) => (g.flags.noKaren ? { less: ['kar'] } : {});
 const toll = (g) => price(g, 40) * 2 ** (g.flags.tolls ?? 0);
 scene('trump.wall', {
 	title: 'The Wall',
@@ -196,8 +200,8 @@ In front of it stands a man the color of a carrot, wearing a tie that goes all t
 “It’s a beautiful wall,” he says. “The dragon’s going to pay for it. She called me. She was crying. She said: Sir. She said: Sir, please.” He holds out a small hand. “There’s a toll. It’s the best toll. People tell me they’ve never paid a toll like it.”`),
 	options: (g) => [
 		{ t: 'Pay the toll', cost: toll(g), do: (h) => ((h.flags.tolls = (h.flags.tolls ?? 0) + 1), (h.flags.wallSeen = true)), to: 'trump.paid' },
-		{ t: 'Walk around it', do: (h) => (h.flags.wallSeen = true), to: 'trump.around' },
-		{ t: 'Fight', fight: wallFight, to: 'trump.won' },
+		{ t: 'Walk around it', do: (h) => (h.flags.wallSeen = true), to: (h) => (h.flags.noKaren ? 'trump.gap' : 'trump.around') },
+		{ t: 'Fight', fight: wallFight, edge: noKar, to: 'trump.won' },
 		{ t: 'Walk through it', note: 'as if it weren’t there', when: (h) => found(h, 'idclip'), do: (h) => (h.flags.wallSeen = true), to: 'trump.clip' },
 		{ t: 'Let the Sicilian talk to him', when: (h) => h.flags.sicilian === true, do: (h) => (h.flags.sicilian = 'used'), to: 'trump.wits' },
 	],
@@ -205,9 +209,10 @@ In front of it stands a man the color of a carrot, wearing a tie that goes all t
 scene('trump.clip', { title: 'In the Wall', text: 'There’s a paperclip with eyes standing next to you. “It looks like you’re trying to walk through a wall,” says Clipford. “Would you like help?”\n\nSo you walk through the wall. It’s gray in there, and very flat, and for some reason you can see the entire country at once, through the floor. Then you’re out on the other side.\n\n“NOBODY can do that!” yells a voice behind you. “It’s the best wall!”\n\n“Would you like to save this wall?” asks Clipford.', options: onroad });
 scene('trump.paid', { title: 'The Wall', text: 'You pay up, and a man in a red hat opens a door in the wall. It wasn’t locked. It’s also made of cardboard.\n\n“A tremendous customer,” he calls after you. “Next time it’s double. It’s a deal. You’re getting a deal.”', options: onroad });
 scene('trump.around', { title: 'The end of the Wall', text: 'You walk along the wall, and after about forty meters it stops. There’s a small gap there, roughly the size of a country.\n\n“EXCUSE me,” says a voice.\n\nIt’s the woman with the clipboard. She’s no relation to anything in the harbor, she informs you before you can ask, and she’s sick and tired of people asking. “I’m going to need to see some identification. I’m going to need to see EVERYBODY’S identification.”', options: [{ t: '“I’m the manager”', roll: ['charm', 14], to: 'trump.manager', no: 'trump.sorry' }, { t: 'Apologize', to: 'trump.sorry' }] });
+scene('trump.gap', { title: 'The end of the Wall', text: 'You walk along the wall to where it stops. Nobody’s there. There’s just a clipboard lying in the grass, and a bird is building a nest on it.', options: onroad });
 scene('trump.manager', { title: 'The end of the Wall', enter: (g) => (g.flags.noKaren = true), text: 'It goes very quiet.\n\nShe stares at you. She’s been looking for you for her whole life. In every shop, in every inn, at every counter she’s ever stood at, she has asked for you, and now here you are, and she can’t think of a single thing to say.\n\n“Your store,” she finally whispers, “is a disgrace.” Then she turns around, throws the clipboard over her shoulder, and walks off into the plains, and you’d swear she looks lighter.', options: [{ t: 'Go back, and see to the others', note: 'one fewer', fight: wallFight, edge: { less: ['kar'] }, to: 'trump.won' }, { t: 'Go on. The gap is right there', to: 'road.on' }] });
 scene('trump.sorry', { title: 'The end of the Wall', enter: (g) => pass(g, 9), text: '“I want that in WRITING,” says Karen.\n\nSo you write it down, and she corrects it, and you write it down again, and then you sign it in three places. By the time you’re finished, the sun has gone down, and she has your address.', options: onroad });
-scene('trump.wits', { title: 'The Wall', text: (g) => maga(g) ? '“You fell victim to one of the classic blunders!” says the Sicilian, and he hasn’t even started yet.\n\nHe turns to the small man with the beard on his neck and says: “Hello.”\n\nThe small man thinks about it. He has to sit down for it. By the time you leave, he’s still working on it.\n\n“INCONCEIVABLE,” says the Sicilian, a little hurt. “I had a whole speech.”' : '“You fell victim to one of the classic blunders!” says the Sicilian, and he hasn’t even started yet.\n\nHe asks the four men in the red hats a question. You’re too far away to hear it, but you can see it arrive. V-Incel starts counting on his fingers. Stupid Red Hat starts counting on V-Incel’s fingers. Neckbeard says “Well, actually”, and then nothing. Maximus Idiotus takes off his hat, looks into it for answers, and sits down on the ground. The two ICE Agents ask the question for its papers, and since it doesn’t have any, they lead it away, and nobody ever sees them again.\n\n“INCONCEIVABLE,” says the Sicilian. “It worked!” He’s so surprised that he has to go home and lie down.', options: [{ t: 'That leaves two', note: 'the others are busy', fight: 'trumpalone', do: (g) => (g.flags.wits = true), to: 'trump.won' }] });
+scene('trump.wits', { title: 'The Wall', text: (g) => maga(g) ? '“You fell victim to one of the classic blunders!” says the Sicilian, and he hasn’t even started yet.\n\nHe turns to the small man with the beard on his neck and says: “Hello.”\n\nThe small man thinks about it. He has to sit down for it. He’s going to be working on it for a while.\n\n“INCONCEIVABLE,” says the Sicilian, a little hurt. “I had a whole speech.”' : '“You fell victim to one of the classic blunders!” says the Sicilian, and he hasn’t even started yet.\n\nHe asks the four men in the red hats a question. You’re too far away to hear it, but you can see it arrive. V-Incel starts counting on his fingers. Stupid Red Hat starts counting on V-Incel’s fingers. Neckbeard says “Well, actually”, and then nothing. Maximus Idiotus takes off his hat, looks into it for answers, and sits down on the ground. The two ICE Agents ask the question for its papers, and since it doesn’t have any, they lead it away, and nobody ever sees them again.\n\n“INCONCEIVABLE,” says the Sicilian. “It worked!” He’s so surprised that he has to go home and lie down.', options: (g) => [{ t: g.flags.noKaren ? 'That leaves one' : 'That leaves two', note: 'the others are busy', fight: 'trumpalone', edge: noKar, do: (g) => (g.flags.wits = true), to: 'trump.won' }] });
 scene('trump.won', {
 	title: 'The Wall',
 	enter: (g) => {
@@ -228,7 +233,7 @@ Then they go back to being bushes. You walk over and take a really close look, a
 
 // ================================================================ the Predator
 
-ENCOUNTERS.push({ scene: 'pred.meet', first: true, where: ['forest', 'east', 'surf'], when: (g) => !g.bosses.predator && !g.flags.predGone && g.hero.level >= 3 });
+ENCOUNTERS.push({ scene: 'pred.meet', first: true, again: true, where: ['forest'], when: (g) => rested(g, 'predator') && !g.bosses.predator && !g.flags.predGone && g.hero.level >= 3 });
 visit('hemingway', 6, { when: (g) => g.flags.predGone && !g.bosses.predator, t: 'Take your weapons, and go looking for the three red dots', do: (g) => pass(g, 6), to: 'pred.meet' });
 scene('pred.meet', {
 	title: 'The East Forest',
@@ -295,7 +300,7 @@ visit('nakatomi', 5, { when: (g) => !g.flags.citadel, t: 'Sit down next to the m
 visit('nakatomi', 5, { when: (g) => g.flags.citadel, t: 'Ask Cid to fly you to the Citadel', do: (g) => pass(g, 5), to: 'cid.fly', look: 'Cid has his own table now, as far away from the band as the building will allow.' });
 scene('cid', {
 	title: 'The Champagne Supernova',
-	text: `He’s got goggles on his forehead, a cigarette behind each ear, and cotton balls in both of them.
+	text: `He’s got goggles on his forehead, a cigarette behind each ear, and a cotton ball in each ear, too.
 
 “Fourth time,” he says into the table. “That’s the fourth time since lunch. Today was gonna be the day, he says. It was gonna be the day YESTERDAY.”
 
@@ -367,20 +372,20 @@ scene('why.vault', { title: 'The deep vault', text: 'Two dwarves are sitting on 
 const haveEgg = (g) => ((g.flags.egg = 'have'), note(g, 'You have: a dragon’s egg. It’s warm, and it kicks.', 'big'));
 scene('why.egg', { title: 'The deep vault', enter: haveEgg, text: 'They look at each other. Then the older one gets up, wraps the blanket around it the right way, and shows you how to hold it. “Thick end down,” he says. “And talk to it. It likes it when you talk to it.”\n\nThe other one hands you the hat. It’s not quite finished.', options: back });
 scene('why.eggno', { title: 'The deep vault', text: '“How do we know you won’t just sell it?” asks the dwarf.\n\nIt’s a fair question, and you hesitate for a second, and that’s one second too many. The needles stop.', options: [{ t: 'Fight your way out with it', fight: 'dwarves', to: 'why.eggquiet', ran: 'town' }, { t: 'Go, and think about what you should’ve said', do: (g) => pass(g, 24), to: 'town' }] });
-scene('why.eggquiet', { title: 'The deep vault', enter: haveEgg, text: 'You carry it all the way up through the mine under your coat, past the smelter and past the counting hall, and you look like you’re about eight months along.\n\nAt the gate the guard glances at your belly and wishes you both all the best.', options: back });
+scene('why.eggquiet', { title: 'The deep vault', enter: haveEgg, text: 'You carry it all the way up through the mine under your coat, past the smelter and past the counting hall, and you look like you’re about eight months along.\n\nThe small hat came along. You couldn’t leave the hat.\n\nAt the gate the guard glances at your belly and wishes you both all the best.', options: back });
 scene('why.eggalarm', { title: 'The deep vault', text: 'You’ve almost made it to the door when the egg burps.\n\nIt’s just a small burp, with just a small flame, but it sets the knitting on fire.', options: [{ t: 'Fight your way out', fight: 'dwarves', edge: { surprised: true }, to: 'why.eggquiet', ran: 'town' }] });
 visit('bartertown', 2, { when: (g) => g.flags.egg === 'have', t: 'Sell the egg', note: '3500 gold', to: 'why.sell' });
 visit('citadel', 3, { when: (g) => g.flags.egg === 'have', t: 'Sell the egg', note: '3500 gold', to: 'why.sell' });
 scene('why.sell', { title: 'A buyer', text: 'You name a price, and it’s an obscene one, and the answer comes so quickly that you clearly could’ve asked for double.\n\nUnder your coat, something kicks. Then it holds very still, as if it were listening.', options: [{ t: 'Keep it', to: 'town' }, { t: 'Take the money', do: (g) => ((g.flags.egg = 'sold'), gold(g, 3500)), to: 'why.sold' }] });
-scene('why.sold', { title: 'Sold', text: (g) => `They carry it away in a box with holes in it.${name(g)} walks next to you for the rest of the day and doesn’t say a word. That evening, from far away in the west, you hear a sound, and it goes on for a very long time. It isn’t an angry sound. That’ll come later.`, options: back });
+scene('why.sold', { title: 'Sold', text: (g) => `They carry it away in a box with holes in it. ${name(g)} walks next to you for the rest of the day and doesn’t say a word. That evening, from far away in the west, you hear a sound, and it goes on for a very long time. It isn’t an angry sound. That’ll come later.`, options: back });
 
 // The hoard.
 const knowsHoard = (g) => g.motive === 'hoard' && g.clues.some((c) => c.id === 'vault');
 visit('bodhi', 1, { when: (g) => knowsHoard(g) && g.quests.wedding === 'done' && !g.flags.hoard && g.flags.hoardDay !== g.day, t: 'Tell the prince that his gold has to go back', roll: ['charm', 17], to: 'why.prince', no: 'why.princeno' });
 scene('why.prince', { title: 'The villa', enter: (g) => ((g.flags.hoard = 'returned'), note(g, 'Forty carts of gold are on the way to Crom’s Peak.', 'big')), text: '“MY gold?” says Prince Mastro.\n\n“HER gold,” you say. “She counts it every night, and it never comes out right.”\n\nHe goes down to the vault, and you can hear him walking up and down on that hill of coins. When he comes back, he’s holding a single cup, and for the first time his big pink face looks like the face of a kid who was given everything except for one thing.\n\n“Nobody’s ever been that sad about losing ME,” he says. “Take it. Take it all. Just leave me the dog.”', options: back });
 scene('why.princeno', { title: 'The villa', enter: (g) => (g.flags.hoardDay = g.day), text: '“You’re funny,” says Prince Mastro. “I like funny people. Guards! This one is FUNNY.”\n\nThey show you the garden. From above, and only briefly.', options: back });
-visit('crom', 2, { when: (g) => knowsHoard(g) && g.flags.mastroGold && !g.flags.hoard, t: 'Send your share of the gold up to her, on the sled', cost: 1500, do: (g) => (g.flags.hoard = 'returned'), to: 'why.share' });
-scene('why.share', { title: 'The last camp', text: '“Up?” says the dwarf with the sled. “I’ve never taken anything UP.”\n\nHe’s back before it gets dark, and he’s very pale. “She counted it,” he says. “All of it. Out loud. Then she took one of the cups and held it against her cheek, like this, and closed her eyes.” He thinks about that for a while. “She asked who sent it.”', options: back });
+visit('crom', 2, { when: (g) => knowsHoard(g) && g.flags.mastroGold && !g.flags.hoard, t: 'Send your share of the gold up to her, on the sled', cost: 1500, do: (g) => ((g.flags.hoard = 'returned'), (g.flags.share = true)), to: 'why.share' });
+scene('why.share', { title: 'The last camp', text: '“Up?” says the dwarf with the sled. “I’ve never taken anything UP.”\n\nHe’s back before it gets dark, and he’s very pale. “She counted it,” he says. “Every single coin. Out loud. Then she took one of the cups and held it against her cheek, like this, and closed her eyes.” He thinks about that for a while. “She asked who sent it.”', options: back });
 
 // ================================================================ Crom's Gate
 
@@ -419,7 +424,7 @@ const TALK = {
 };
 scene('camp', {
 	title: 'The last camp',
-	text: (g) => `${bard(g) ? 'All four of them are sitting around the fire, and for a while nobody says anything. Then Ferris tells the one about the wedding, and Carlton shows everybody how the prince cried, and Willow makes the smoke look like him. Even Dame Sarah laughs, and it sounds like a door that hasn’t been opened in a very long time.\n\n“Whatever happens up there,” says Willow, “your hair looks great.”' : TALK[CLASSES[g.hero.cls].mate](g)}${g.flags.volleyball ? '\n\nYou’ve put the volleyball down next to the fire, so that he can see the stars. He hasn’t said anything. He’s never said anything. It has helped more than you can say.' : ''}
+	text: (g) => `${bard(g) ? `All four of them are sitting around the fire, and for a while nobody says anything. Then Ferris tells the one about ${g.quests.wedding === 'done' ? 'the wedding, and Carlton shows everybody how the prince cried, and Willow makes the smoke look like him' : 'the substitute teacher, and Carlton acts out every single pupil, and Willow makes the smoke look like the principal'}. Even Dame Sarah laughs, and it sounds like a door that hasn’t been opened in a very long time.\n\n“Whatever happens up there,” says Willow, “your hair looks great.”` : TALK[CLASSES[g.hero.cls].mate](g)}${g.flags.volleyball ? '\n\nYou’ve put the volleyball down next to the fire, so that he can see the stars. He hasn’t said anything. He’s never said anything. It has helped more than you can say.' : ''}
 
 ${done(g) >= 5 ? 'From up here you can see lights all over the country, in places where it was dark when you first came through, and you know the names of the people who lit them.' : 'From up here you can see a few lights, far down below, and a whole lot of dark in between. You think about all the places you never went.'}
 
@@ -459,10 +464,10 @@ She stands up, and it takes a while. You keep thinking that must be all of her, 
 		{ t: 'Speak to her about why', to: 'peak.why' },
 		{ t: 'Put on the Cloak, and get close', when: () => has(g, 'cloak'), to: 'peak.cloak' },
 		{ t: 'Don’t say anything. Charge', to: 'peak.charge' },
-		{ t: 'Hold up a head of garlic', when: () => g.clues.some((c) => c.id === 'garlic') || g.flags.said?.includes(13), to: 'peak.garlic' },
-		{ t: 'Tickle her', when: () => g.flags.said?.includes(12), to: 'peak.tickle' },
-		{ t: 'Play her Creed', when: () => g.flags.said?.includes(14), to: 'peak.creed' },
-		{ t: 'Aim for the missing scale', when: () => g.flags.said?.includes(15), to: 'peak.scale' },
+		{ t: 'Hold up a head of garlic', when: () => g.clues.some((c) => c.id === 'garlic') || g.flags.said?.includes('garlic'), to: 'peak.garlic' },
+		{ t: 'Tickle her', when: () => g.flags.said?.includes('tickle'), to: 'peak.tickle' },
+		{ t: 'Play her Creed', when: () => g.flags.said?.includes('creed'), to: 'peak.creed' },
+		{ t: 'Aim for the missing scale', when: () => g.flags.said?.includes('scale'), to: 'peak.scale' },
 	],
 });
 const fightNow = (more, t = 'Fight') => [{ t, ...battle(more) }];
@@ -476,7 +481,7 @@ scene('peak.why', {
 				? '“I know where your egg is,” you begin.\n\n“So do I,” says the dragon. “I heard him, when they closed the box.” She doesn’t raise her voice. “I heard the coins.”\n\nYou probably should’ve opened with something else.'
 				: '“Something was taken from you,” you say.\n\n“And you have not brought it,” says the dragon. She looks at your hands, and then at your bag. For a second there was something in her eye, and now you get to watch it go out. “Then why are you talking?”';
 		if (g.motive === 'hoard') return g.flags.hoard === 'returned'
-			? '“You sent it back,” she says. You can see it in the cave behind her, a whole hill of it, sorted by size. “All these years, and one of you sent it back.”\n\n“Then you can stop,” you say.\n\n“I counted it,” says the dragon. “It is all there. But I have looked at it every night, and it is not the same. I only see the hands that were on it.” She folds her wings and comes down onto the ground in front of you, until the two of you are almost eye to eye. “I will not hide from you in the sky,” she says. “You have earned that much.”'
+			? (g.flags.share ? '“You sent back your part of it,” she says. You can see it in the cave behind her, one small, neat pile, sorted by size. “All these years, and one of you sent something back.”\n\n“Then you can stop,” you say.\n\n“I counted it,” says the dragon. “It is a beginning. But I have looked' : '“You sent it back,” she says. You can see it in the cave behind her, a whole hill of it, sorted by size. “All these years, and one of you sent it back.”\n\n“Then you can stop,” you say.\n\n“I counted it,” says the dragon. “It is all there. But I have looked') + ' at it every night, and it is not the same. I only see the hands that were on it.” She folds her wings and comes down onto the ground in front of you, until the two of you are almost eye to eye. “I will not hide from you in the sky,” she says. “You have earned that much.”'
 			: g.flags.mastroGold
 				? '“Your gold was stolen,” you say. “I know who did it.”\n\n“So do I,” says the dragon. She sniffs. “I can smell it on you. It is in your boots.”\n\nThere’s a coin in your left boot. You’d completely forgotten about it. She hadn’t.'
 				: '“Your gold was stolen,” you say.\n\n“Yes,” says the dragon. “And you have come to tell me that. All of you come up here to TELL me things.”';
@@ -486,7 +491,7 @@ scene('peak.why', {
 	},
 	options: (g) => (knows(g) ? fightNow({ egg: { gentle: 9 }, hoard: { grounded: true }, tunnel: { tired: true } }[g.motive]) : fightNow({}, 'It was worth a try. Fight')),
 });
-scene('peak.cloak', { title: 'The peak', text: 'You’re nobody. You’re just a line of footprints in the snow, getting closer.\n\n“How charming,” says the dragon. She closes her eyes and breathes in through her nose. “Leather. Soup. Fear. A cat. When did you last wash, ' + 'hero?”\n\nBut you’re already very, very close.', options: fightNow({ first: true }, 'The first hit is yours') });
+scene('peak.cloak', { title: 'The peak', text: (g) => 'You’re nobody. You’re just a line of footprints in the snow, getting closer.\n\n“How charming,” says the dragon. She closes her eyes and breathes in through her nose. “Leather. Soup. Fear. ' + (g.flags.donut ? 'A cat. ' : '') + 'When did you last wash, hero?”\n\nBut you’re already very, very close.', options: fightNow({ first: true }, 'The first hit is yours') });
 scene('peak.charge', { title: 'The peak', text: (g) => `You don’t say anything. You’ve come a long way, and you’ve said a lot of things along the way, and not one of them was as good as this.
 
 You run. And behind you ${bard(g) ? 'four people take a breath, and scream, and run with you' : `${name(g)} takes a breath, and screams, and runs with you`}. Somewhere, somebody has an electric guitar. There’s no electricity. It doesn’t matter.`, options: fightNow({ charge: true }, 'Charge') });
@@ -504,7 +509,7 @@ The dragon gets up, all of her, and comes across the ice toward you. She bends d
 
 “Oh,” says the dragon. “It’s YOU.” She sniffs you from your boots all the way up to your hair. “I love you,” she says. “I love everybody. Why did nobody ever tell me about SNACKS?”
 
-${{ egg: g.flags.egg === 'have' ? 'Something goes “crack” behind her, and a small voice says: “Mew?” She nudges him over to you with her nose, blanket and hat and all. “His name is Reginald,” she whispers. “You’re his uncle now. All of you. Even the one with the feet.”' : '“They took my egg,” she says after a while, in a small voice, for a dragon. “Will you help me look?” Of course you will. The dwarves have the vault open before you’ve even knocked. You would, too.', hoard: '“They took my gold,” she says. “I was SO angry about it.” She thinks. “It was mostly cups.”', tunnel: 'Far below, the train goes through, and she pricks up her ears. “Is that a BIRD?” says the dragon.' }[g.motive]}
+${{ egg: g.flags.egg === 'have' ? 'Something goes “crack” behind her, and a small voice says: “Mew?” She nudges him over to you with her nose, blanket and hat and all. “His name is Reginald,” she whispers. “You’re his family now. All of you. Even the one with the feet.”' : g.flags.egg === 'sold' ? '“You SOLD him,” she says, and thinks about it for a while. “Will you help me look?” Of course you will. You’re going to start with the buyer, and you’re bringing her along.' : '“They took my egg,” she says after a while, in a small voice, for a dragon. “Will you help me look?” Of course you will. The dwarves have the vault open before you’ve even knocked. You would, too.', hoard: '“They took my gold,” she says. “I was SO angry about it.” She thinks. “It was mostly cups.”', tunnel: g.flags.tunnel === 'closed' ? 'She puts one ear to the ground. “It’s so QUIET,” says the dragon. “I can hear my TOES.”' : 'Far below, the train goes through, and she pricks up her ears. “Is that a BIRD?” says the dragon.' }[g.motive]}
 
 “So,” says Karl. He’s flat on his back in the snow, barefoot, with his long brown hair all over the place and a cat wearing a tiara and sunglasses sitting on his face. “That was plan C.”
 
@@ -565,7 +570,7 @@ const CARDS = [
 	(g) => (g.flags.artax ? ['The horse', 'has his own stone now. You bring the flowers yourself.'] : g.seen['swamp.saved'] ? ['The horse', 'lives in a meadow without a single drop of standing water. You tell him every day.'] : null),
 	(g) => (g.flags.citadel ? ['Cid', 'fixed everything on the list, and was absolutely miserable until something fell off.'] : null),
 	(g) => (bard(g) ? ['The band', 'got back together. It was you. It was always going to be you. The hair went on without you, and it has a career of its own now.'] : [mate(g).name, { Ferris: 'gave everything back, one door after the other, and got invited to stay for dinner at every single one. He’s only stolen one thing since then, and it was a red cart, and it was for a friend.', Carlton: 'finished the dance for the dragon. He only danced it once, up on the peak, alone, in the snow. The people who saw it say that they aren’t sad anymore, and they can’t explain why.', Willow: 'read all of the books again, and wrote a different last page into every one of them.', Sarah: 'still does her pull-ups. But she sleeps now, with both eyes closed, next to a fence, with children on the other side.' }[mate(g).name]]),
-	(g) => [g.hero.name, `needed ${g.day} days, died ${g.deaths === 0 ? 'not once' : g.deaths === 1 ? 'once' : `${g.deaths} times`}, and opened a small bar in ${placeById[g.start].name}. It’s clean and well lighted. When people ask about the dragon, you pour them something, look out of the window for a while, and say: “It was the friends we made along the way.” It’s a terrible line. It’s also true.`],
+	(g) => [g.hero.name, `needed ${g.day} days, ${g.deaths === 0 ? 'never died' : g.deaths === 1 ? 'died once' : `died ${g.deaths} times`}, and opened a small bar in ${placeById[g.start].name}. It’s clean and well lighted. When people ask about the dragon, you pour them something, look out of the window for a while, and say: “It was the friends we made along the way.” It’s a terrible line. It’s also true.`],
 ];
 const cards = (g) => CARDS.map((f) => f(g)).filter(Boolean);
 scene('cards', {

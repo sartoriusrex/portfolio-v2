@@ -12,7 +12,7 @@ import '../../lib/adventure/story/index.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { paint, placeLegend, placePicture, regionPicture, worldPicture } from '../../lib/adventure/maps.js';
 import { ARMOR, bonus, CLASSES, GEAR, ITEMS, MATES, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
-import { fileName, fromFile, KEEP_DAYS, readSaves, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
+import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { ARROWS, flewAway, HELP, holdTimers, NO_AIM, pickAndSave, tellGame, toward, usable, useNow } from './shared.js';
@@ -65,7 +65,7 @@ export function openAdventure({ onClose } = {}) {
 	function save() {
 		if (!g) return;
 		saves.slots[slot] = g;
-		saved = writeSaves(saves);
+		saved = writeSaves(saves, slot);
 	}
 	const show = (p) => {
 		page = p;
@@ -141,6 +141,7 @@ export function openAdventure({ onClose } = {}) {
 	const titlePage = {
 		esc: close,
 		draw: () => {
+			refresh(saves);
 			const games = saves.slots.map((s, i) => ({ s, i })).filter((x) => x.s);
 			const free = saves.slots.findIndex((s) => !s);
 			return [
@@ -162,7 +163,7 @@ export function openAdventure({ onClose } = {}) {
 	const deletePage = {
 		esc: () => show(titlePage),
 		draw: () => [heading('Delete a game'), el('p', {}, 'Which one? It can’t be undone.'), choices([
-			...saves.slots.map((s, i) => s && { t: `${s.hero.name} the ${CLASSES[s.hero.cls].name}, day ${s.day}`, go: () => { saves.slots[i] = null; writeSaves(saves); show(titlePage); } }).filter(Boolean),
+			...saves.slots.map((s, i) => s && { t: `${s.hero.name} the ${CLASSES[s.hero.cls].name}, day ${s.day}`, go: () => { saves.slots[i] = null; writeSaves(saves, i); show(titlePage); } }).filter(Boolean),
 			{ t: 'None of them', go: () => show(titlePage) },
 		])],
 	};
@@ -174,7 +175,7 @@ export function openAdventure({ onClose } = {}) {
 			if (!f) return show({ esc: () => show(titlePage), draw: () => [heading('That didn’t work'), el('p', {}, 'This file isn’t a saved adventure, or it’s from a different version.'), choices([{ t: 'Back', go: () => show(titlePage) }])] });
 			for (const [c, n] of Object.entries(f.wins)) saves.wins[c] = Math.max(saves.wins[c] ?? 0, n);
 			saves.slots[into] = f.game;
-			writeSaves(saves);
+			writeSaves(saves, into);
 			play(into);
 		});
 		input.click();
@@ -191,7 +192,13 @@ export function openAdventure({ onClose } = {}) {
 		};
 		const begin = () => {
 			g = newGame({ name, cls, rolls, seed: Math.floor(Math.random() * 2 ** 31) });
-			slot = into;
+			refresh(saves);
+			const free = saves.slots.findIndex((s) => !s);
+			if (free < 0) {
+				g = null;
+				return show(titlePage);
+			}
+			slot = free;
 			tellGame(g);
 			save();
 			show(gamePage);
@@ -223,7 +230,10 @@ export function openAdventure({ onClose } = {}) {
 		return namePage;
 	}
 	function play(i) {
+		refresh(saves);
+		if (!saves.slots[i]) return show(titlePage);
 		slot = i;
+		ask = null;
 		g = saves.slots[i];
 		tellGame(g);
 		save();

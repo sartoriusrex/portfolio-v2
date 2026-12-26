@@ -45,7 +45,7 @@ Your companion has been reading over your shoulder the whole time. “What man?�
 scene('start.hemingway.sealed', {
 	text: `You put the letter in your coat. It is heavy for a letter. It is heavy the way all honest work is heavy.
 
-The barman nods. “The mayor of Bayside pays,” he says. “That’s northeast, where the river goes. You take the road north, and then you take the road east. There’s no other road. There was one, but it got eaten.”`,
+The bartender nods. “The mayor of Bayside pays,” he says. “That’s northeast, where the river goes. You take the road north, and then you take the road east. There’s no other road. There was one, but it got eaten.”`,
 	options: [{ t: 'Nod back. That’s how it’s done here', to: 'town' }],
 });
 scene('start.hemingway.horse', {
@@ -54,11 +54,11 @@ scene('start.hemingway.horse', {
 
 There’s a tag on the bridle that says ARTAX. He’s white, and kind, and he looks at you with complete and total trust.
 
-“Don’t ride him into the Swamp of Sadness,” says the barman.
+“Don’t ride him into the Swamp of Sadness,” says the bartender.
 
 “Why would we do that?”
 
-“People do,” says the barman, and goes on polishing a glass that’s been clean for a while now.
+“People do,” says the bartender, and goes on polishing a glass that’s been clean for a while now.
 
 He takes the letter. Somebody else will carry it.`,
 	options: [{ t: 'Pat the horse', to: 'town' }],
@@ -124,6 +124,7 @@ scene('start.casper.sax', {
 	enter: (g) => {
 		g.hero.stats.charm += 1;
 		g.flags.sax = true;
+		pass(g, 12);
 		note(g, 'Charm +1. Nobody can say why.', 'good');
 	},
 	text: `So you go and stand next to him. He’s oiled. He doesn’t stop playing. Behind you there’s an entire town on fire, and in front of you there’s only this man, and his hips, and that melody.
@@ -144,7 +145,7 @@ You’re in Kapa, where nobody says hello. They ask you how the waves are, and t
 
 ${mateLine(g)}
 
-A ship comes drifting in on one of them, with nobody on deck. At first you think that its sails are black, but they’re not black, they’re ash, and they go on being sail-shaped right up until the wind changes its mind.
+A ship comes drifting in on one of the waves, with nobody on deck. At first you think that its sails are black, but they’re not black, they’re ash, and they go on being sail-shaped right up until the wind changes its mind.
 
 Nobody in the water even turns around.
 
@@ -220,10 +221,11 @@ You’re sorry. You’re so sorry.`,
 
 const LAST = {
 	rabbit: 'It was just a rabbit. And that’s what they’re going to put on the stone, too. JUST A RABBIT.',
-	librarian: 'You were asked to be quiet. Well, you’re quiet now.',
+	librarian0: 'You were asked to be quiet. Well, you’re quiet now.',
 	xenomorph: 'In a mine, as it turns out, everybody can hear you scream.',
 	karen: 'You’ve been spoken to by the manager.',
 	terminator: 'He did say that he’d be back. You never said that you would be.',
+	trumpalone: 'You got rid of all of his friends first, and then you lost to him anyway. He’s going to tell everybody. He’s already telling everybody.',
 	trumpmaga: 'You just lost to Donald Trump, Karen, and a man who only ever hit himself. We won’t tell anybody.',
 	trump: 'He says he won. He says it was the biggest win anybody has ever seen, and for once in his life he’s right.',
 	predator: 'The last thing you see is yourself, upside down, in a mask.',
@@ -287,11 +289,11 @@ scene('road.ambush', {
 			];
 		return [
 			{ t: 'Fight', fight: a, to: 'road.won' },
-			{ t: `Talk to ${one ? 'it' : 'them'}`, roll: ['charm', one ? 17 : 14], to: 'road.talked', no: 'road.badtalk' },
+			{ t: `Talk to ${a === 'camper' ? 'him' : one ? 'it' : 'them'}`, roll: ['charm', one ? 17 : 14], to: 'road.talked', no: 'road.badtalk' },
 			{ t: 'Sneak past', note: (h) => (h.hero.gear.includes('cloak') ? 'the Cloak helps' : ''), roll: ['dexterity', g.hero.gear.includes('cloak') ? 10 : 15], to: 'road.snuck', no: 'road.caught' },
 			{ t: 'Pay them', when: () => ['bandits', 'robbers', 'goblins'].includes(a), cost: Math.max(15, Math.round(g.hero.gold * 0.15)), to: 'road.paid' },
-			{ t: 'Let the Sicilian handle it', when: (h) => h.flags.sicilian === true, do: (h) => (h.flags.sicilian = 'used'), to: 'road.wits' },
-			{ t: 'Outrun them', when: (h) => h.trip?.ride === 'horse', roll: ['speed', 12], to: 'road.outrun', no: 'road.caught' },
+			{ t: 'Let the Sicilian handle it', when: (h) => h.flags.sicilian === true && ['bandits', 'robbers', 'goblins'].includes(a), do: (h) => (h.flags.sicilian = 'used'), to: 'road.wits' },
+			{ t: `Outrun ${a === 'camper' ? 'him' : one ? 'it' : 'them'}`, when: (h) => h.trip?.ride === 'horse', roll: ['speed', 12], to: 'road.outrun', no: 'road.caught' },
 		];
 	},
 });
@@ -343,13 +345,14 @@ scene('road.talked', {
 		wolves: 'You ask how the game went on Friday, and an hour later you know everybody’s average, and you finally get to leave.',
 		mummies: 'They only wanted to know what year it is, so you tell them. They have to sit down in the sand for a moment.',
 		robbers: '“You’re not cops?” You’re not. Nixon takes off his mask, and underneath it he’s maybe nineteen. You tell him to go home, and you know, he just might.',
+		camper: 'He doesn’t say anything. He never does. So you do the talking, about how it must get pretty lonely out here, and how that mask looks itchy. He tilts his head. Then he puts down the machete, very slowly, and picks you a flower.',
 		crabs: 'They don’t actually want to fight. They want somebody to ask them what it’s like to be a crab, and nobody ever does.',
 	})[g.ambush] ?? 'You talk to it slowly, with your hands open, and to everybody’s surprise, including its own, it listens. Then it wanders off to wherever things like that go.',
 	options: after,
 });
 scene('road.badtalk', { title: 'On the road', text: 'You open with a joke. It isn’t the right joke. It’s possible that there was no right joke.', options: (g) => [{ t: 'Fight', fight: g.ambush, to: 'road.won' }] });
-scene('road.snuck', { title: 'On the road', text: (g) => (g.hero.gear.includes('cloak') ? 'Two sets of footprints walk right past them, all by themselves. One of them frowns down at the footprints for a while, and then decides that he hasn’t seen anything and doesn’t want to talk about it.' : 'You go from tree to tree on your tiptoes, for what feels like about a week, and nobody steps on a twig. Not one twig! It’s a miracle, and nobody is ever going to hear about it.'), options: after });
+scene('road.snuck', { title: 'On the road', text: (g) => (g.hero.gear.includes('cloak') ? 'A few sets of footprints walk right by, all by themselves. The footprints get a long, hard look, and then it’s decided that nobody has seen anything and nobody wants to talk about it.' : 'You sneak by on your tiptoes, for what feels like about a week, and nobody steps on a twig. Not one twig! It’s a miracle, and nobody is ever going to hear about it.'), options: after });
 scene('road.caught', { title: 'On the road', text: (g) => pick(g, ['A twig. There’s always a twig.', `${mate(g).name} sneezes.`, 'You’re being very, very quiet. Your bag, which is full of little glass bottles, is not.']), options: (g) => [{ t: 'Fight. They go first', fight: g.ambush, edge: { surprised: true }, to: 'road.won' }] });
 scene('road.wits', { title: 'On the road', text: 'The Sicilian steps out from behind you. You’d completely forgotten that he was there. He hadn’t.\n\nHe puts two cups on a flat stone, and then he talks for four minutes straight without breathing in once. Australia comes up. By the end of it nobody knows anymore whose cup is whose, or who started this, or why they ever got into robbing people for a living.\n\nThey drink. They fall over.\n\n“INCONCEIVABLE!” says the Sicilian. “It WORKED!” He’s so surprised that he has to go home and lie down.', options: after });
 scene('road.paid', { title: 'On the road', text: 'You pay, and they give you a receipt, and you honestly can’t tell if that makes it better or worse.', options: after });
-scene('road.outrun', { title: 'On the road', text: 'You lean forward, the horse gets the idea, and for a while there’s nothing but wind. Somewhere behind you somebody is using words that you’re going to have to look up.', options: after });
+scene('road.outrun', { title: 'On the road', text: 'You lean forward, the horse gets the idea, and for a while there’s nothing but wind. Somewhere behind you there’s a noise, and it’s a very disappointed noise.', options: after });

@@ -27,8 +27,25 @@ export function readSaves() {
 		wins: cleanWins(s?.wins),
 	};
 }
-/** @param {Saves} s @returns {boolean} false if this browser does not allow it */
-export function writeSaves(s) {
+/** Takes over what another tab has saved in the meantime. Only while no game is open. @param {Saves} s */
+export function refresh(s) {
+	if (!stored()) return;
+	const now = readSaves();
+	s.slots = now.slots;
+	mergeWins(s, now.wins);
+}
+const mergeWins = (s, wins) => Object.entries(wins).forEach(([c, n]) => (s.wins[c] = Math.max(s.wins[c] ?? 0, n)));
+/**
+ * @param {Saves} s
+ * @param {number} [slot] only this game has changed: the others are left as another tab may have saved them
+ * @returns {boolean} false if this browser does not allow it
+ */
+export function writeSaves(s, slot) {
+	const now = slot === undefined ? null : stored();
+	if (now?.v === s.v && Array.isArray(now.slots)) {
+		s.slots = s.slots.map((g, i) => (i === slot ? g : works(now.slots[i]) ? now.slots[i] : null));
+		mergeWins(s, cleanWins(now.wins));
+	}
 	try {
 		localStorage.setItem(KEY, JSON.stringify(s));
 		localStorage.setItem(AT, String(Date.now()));

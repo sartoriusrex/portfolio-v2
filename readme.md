@@ -65,7 +65,7 @@ Run `npm run build` and `npm run check` before every commit. `check` should repo
 - **Every push costs Netlify build minutes.** Work on a feature branch, batch the
   commits, and push only when I ask for it. Agents: commit, never push.
 - Issues and plans live in GitHub issues on `sartoriusrex/portfolio-v2` (for example
-  #46 Deus Mode, #48 the planned D&D adventure).
+  #46 Deus Mode, #48 the D&D adventure).
 
 ## Project layout
 
@@ -471,7 +471,7 @@ the Goat to 50%). The player never slows. Hearts, Solitaire and Noodle Maze aren
 affected. Games read `bulletTimeActive()` live, draw `drawSlowBadge()` in the HUD,
 store `slow: true` on scores and show `slowMark()` (⏱). Green "⏱ BULLET m:ss" badge on
 every page, stacked under the Deus one. `pauseBulletTime` / `resumeBulletTime`
-exist for the D&D adventure; nothing calls them yet.
+stop and restart its clock while somebody plays the adventure.
 
 ## Secrets, the Goat and other site-wide surprises
 

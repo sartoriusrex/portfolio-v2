@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { act, actions, die, figures, matesOf, newHero, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
 import '../src/lib/adventure/story/index.js';
+import { choose, destinations, fare, newGame, onward, travel, view } from '../src/lib/adventure/game.js';
 import { ECHOES } from '../src/lib/adventure/story/echoes.js';
 import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
 
@@ -90,4 +91,45 @@ assert.equal(b.order[0], b.them[1].id); // always first, or nobody would see wha
 for (const odd of Object.keys(ODD)) for (const fight of ['bandits', 'camper']) assert.ok(start({}, { fight, edge: { odd } }).them.length);
 const known = ['cheat-log.js', 'achievements.js'].flatMap((f) => [.../(?:ALL_CHEATS|SECRETS) = \[([^\]]*)\]/.exec(readFileSync(new URL(`../src/lib/${f}`, import.meta.url), 'utf8'))[1].matchAll(/^\s*'([^']+)'/gm)].map((m) => m[1]));
 assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
+// The fare is paid once, a walk has nights, and there is a second try against the bosses of the road.
+{
+	const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+	g.hero.gold = 500;
+	g.at = 'bayside';
+	g.scene = 'travel';
+	const to = destinations(g).find((d) => d.rides.includes('carriage') && d.km > 90 && fare(g, d.km, 'carriage') < 500);
+	Object.assign(g, { going: to, scene: 'ride' });
+	const i = view(g).options.findIndex((o) => o.t === 'By carriage');
+	const price = fare(g, to.km, 'carriage');
+	choose(g, i);
+	assert.ok(g.hero.gold >= 500 - price && g.trip !== undefined, 'paid once');
+	const w = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+	w.at = 'bayside';
+	const far = destinations(w).filter((d) => d.km >= 135)[0];
+	const from = w.day * 24 + w.hour;
+	travel(w, far.id, 'walk');
+	while (w.trip) onward(w);
+	assert.ok(w.day * 24 + w.hour - from >= far.km / 4.5 + 9 * Math.floor(far.km / 45) - 2, 'nights');
+}
+// Two tabs: saving one game leaves the one from the other tab alone, and no win gets lost.
+{
+	const box = new Map();
+	globalThis.localStorage = /** @type {any} */ ({ getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) });
+	const { readSaves, refresh, writeSaves } = await import('../src/lib/adventure/saves.js');
+	const game = (name, seed) => newGame({ name, cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed });
+	const [one, two] = [readSaves(), readSaves()];
+	one.slots[0] = game('One', 1);
+	writeSaves(one, 0);
+	two.slots[1] = game('Two', 2);
+	two.wins.thief = 1;
+	writeSaves(two, 1);
+	one.slots[0].day = 9;
+	writeSaves(one, 0);
+	const now = readSaves();
+	assert.deepEqual(now.slots.map((g) => g?.hero.name ?? null), ['One', 'Two', null]);
+	assert.equal(now.slots[0].day, 9);
+	assert.equal(now.wins.thief, 1);
+	refresh(two);
+	assert.equal(two.slots[0].day, 9);
+}
 console.log(`ok: ${fights} fights with every action, and the special rules`);

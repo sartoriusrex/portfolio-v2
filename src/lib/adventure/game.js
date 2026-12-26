@@ -187,13 +187,12 @@ export function destinations(g) {
 }
 export const fare = (g, km, ride) => (ride === 'walk' || (ride === 'horse' && g.flags.horse) ? 0 : price(g, Math.max(5, km * RIDES[ride].per)));
 
-/** Sets off. The way is cut into stretches of about 45 km; things happen on them. */
+/** Hours on the road, without the nights. */
+export const roadHours = (g, km, ride) => km / (RIDES[ride].speed * (g.flags.wallDown ? 1.2 : 1));
+/** Sets off. The fare is paid by the choice that calls this (its cost). The way is cut into stretches of about 45 km; things happen on them. */
 export function travel(g, to, ride) {
 	const km = distances(g.at)[to];
-	const cost = fare(g, km, ride);
-	if (cost > g.hero.gold) return note(g, 'You can’t pay for that.', 'bad');
-	if (cost) gold(g, -cost);
-	g.trip = { from: g.at, to, ride, km, left: km };
+	g.trip = { from: g.at, to, ride, km, left: km, awake: 0 };
 	stretch(g);
 }
 function stretch(g) {
@@ -203,13 +202,15 @@ function stretch(g) {
 		const step = Math.min(t.left, 45);
 		t.left -= step;
 		// Nobody walks through the night: camp, and get some health and magic back.
-		let hours = step / (r.speed * (g.flags.wallDown ? 1.2 : 1));
+		let hours = roadHours(g, step, t.ride);
+		t.awake = (t.awake ?? 0) + hours;
 		if (step / r.speed > 4 && t.ride !== 'train') {
 			const f = figures(g.hero);
 			g.hero.hp = Math.min(f.maxHp, g.hero.hp + Math.round(f.maxHp * 0.3));
 			g.hero.mp = Math.min(f.maxMp, g.hero.mp + Math.round(f.maxMp * 0.3));
 		}
-		if (hours > 10) hours += 9;
+		// A night's sleep after every ten hours on the road.
+		while (t.awake >= 9.99) (hours += 9), (t.awake -= 10);
 		pass(g, Math.max(1, Math.round(hours)));
 		if (t.ride === 'train') {
 			const d = die(g, 20);
@@ -404,6 +405,8 @@ function died(g, fight) {
 	const f = figures(g.hero);
 	Object.assign(g.hero, { hp: f.maxHp, mp: f.maxMp });
 	g.trip = null;
+	// The bosses you meet on the road come back for a second try, but not right away.
+	g.flags.rematch = { ...g.flags.rematch, [fight]: g.day + 5 };
 	// The sled takes you a long way down.
 	if (fight === 'dragon') Object.assign(g, { inn: 'hemingway' }, { flags: { ...g.flags, lostDragon: true, surprise: false } });
 	g.at = g.inn;

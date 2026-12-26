@@ -1,6 +1,6 @@
 // The seven side quests. Each one hangs on spots of the towns (VISITS) and ends
 // with finish(g, id).
-import { arrive, bard, begin, clue, finish, give, go, gold, has, health, is, mate, note, pass, pick, price, scene, take, VISITS } from '../game.js';
+import { arrive, bard, begin, clue, finish, give, go, gold, has, health, is, mate, night, note, pass, pick, price, scene, take, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 import { WEAPONS } from '../rules.js';
 
@@ -48,7 +48,7 @@ scene('fire.wind', { title: 'The fire', enter: (g) => pass(g, 4), text: 'You lic
 scene('fire.magic', { title: 'The fire', enter: (g) => pass(g, 2), text: 'You explain to the fire that, if you look at it the right way, it’s really just a very excited kind of water. This takes a while. It’s not a bright fire, in that sense.\n\nBut slowly it comes around, and then the old town isn’t burning anymore. For about a minute, it’s raining upwards.', options: burnt });
 scene('fire.pray', { title: 'The fire', enter: (g) => pass(g, 3), text: 'You kneel down in the street and ask for rain, and nothing happens. You ask again, politely this time, and nothing happens. So you mention, just in passing, how many of the people here give to the collection.\n\nIt rains so hard that the fish swim up the street to have a look.', options: burnt });
 scene('fire.sing', { title: 'The fire', enter: (g) => pass(g, 3), text: 'You sing something slow, and people stop running. The wind stops, too, because it wants to hear this. The fire gets smaller and smaller, swaying a little from side to side, like a lighter at a concert.\n\nOn the last note it goes out, and four hundred people hold up their buckets and scream your name.', options: burnt });
-scene('fire.bad', { title: 'The fire', enter: (g) => (health(g, -16), pass(g, 8)), text: 'It’s a good idea. It’s just a good idea for a different fire.\n\nAnother street goes. You keep at it anyway, with no plan and a wet blanket, for eight hours, until your eyebrows are only a memory. By morning the fire is exhausted, and so are you, but it quits first.', options: burnt });
+scene('fire.bad', { title: 'The fire', enter: (g) => (health(g, -16), pass(g, 8)), text: 'It’s a good idea. It’s just a good idea for a different fire.\n\nAnother street goes. You keep at it anyway, with no plan and a wet blanket, for eight hours, until your eyebrows are only a memory. In the end the fire is exhausted, and so are you, but it quits first.', options: burnt });
 scene('fire.fall', { title: 'The fire', enter: (g) => (health(g, -24), pass(g, 6)), text: 'You reach the roof. The roof, unfortunately, doesn’t reach you.\n\nYou come down through floors thirty-nine to thirty-six, and after that you leave the building with what’s left of your dignity: by the stairs, barefoot, over glass. Then the tank bursts all by itself, probably from secondhand embarrassment, and it works, and nobody is ever going to believe that this was the plan.', options: burnt });
 scene('fire.smoke', {
 	title: 'In the smoke',
@@ -78,7 +78,7 @@ scene('fire.store', {
 	title: 'In front of the general store',
 	enter: (g) => {
 		if (g.hero.armor.id !== 'mithril' && g.hero.armor.id !== 'xeno') give(g, 'fireproof');
-		else g.flags.overalls = true;
+		else note(g, 'Your own armor is better, so you give the overalls to somebody with a bucket.', 'dim');
 		finish(g, 'fire');
 	},
 	text: `“BUCKETS!” yells the man in the doorway. The door itself is gone, and so is most of the store. “LOVELY BUCKETS! ONE CAREFUL OWNER!”
@@ -123,7 +123,7 @@ scene('squad.boat', {
 		{ t: 'Nowhere, thank you', to: 'spot' },
 	],
 });
-scene('squad.up', { title: 'Up the river', enter: (g) => (pass(g, 14), (g.flags.gate = true)), text: 'They sing while they row, and all of the songs are about ducks, except for one, and that one’s about a goose, and it’s so sad that nobody rows during the last verse.\n\nBy evening the Horns are standing right in front of you, black, with snow on their shoulders. There’s a light on the highest peak. It’s moving.\n\n“This is as far as we go,” says the biggest one. “Up there it’s a different bird.”', options: [{ t: 'Get out at the foot of Crom’s Peak', do: (g) => arrive(g, 'crom') }] });
+scene('squad.up', { title: 'Up the river', enter: (g) => (pass(g, 14), (g.flags.gate = true)), text: 'They sing while they row, and all of the songs are about ducks, except for one, and that one’s about a goose, and it’s so sad that nobody rows during the last verse.\n\nAnd then the Horns are standing right in front of you, black, with snow on their shoulders. There’s a light on the highest peak. It’s moving.\n\n“This is as far as we go,” says the biggest one. “Up there it’s a different bird.”', options: [{ t: 'Get out at the foot of Crom’s Peak', do: (g) => arrive(g, 'crom') }] });
 scene('squad.rude', { title: 'It goes quiet', text: 'You say it. Somebody drops an oar.\n\n“You’re tired,” says the biggest one, slowly. “You’ve come a long way. We didn’t hear that.” And everybody starts breathing again.', options: [{ t: 'Apologize', to: 'spot' }, { t: 'Say it again, with gestures', to: 'squad.ruder' }] });
 scene('squad.ruder', {
 	title: 'It goes very quiet',
@@ -288,14 +288,14 @@ scene('miri.talk', {
 	title: 'Miri',
 	enter: (g) => {
 		g.flags.metMiri = true;
-		if (g.motive === 'egg') clue(g, 'egg2', 'Miri flies at night. She has seen short people with lamps carry something round and warm out of a cave on Crom’s Peak, to the southwest.');
+		if (g.motive === 'egg') clue(g, 'egg2', 'Miri flies at night. She has seen short people with lamps carry something round, wrapped in a blanket, out of a cave on Crom’s Peak, to the southwest.');
 		else clue(g, 'shine', 'Miri flies at night. She says that the dragon doesn’t sleep, but sits in front of her cave and counts something, over and over.');
 	},
-	text: (g) => `“I’m Miri,” she says. “I used to teach painting.”
+	text: (g) => `“${g.seen['miri.bite'] ? '' : 'I’m Miri. '}I used to teach painting,” she says.
 
-She tells you everything, and it takes a while, and she keeps apologizing for how long it’s taking. There is a cure. She found it in one of her books, and it’s the very same mushrooms, boiled, with nothing. “That’s the stupid part,” says Miri. “I was on my way to get them.”
+She tells you everything, and it takes a while, and she keeps apologizing for how long it’s taking. There is a cure. She found it in one of her books, and it’s mushrooms, the glowing kind from the swamp, boiled, with nothing. “That’s the stupid part,” says Miri. “I was on my way to pick some, for a goat I know, when a beetle bit me.”
 
-She looks up. “I see things, at night, from up there. ${g.motive === 'egg' ? 'There were short men with lamps, at the dragon’s cave, and they were carrying something out. It was round, and they’d wrapped it in a blanket.' : 'The dragon doesn’t sleep. She just sits in front of her cave and counts something, over and over, and it never comes out right.'}”`,
+She looks up. “I see things, at night, from up there. ${g.motive === 'egg' ? 'There were short men with lamps, at the dragon’s cave, and they were carrying something out. It was round, and they’d wrapped it in a blanket, and they took it southwest.' : 'The dragon doesn’t sleep. She just sits in front of her cave and counts something, over and over, and it never comes out right.'}”`,
 	options: [
 		{ t: 'Promise her the mushrooms', do: (g) => (g.flags.miriPromise = true), to: 'miri.promise' },
 		{ t: 'Give her the mushrooms', when: (g) => has2(g), to: 'miri.save' },
@@ -331,9 +331,9 @@ scene('miri.save', {
 		finish(g, 'miri');
 		goatAngry(g);
 	},
-	text: `She boils them, and she drinks it all down. It must taste horrible, because she makes a face like a little kid, and then her cheeks turn pink, and she walks over and opens the curtains.
+	text: (g) => `She boils them, and she drinks it all down. It must taste horrible, because she makes a face like a little kid, and then her cheeks turn pink, and she walks over and opens the curtains.
 
-It’s morning. She stands there in the light with her arms out for so long that eventually you go and make the coffee.
+${night(g) ? 'It’s still dark out, so you sit there and wait, all three of you, until the sun finally comes over the hill.' : 'It’s broad daylight.'} She stands there in the light with her arms out for so long that eventually you go and make the coffee.
 
 “I have something for you,” she says. “I don’t need to hide anymore.” It’s a cloak, or else it’s nothing, because it’s really hard to look at. “Nobody can see you in it. They can hear you, though. And smell you. And you’ll leave footprints. But if it tears, it gets better all by itself.” She thinks about that. “So do I.”
 
@@ -397,10 +397,10 @@ A thousand people turn around and look at you.`,
 		{ t: '“Wonderwall”', to: 'wedding.wonderwall' },
 	],
 });
-scene('wedding.ballad', { title: 'The wedding', text: 'You close your eyes. You turn around, slowly, although nobody asked you to. Every now and then, you fall apart. By the second chorus there’s wind, and there are candles and doves, and nobody has the faintest idea where any of it is coming from.\n\nBy the end you’re down on your knees, and so are eleven of the guests, and the prince is blowing his nose into a flag.', options: [{ t: 'Take a bow', to: 'wedding.vault' }] });
+scene('wedding.ballad', { title: 'The wedding', text: 'You close your eyes. You turn around, slowly, although nobody asked you to. Every now and then, you fall apart. By the second chorus there’s wind, and there are candles and doves, and nobody has the faintest idea where any of it is coming from.\n\nBy the end you’re down on your knees, and so are half of the guests, and the prince is blowing his nose into a flag.', options: [{ t: 'Take a bow', to: 'wedding.vault' }] });
 scene('wedding.bride', {
 	title: 'The wedding',
-	enter: (g) => clue(g, 'vault', g.motive === 'hoard' ? 'The bride of Prince Mastro: his gold isn’t his. He had it carried out of a cave on Crom’s Peak while SHE was asleep. All of it.' : 'The bride of Prince Mastro: she’s never seen where his gold comes from, but it isn’t from a cave. She looked.', g.motive),
+	enter: (g) => clue(g, 'vault', g.motive === 'hoard' ? 'The bride of Prince Mastro: his gold isn’t his. He had it carried out of a cave on Crom’s Peak while SHE was asleep. All of it.' : 'The bride of Prince Mastro: she followed his gold once. It doesn’t come out of a cave. It’s all just taxes.', g.motive),
 	text: (g) => `You sing it to her, and only to her. It’s about a small house with a window, and somebody who asks you how your day was, and then listens.
 
 For a while nobody claps. The sea does it for them.
@@ -428,7 +428,7 @@ But the gold isn’t what you’re looking at. Hanging on the wall behind it is 
 He sees you looking, and for a second there’s something almost clever in those small eyes. “Ah,” says Prince Mastro. “One thing. The gold, as much as you can carry. Or THAT. Not both. I’m generous, I’m not an idiot.”`,
 	options: [
 		{ t: 'The gold', note: 'a ridiculous amount', do: (g) => (g.flags.mastroGold = true), to: 'wedding.gold' },
-		{ t: (g) => WEAPONS[overWeapon(g)].name, note: 'the best weapon you’ll ever hold', do: (g) => give(g, overWeapon(g)), to: 'wedding.weapon' },
+		{ t: (g) => WEAPONS[overWeapon(g)].name, note: 'the best weapon you’ve ever held', do: (g) => give(g, overWeapon(g)), to: 'wedding.weapon' },
 	],
 });
 scene('wedding.gold', { title: 'The vault', enter: (g) => (gold(g, 2500), finish(g, 'wedding')), text: (g) => `You carry as much as you can, and then you empty out your boots and carry some more.${g.motive === 'hoard' ? '\n\nOn your way out you take a closer look at one of the cups. There are marks on it, small and even, going all the way around. They’re the marks of teeth, and those teeth have held it very gently, many, many times.' : ''}`, options: back });
@@ -483,8 +483,8 @@ visit('shermer', 1, { when: (g) => g.quests.gang === 'open' && !(g.flags.dusty &
 scene('gang.report', { title: 'Mikey', text: (g) => { const left = [!g.flags.dusty && 'Dusty is at his girlfriend’s house, two doors down. “I’m not going in there,” says Mikey.', !g.flags.luke && 'Luke is at the library in Bayside.', !g.flags.bill && 'Bill took the short way through the forest. Somebody at the Double Deuce might have seen him.'].filter(Boolean); return `“Status?” says Mikey.\n\n${left.join('\n\n')}`; }, options: [{ t: 'Go on', to: 'spot' }] });
 visit('shermer', 2, { when: (g) => g.quests.gang === 'open' && !g.flags.dusty, t: 'Knock on the door', to: 'gang.door' });
 visit('shermer', 2, { when: (g) => g.quests.gang === 'open' && !g.flags.dusty, t: 'Throw pebbles at the attic window', roll: ['dexterity', 11], to: 'gang.dusty', no: 'gang.window' });
-scene('gang.door', { title: 'The girlfriend’s house', text: 'The door opens, and the father fills it completely. He’s sharpening a knife on a whetstone, and he doesn’t stop just because you’re here.\n\n“She’s studying,” he says. “Alone.”\n\nFrom upstairs comes a sound like somebody pulling a boot out of the mud.', options: [{ t: 'Explain that you’re here about a missing child', roll: ['charm', 14], to: 'gang.dusty', no: 'gang.father' }, { t: 'Say that it must be the wrong house', to: 'spot' }] });
-scene('gang.father', { title: 'The girlfriend’s house', enter: (g) => health(g, -8), text: '“MISSING,” says the father, “is what YOU are going to be.”\n\nYou leave through the hedge.', options: [{ t: 'Try something else', to: 'spot' }] });
+scene('gang.door', { title: 'The girlfriend’s house', text: 'The door opens, and the father fills it completely. He’s sharpening a knife on a whetstone, and he doesn’t stop just because you’re here.\n\n“She’s studying,” he says. “Alone.”\n\nFrom upstairs comes a sound like somebody pulling a boot out of the mud.', options: [{ t: 'Explain that you’re here about a missing child', roll: ['charm', 14], do: (g) => (g.flags.byDoor = true), to: 'gang.dusty', no: 'gang.father' }, { t: 'Say that it must be the wrong house', to: 'spot' }] });
+scene('gang.father', { title: 'The girlfriend’s house', enter: (g) => (health(g, -8), (g.flags.byDoor = false)), text: '“MISSING,” says the father, “is what YOU are going to be.”\n\nYou leave through the hedge.', options: [{ t: 'Try something else', to: 'spot' }] });
 scene('gang.window', { title: 'The girlfriend’s house', text: 'The first pebble hits the wall, and the second one hits a cat. The third one goes right through the living room window, and inside you can hear the whetstone stop.', options: [{ t: 'Run around the block, and come back whistling', do: (g) => pass(g, 1), to: 'spot' }] });
 scene('gang.dusty', {
 	title: 'The attic',
@@ -492,7 +492,7 @@ scene('gang.dusty', {
 		g.flags.dusty = true;
 		give(g, 'lipstick');
 	},
-	text: `The window opens, and a boy looks out. His hair is standing straight up, and there’s lipstick on his chin, on his ear, and, for some reason, on his elbow.
+	text: (g) => `${g.flags.byDoor ? 'The father thinks about it. Then he yells something up the stairs, without letting go of the knife. Above your head a' : 'The'} window opens, and a boy looks out. His hair is standing straight up, and there’s lipstick on his chin, on his ear, and, for some reason, on his elbow.
 
 “We were just talking,” says Dusty.
 
@@ -527,10 +527,10 @@ const learn = (g) => {
 	}
 	g.flags.luke = true;
 };
-scene('gang.luke', { title: 'The library of Bayside', enter: learn, text: '“Five more minutes,” says Luke.\n\nThen he sits up with an entire paragraph printed on his cheek and starts talking as if he’d never stopped. “It only has four spells, but each of them has an INTRODUCTION, and you can only ever learn one, it depends on who you are, look, THIS one’s yours.”\n\nAnd it is. The letters even scoot over a little to make room for you.\n\n“What day is it?” says Luke. You tell him, and he goes white. “MIKEY,” he says, and he’s gone.', options: [{ t: 'Close the book. Quietly', to: 'gang.check' }] });
-scene('gang.slide', { title: 'The library of Bayside', enter: learn, text: 'One finger goes under the chin, the other hand goes on the book, and you breathe out.\n\nIt slides. His head comes down on the table with a small, soft thud, and he smiles in his sleep.\n\nYou read all night long by the light of the green lamp. By morning you know something that you didn’t know before, and Luke is awake and staring at you.\n\n“That was the coolest thing I’ve ever slept through,” he says.', options: [{ t: 'Send him home', to: 'gang.check' }] });
+scene('gang.luke', { title: 'The library of Bayside', enter: learn, text: (g) => '“Five more minutes,” says Luke.\n\nThen he sits up with an entire paragraph printed on his cheek and starts talking as if he’d never stopped. “It only has four spells, but each of them has an INTRODUCTION, and you can only ever learn one, it depends on who you are, look, THIS one’s yours.' + (bard(g) ? ' And this one. And this one. And... huh.”\n\nAll four of them are yours. The letters look a little embarrassed about it.\n\n' : '”\n\nAnd it is. The letters even scoot over a little to make room for you.\n\n') + '“What day is it?” says Luke. You tell him, and he goes white. “MIKEY,” he says, and he’s gone.', options: [{ t: 'Close the book. Quietly', to: 'gang.check' }] });
+scene('gang.slide', { title: 'The library of Bayside', enter: (g) => (learn(g), pass(g, 10)), text: 'One finger goes under the chin, the other hand goes on the book, and you breathe out.\n\nIt slides. His head comes down on the table with a small, soft thud, and he smiles in his sleep.\n\nYou read all night long by the light of the green lamp. By morning you know something that you didn’t know before, and Luke is awake and staring at you.\n\n“That was the coolest thing I’ve ever slept through,” he says.', options: [{ t: 'Send him home', to: 'gang.check' }] });
 scene('gang.shh', { title: 'The library of Bayside', text: 'The book slips. It’s a big book, and it’s a long way down to the floor.\n\nThe sound travels through all nine floors, turns around, and comes back.\n\nThe librarian stands up. She takes off her glasses, and you’ve never seen anybody take off their glasses like that.\n\n“Shhh,” she says.', options: [{ t: 'Fight the librarian', fight: 'librarian0', to: 'gang.luke', ran: 'gang.sorry' }, { t: 'Whisper that you’re sorry, and pay the fine', cost: (g) => price(g, 40), to: 'gang.sorry' }, { t: 'Get on your knees', to: 'gang.sorry' }] });
-scene('gang.sorry', { title: 'The library of Bayside', text: 'She looks at you for a long time, and then she puts her glasses back on. All the lamps had gone out, you notice, because now they’re coming back on.\n\nLuke has slept through the entire thing. She walks over and taps him on the shoulder with one finger.\n\n“Closing time,” she says, almost kindly. It’s ten in the morning. Nobody argues.', options: [{ t: 'Talk to Luke', to: 'gang.luke' }] });
+scene('gang.sorry', { title: 'The library of Bayside', text: 'She looks at you for a long time, and then she puts her glasses back on. All the lamps had gone out, you notice, because now they’re coming back on.\n\nLuke has slept through the entire thing. She walks over and taps him on the shoulder with one finger.\n\n“Closing time,” she says, almost kindly. It isn’t closing time. Nobody argues.', options: [{ t: 'Talk to Luke', to: 'gang.luke' }] });
 visit('double-deuce', 1, { when: (g) => g.quests.gang === 'open' && !g.flags.bill, t: 'Ask about a boy who took the short way', to: 'gang.short' });
 visit('hemingway', 6, { when: (g) => g.quests.gang === 'open' && !g.flags.bill, t: 'Ask about a boy who took the short way', to: 'gang.short' });
 scene('gang.short', { title: 'The short way', text: '“A kid?” The man puts down his glass. “Red jacket? Yeah, he asked me for the short way. I told him there is no short way. He said thanks, and took it.”\n\nHe draws it for you on a napkin. It runs straight through the middle of everything that people around here don’t talk about.', options: [{ t: 'Take the short way', do: (g) => pass(g, 5), to: 'gang.bill' }, { t: 'Not today', to: 'town' }] });
@@ -594,11 +594,12 @@ The coin has three holes in it, and if you hold it up to the window, they line u
 
 “We’d go ourselves,” says a boy, “but we have to be home for dinner. First, though.” He crosses his arms, and then they all cross their arms. “You have to do the Ruffle Shuffle.”`,
 	options: [
-		{ t: 'Do the Ruffle Shuffle', roll: ['charm', 12], to: 'willy.shuffle', no: 'willy.noshuffle' },
-		{ t: 'Refuse. You have some dignity left', do: (g) => (g.flags.noShuffle = true), to: 'willy.refuse' },
+		{ t: 'To the restaurant', when: (g) => g.flags.shuffled, to: 'willy.restaurant' },
+		{ t: 'Do the Ruffle Shuffle', when: (g) => !g.flags.shuffled, roll: ['charm', 12], to: 'willy.shuffle', no: 'willy.noshuffle' },
+		{ t: 'Refuse. You have some dignity left', when: (g) => !g.flags.shuffled, do: (g) => (g.flags.noShuffle = true), to: 'willy.refuse' },
 	],
 });
-scene('willy.shuffle', { title: 'The attic on the hill', enter: (g) => { give(g, 'icecream'); g.hero.mp = figures(g.hero).maxMp; g.flags.luck = (g.flags.luck ?? 0) + 1; g.flags.spirits = g.flags.shuffled = true; note(g, 'You’re in very good spirits. Luck +1.', 'good'); }, text: 'So you climb up on a box and lift your shirt. You shake everything you’ve got, plus a few things that you didn’t know you had, and yes, you make the noise.\n\nAfterwards there’s a silence, the kind you only get after truly great music.\n\n“That,” says the boy, “was the best one EVER.” They have tears in their eyes. From a hiding place under the floorboards they bring you the holiest thing they own: a tub of magic chocolate ice cream. It hasn’t melted. It’s never going to melt.', options: [{ t: 'To the restaurant', to: 'willy.restaurant' }] });
+scene('willy.shuffle', { title: 'The attic on the hill', enter: (g) => { give(g, 'icecream'); g.hero.mp = figures(g.hero).maxMp; g.flags.luck = (g.flags.luck ?? 0) + 1; g.flags.spirits = g.flags.shuffled = true; g.flags.noShuffle = false; note(g, 'You’re in very good spirits. Luck +1.', 'good'); }, text: 'So you climb up on a box and lift your shirt. You shake everything you’ve got, plus a few things that you didn’t know you had, and yes, you make the noise.\n\nAfterwards there’s a silence, the kind you only get after truly great music.\n\n“That,” says the boy, “was the best one EVER.” They have tears in their eyes. From a hiding place under the floorboards they bring you the holiest thing they own: a tub of magic chocolate ice cream. It hasn’t melted. It’s never going to melt.', options: [{ t: 'To the restaurant', to: 'willy.restaurant' }] });
 scene('willy.noshuffle', { title: 'The attic on the hill', text: 'You climb up on a box. You lift your shirt. You move.\n\nNothing happens, and nobody says anything, and everybody looks at the floor. Somewhere a clock is ticking. One of the kids pats you on the arm.', options: [{ t: 'To the restaurant', to: 'willy.restaurant' }] });
 scene('willy.refuse', { title: 'The attic on the hill', text: '“Suit yourself,” says the boy.\n\nThe girl writes something down. “It’s just,” she says, “that everybody who didn’t do it slipped.”\n\n“Slipped where?”\n\n“You’ll see.”', options: [{ t: 'To the restaurant', to: 'willy.restaurant' }] });
 visit('goondock', 1, { when: (g) => g.flags.willyIn && g.quests.willy !== 'done', t: 'Go down again', to: 'willy.cellar' });
@@ -613,7 +614,7 @@ scene('willy.restaurant', {
 		{ t: 'Go in by the sea cave instead', to: 'willy.cave' },
 	],
 });
-scene('willy.caught', { title: 'Fettuccini’s Restaurant', text: '“You want the TONGUE?” says Mama Fettuccini. “I give you the tongue.” You get the feeling that she isn’t talking about the menu.', options: [{ t: 'Fight the family', fight: 'fettuccini', do: (g) => (g.flags.familyDown = true), to: 'willy.cellar', ran: 'town' }] });
+scene('willy.caught', { title: 'Fettuccini’s Restaurant', text: '“You want the TONGUE?” says Mama Fettuccini. “I give you the tongue.” You get the feeling that she isn’t talking about the menu.', options: [{ t: 'Fight the family', fight: 'fettuccini3', do: (g) => (g.flags.familyDown = true), to: 'willy.cellar', ran: 'town' }] });
 scene('willy.cave', { title: 'The sea cave', text: 'You wait for the tide to go out, and then you wade in. It’s dark in there, and the ceiling is soft, and as a rule, ceilings shouldn’t be soft.\n\nThen it opens all of its eyes.', options: [{ t: 'Bats!', fight: 'bats', to: 'willy.cellar', ran: 'town' }] });
 scene('willy.cellar', {
 	title: 'The cellar',
@@ -623,7 +624,7 @@ He watches you walk in through a place where there isn’t a door.
 
 “INCONCEIVABLE!” he says.
 
-${name(g)} opens the chain, and he rubs his wrists. “I was the brains,” he says. “The BRAINS! Have you heard of Plato? Aristotle? Morons. They chained me up because I corrected the spelling on the money.”
+${name(g)} opens the chain, and the little man rubs his wrists. “I was the brains,” he says. “The BRAINS! Have you heard of Plato? Aristotle? Morons. They chained me up because I corrected the spelling on the money.”
 
 His eyes land on your bag, and on the bar of chocolate that’s sticking out of it.`,
 	options: [
@@ -632,7 +633,7 @@ His eyes land on your bag, and on the bar of chocolate that’s sticking out of 
 	],
 });
 scene('willy.friend', { title: 'The cellar', text: 'He takes it, and then he stops. He pushes one half over to you and one half over to himself, and then he switches them around, and then he switches them around again.\n\n“You have clearly poisoned the half in front of ME,” he says. “But you know that I would know that. So I can clearly not choose the half in front of YOU.” This goes on for six minutes, and then he eats both.\n\n“I like you,” says the Sicilian. “I’ll help you. Once. When you need brains.” He takes a look at your companion. “So: soon.”', options: [{ t: 'There’s a hole behind the fireplace', to: 'willy.traps' }] });
-scene('willy.left', { title: 'The cellar', text: '“You’re leaving me? ME?” You can hear him for a very long time. He starts with your mother and then works his way back through the generations.\n\nAfter that you hear other footsteps on the stairs, and his voice, suddenly very friendly. “They went THAT way,” says the Sicilian. “I can draw you a map.”', options: (g) => (g.flags.familyDown ? [{ t: 'Good thing the family isn’t getting up anymore. Go on', to: 'willy.traps' }] : [{ t: 'Turn around, and fight', fight: 'fettuccini3', do: (h) => (h.flags.familyDown = true), to: 'willy.traps', ran: 'town' }]) });
+scene('willy.left', { title: 'The cellar', text: (g) => '“You’re leaving me? ME?” You can hear him for a very long time. He starts with your mother and then works his way back through the generations.\n\n' + (g.flags.familyDown ? 'Then he starts yelling for the family. Nobody comes.' : 'After that you hear other footsteps on the stairs, and his voice, suddenly very friendly. “They went THAT way,” says the Sicilian. “I can draw you a map.”'), options: (g) => (g.flags.familyDown ? [{ t: 'Good thing the family isn’t getting up anymore. Go on', to: 'willy.traps' }] : [{ t: 'Turn around, and fight', fight: 'fettuccini3', do: (h) => (h.flags.familyDown = true), to: 'willy.traps', ran: 'town' }]) });
 scene('willy.traps', {
 	title: 'The hall of traps',
 	text: `The tunnel goes down. Somebody has painted an eye on the wall, and then, right next to it, a second one.
@@ -737,8 +738,10 @@ scene('willy.out', { title: 'The beach', enter: (g) => finish(g, 'willy'), text:
 
 // ================================================================ Mango
 
-visit('kapa', 6, { when: (g) => g.quests.mango !== 'done' && (g.flags.islandmap || g.flags.bodhi || g.seen['mango.sailor']), t: 'Go to the island', to: 'mango.boat' });
-visit('kapa', 6, { when: (g) => g.quests.mango !== 'done' && !g.flags.islandmap && !g.flags.bodhi && !g.seen['mango.sailor'], t: 'Talk to the nervous man with the cane', to: 'mango.sailor' });
+const mangoLeft = (g) => !['done', 'lost'].includes(g.quests.mango);
+const bodhisBoat = (g) => g.flags.bodhi && !g.flags.bodhiUsed;
+visit('kapa', 6, { when: (g) => mangoLeft(g) && (g.flags.islandmap || bodhisBoat(g) || g.seen['mango.sailor']), t: 'Go to the island', to: 'mango.boat' });
+visit('kapa', 6, { when: (g) => mangoLeft(g) && !g.flags.islandmap && !bodhisBoat(g) && !g.seen['mango.sailor'], t: 'Talk to the nervous man with the cane', to: 'mango.sailor' });
 scene('mango.sailor', { title: 'Kapa harbor', text: 'He’s dressed all in white, from his hat down to his shoes. There’s a ball of amber on the end of his cane, and in the amber there’s a mosquito.\n\n“I had a park,” he says. “We spared no expense. It had a DINING ROOM.” Every time a door slams somewhere, he ducks behind the cane. “There’s one left in there who was never like the others. She only ever wanted somebody to run with.”', options: [{ t: 'Ask what the park was for', to: 'mango.sailor2' }] });
 scene('mango.sailor2', { title: 'Kapa harbor', text: '“My scientists were so busy asking whether they could,” he says, “that they didn’t stop to ask whether they should.”\n\nHe looks out at the sea. “I’ll take you over. It costs what it costs. But I’m not getting off the boat.”', options: back });
 scene('mango.boat', {
@@ -746,7 +749,7 @@ scene('mango.boat', {
 	text: 'Isla Nublada is half a day to the east. It has its very own cloud.',
 	options: [
 		{ t: 'Use the River Squad’s map, and row', when: (g) => g.flags.islandmap, to: 'mango.over' },
-		{ t: 'Call in Bodhi’s favor', when: (g) => g.flags.bodhi, do: (g) => (g.flags.bodhiUsed = true), to: 'mango.over' },
+		{ t: 'Call in Bodhi’s favor', when: bodhisBoat, do: (g) => (g.flags.bodhiUsed = true), to: 'mango.over' },
 		{ t: 'Pay the man with the cane', when: (g) => g.seen['mango.sailor'], cost: (g) => price(g, 180), to: 'mango.over' },
 		{ t: 'Another day', to: 'town' },
 	],
@@ -758,14 +761,14 @@ scene('mango.over', {
 		pass(g, 6);
 		g.at = 'nublada';
 	},
-	text: `The boat drops you off at a dock, and it’s already leaving before you have both feet on it.
+	text: `You climb out onto a dock, and by the time you have both feet on it, the boat is already drifting away without you.
 
 There’s a gate, and a road, and a car without any horses, lying on its back with its lights still on. It’s raining. And from very far away, at regular intervals, comes a sound like a door the size of a church.
 
 There’s a banner in the car that says WHEN DINOSAURS RULED THE EARTH. Something has taken a bite out of it.`,
 	options: [{ t: 'Go to the power shed, and switch the fences back on', to: 'mango.shed' }, { t: 'Leave the lights off, and follow the tracks', to: 'mango.dark' }],
 });
-scene('mango.shed', { title: 'The power shed', text: 'You pump the handle, and then you push the buttons, one after the other: gate, harbor, visitor center. Somewhere a deep hum starts up, and the lights come back on.\n\nAn arm lands on your shoulder. “Oh, thank God,” you say, and turn around.\n\nIt’s just the arm.\n\nThen something steps out from behind the pipes, and clicks.', options: [{ t: 'Fight', fight: 'compies', do: (g) => (g.flags.power = true), to: 'mango.rex', ran: 'mango.rex' }] });
+scene('mango.shed', { title: 'The power shed', text: 'You pump the handle, and then you push the buttons, one after the other: gate, harbor, visitor center. Somewhere a deep hum starts up, and the lights come back on.\n\nAn arm lands on your shoulder. “Oh, thank God,” you say, and turn around.\n\nIt’s just the arm.\n\nThen something very small steps out from behind the pipes and chirps, and then five more of them do.', options: [{ t: 'Fight', fight: 'compies', do: (g) => (g.flags.power = true), to: 'mango.rex', ran: 'mango.rex' }] });
 scene('mango.dark', { title: 'Isla Nublada', enter: (g) => pass(g, 3), text: 'You make your way through grass that’s taller than you are. Do NOT go into the long grass, somebody once told you, and now you finally get why, because parts of it are moving, in straight lines.', options: [{ t: 'Stand completely still', roll: ['constitution', 13], to: 'mango.rex', no: 'mango.grass' }, { t: 'Move only when the wind moves', roll: ['dexterity', 14], to: 'mango.rex', no: 'mango.grass' }] });
 scene('mango.grass', { title: 'The long grass', text: 'They’re tiny. They’re no bigger than chickens, and one of them tilts its head at you and chirps, and it’s honestly adorable.\n\nThen you see how many of them there are.', options: [{ t: 'Fight', fight: 'compies', to: 'mango.rex', ran: 'mango.rex' }] });
 scene('mango.rex', {
@@ -800,8 +803,8 @@ const joined = (g) => {
 	finish(g, 'mango');
 };
 scene('mango.free', { title: 'The raptor pen', enter: joined, text: 'The wire snaps, and you step back with your hands open.\n\nShe could kill you right now, and you both know it. She walks around you once, clicking, and smells your neck.\n\nThen she lies down in front of you, looks back over her shoulder, and waits.\n\n“No,” says your companion. “No, no, no.”\n\nYou get on.', options: [{ t: 'Hold on', to: 'mango.home' }] });
-scene('mango.cool', { title: 'The raptor pen', enter: joined, text: 'You hold up one hand and bend your knees. “Easy,” you say. “Eyes on me.” You’ve never done this before. You’ve never even seen anybody do this before.\n\nShe tilts her head. Then she climbs down from the fence all by herself, slides right out of the wire, and stands there in front of you with her nose exactly one finger away from your palm.\n\n“How did you KNOW that would work?” says your companion.\n\n“Know?” you say, very quietly.', options: [{ t: 'Get on, before your knees give way', to: 'mango.home' }] });
+scene('mango.cool', { title: 'The raptor pen', enter: joined, text: 'You hold up one hand and bend your knees. “Easy,” you say. “Eyes on me.” You’ve never done this before. You’ve never even seen anybody do this before.\n\nShe tilts her head. Then she climbs down out of the hole all by herself, slides right out of the wire, and stands there in front of you with her nose exactly one finger away from your palm.\n\n“How did you KNOW that would work?” says your companion.\n\n“Know?” you say, very quietly.', options: [{ t: 'Get on, before your knees give way', to: 'mango.home' }] });
 scene('mango.home', { title: 'Isla Nublada', enter: (g) => (g.at = 'kapa'), text: 'She runs like something that’s been waiting years for this. She runs through the grass, and the grass gets out of the way. She runs past the big one, and it looks up and decides to let this one go. And then she runs right off the end of the dock.\n\nIt turns out that they can swim.\n\nOn the beach in Kapa, two hundred surfers all turn around at once. “Dude,” says one of them.', options: back });
 scene('mango.attack', { title: 'The raptor pen', text: 'You raise your weapon, but she doesn’t even look at it. She looks past you, to the left, and then past you, to the right.\n\nAnd that’s when the attack comes. Not from the front, but from the side, from the other two that you didn’t even know were there.\n\nClever girl.', options: [{ t: 'Fight for your life', fight: 'raptors', to: 'mango.alone', ran: 'mango.alone' }] });
-scene('mango.alone', { title: 'Isla Nublada', enter: (g) => ((g.quests.mango = 'lost'), (g.at = 'kapa')), text: 'You make it off the island, and you’re not quite sure how. It had something to do with the sea, and a lot to do with screaming.\n\nWhen you look back, she’s standing on the dock, orange, in the rain, and she watches you until you’re out of sight. She would have run with you. You know that now. She would have run with you for as long as there was ground.', options: back });
+scene('mango.alone', { title: 'Isla Nublada', enter: (g) => ((g.quests.mango = 'lost'), (g.at = 'kapa')), text: 'You make it off the island, and you’re not quite sure how. It had something to do with the sea, and a lot to do with screaming.\n\nWhen you look back, she’s standing on the dock, orange, in the rain, with a piece of wire still around her leg, and she watches you until you’re out of sight. She would have run with you. You know that now. She would have run with you for as long as there was ground.', options: back });
 void go, clue;

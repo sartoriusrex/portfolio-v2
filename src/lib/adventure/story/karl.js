@@ -91,7 +91,7 @@ At the door she looks back.
 
 “Obviously,” says Donut.
 
-You finish your drink, and then you go out and look for yourself, but there aren’t any stairs.`,
+You wait a moment, and then you go out and look for yourself, but there aren’t any stairs.`,
 	options: [{ t: 'Go on. Your bag is very light', to: 'spot' }],
 });
 scene('karl.keep', {

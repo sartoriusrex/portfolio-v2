@@ -37,7 +37,7 @@ export function flewAway(saves, slot) {
 	const g = saves.slots[slot];
 	if (!g?.leave) return '';
 	delete g.leave;
-	writeSaves(saves);
+	writeSaves(saves, slot);
 	const list = rolls.filter((r) => r.slug !== 'green-glass-terminal');
 	return `/${list[Math.floor(Math.random() * list.length)].slug}.html`;
 }
@@ -55,7 +55,7 @@ export function pickAndSave(saves, slot, i, more) {
 			startDeusForever();
 		}
 	}
-	return writeSaves(saves);
+	return writeSaves(saves, slot);
 }
 
 /** Can this be used outside a fight now? */

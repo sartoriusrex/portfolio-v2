@@ -375,6 +375,8 @@ function cast(b, x, id, target, kind) {
 		const mp = x.mp;
 		Object.assign(b, { us: was.us, them: was.them, items: was.items });
 		Object.assign(b.us[0], { used, mp });
+		// Whoever came in later is gone again (they stand at the end of the order).
+		b.order = b.order.filter((id) => [...b.us, ...b.them].some((y) => y.id === id));
 		say(b, 'Everything runs backwards for a minute. The fight has just begun. Only you remember.', 'good');
 	}
 }
@@ -504,8 +506,9 @@ function foeTurn(b, x) {
 	const half = m.dragon && x.hp <= x.maxHp / 2 ? 1 : 0;
 	if (half && !x.state.angry) {
 		x.state.angry = true;
-		if (x.state.air) x.state.air = false;
-		say(b, 'She comes down on the ice, and the mountain moves. She’s bleeding. She’s faster now.', 'bad');
+		const flying = x.state.air;
+		x.state.air = false;
+		say(b, (flying ? 'She comes down on the ice, and the mountain moves.' : 'The mountain moves.') + ' She’s bleeding. She’s faster now.', 'bad');
 	}
 	const s = m.special;
 	if (s && !b.edge.noSpecial && x.turns % s.every === 0) {

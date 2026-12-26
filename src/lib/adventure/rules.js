@@ -66,7 +66,7 @@ export const ARMOR = {
 	brigandine: { name: 'Members Only jacket', ac: 14, takes: 0.9, price: 280 },
 	fireproof: { name: 'Fireproof overalls', ac: 14, takes: 0.9, burn: 0.5, price: 0, note: 'Halves burn damage. From the general store.' },
 	mithril: { name: 'Mithril & Lace', ac: 16, takes: 0.8, price: 950 },
-	xeno: { name: 'Xenomorph armor', ac: 16, takes: 0.25, speed: 2, price: 0, note: 'A quarter of all damage. Speed +2.' },
+	xeno: { name: 'Xenomorph armor', ac: 16, takes: 0.25, speed: 2, price: 0, note: 'Only a quarter of all damage gets through. Speed +2.' },
 };
 
 /** Things that are worn or owned and always work. */
@@ -85,7 +85,7 @@ export const ITEMS = {
 	icecream: { name: 'Magic chocolate ice cream', price: 0, mana: 9999, note: 'Restores all magic, and your good spirits.' },
 	vial: { name: 'Vial of alien blood', price: 0, note: 'One use. Drink it: nothing hurts you for 5 minutes. Throw it: 30% of an enemy’s health, then 50 a round.' },
 	growler: { name: 'Boom growler', price: 0, blast: [8, 20], note: 'A huge explosion. Hits every enemy.' },
-	delta: { name: 'Delta Force whistle', price: 0, note: 'Four soldiers fight for you for three rounds, and take the hits. Once a day.' },
+	delta: { name: 'Delta Force whistle', price: 0, note: 'Four soldiers fight for you for three rounds, and take the hits. Works once.' },
 	corn: { name: 'Bag of caramel corn', price: 0, note: 'Does nothing.' },
 	grenade: { name: 'Holy Hand Grenade of Palestine', price: 0, note: 'Three shall be the number of the counting. Best against rabbits.' },
 };
@@ -100,8 +100,8 @@ export const SPELLS = {
 	voice: { name: 'Project Voice', mana: 6, note: 'Enemies argue, and hit each other or themselves. Some notice your lips.' },
 	greatheal: { name: 'Tome of healing', mana: 4, once: true, note: 'Half of all health, for the one who needs it most.' },
 	ice: { name: 'Tome of ice', mana: 10, note: 'A wall, spikes, snowfall, or freeze the water.' },
-	aura: { name: 'Tome of protection', mana: 8, once: true, note: 'Half damage for an hour. Six hours to recharge.' },
-	rewind: { name: 'Tome of time', mana: 8, once: true, note: 'Back one minute, to the start of the fight. Once a day.' },
+	aura: { name: 'Tome of protection', mana: 8, once: true, note: 'Half damage for the rest of the fight. Once a fight.' },
+	rewind: { name: 'Tome of time', mana: 8, once: true, note: 'Back to the start of the fight. Once a fight.' },
 };
 export const TOME = { cleric: 'greatheal', wizard: 'ice', paladin: 'aura', thief: 'rewind' };
 export const ICE = { wall: 'A wall: half of the enemies cannot reach you this round and the next', spikes: 'Spikes: 4d8 to one enemy', snow: 'Snowfall: every enemy misses more for three rounds', freeze: 'Freeze the water: anything that lives in it loses two turns' };
@@ -194,7 +194,7 @@ export const FIGHTS = {
 	brawl: { foes: ['duck'], risk: 0.2, alone: true, brawl: true },
 	quiet: { foes: ['quiet'], risk: 0.4, alone: true, brawl: true },
 	compies: { foes: ['compy', 'compy', 'compy', 'compy', 'compy', 'compy'], risk: 0.2 },
-	raptors: { foes: ['raptor', 'raptor', 'raptor'], risk: 0.4 },
+	raptors: { foes: ['raptor', 'raptor'], risk: 0.4 },
 	bounty: { foes: ['bounty'], risk: 0.2 },
 	librarian0: { foes: ['librarian'], risk: 1 },
 	xenomorph: { foes: ['xenomorph'], boss: true },
