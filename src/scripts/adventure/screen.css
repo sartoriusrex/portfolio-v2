@@ -305,7 +305,17 @@
 	object-fit: contain;
 	image-rendering: pixelated;
 }
-/* After the first round of a fight, the choices matter more. */
-.adv-small .adv-art {
-	max-height: 17vh;
+/* Boss fights: picture and health on the left, the choices on the right. */
+.adv-boss .adv-art {
+	width: 100%;
+	max-height: 40vh;
+}
+@media (max-width: 800px) {
+	.adv-boss .adv-art {
+		max-height: 17vh;
+	}
+	/* No room on a phone: only in the first round. */
+	.adv-boss.later .adv-art {
+		display: none;
+	}
 }

@@ -308,7 +308,13 @@ export function openAdventure({ onClose } = {}) {
 			if (o.aim && !NO_AIM.includes(more.kind)) return void ((ask = { i, more }), draw());
 			pick(i, more);
 		}
-		return [status(v), hasArt(g.after?.fight) && el('div', { cls: v.round > 1 || ask ? 'adv-small' : '' }, art(g.after.fight)), heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`), el('div', { cls: 'adv-sides' }, side(v.fighters.us, 'Your side'), side(v.fighters.them, 'The others')), news(v.news), choices(list), tools()];
+		const title = heading(ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : `A fight, round ${v.round}`);
+		const sides = el('div', { cls: 'adv-sides' }, side(v.fighters.us, 'Your side'), side(v.fighters.them, 'The others'));
+		// A boss has a picture. The choices go next to it, so that they stay on the screen.
+		const body = hasArt(g.after?.fight)
+			? [el('div', { cls: `adv-two adv-boss${v.round > 1 || ask ? ' later' : ''}` }, el('div', {}, title, art(g.after.fight), sides), el('div', {}, news(v.news), choices(list)))]
+			: [title, sides, news(v.news), choices(list)];
+		return [status(v), ...body, tools()];
 	}
 	/** The card of a finished game. @type {Map<any, Promise<File>>} */
 	const cards = new Map();
