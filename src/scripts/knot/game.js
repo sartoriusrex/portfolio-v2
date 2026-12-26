@@ -56,7 +56,7 @@ async function choose(k) {
 		location.href = '/';
 		return;
 	}
-	if (to === OUT) return over('Out.', hides ? scene.secret : '');
+	if (to === OUT) return over("You've been kicked out. Try again.", hides ? scene.secret : '');
 	if (to === EXIT) return over('You are out of the knot.', '');
 	if (hides) reveal();
 	moveTo(to);

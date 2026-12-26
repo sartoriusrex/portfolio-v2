@@ -392,8 +392,9 @@ its room in `ROOMS` (`fs.js`). A new Roll page needs an entry in `ROOMS` or `GAM
 
 A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
 
-- **Way in.** About 10 s after the first click, key or scroll on Home, About or Contact, a golden
-  token falls (`scripts/knot/token-drop.js`; `?token` makes it 1 s). "Insert coin" with a token
+- **Way in.** About 4 s after the first click, key or scroll on Home, About or Contact, a golden
+  token falls near an edge (`scripts/knot/token-drop.js`; right away on the dev server or with
+  `?token`). Clicking "Insert coin" calls it off for that page load. "Insert coin" with a token
   asks to play (`coin.js`); without one it says "Please insert token", then the Cat Facts.
 - **The map** is `src/lib/knot/scenes.js`: 44 scenes, their quotes (one per film, checked against
   a source), four objects each and where they lead. Run `npm run check:knot` after any change.

@@ -1,68 +1,120 @@
-// The golden token: about 10 seconds after the visitor first does something on the home,
-// about or contact page, it falls from the top, spins at the bottom for a few seconds and
-// rolls away. Clicking it picks it up. At most once each time a page is opened.
-// Test it with ?token (it falls after 1 second).
+// The golden token: a few seconds after the visitor first does something on the home,
+// about or contact page, it falls near the left or right edge, spins at the bottom for a
+// few seconds and rolls away on its edge. Clicking it picks it up. At most once each time a
+// page is opened. Clicking "Insert coin" calls it off (cancelToken).
+// On the dev server, or with ?token, it falls right after that first click, key or scroll.
 import { addToken, tokens } from '../../lib/knot/token.js';
-import { effects, motionOff, screenBusy, sprite, toast, tone } from '../secrets/fx.js';
+import { effects, motionOff, screenBusy, toast, tone } from '../secrets/fx.js';
 
-const WAIT_MS = new URLSearchParams(location.search).has('token') ? 1000 : 10000;
+const WAIT_MS = import.meta.env.DEV || new URLSearchParams(location.search).has('token') ? 150 : 4000;
 const STAY_MS = 7000;
 const STAY_KEYS_MS = 20000; // somebody who uses the keyboard needs time to get there
+const SPIN = 7; // radians per second
+const ROLL_PX = 190; // pixels per second
 
-const ART = [
-	'.....dddddd.....',
-	'...ddggggggdd...',
-	'..dgglllllgggd..',
-	'.dgllggggggggod.',
-	'.dglgggkkgggood.',
-	'dglggkkggkkggood',
-	'dglgkggkkggkgood',
-	'dgggkgkggkgkgood',
-	'dgggkgkggkgkgood',
-	'dgggkggkkggkgood',
-	'dggggkkggkkggood',
-	'.dgggggkkgggood.',
-	'.dgggggggggoood.',
-	'..dggggggooood..',
-	'...ddoooooodd...',
-	'.....dddddd.....',
-];
-const COLORS = { d: '#6a3d0a', g: '#ffc928', l: '#fff6b0', o: '#d88a18', k: '#8a4f0c' };
+// ---------------------------------------------------------------- the coin
+
+const N = 22; // canvas pixels
+const PX = 2; // screen pixels per canvas pixel
+const R = 9; // radius
+const THICK = 6;
+const TILT = 0.55; // how far it is turned while it rolls: the face and the edge both show
+
+/** On the face: a rim, and a knot of two loops. x and y from -1 to 1. */
+function engraved(x, y) {
+	const d = Math.hypot(x, y);
+	if (d > 0.7 && d < 0.84) return true;
+	return [-0.24, 0.24].some((c) => Math.abs(Math.hypot(x - c, y * 0.85) - 0.27) < 0.09);
+}
+
+/**
+ * Draws the coin.
+ * @param {number} turn around its upright axis (spinning in place)
+ * @param {number} roll like a wheel
+ */
+function drawCoin(g, turn, roll) {
+	const c = Math.cos(turn);
+	const wide = Math.max(Math.abs(c), 0.02) * R;
+	const near = Math.sign(c || 1) * Math.sin(turn) * (THICK / 2); // the middle of the face we see
+	const [sin, cos] = [Math.sin(roll), Math.cos(roll)];
+	g.clearRect(0, 0, N, N);
+	for (let j = 0; j < N; j++) {
+		for (let i = 0; i < N; i++) {
+			const x = i + 0.5 - N / 2, y = j + 0.5 - N / 2;
+			const half = Math.sqrt(Math.max(0, 1 - (y / R) ** 2)) * wide;
+			if (Math.abs(y) > R) continue;
+			let color = '';
+			if (Math.abs(x - near) <= half) {
+				const u = (x - near) / wide, v = y / R;
+				const lit = u * 0.6 + v; // the light comes from the top left
+				if (engraved(u * cos + v * sin, v * cos - u * sin)) color = lit < 0 ? '#a8640f' : '#8a4f0c';
+				else color = Math.hypot(u, v) > 0.84 ? (lit < -0.2 ? '#fff6b0' : '#e8a51e') : lit < -0.55 ? '#ffe67a' : lit < 0.45 ? '#ffc928' : '#f0b020';
+			} else if (x >= Math.min(near, -near) - half && x <= Math.max(near, -near) + half) {
+				// The edge, with its ridges.
+				const ridge = Math.floor((Math.asin(y / R) * Math.sign(near || 1) + roll) * 5) & 1;
+				color = y < -R * 0.55 ? (ridge ? '#f0b83a' : '#c98a1c') : ridge ? '#c07a16' : '#8a4f0c';
+			}
+			if (!color) continue;
+			g.fillStyle = color;
+			g.fillRect(i, j, 1, 1);
+		}
+	}
+}
+
+// ---------------------------------------------------------------- falling
 
 let keys = false;
+let off = false;
+let started = false;
+let timer = 0;
+/** @type {HTMLButtonElement | null} */
+let coin = null;
 
 function injectStyles() {
 	const css = document.createElement('style');
 	css.textContent = `
 .knot-token.knot-token {
-	position: fixed; left: var(--x); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 2147483100;
-	width: 64px; height: 64px; margin: 0; padding: 0; display: grid; place-items: center;
+	position: fixed; left: var(--x); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 2147483100;
+	width: 48px; height: 48px; margin: 0; padding: 0; display: grid; place-items: center;
 	background: none; border: 0; cursor: pointer; touch-action: manipulation;
-	filter: drop-shadow(0 0 10px #ffc928);
+	filter: drop-shadow(0 0 7px #ffc928);
 }
-.knot-token canvas { width: 56px; height: 56px; image-rendering: pixelated; animation: knot-spin 900ms steps(12) infinite; }
+.knot-token canvas { width: ${N * PX}px; height: ${N * PX}px; image-rendering: pixelated; }
 .knot-token.knot-token:focus-visible { outline: 3px solid #00ffff; outline-offset: 2px; border-radius: 50%; }
-@keyframes knot-spin { 0%, 100% { transform: scaleX(1); } 25% { transform: scaleX(0.1); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(-0.1); } }
-html.motion-off .knot-token canvas { animation: none; }
 `;
 	document.head.append(css);
 }
 
+/** No token on this page anymore: takes it away, or stops it from coming. */
+export function cancelToken() {
+	off = true;
+	clearTimeout(timer);
+	coin?.remove();
+	coin = null;
+}
+
 function drop() {
+	if (off) return;
 	// Not on top of a cheat, a game or the terminal: try again a little later.
 	const root = document.documentElement;
 	if (document.hidden || screenBusy() || effects.running || root.classList.contains('term-on') || document.querySelector('dialog[open], .container--interactive-cat:not([inert])')) {
-		setTimeout(drop, 3000);
+		timer = window.setTimeout(drop, 3000);
 		return;
 	}
 	injectStyles();
-	const still = motionOff();
-	const btn = document.createElement('button');
+	const btn = (coin = document.createElement('button'));
 	btn.type = 'button';
 	btn.className = 'knot-token';
 	btn.setAttribute('aria-label', 'A golden game token. Pick it up');
-	btn.style.setProperty('--x', `${Math.round(innerWidth * (0.3 + Math.random() * 0.4)) - 32}px`);
-	btn.append(sprite(ART, COLORS));
+	const room = root.clientWidth;
+	const dir = Math.random() < 0.5 ? -1 : 1;
+	// Near an edge, but clear of the T box in the bottom left corner.
+	const edge = Math.round(room * (0.05 + Math.random() * 0.06));
+	btn.style.setProperty('--x', `${dir < 0 ? Math.max(76, edge) : room - 48 - Math.max(16, edge)}px`);
+	const canvas = document.createElement('canvas');
+	canvas.width = canvas.height = N;
+	const g = canvas.getContext('2d');
+	btn.append(canvas);
 	// Right after the focused element, so the next Tab gets there; a transformed
 	// parent would trap position: fixed, and then it goes to the top of the page instead.
 	const at = document.activeElement;
@@ -71,11 +123,10 @@ function drop() {
 	if (!box.width || Math.abs(box.bottom - innerHeight) > 80) document.body.prepend(btn);
 	if (keys) toast('Something golden just fell down.', 3000);
 
-	const fall = innerHeight + 80;
-	if (!still) {
+	if (!motionOff()) {
 		btn.animate(
 			[
-				{ transform: `translateY(-${fall}px)`, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+				{ transform: `translateY(-${innerHeight + 80}px)`, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
 				{ transform: 'none', offset: 0.6, easing: 'ease-out' },
 				{ transform: 'translateY(-70px)', offset: 0.76, easing: 'ease-in' },
 				{ transform: 'none', offset: 0.9, easing: 'ease-out' },
@@ -86,20 +137,42 @@ function drop() {
 		);
 	}
 
-	let gone = false;
-	const rollAway = () => {
-		if (gone) return;
-		if (btn.matches(':focus')) return void setTimeout(rollAway, 1500);
-		gone = true;
-		if (motionOff()) return btn.remove();
-		btn.animate([{ transform: 'none' }, { transform: `translateX(${innerWidth}px) rotate(1080deg)` }], { duration: 1400, easing: 'ease-in', fill: 'forwards' }).finished.finally(() => btn.remove());
+	// Spin in place, then stop at the tilt and roll off the nearest edge like a wheel.
+	const leaveAt = performance.now() + (keys ? STAY_KEYS_MS : STAY_MS);
+	const rest = dir * TILT;
+	let turn = rest, gone = 0, rolling = false, last = performance.now();
+	drawCoin(g, turn, 0);
+	const step = (now) => {
+		if (!btn.isConnected) return;
+		const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+		last = now;
+		const time = now > leaveAt && !btn.matches(':focus');
+		if (motionOff()) {
+			if (time) return btn.remove();
+			drawCoin(g, rest, 0);
+		} else if (rolling) {
+			gone += ROLL_PX * dt;
+			btn.style.transform = `translateX(${dir * gone}px)`;
+			// Without slipping: one turn is one circumference.
+			drawCoin(g, rest, (dir * gone) / (R * PX));
+			if (gone > room) return btn.remove();
+			const b = btn.getBoundingClientRect();
+			if (b.right < 0 || b.left > room) return btn.remove();
+		} else {
+			const before = turn;
+			turn += SPIN * dt;
+			const full = Math.PI * 2;
+			// Time to go: wait until it faces the right way, so nothing jumps.
+			if (time && Math.floor((turn - rest) / full) > Math.floor((before - rest) / full)) [rolling, turn] = [true, rest];
+			drawCoin(g, turn, 0);
+		}
+		requestAnimationFrame(step);
 	};
-	setTimeout(rollAway, keys ? STAY_KEYS_MS : STAY_MS);
+	requestAnimationFrame(step);
 
 	btn.addEventListener('click', () => {
 		if (btn.dataset.taken) return;
 		btn.dataset.taken = '1';
-		gone = true;
 		addToken();
 		tone({ freq: 988, dur: 0.09, vol: 0.12 });
 		tone({ freq: 1319, at: 0.09, dur: 0.35, vol: 0.12 });
@@ -109,12 +182,11 @@ function drop() {
 	});
 }
 
-let started = false;
 function start(e) {
 	if (e.type === 'keydown') keys = true;
 	else if (e.type === 'pointerdown') keys = false;
-	if (started) return;
+	if (started || off) return;
 	started = true;
-	setTimeout(drop, WAIT_MS);
+	timer = window.setTimeout(drop, WAIT_MS);
 }
 for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(type, start, { passive: true, capture: true });

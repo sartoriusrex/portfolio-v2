@@ -1,6 +1,7 @@
 // The "Insert coin" button's question: play the labyrinth, or the Cat Facts?
 import { enter, tokens } from '../../lib/knot/token.js';
 import { motionOff } from '../secrets/fx.js';
+import { cancelToken } from './token-drop.js';
 
 let dialog = null;
 
@@ -37,6 +38,7 @@ function build(catFacts) {
  * @param {() => void} catFacts opens the Cat Facts box
  */
 export function insertCoin(button, catFacts) {
+	cancelToken(); // one that is falling, or about to
 	const n = tokens();
 	if (n) {
 		if (!dialog) build(catFacts);

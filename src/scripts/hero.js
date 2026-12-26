@@ -4,7 +4,7 @@ import { noteSecret } from '../lib/achievements.js';
 import { randomCatFact } from '../lib/cat-facts.js';
 import { showRollHint } from './roll-hint';
 import { insertCoin } from './knot/coin.js';
-import './knot/token-drop.js';
+import './knot/token-drop.js'; // the golden token
 
 starAnimation.pause();
 
