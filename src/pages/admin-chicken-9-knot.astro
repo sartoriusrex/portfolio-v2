@@ -1,0 +1,251 @@
+---
+// Admin: the map of The Digital Knot (issue #74). Read from the same file as the game.
+import Keep from '../components/Keep.astro';
+import '../styles/adventure-admin.css';
+import { EXIT, FRONT, KINDS, LEVELS, OUT, SCENES } from '../lib/knot/scenes.js';
+import { everyScene, fastest } from '../lib/knot/paths.js';
+import { CHEAT_INFO } from '../lib/cheat-info.js';
+import { SECRET_INFO } from '../lib/secret-info.js';
+
+const COL = 250, ROW = 150, BW = 190, BH = 58, TOP = 90;
+const ids = Object.keys(SCENES);
+const spot = (id: string) => {
+	if (id === EXIT) return { x: 20 + BW / 2 + 1.5 * COL, y: TOP + 11 * ROW + 50 + BH / 2 };
+	return { x: 20 + BW / 2 + (id.charCodeAt(id.length - 1) - 65) * COL, y: TOP + (parseInt(id, 10) - 1) * ROW + BH / 2 };
+};
+const inside = (p: { x: number; y: number }, c: { x: number; y: number }) => Math.abs(p.x - c.x) < BW / 2 + 4 && Math.abs(p.y - c.y) < BH / 2 + 4;
+/** A bent line from box to box; bent, so that there and back don't lie on each other. */
+function line(from: string, to: string) {
+	const a = spot(from), b = spot(to), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+	const bend = dy === 0 ? 34 + Math.abs(dx) * 0.14 : 26;
+	const c = { x: (a.x + b.x) / 2 - (dy / len) * bend * 2, y: (a.y + b.y) / 2 + (dx / len) * bend * 2 };
+	const at = (t: number) => ({ x: (1 - t) ** 2 * a.x + 2 * t * (1 - t) * c.x + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * t * (1 - t) * c.y + t * t * b.y });
+	const dots = Array.from({ length: 81 }, (_, i) => at(i / 80)).filter((p) => !inside(p, a) && !inside(p, b));
+	return 'M' + dots.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L');
+}
+const short = fastest(), all = everyScene();
+const on = (way: typeof short, id: string, k: number) => way.some(([s, o]) => s === id && o === k);
+const lines = ids.flatMap((id) =>
+	SCENES[id].things
+		.map(([, to], k) => ({ id, to, k, kind: KINDS[k], fast: on(short, id, k), every: on(all, id, k) }))
+		.filter((l) => l.to !== OUT && l.to !== FRONT)
+		.map((l) => ({ ...l, d: line(l.id, l.to) })),
+);
+const fits = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const NAMES = { on: 'Forward', back: 'Back', side: 'Sideways', out: 'Out' } as Record<string, string>;
+const HOW = { text: 'Highlight a quote', on: 'Click the "forward" object', back: 'Click the "back" object', side: 'Click the "sideways" object', out: 'Click the object that kicks you out' } as Record<string, string>;
+const place = (to: string) => ({ [OUT]: 'kicked out', [FRONT]: 'the home page (token back)', [EXIT]: 'the exit' })[to] ?? to;
+const tell = (id: string) => (CHEAT_INFO[id] ? `Code ${CHEAT_INFO[id][0]} (${CHEAT_INFO[id][1]})` : (SECRET_INFO[id] ?? id));
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<title>Admin: the Digital Knot</title>
+	</head>
+	<body>
+		<main>
+			<p><a href="/admin-chicken-9.html">Back to the admin page</a></p>
+			<h1>The Digital Knot: the map</h1>
+			<p>{ids.length} scenes on {LEVELS.length} levels. The fastest way out takes {short.length} clicks; a way past every scene takes {all.length}.</p>
+			<p class="row">
+				<button type="button" id="token"></button>
+				<button type="button" id="out"></button>
+				<a class="button" href="/the-digital-knot-exit.html?peek">See the exit page</a>
+			</p>
+			<p>"Got out" turns on the badge, the exit page and the descriptions in the console. All of this is only in this browser.</p>
+			<p>On every level a golden token lies in one of the scenes, in another one each try. Never in 1A or 9D. Whoever picks it up keeps it.</p>
+
+			<h2>Diagram</h2>
+			<fieldset class="row" id="show">
+				<legend>Show</legend>
+				<label class="on"><input type="radio" name="show" value="on" checked /> Forward</label>
+				<label class="back"><input type="radio" name="show" value="back" /> Back</label>
+				<label class="side"><input type="radio" name="show" value="side" /> Sideways</label>
+				<label><input type="radio" name="show" value="all" /> All three</label>
+				<label class="fast"><input type="radio" name="show" value="fast" /> The fastest way</label>
+				<label class="every"><input type="radio" name="show" value="every" /> Past every scene</label>
+			</fieldset>
+			<p>Point at a scene, or move to it with Tab, to see only its own doors. Click it for the details. Every scene except 9D also has one object that kicks you out.</p>
+			<div class="diagram" tabindex="0" role="region" aria-label="Diagram of all scenes. The same information is in the tables below.">
+				<svg viewBox={`0 0 ${3 * COL + BW + 40} ${TOP + 11 * ROW + 50 + BH + 20}`} data-show="on" id="map">
+					<defs>
+						{
+							KINDS.slice(0, 3).map((k) => (
+								<marker id={`tip-${k}`} class={k} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+									<path d="M0 0L8 4L0 8Z" />
+								</marker>
+							))
+						}
+					</defs>
+					{lines.map((l) => <path class:list={['door', l.kind, { fast: l.fast, every: l.every }]} data-from={l.id} d={l.d} marker-end={`url(#tip-${l.kind})`} />)}
+					{
+						ids.map((id) => {
+							const { x, y } = spot(id);
+							return (
+								<a href={`#s${id}`} data-scene={id} aria-label={`${id}: ${SCENES[id].films.join(', ')}`}>
+									<rect x={x - BW / 2} y={y - BH / 2} width={BW} height={BH} />
+									<text class="id" x={x - BW / 2 + 9} y={y - 9}>{id}</text>
+									{SCENES[id].films.slice(0, 3).map((f, i, a) => <text x={x - BW / 2 + 44} y={y - (a.length - 1) * 7.5 + i * 15 + 4}>{fits(f, 19)}</text>)}
+								</a>
+							);
+						})
+					}
+					<rect class="exit" x={spot(EXIT).x - BW / 2} y={spot(EXIT).y - BH / 2} width={BW} height={BH} />
+					<text class="id" text-anchor="middle" x={spot(EXIT).x} y={spot(EXIT).y + 5}>EXIT</text>
+				</svg>
+			</div>
+
+			{
+				LEVELS.map(([name, about], n) => (
+					<section>
+						<h2>
+							Level {n + 1}: {name}
+						</h2>
+						<p>{about}</p>
+						{ids.filter((id) => parseInt(id, 10) === n + 1).map((id) => {
+							const s = SCENES[id];
+							return (
+								<article id={`s${id}`} tabindex="-1">
+									<h3>
+										{id} {s.films.join(' / ')}
+									</h3>
+									<canvas width="320" height="180" data-picture={id} role="img" aria-label={s.setting} />
+									<div>
+										<p>{s.setting}</p>
+										<ul>
+											{s.quotes.map(([film, text]) => (
+												<li>
+													"{text}" ({film})
+												</li>
+											))}
+										</ul>
+										{[s, s.also].filter((h) => h?.secret).map((h) => (
+											<p>
+												<i>Secret:</i> {tell(h!.secret)} <i>{HOW[h!.how]}.</i>
+											</p>
+										))}
+										{!s.secret && <p>No secret here, on purpose.</p>}
+										<p><button type="button" data-play={id}>Play from here</button></p>
+									</div>
+									<table>
+										<thead><tr><th scope="col">Object</th><th scope="col">Kind</th><th scope="col">Leads to</th><th scope="col">What it means</th></tr></thead>
+										<tbody>
+											{s.things.map(([what, to, why], k) => (
+												<tr>
+													<th scope="row">{what}</th>
+													<td>{id === '9D' && k === 3 ? 'Gentle back' : NAMES[KINDS[k]]}</td>
+													<td>{SCENES[to] ? <a href={`#s${to}`}>{to}</a> : place(to)}</td>
+													<td>{why}</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</article>
+							);
+						})}
+					</section>
+				))
+			}
+		</main>
+	</body>
+</html>
+
+<style>
+	fieldset { margin: 0 0 1rem; border: 1px solid #555; }
+	fieldset label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; }
+	fieldset input { min-height: 0; accent-color: #08f7fe; }
+	.on { --c: #09fbd3; }
+	.back { --c: #ff9500; }
+	.side { --c: #fe7bd0; }
+	.fast, .every { --c: #f5d300; }
+	label { color: var(--c, #fefefe); }
+	.diagram { overflow-x: auto; background: #111; border: 1px solid #555; }
+	svg { display: block; width: 100%; min-width: 900px; }
+	svg rect { fill: #222; stroke: #8a8a8a; }
+	svg .exit { stroke: #f5d300; stroke-width: 3; }
+	svg text { fill: #fefefe; font: 12px 'Fira Mono', 'Courier New', monospace; }
+	svg .id { fill: #f5d300; font-size: 16px; }
+	svg a:hover rect, svg a:focus-visible rect { stroke: #08f7fe; stroke-width: 3; }
+	svg a:focus { outline: none; }
+	marker { fill: var(--c); }
+	.door { display: none; fill: none; stroke: var(--c); stroke-width: 2; }
+	.door.fast, .door.every { --c: inherit; }
+	.door.on { --c: #09fbd3; }
+	.door.back { --c: #ff9500; stroke-dasharray: 7 5; }
+	.door.side { --c: #fe7bd0; stroke-dasharray: 2 4; }
+	[data-show='on'] .door.on, [data-show='back'] .door.back, [data-show='side'] .door.side, [data-show='all'] .door, [data-show='fast'] .door.fast, [data-show='every'] .door.every { display: inline; }
+	svg.one .door { display: none; }
+	svg.one .door:global(.mine) { display: inline; stroke-width: 3; }
+	article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.5rem; margin: 1.5rem 0 3rem; scroll-margin-top: 1rem; }
+	article h3, article table { grid-column: 1 / -1; }
+	article:focus { outline: none; }
+	canvas { width: 100%; aspect-ratio: 16 / 9; background: #111; image-rendering: pixelated; }
+	table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
+	th, td { padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid #444; text-align: left; vertical-align: top; }
+	tbody th { font-weight: normal; color: #f5d300; }
+	td:nth-child(2) { white-space: nowrap; }
+	ul { padding-left: 1.2rem; }
+	@media (max-width: 700px) {
+		article { grid-template-columns: minmax(0, 1fr); }
+		table, tbody, tr, th, td { display: block; border: 0; padding: 0; }
+		thead { display: none; }
+		tr { padding: 0.5rem 0; border-bottom: 1px solid #444; }
+	}
+</style>
+
+<script>
+	import { bakeScene, paint } from '../scripts/knot/pixel.js';
+	import { addToken, finish, finished, leave, moveTo, tokens, unfinish } from '../lib/knot/token.js';
+
+	// The pictures: each is drawn when it comes into view.
+	const ART = import.meta.glob<{ default: Record<string, () => any> }>('../scripts/knot/art/level-*.js');
+	const seen = new IntersectionObserver(
+		(entries) => {
+			for (const e of entries) {
+				if (!e.isIntersecting) continue;
+				seen.unobserve(e.target);
+				const canvas = e.target as HTMLCanvasElement;
+				const id = canvas.dataset.picture ?? '';
+				ART[`../scripts/knot/art/level-${parseInt(id, 10)}.js`]().then((m) => paint(canvas.getContext('2d'), bakeScene(m.default[id]()), 1));
+			}
+		},
+		{ rootMargin: '400px' },
+	);
+	document.querySelectorAll('[data-picture]').forEach((c) => seen.observe(c));
+
+	const map = document.getElementById('map') as unknown as SVGSVGElement;
+	document.getElementById('show')?.addEventListener('change', (e) => (map.dataset.show = (e.target as HTMLInputElement).value));
+	const only = (id: string) => {
+		map.classList.toggle('one', Boolean(id));
+		map.querySelectorAll<SVGPathElement>('.door').forEach((d) => d.classList.toggle('mine', d.dataset.from === id));
+	};
+	map.querySelectorAll<SVGAElement>('[data-scene]').forEach((a) => {
+		const id = a.dataset.scene ?? '';
+		for (const type of ['pointerenter', 'focus']) a.addEventListener(type, () => only(id));
+		for (const type of ['pointerleave', 'blur']) a.addEventListener(type, () => only(''));
+	});
+
+	document.querySelectorAll<HTMLElement>('[data-play]').forEach((b) =>
+		b.addEventListener('click', () => {
+			leave(); // a new try, with new golden tokens
+			moveTo(b.dataset.play);
+			location.href = '/the-digital-knot.html';
+		}),
+	);
+	const token = document.getElementById('token') as HTMLButtonElement;
+	const out = document.getElementById('out') as HTMLButtonElement;
+	const sync = () => {
+		token.textContent = `Add a golden token (now ${tokens()})`;
+		out.textContent = `Got out: ${finished() ? 'yes' : 'no'}`;
+		out.setAttribute('aria-pressed', String(finished()));
+	};
+	token.addEventListener('click', () => (addToken(), sync()));
+	out.addEventListener('click', () => (finished() ? unfinish() : finish(), sync()));
+	sync();
+</script>

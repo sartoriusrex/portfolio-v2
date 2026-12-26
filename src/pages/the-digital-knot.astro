@@ -1,0 +1,88 @@
+---
+// The Digital Knot: a labyrinth of film scenes. No links lead here; the way in is a golden
+// token and "Insert coin" on the home page. The scenes: src/lib/knot/scenes.js (data) and
+// src/scripts/knot/art/ (pictures). The game: src/scripts/knot/game.js.
+import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<AudioUnlock />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>The Digital Knot</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<style set:html={fontFace}></style>
+		<script is:inline>
+			(function () {
+				var inside = null, motion = null;
+				try { inside = sessionStorage.getItem('knot.at'); motion = localStorage.getItem('motion'); } catch (e) {}
+				if (!inside) location.replace('/');
+				if (motion === 'off' || (motion !== 'on' && matchMedia('(prefers-reduced-motion: reduce)').matches)) document.documentElement.classList.add('motion-off');
+			})();
+		</script>
+	</head>
+	<body>
+		<main id="knot" aria-label="The Digital Knot">
+			<div class="pan" id="pan"><div class="stage" id="stage"></div></div>
+			<span class="edge edge--l" aria-hidden="true"></span>
+			<span class="edge edge--r" aria-hidden="true"></span>
+			<div class="quotes" id="quotes"></div>
+		</main>
+		<button type="button" class="motion" id="motion" aria-pressed="false">Pause animations</button>
+		<div class="found" id="found" role="status" aria-live="polite"></div>
+		<noscript>The knot needs JavaScript. <a href="/">Back to the front page</a></noscript>
+		<style is:global>
+			:root { color-scheme: dark; --gap: 16px; }
+			* { box-sizing: border-box; }
+			html, body { height: 100%; }
+			body { margin: 0; background: #05050c; color: #f6f1e4; font: 24px/1.2 'VT323', ui-monospace, monospace; -webkit-text-size-adjust: 100%; }
+			main { position: relative; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px 0 max(56px, env(safe-area-inset-bottom)); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+			.pan { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+			.pan::-webkit-scrollbar { display: none; }
+			/* As big as fits. On a narrow screen the picture is wider than the screen: swipe it. */
+			.stage { position: relative; aspect-ratio: 16 / 9; width: min(100vw, (100dvh - var(--rest, 190px)) * 16 / 9); margin: 0 auto; }
+			/* Three long quotes take three lines. */
+			main:has(.quotes q:nth-child(3)) { --rest: 216px; }
+			@media (max-aspect-ratio: 1 / 1) { .stage { width: auto; height: min(62dvh, 125vw); } }
+			.stage canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+			.stage button { position: absolute; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; outline: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+			.quotes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 40px; padding: 0 var(--gap); min-height: 64px; text-align: center; }
+			.quotes q { quotes: none; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.15; -webkit-user-select: text; user-select: text; outline-offset: 6px; }
+			.quotes q:focus-visible { outline: 3px solid #ffe45c; }
+			.quotes ::selection { background: #ffc928; color: #111; }
+			/* More picture this way. */
+			.edge { position: absolute; top: 12px; width: 44px; height: var(--pic, 0); display: grid; place-items: center; opacity: 0; pointer-events: none; font-size: 56px; color: #ffe45c; transition: opacity 200ms; }
+			.edge--l { left: 0; background: linear-gradient(90deg, #05050ccc, transparent); }
+			.edge--r { right: 0; background: linear-gradient(270deg, #05050ccc, transparent); }
+			.edge--l::before { content: '\2039'; }
+			.edge--r::before { content: '\203a'; }
+			.more-l .edge--l, .more-r .edge--r { opacity: 1; }
+			html:not(.motion-off) .more-r.fresh .edge--r::before { animation: nudge 700ms ease-in-out 4 alternate; }
+			@keyframes nudge { to { transform: translateX(-10px); } }
+			.motion { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 8px; font: 18px 'VT323', monospace; color: #b8b4c8; background: none; border: 0; cursor: pointer; }
+			.motion:hover { color: #fff; }
+			.motion:focus-visible, .out a:focus-visible { outline: 3px solid #ffe45c; }
+			.found { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); z-index: 5; width: max-content; max-width: min(34rem, calc(100vw - 24px)); transform: translate(-50%, -160%); padding: 8px 16px; background: #05050c; color: #fff700; border: 3px solid #ff3cf0; box-shadow: 4px 4px 0 #00ffff; text-align: center; visibility: hidden; transition: transform 200ms, visibility 0s 200ms; }
+			.found.on { transform: translate(-50%, 0); visibility: visible; transition: transform 200ms; }
+			.found code { color: #00ffff; font: inherit; user-select: text; }
+			html.motion-off .found, html.motion-off .edge { transition: none; }
+			.out { max-width: 34rem; padding: 24px; text-align: center; font-size: 28px; user-select: text; -webkit-user-select: text; }
+			.out h1 { margin: 0 0 16px; font-size: 44px; line-height: 1.05; text-wrap: balance; font-weight: 400; color: #ff3c5a; }
+			.out p { margin: 0 0 20px; }
+			.out a { color: #00ffff; }
+			.out button { min-height: 48px; margin-top: 12px; padding: 0 16px; font: inherit; color: #fff700; background: none; border: 3px solid #fff700; cursor: pointer; }
+			.out button:hover, .out button:focus-visible { color: #05050c; background: #39ff14; border-color: #39ff14; outline: none; }
+		</style>
+		<script>
+			import '../scripts/knot/game.js';
+		</script>
+	</body>
+</html>
