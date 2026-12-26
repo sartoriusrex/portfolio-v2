@@ -8,7 +8,6 @@
 import { UNLOCK_EVENT, takeZeus, zeusAfter, zeusPending } from '../../lib/achievements.js';
 import { deusActive, startDeus } from '../../lib/deus.js';
 import { effects, screenBusy, toast } from './fx.js';
-import { summonZeus } from './zeus.js';
 
 const POLL_MS = 400;
 const AFTER_GOAT_MS = 900; // a breath after the Goat (or another Zeus) leaves
@@ -43,7 +42,7 @@ function tick() {
 		toast('Olympus cannot write to this browser. No godhood today.', 3600, '#ff9500');
 		return;
 	}
-	summonZeus();
+	import('./zeus.js').then(({ summonZeus }) => summonZeus(), console.error);
 }
 
 function watch(wait) {

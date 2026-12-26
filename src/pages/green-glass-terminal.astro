@@ -450,7 +450,11 @@ import Roll from '../layouts/Roll.astro';
 			case 'xyzzy':
 				// The cheat code itself (letters typed in here never reach the
 				// page-wide cheat listener).
-				return sayCheat('xyzzy') === 'busy' ? ['Nothing happens. (Not yet. Something else has the screen.)'] : ['A hollow voice says "Fool."'];
+				sayCheat('xyzzy').then((result) => {
+					print(result === 'busy' ? 'Nothing happens. (Not yet. Something else has the screen.)' : 'A hollow voice says "Fool."');
+					scrollToBottom();
+				});
+				return [];
 			case 'advent':
 			case 'adventure':
 				return ['YOU ARE STANDING AT THE END OF A ROAD BEFORE A SMALL BRICK BUILDING.', 'Try TYPE ADVENT.TXT, or number 5 on the menu.'];
@@ -774,7 +778,11 @@ import Roll from '../layouts/Roll.astro';
 		sizeInput();
 		// The way out of DOS, into Linux. Works at any prompt.
 		if (isTerminalCode(text)) {
-			if (sayCheat(text) === 'busy') print('Not now. Something else has the screen.');
+			sayCheat(text).then((result) => {
+				if (result !== 'busy') return;
+				print('Not now. Something else has the screen.');
+				scrollToBottom();
+			});
 			return scrollToBottom();
 		}
 		const isMenu = text.toLowerCase() === 'menu';
