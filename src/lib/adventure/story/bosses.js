@@ -398,6 +398,7 @@ const DOUBT = {
 scene('gate', {
 	title: 'Crom’s Gate',
 	text: (g) => {
+		if (g.flags.gateOpen) return 'The gate is still open. She’s sitting on the steps with her shoes off, and she looks about ten years younger.\n\n“Forget something?” she says.';
 		const missing = [];
 		if (!g.bosses.xenomorph) missing.push('“The black key is in the Mines of the Black Dwarves. Something’s sitting on it. It has two mouths.”');
 		if (!g.bosses.karen) missing.push('“The silver key is in Bayside, down in the harbor. She’d like to speak to you.”');
