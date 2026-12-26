@@ -1,10 +1,4 @@
-import { W, H, L, BAYER, ramp, dist, random } from '../pixel.js';
-
-const SKIN = ['#ffd3a0', '#e0a071', '#ab6b4c', '#6b3f33'];
-/** Shades from left (light) to right (dark), between two columns. */
-const across = (cols, a, b) => (x, y) => ramp(cols, (x - a) / (b - a), x, y);
-/** Shades from top to bottom, between two rows. */
-const down = (cols, a, b) => (x, y) => ramp(cols, (y - a) / (b - a), x, y);
+import { W, H, L, BAYER, SKIN, across, dist, down, ramp, random } from '../pixel.js';
 
 /** 1A. An empty movie theater; the hero steps out through a rip in the screen. */
 function theater() {

@@ -52,10 +52,23 @@ export class Layer {
 }
 const FONT = {
 	A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100',
-	G: '011100101101011', H: '101101111101101', I: '111010010010111', K: '101101110101101', L: '100100100100111', M: '101111111101101',
+	G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101',
 	N: '110101101101101', O: '010101101101010', P: '110101110100100', R: '110101110101101', S: '011100010001110', T: '111010010010010',
 	U: '101101101101011', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', 0: '010101101101010',
 	1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 5: '111100110001110', '-': '000000111000000',
 };
 export const L = () => new Layer();
 export const dist = (x, y, a, b) => Math.hypot(x - a, y - b);
+
+export const SKIN = ['#ffd3a0', '#e0a071', '#ab6b4c', '#6b3f33'];
+/** Shades from left (light) to right (dark), between two columns. */
+export const across = (cols, a, b) => (x, y) => ramp(cols, (x - a) / (b - a), x, y);
+/** Shades from top to bottom, between two rows. */
+export const down = (cols, a, b) => (x, y) => ramp(cols, (y - a) / (b - a), x, y);
+/** Shades from a point outward. */
+export const round = (cols, a, b, r) => (x, y) => ramp(cols, dist(x, y, a, b) / r, x, y);
+/** A head with a neck, about 16 x 20 around (x, y). Nobody's face in particular. */
+export function face(l, x, y, { skin = SKIN, eyes = '#1a1018', brow = '#3a2018', mouth = '#7a3a30' } = {}) {
+	l.rect(x - 4, y + 8, 8, 7, skin[2]).fill(`M${x - 8} ${y - 5}Q${x - 8} ${y - 12} ${x} ${y - 12}Q${x + 8} ${y - 12} ${x + 8} ${y - 5}L${x + 7} ${y + 5}Q${x + 4} ${y + 12} ${x} ${y + 12}Q${x - 4} ${y + 12} ${x - 7} ${y + 5}Z`, across(skin, x - 10, x + 12));
+	return l.rect(x - 5, y - 3, 4, 1, brow).rect(x + 2, y - 3, 4, 1, brow).rect(x - 4, y - 1, 2, 1, eyes).rect(x + 3, y - 1, 2, 1, eyes).rect(x - 1, y + 7, 5, 1, mouth);
+}

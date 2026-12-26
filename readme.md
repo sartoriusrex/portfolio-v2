@@ -400,7 +400,7 @@ A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
   a source), four objects each and where they lead. Run `npm run check:knot` after any change.
 - **Pictures** are drawn in code: the kit is `scripts/knot/pixel.js`, the scenes are in
   `scripts/knot/art/level-<n>.js`, loaded per level. A scene without a picture shows
-  "NOT DRAWN YET" and named boxes. Drawn so far: 1A to 1D, 6A, 10B, 11B.
+  "NOT DRAWN YET" and named boxes. Drawn so far: levels 1 to 4, 6A, 10B, 11B.
 - **On screen** nothing says where an object leads. Objects are real buttons, in left-to-right order.
 - Nothing is saved: being kicked out, or closing the tab, ends the try.
 
