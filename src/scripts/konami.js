@@ -1,7 +1,7 @@
 // ↑ ↑ ↓ ↓ ← → ← → B A, anywhere on the site: a pixel fighter throws an energy
 // fireball across the screen, left to right, with a shout and a whoosh.
-// On touch screens: swipe up, up, down, down, left, right, left, right, then
-// tap twice.
+// Phones: the game pad in the T box (secrets/type-box.js), or swipe up, up,
+// down, down, left, right, left, right, then tap twice.
 //
 // Everything is original: the fighter is drawn here, the sound is synthesized
 // with Web Audio, and the shout is the browser's own text-to-speech voice.
@@ -11,19 +11,47 @@ import { noteCheat } from '../lib/cheat-log.js';
 const CODE = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'];
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', b: 'b', B: 'b', a: 'a', A: 'a' };
 
-let progress = 0;
+/** The code as a phrase, letters only, for the T box. */
+const PHRASE = CODE.join('');
+
 let busy = false;
 
-function feed(step) {
-	if (step === CODE[progress]) progress += 1;
-	else if (step === 'up') progress = progress >= 2 && progress <= 2 ? 2 : progress === 1 ? 2 : 1;
-	else progress = 0;
-	if (progress === CODE.length) {
-		progress = 0;
-		fire();
-	}
+/**
+ * Follows one way of entering the code (keyboard, swipes and the pad each have
+ * their own, so a tap on the pad isn't also counted as a swipe).
+ */
+export function codeEntry() {
+	let progress = 0;
+	return {
+		get progress() {
+			return progress;
+		},
+		reset() {
+			progress = 0;
+		},
+		/** @returns {boolean} true when this step completed the code */
+		feed(/** @type {string} */ step) {
+			if (step === CODE[progress]) progress += 1;
+			else if (step === 'up') progress = progress === 2 ? 2 : 1;
+			else progress = 0;
+			if (progress < CODE.length) return false;
+			progress = 0;
+			return true;
+		},
+	};
 }
 
+/** "up up down down left right left right b a", or the same with arrow characters. */
+export function isKonamiPhrase(/** @type {string} */ phrase) {
+	const words = phrase
+		.replace(/[↑⬆]/g, 'up')
+		.replace(/[↓⬇]/g, 'down')
+		.replace(/[←⬅]/g, 'left')
+		.replace(/[→➡]/g, 'right');
+	return words.toLowerCase().replace(/[^a-z]/g, '') === PHRASE;
+}
+
+const keys = codeEntry();
 addEventListener(
 	'keydown',
 	(e) => {
@@ -31,36 +59,64 @@ addEventListener(
 		const t = e.target;
 		if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
 		const step = KEYS[e.key];
-		if (step) feed(step);
-		else if (e.key.length === 1) progress = 0;
+		if (step) {
+			if (keys.feed(step)) fire();
+		} else if (e.key.length === 1) keys.reset();
 	},
 	true,
 );
 
 // Touch: swipes for the arrows, taps for B and A (only once the arrows are in).
+const SWIPE = 30; // px
+// When a swipe also scrolls the page, the browser takes it over and cancels the
+// touch after a few pixels: that is enough to tell the direction.
+const SWIPE_CANCELED = 8;
+const TOO_SLOW = 4000; // ms between two swipes: that was just scrolling
+const swipes = codeEntry();
 let touch = null;
+let lastSwipe = 0;
+
 addEventListener(
 	'touchstart',
 	(e) => {
-		if (e.touches.length === 1 && !document.documentElement.classList.contains('term-on')) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+		touch = null;
+		if (e.touches.length !== 1 || document.documentElement.classList.contains('term-on')) return;
+		if (e.target instanceof Element && e.target.closest('.type-box')) return;
+		const { clientX: x, clientY: y } = e.touches[0];
+		touch = { x, y, toX: x, toY: y };
 	},
 	{ passive: true },
 );
 addEventListener(
-	'touchend',
+	'touchmove',
 	(e) => {
 		if (!touch) return;
-		const dx = e.changedTouches[0].clientX - touch.x;
-		const dy = e.changedTouches[0].clientY - touch.y;
-		touch = null;
-		if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) {
-			if (progress >= 8) feed(progress === 8 ? 'b' : 'a');
-			return;
-		}
-		feed(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+		touch.toX = e.touches[0].clientX;
+		touch.toY = e.touches[0].clientY;
 	},
 	{ passive: true },
 );
+
+function touchDone(e) {
+	if (!touch) return;
+	const dx = touch.toX - touch.x;
+	const dy = touch.toY - touch.y;
+	touch = null;
+	if (e.timeStamp - lastSwipe > TOO_SLOW) swipes.reset();
+	const canceled = e.type === 'touchcancel';
+	if (Math.max(Math.abs(dx), Math.abs(dy)) < (canceled ? SWIPE_CANCELED : SWIPE)) {
+		if (canceled || swipes.progress < 8) return;
+		// B or A, and not also a tap on the link or button under the finger.
+		if (e.cancelable) e.preventDefault();
+		lastSwipe = e.timeStamp;
+		if (swipes.feed(swipes.progress === 8 ? 'b' : 'a')) fire();
+		return;
+	}
+	lastSwipe = e.timeStamp;
+	swipes.feed(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+}
+addEventListener('touchend', touchDone, { passive: false });
+addEventListener('touchcancel', touchDone, { passive: true });
 
 // ---------------------------------------------------------------- sound
 
@@ -152,8 +208,9 @@ const FIGHTER = [
 ];
 const COLORS = { h: '#33135c', s: '#ffc89a', e: '#05050c', b: '#fe53bb', g: '#fefefe' };
 
-function fire() {
-	if (busy) return;
+/** @returns {boolean} false while the fighter is already on screen */
+export function fire() {
+	if (busy) return false;
 	busy = true;
 	noteCheat('konami');
 	sound();
@@ -247,4 +304,5 @@ function fire() {
 		}
 	};
 	requestAnimationFrame(tick);
+	return true;
 }

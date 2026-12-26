@@ -98,7 +98,7 @@ src/
   scripts/
     site.js           every main page: motion toggle, nav contrast; imports secrets/index.js
     hero.js, about-scene.js, contact-question.js, animations.js, burger-menu.js, …
-    konami.js         the arrow-key code (keyboard + swipes)
+    konami.js         the arrow-key code (keyboard, swipes, the T box's pad)
     roll-hint.js      the hint card at the bottom of the screen (Roll hints and cheat hints)
     roll/             Roll-page code
       <slug>.js         the bigger pages keep their script here (smaller ones are inline in the .astro)
@@ -273,7 +273,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 
 | Code | Effect | Defined in |
 |------|--------|-----------|
-| ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: swipe the arrows, tap twice) | `konami.js` |
+| ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: the game pad in the T box, or swipe the arrows and tap twice) | `konami.js` |
 | `iddqd` | rain of fire | `cheats.js` |
 | `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
@@ -311,7 +311,9 @@ focused inside the click handler so iOS opens the keyboard. Enter or Go → `say
 `'ran'` closes and clears it, `'busy'` says "Not now. Something else has the screen.",
 anything else "Nothing happens." Esc, a click outside or the T again closes it, and
 focus goes back to the T (unless the effect took it, like the iddt map). Keys typed in
-it stop at the box, so games don't see them. Font size stays ≥ 16 px (iOS zooms
+it stop at the box, so games don't see them. On touch screens the box also shows a
+game pad (four arrows, B, A) for the Konami code, with the last presses above the field;
+the field takes that code as text as well (`isKonamiPhrase`). Font size stays ≥ 16 px (iOS zooms
 smaller fields). Any other button with `data-type-box` opens it too. Don't add other "type a code" fields; point at the T instead.
 
 **One effect at a time.** Each code's function returns `true` if it ran and `false`
