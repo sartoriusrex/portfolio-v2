@@ -399,8 +399,8 @@ A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
 - **The map** is `src/lib/knot/scenes.js`: 44 scenes, their quotes (one per film, checked against
   a source), four objects each and where they lead. `also` is a second secret in a scene. Run `npm run check:knot` after any change.
 - **Pictures** are drawn in code: the kit is `scripts/knot/pixel.js`, the scenes are in
-  `scripts/knot/art/level-<n>.js`, loaded per level. A scene without a picture shows
-  "NOT DRAWN YET" and named boxes. Drawn so far: levels 1 to 7, 10B, 11B.
+  `scripts/knot/art/level-<n>.js`, loaded per level. All 44 are drawn. (A new
+  scene shows "NOT DRAWN YET" and named boxes until it has a picture.)
 - **On screen** nothing says where an object leads. Objects are real buttons, in left-to-right order.
 - Nothing is saved: being kicked out, or closing the tab, ends the try.
 
