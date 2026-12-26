@@ -382,7 +382,7 @@ export function drawArt(g, id, t, more) {
 export function picture(id, more) {
 	const c = document.createElement('canvas');
 	[c.width, c.height] = [W, H];
-	c.className = 'adv-art';
+	c.className = 'tale-art';
 	c.setAttribute('role', 'img');
 	c.setAttribute('aria-label', SAY[id]);
 	const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
