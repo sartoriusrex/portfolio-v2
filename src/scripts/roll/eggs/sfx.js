@@ -156,11 +156,15 @@ export function dunDunDunn() {
 /**
  * Dial-up: touch-tone dialing, one ring, then the handshake screech.
  * Returns the length in seconds.
+ * @param {{ ring?: boolean, gain?: number, signal?: AbortSignal }} [opts]
+ *   ring: false leaves the ring out (about 4 seconds instead of 5). signal: hangs up early.
  */
-export function modem() {
+export function modem({ ring = true, gain = 1, signal } = {}) {
 	try {
 		const ctx = audio();
-		const out = master(ctx, 1);
+		const out = master(ctx, gain);
+		// A quick fade, so hanging up doesn't click.
+		signal?.addEventListener('abort', () => out.gain.setTargetAtTime(0, ctx.currentTime, 0.03), { once: true });
 		let t = ctx.currentTime + 0.05;
 		const rows = [697, 770, 852, 941];
 		const cols = [1209, 1336, 1477];
@@ -174,9 +178,11 @@ export function modem() {
 		}
 		// Ring (440 + 480 Hz).
 		t += 0.15;
-		tone(ctx, out, { freq: 440, at: t, dur: 0.7, gain: 0.18, attack: 0.02 });
-		tone(ctx, out, { freq: 480, at: t, dur: 0.7, gain: 0.18, attack: 0.02 });
-		t += 0.85;
+		if (ring) {
+			tone(ctx, out, { freq: 440, at: t, dur: 0.7, gain: 0.18, attack: 0.02 });
+			tone(ctx, out, { freq: 480, at: t, dur: 0.7, gain: 0.18, attack: 0.02 });
+			t += 0.85;
+		}
 		// Answer tone.
 		tone(ctx, out, { freq: 2100, at: t, dur: 0.6, gain: 0.25, attack: 0.01 });
 		t += 0.65;
