@@ -828,7 +828,7 @@ each script's end for what it offers):
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
 `?ambient=starship|chomper|scare` (Roll pages), `/?night=1|0` (home),
-`/natural-20.html?peek`, and the admin page's Deus Mode switch.
+`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, and the admin page's Deus Mode switch.
 
 ## Copy and content conventions
 

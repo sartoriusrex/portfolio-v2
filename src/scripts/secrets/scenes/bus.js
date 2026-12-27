@@ -18,10 +18,10 @@ const pane = (g, x, y, w, h) => {
 };
 /** An old silver city bus, without its wheels. (0, 0) is on the road, under its middle; it drives to the right. */
 function body(g) {
-	// The shell, with rounded ends.
-	poly(g, '#d5d9de', [-56, -29, -53, -33, 45, -33, 51, -29, 56, -17, 56, -6, -56, -6]);
-	rect(g, '#f3f5f7', -52, -33, 98, 2);
-	rect(g, '#4c525c', -54, -30, 90, 2);
+	// The shell: a box, as high in front as at the back.
+	rect(g, '#d5d9de', -56, -33, 113, 27);
+	rect(g, '#f3f5f7', -56, -33, 113, 2);
+	rect(g, '#4c525c', -56, -30, 92, 2);
 	// Ribbed metal, and a blue stripe under the windows.
 	for (let y = -13; y < -6; y += 2) rect(g, '#aeb5be', -56, y, 104, 1);
 	rect(g, '#4a6a9c', -56, -16, 92, 2);
@@ -50,13 +50,13 @@ function body(g) {
 	rect(g, '#07080b', 37, -29, 9, 23);
 	line(g, '#333c48', 1, [39, -21, 43, -27]);
 	// The blue nose, the big windshield, and the driver.
-	poly(g, '#27437c', [47, -17, 56, -17, 57, -10, 57, -6, 47, -6]);
-	poly(g, '#2c3a47', [47, -17, 47, -29, 51, -29, 56, -17]);
+	rect(g, '#27437c', 47, -17, 10, 11);
+	rect(g, '#2c3a47', 48, -28, 9, 11);
 	oval(g, '#d9a27c', 50, -22, 1.5, 2);
 	rect(g, '#5b4030', 48, -25, 4, 2);
 	rect(g, '#2f4d8a', 48, -19, 4, 2);
-	line(g, '#a9c3d4', 1, [52, -28, 55, -20]);
-	rect(g, '#14161c', 45, -33, 5, 3);
+	rect(g, '#a9c3d4', 55, -27, 1, 8);
+	rect(g, '#14161c', 48, -32, 9, 3);
 	rect(g, '#fff3b0', 54, -14, 3, 3);
 	rect(g, '#eef1f4', 48, -8, 11, 3);
 	rect(g, '#8d949d', 48, -6, 11, 1);

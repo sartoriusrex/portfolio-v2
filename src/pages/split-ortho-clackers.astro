@@ -170,6 +170,13 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		gap: 20px;
 	}
 
+	/* Room for the needle on both sides, in any window. */
+	@media (min-width: 601px) and (not (pointer: coarse)) {
+		figure {
+			width: min(100% - 132px, 1100px);
+		}
+	}
+
 	.tilt {
 		width: 100%;
 		perspective: 1400px;
@@ -389,7 +396,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		position: fixed;
 		z-index: 40;
 		top: calc(50% - var(--h) / 2);
-		right: min(24px, calc(50% - min(50% - 16px, 550px) + var(--gap) - 12px - var(--w)));
+		right: 16px;
 		width: var(--w);
 		height: var(--h);
 		margin: 0;
@@ -429,6 +436,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	@media (max-width: 600px), (pointer: coarse) {
 		:global(.needle) {
 			--h: clamp(180px, 42vh, 340px);
+			right: min(24px, calc(50% - min(50% - 16px, 550px) + var(--gap) - 12px - var(--w)));
 		}
 	}
 
@@ -493,7 +501,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { noteSecret } from '../lib/achievements.js';
-	import { carries, pickUp } from '../lib/inventory.js';
+	import { carries, pickUp, useUp } from '../lib/inventory.js';
 	import { wavingFlag } from '../scripts/secrets/flags.js';
 	import { motionOff, toast } from '../scripts/secrets/fx.js';
 	import { needlePicture } from '../scripts/secrets/scenes/needle.js';
@@ -556,7 +564,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			// V and X, right after each other: poison gas.
 			const pair = (before + ch).toLowerCase();
 			before = ch;
-			if ((pair === 'vx' || pair === 'xv') && vx({ onEnd: layNeedle })) {
+			if ((pair === 'vx' || pair === 'xv') && vx({ onEnd: () => layNeedle() })) {
 				before = '';
 				noteSecret('clackers-vx', { zeusAfter: 10_000 });
 			}
@@ -568,7 +576,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		// stays until it is picked up, and is used up by the gas (then the next one comes).
 		const NEEDLE_MS = 10_000;
 		let needleTimer = 0;
-		function layNeedle() {
+		function layNeedle(wait = NEEDLE_MS) {
 			// One is on its way already.
 			if (needleTimer) return;
 			needleTimer = window.setTimeout(() => {
@@ -590,9 +598,13 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 				});
 				document.body.append(needle);
 				if (status) status.textContent = 'A giant hypodermic needle has turned up on the right side of the screen.';
-			}, NEEDLE_MS);
+			}, wait);
 		}
-		layNeedle();
+		// ?needle: right away, also for somebody who has one (for testing).
+		if (new URLSearchParams(location.search).has('needle')) {
+			useUp('needle');
+			layNeedle(600);
+		} else layNeedle();
 
 		// An I or a P raises a flag in the top right corner for 10 s, once a
 		// minute at most. Click it: it turns upside down for
