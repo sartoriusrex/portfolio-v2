@@ -150,7 +150,7 @@ $key-ring: #33135c;
 		box-shadow: inset 2px 2px 0 #f8f2e0, inset -2px -2px 0 #cdc09c, 3px 3px 0 rgba(60, 50, 25, .3);
 	}
 
-	:is(.smart-roll__title, code) {
+	.smart-roll__title {
 		color: #33135c;
 	}
 
@@ -168,10 +168,6 @@ $key-ring: #33135c;
 		&:focus-visible {
 			outline-color: $key-ring !important;
 		}
-	}
-
-	.smart-roll__code {
-		border-color: #a89a74;
 	}
 }
 

@@ -6,7 +6,9 @@
 // Esc skips to the introduction, and closes that. Animations paused: all of it at once, still.
 
 import { noteSecret } from '../../../lib/achievements.js';
-import { freeCode, winD20 } from '../../../lib/d20.js';
+import { freeCode } from '../../../lib/d20.js';
+import { pickUp } from '../../../lib/inventory.js';
+import { codeButton } from '../copy-code.js';
 import { claimCheat, motionOff, screenBusy, screenTaken, tone } from '../fx.js';
 import { d20Svg, placeD20 } from '../smart-roll.js';
 
@@ -35,9 +37,9 @@ const CSS = `
 .d20-scene.d20-scene h2:focus { outline: 0 !important; }
 .d20-scene.d20-scene p { width: auto; max-width: none; margin: 0 0 12px; padding: 0; color: #fefefe; font: inherit; text-align: center; }
 .d20-scene.d20-scene code { display: inline-block; padding: 2px 10px; color: #05050c; background: #ffc928; border-radius: 4px; font: 700 20px/1.4 'Fira Mono', monospace; overflow-wrap: anywhere; }
-.d20-scene.d20-scene button { margin-top: 6px; padding: 8px 20px; color: #ffc928; background: #05050c; border: 2px solid #ffc928; border-radius: 4px; font: inherit; cursor: pointer; }
-.d20-scene.d20-scene button:hover { color: #05050c; background: #ffc928; }
-.d20-scene.d20-scene button:focus-visible { outline: 2px solid #08f7fe !important; outline-offset: 3px; }
+.d20-scene.d20-scene .d20-scene__take { margin-top: 6px; padding: 8px 20px; color: #ffc928; background: #05050c; border: 2px solid #ffc928; border-radius: 4px; font: inherit; cursor: pointer; }
+.d20-scene.d20-scene .d20-scene__take:hover { color: #05050c; background: #ffc928; }
+.d20-scene.d20-scene .d20-scene__take:focus-visible { outline: 2px solid #08f7fe !important; outline-offset: 3px; }
 `;
 
 /** Something else is going on: a game, an effect, an open box, terminal mode, another tab. */
@@ -47,7 +49,7 @@ const busy = () =>
 /** @param {HTMLElement} [returnFocus] */
 export async function goldenD20(returnFocus) {
 	// It is theirs right away, also if they leave before the show.
-	winD20();
+	pickUp('d20');
 	noteSecret('home-d20');
 	/** @type {(() => void) | null} */
 	let release = null;
@@ -58,7 +60,7 @@ export async function goldenD20(returnFocus) {
 /** @param {() => void} release @param {HTMLElement} [returnFocus] */
 function show(release, returnFocus) {
 	const still = motionOff();
-	const [code, what] = freeCode() ?? ['', ''];
+	const [code, what] = freeCode();
 	const css = Object.assign(document.createElement('style'), { textContent: CSS });
 	document.head.append(css);
 	const scene = document.createElement('dialog');
@@ -73,13 +75,13 @@ function show(release, returnFocus) {
 				<p>It remembers every Roll page you’ve been to. Click it, and it’ll take you back there.</p>
 				<p>It also knows a cheat code, and this one’s on the house:</p>
 				<p class="d20-scene__code"><code></code><br><span></span></p>
-				<button type="button">Take the d20</button>
+				<button type="button" class="d20-scene__take">Take the d20</button>
 			</div>
 		</div>`;
 	const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (scene.querySelector(s));
 	const [dark, die, light, say] = ['.d20-scene__dark', '.d20-scene__die', '.d20-scene__light', '.d20-scene__say'].map($);
 	const svg = /** @type {SVGElement} */ (scene.querySelector('svg'));
-	$('code').textContent = code;
+	$('code').append(codeButton(code));
 	$('.d20-scene__code span').textContent = `(${what})`;
 	document.body.append(scene);
 	scene.showModal();
@@ -147,7 +149,7 @@ function show(release, returnFocus) {
 		setTimeout(end, ms);
 	};
 
-	$('button').addEventListener('click', leave);
+	$('.d20-scene__take').addEventListener('click', leave);
 	scene.addEventListener('cancel', (e) => {
 		e.preventDefault();
 		if (told) leave();

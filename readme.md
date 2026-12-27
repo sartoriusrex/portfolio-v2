@@ -92,7 +92,7 @@ src/
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
     inventory.js      things the visitor carries (the giant needle, the golden d20)
-    d20.js            winning the golden d20, and its free cheat code
+    d20.js            the golden d20 and its free cheat code
     gas.js            what the VX gas on the Nyquist page does to you
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
     terminal-guide.ts   every terminal command and its result, for the admin page
@@ -139,6 +139,7 @@ src/
       black-cat.js      the cat that crosses main pages twice (main pages only)
       pad-codes.js      the codes with arrows, A and B (keyboard, swipes, the T box's pad and text)
       smart-roll.js     the golden d20 (bottom right): the Roll pages the visitor has been to
+      copy-code.js      click a revealed code to copy it; the T box wiggles and glows
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
       ambient-roll.js   triggers them on Roll-page clicks (Roll layout only)
@@ -269,7 +270,6 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.cheats` | `[names]` of cheats used (badge) | `lib/cheat-log.js`, `konami.js` |
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
 | `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`) | `lib/inventory.js` |
-| `secrets.d20` | `{code}`: the free cheat code that came with the golden d20 | `lib/d20.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
@@ -564,7 +564,11 @@ ones are hidden until the crash). `cheats.txt` and `secrets.txt` show an error u
 `filesUnlocked()` (`src/lib/desktop-files.js`): Deus Mode is on, or `blacksheepwall` or
 `iddt` was used at some point. Then they list every code and every page secret, ticked
 when done. A new cheat needs a line in `CHEATS` there, and one in `CHEAT_INFO`
-(`src/lib/cheat-info.js`) for the prize. Besides those, only the golden d20 prints a code, one per visitor. Its code is public, so it can be read without unlocking anything.
+(`src/lib/cheat-info.js`) for the prize. Besides those, only the golden d20 prints a code, once. Its code is public, so it can be read without unlocking anything.
+
+**Codes shown to a visitor copy themselves when clicked** (`secrets/copy-code.js`): "copied!" pops up
+and the T box wiggles and glows (`nudgeT` in `fx.js`). Anything new that reveals a code uses
+`codeButton(code)`, or `<CheatCode code="…" />` in an `.astro` file.
 
 **Clipford** (`idclip`): an original googly-eyed paperclip in the top-right corner,
 22 parody tips.

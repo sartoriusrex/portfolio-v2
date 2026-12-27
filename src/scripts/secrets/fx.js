@@ -218,6 +218,19 @@ export function gotLost(error) {
 	toast('That one got lost on the way here. Try again.');
 }
 
+/**
+ * Points at the T box (type-box.js): it wiggles and glows. Animations paused: it only glows.
+ * On the System alert desktop that is the icon, because the T itself is hidden there.
+ */
+export function nudgeT() {
+	const t = [...document.querySelectorAll('.type-box__t, [data-type-box]')].find((el) => el instanceof HTMLElement && el.offsetWidth);
+	if (!t) return;
+	const glow = ['none', 'drop-shadow(0 0 5px #fff700) drop-shadow(0 0 16px #ff9500)'];
+	if (motionOff()) return void t.animate({ filter: [glow[1], glow[1]] }, 3000);
+	t.animate({ filter: [glow[0], glow[1], glow[1], glow[0]] }, 3000);
+	t.animate({ transform: [0, -16, 14, -12, 10, -5, 0].map((deg) => `rotate(${deg}deg) scale(${deg ? 1.25 : 1})`) }, { duration: 750, iterations: 3 });
+}
+
 export function hideToast() {
 	toastEl?.classList.remove('on');
 }

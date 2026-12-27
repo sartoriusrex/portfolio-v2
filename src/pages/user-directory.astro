@@ -4,6 +4,7 @@
 // Visitors who have not won get a polite no. Leaves out the pages that nobody
 // should find a link to, and the Critical Hit page (that one has to be rolled).
 import Keep from '../components/Keep.astro';
+import CheatCode from '../components/CheatCode.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { CHEATS } from '../lib/cheat-info.js';
@@ -74,7 +75,7 @@ const ADVENTURE = [
 				<h2 id="cheats">Cheat codes</h2>
 				<p>Type them on any page of the normal website. On a phone: the T box in the corner of the Roll pages.</p>
 				<dl>
-					{ALL_CHEATS.map((c) => <div><dt><code>{CHEATS[c]?.[0] ?? c}</code></dt><dd>{CHEATS[c]?.[1]}</dd></div>)}
+					{ALL_CHEATS.map((c) => <div><dt><CheatCode code={CHEATS[c]?.[0] ?? c} /></dt><dd>{CHEATS[c]?.[1]}</dd></div>)}
 				</dl>
 
 				<h2 id="secrets">Secrets</h2>
@@ -82,18 +83,18 @@ const ADVENTURE = [
 
 				<h2 id="deus">Deus Mode</h2>
 				<p>
-					Fifteen minutes of being a god in the games. Two ways: type <code>whosyourdaddy</code> or <code>poweroverwhelming</code> for one minute of it, or earn it. To earn it, finish everything on the
+					Fifteen minutes of being a god in the games. Two ways: type <CheatCode code="whosyourdaddy" /> or <CheatCode code="poweroverwhelming" /> for one minute of it, or earn it. To earn it, finish everything on the
 					<a href="/green-glass-terminal.html">terminal's</a> menu, play the games, win at Hearts and at Solitaire, and find ten of the secrets above. Then Zeus comes by himself, and number 6 on that menu calls him back.
 				</p>
 				<p>A third way is rumored: win the adventure as the Beefy Bard, and then once more as whoever comes after him. That one does not run out.</p>
-				<p><code>bullettime</code> gives you 15 minutes of slow motion, then needs a break of 30.</p>
+				<p><CheatCode code="bullettime" /> gives you 15 minutes of slow motion, then needs a break of 30.</p>
 
 				<h2 id="dos">DOS commands</h2>
 				<p>On the <a href="/green-glass-terminal.html">terminal page</a>.</p>
 				<dl>{DOS.map(([a, b]) => <div><dt><code>{a}</code></dt><dd>{b}</dd></div>)}</dl>
 
 				<h2 id="terminal">Terminal mode</h2>
-				<p>Type <code>whiterabbit</code> or <code>dejavu</code>, and the whole site becomes a terminal.</p>
+				<p>Type <CheatCode code="whiterabbit" /> or <CheatCode code="dejavu" />, and the whole site becomes a terminal.</p>
 				{
 					TERMINAL_GUIDE.map((g) => (
 						<details>
@@ -185,6 +186,7 @@ const ADVENTURE = [
 <script>
 	import { readWins } from '../lib/adventure/wins.js';
 	import '../scripts/secrets/smart-roll.js';
+	import '../scripts/secrets/copy-code.js';
 
 	if (Object.keys(readWins()).length) {
 		const all = document.getElementById('directory') as HTMLTemplateElement;

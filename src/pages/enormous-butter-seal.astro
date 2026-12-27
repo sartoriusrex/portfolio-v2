@@ -99,6 +99,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	import { noteSecret } from '../lib/achievements.js';
 	import { FINAL, JOKES, VIRUS } from '../lib/prank-lines.js';
 	import { hasD20 } from '../lib/d20.js';
+	import { codeButtons } from '../scripts/secrets/copy-code.js';
 
 	(document.getElementById('smart-roll-icon') as HTMLElement).hidden = !hasD20();
 
@@ -233,6 +234,14 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 			text.setAttribute('role', 'img');
 			text.setAttribute('aria-label', 'A completely blurred picture. Something orange, with pointy ears?');
 			text.innerHTML = CAT;
+		} else if (name === 'cheats' && open) {
+			// "[x] iddqd": the code copies itself. (Not the line with the coffee on it.)
+			text.replaceChildren(
+				...(win.text ?? '').split('\n').flatMap((line) => {
+					const [, mark, code] = /^(\[[x ]\] )([^(].*)$/.exec(line) ?? [];
+					return code ? [mark, ...codeButtons(code), '\n'] : [`${line}\n`];
+				}),
+			);
 		}
 		const close = () => {
 			box.remove();
@@ -248,9 +257,11 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 				e.preventDefault();
 				close();
 			} else if (e.key === 'Tab') {
-				// Stay in the window: between the text (arrow keys scroll it) and OK.
+				// Stay in the window: the text (arrow keys scroll it), the codes in it, and OK.
 				e.preventDefault();
-				(open && document.activeElement === ok ? text : ok).focus();
+				const stops: HTMLElement[] = [...(open ? [text, ...text.querySelectorAll('button')] : []), ok];
+				const at = stops.indexOf(document.activeElement as HTMLElement);
+				stops[(at + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus();
 			}
 		});
 		layer.append(box);

@@ -4,6 +4,7 @@ import { SCENES, FRONT, OUT, EXIT, KINDS } from '../../lib/knot/scenes.js';
 import { addToken, coinIn, enter, finish, finished, leave, moveTo, takeCoin, tokens, whereAmI } from '../../lib/knot/token.js';
 import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
+import { codeButton } from '../secrets/copy-code.js';
 import { W, H, Layer, across, bakeScene, paint } from './pixel.js';
 
 const FRAME_MS = 60;
@@ -30,8 +31,11 @@ let foundTimer = 0;
 function secretText(name) {
 	const code = CHEAT_INFO[name];
 	const el = document.createElement('span');
-	if (code) el.append('You found a cheat code: ', Object.assign(document.createElement('code'), { textContent: code[0] }), ` (${code[1]}).`);
-	else el.append(`You found a secret. ${SECRET_INFO[name] ?? ''}`);
+	if (code) {
+		const c = document.createElement('code');
+		c.append(codeButton(code[0]));
+		el.append('You found a cheat code: ', c, ` (${code[1]}).`);
+	} else el.append(`You found a secret. ${SECRET_INFO[name] ?? ''}`);
 	return el;
 }
 /** What this scene gives away for one thing you do: 'text' or one of KINDS. A scene can hold two. */

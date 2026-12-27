@@ -1,6 +1,5 @@
 // The golden d20 in the bottom-right corner of every page, for whoever has won it
-// (lib/d20.js). Clicking it lists the Roll pages the visitor has been to, as links, and
-// repeats the free cheat code that came with it.
+// (lib/d20.js). Clicking it lists the Roll pages the visitor has been to, as links.
 //
 // Same style as the blue d20 of the Roll pages (layouts/Roll.astro), but golden. In light
 // mode it is printed on a dark keycap: styles/_keycaps.scss.
@@ -9,7 +8,7 @@
 // alert desktop, which hides the one in the corner).
 
 import dice from '../../images/dice.svg?raw';
-import { freeCode, hasD20 } from '../../lib/d20.js';
+import { hasD20 } from '../../lib/d20.js';
 import { readProgress } from '../../lib/roll-progress.js';
 import { bySlug } from '../../lib/rolls.js';
 
@@ -61,14 +60,12 @@ html:not(.motion-off) .smart-roll.smart-roll .smart-roll__btn:hover svg { transf
 .smart-roll.smart-roll .smart-roll__pop[hidden] { display: none; }
 .smart-roll.smart-roll .smart-roll__pop > * { width: auto; max-width: none; padding: 0; color: inherit; }
 .smart-roll.smart-roll .smart-roll__title { color: #ffc928; font-weight: 700; }
-.smart-roll.smart-roll ul { margin: 6px 0; list-style: none; }
+.smart-roll.smart-roll ul { margin: 6px 0 0; list-style: none; }
 .smart-roll.smart-roll li { margin: 0; padding: 0; color: inherit; }
 .smart-roll.smart-roll a { display: block; width: auto; padding: 5px 0; color: #08f7fe; text-decoration: underline; text-underline-offset: 0.2em; }
 .smart-roll.smart-roll a:hover { color: #fff3a8; }
 .smart-roll.smart-roll a[aria-current] { color: #fefefe; text-decoration: none; }
 .smart-roll.smart-roll a:focus-visible { outline: 2px solid #fff3a8 !important; outline-offset: 1px; }
-.smart-roll.smart-roll .smart-roll__code { margin-top: 8px; padding-top: 8px; border-top: 1px solid #6b5410; font-size: 14px; }
-.smart-roll.smart-roll code { color: #ffc928; overflow-wrap: anywhere; }
 html.motion-off .smart-roll.smart-roll svg { transition: none; }
 @media print { .smart-roll.smart-roll { display: none; } }
 `;
@@ -95,14 +92,7 @@ function contents() {
 		li.append('Nowhere yet! ', Object.assign(make('a', 'Roll the die'), { href: '/roll.html' }));
 		list.append(li);
 	}
-	const parts = [make('p', 'You’ve been to:', 'smart-roll__title'), list];
-	const free = freeCode();
-	if (free) {
-		const p = make('p', 'Your free cheat code: ', 'smart-roll__code');
-		p.append(make('code', free[0]), ` (${free[1]})`);
-		parts.push(p);
-	}
-	return parts;
+	return [make('p', 'You’ve been to:', 'smart-roll__title'), list];
 }
 
 /** Puts the d20 in the corner. @returns {HTMLElement} its button */
