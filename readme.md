@@ -737,6 +737,8 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
 - **The three switches** (`components/Switches.astro`): light/dark, sound, animations. Floating
   top left, in the burger menu, and in the footer. What they show follows the classes on `<html>`
   (`light`, `sound-off`, `motion-off`); clicks are handled in `scripts/site.js`.
+  In light mode they and the T box are beige keycaps (`styles/_keycaps.scss`), except while an effect
+  covers the page (`data-quiet`, or a layer with the class `dark-layer`).
 - **Flashing:** never more than 3 flashes per second (Zeus: strikes at least 800 ms
   apart). No flashes at all with motion off.
 - **Keyboard and touch.** Every secret is a real `<button>` (or focusable element) with

@@ -107,6 +107,7 @@ export function fire() {
 
 	const still = document.documentElement.classList.contains('motion-off');
 	const layer = document.createElement('div');
+	layer.className = 'dark-layer'; // styles/_keycaps.scss
 	layer.setAttribute('role', 'status');
 	layer.style.cssText =
 		'position:fixed;inset:0;z-index:2147483646;pointer-events:none;overflow:hidden;' +

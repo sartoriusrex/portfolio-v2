@@ -1,0 +1,150 @@
+// Light mode: the T box (scripts/secrets/type-box.js) and the floating switches
+// are keys from an old beige keyboard. Seen from above: a dished top face, and
+// around it the four slopes of the cap (the borders), lit from the top.
+//
+// Not while an effect or a scene covers the page: on black they'd glare, so then
+// they get their dark look back.
+$day: "html.light:not([data-quiet]):not(:has(.goat-layer, .dark-layer))";
+
+$key-line: #6f6346;
+$key-ink: #2b2620;
+$key-hot: #b0125b;
+$key-ring: #33135c;
+
+// Letters are cream; the keys that do something are the darker gray-beige.
+@mixin key($kind: letter) {
+	@if $kind == letter {
+		background: linear-gradient(100deg, #e4d9bc, #f8f2e0 45%, #f0e7cf) padding-box;
+		border-color: #f3ebd6 #cdc09c #a89a74 #ddd1b0;
+	} @else {
+		background: linear-gradient(100deg, #bdb39a, #d6cdb6 45%, #ccc2a9) padding-box;
+		border-color: #d3cab4 #a3987c #82775b #b5aa8e;
+	}
+	color: $key-ink;
+	border-style: solid;
+	border-width: 2px 4px 6px;
+	border-radius: 5px;
+	// The outline, and the gap it stands in.
+	box-shadow: 0 0 0 1px $key-line, 0 2px 0 1px rgba(60, 50, 25, .35);
+	text-shadow: none;
+}
+
+// Pressed: the cap goes down, so its front gets shorter.
+@mixin key-down {
+	border-width: 3px 4px 4px;
+	box-shadow: 0 0 0 1px $key-line;
+	transform: translateY(2px);
+}
+
+#{$day} .type-box.type-box {
+	.type-box__btn {
+		opacity: 1;
+		color: $key-ink;
+	}
+
+	// The letter sits in the top left corner of the cap, like on the real ones.
+	.type-box__t {
+		@include key;
+		place-items: start;
+		width: 34px;
+		height: 34px;
+		padding: 2px 0 0 4px;
+		font-size: 18px;
+	}
+
+	.type-box__btn:is(:hover, :focus-visible) .type-box__t {
+		color: $key-hot;
+	}
+
+	.type-box__btn:is(:active, [aria-expanded='true']) .type-box__t {
+		@include key-down;
+	}
+
+	:is(.type-box__btn, .type-box__go, .type-box__pad button, input):focus-visible {
+		outline-color: $key-ring !important;
+	}
+
+	// The case it is built into.
+	.type-box__pop {
+		background: #ebe3cf;
+		border-color: $key-line;
+		box-shadow: inset 2px 2px 0 #f8f2e0, inset -2px -2px 0 #cdc09c, 3px 3px 0 rgba(60, 50, 25, .3);
+	}
+
+	label {
+		color: #33135c;
+	}
+
+	input {
+		background: #fbf7ea;
+		border-color: $key-line;
+		color: $key-ink;
+		box-shadow: inset 2px 2px 0 #d9cfb4;
+	}
+
+	.type-box__go {
+		@include key(other);
+		padding: 0 10px;
+
+		&:hover {
+			color: #7d0a3f;
+		}
+
+		&:active {
+			@include key-down;
+		}
+	}
+
+	.type-box__pad button {
+		@include key;
+
+		&:active {
+			@include key-down;
+		}
+	}
+
+	.type-box__pad .type-box__ab {
+		@include key(other);
+		border-radius: 5px;
+	}
+
+	.type-box__said {
+		color: #33135c;
+	}
+
+	output {
+		color: $key-hot;
+	}
+}
+
+#{$day} .switches--float {
+	.switch {
+		opacity: 1;
+		color: $key-ink;
+
+		&:focus {
+			outline-color: $key-ring;
+		}
+	}
+
+	.switch__icon {
+		@include key(other);
+		width: 30px;
+		height: 28px;
+		padding: 2px 3px;
+	}
+
+	.switch:is(:hover, :focus-visible) .switch__icon {
+		color: #7d0a3f;
+	}
+
+	.switch:active .switch__icon {
+		@include key-down;
+	}
+
+	.switch__words {
+		color: $key-ink;
+		background: #f8f2e0;
+		border-color: $key-line;
+	}
+}

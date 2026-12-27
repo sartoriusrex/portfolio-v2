@@ -64,6 +64,7 @@ html.motion-off .unless-motion {
 }
 
 // ---------- floating, in the style of the T box ----------
+// (light mode: _keycaps.scss)
 
 .switches--float {
 	display: none;
@@ -128,16 +129,6 @@ html.motion-off .unless-motion {
 		.switch:hover .switch__words,
 		.switch:focus-visible .switch__words {
 			opacity: 1;
-		}
-	}
-
-	html.light .switches--float {
-		.switch {
-			opacity: 1;
-		}
-
-		.switch__icon {
-			background: #05050c;
 		}
 	}
 }
