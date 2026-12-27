@@ -92,17 +92,21 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				<p class="fine">Found a bug, a favorite page, or a better joke for the terminal? Let me know! Your email app opens with your stats filled in. Edit anything before sending.</p>
 				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Feedback%20on%20the%20Roll%20pages" aria-label="Send me feedback" title="Send me feedback">
 					<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+						<g class="mail__plane"><path d="M3 11 45 24 13 24z" /><path class="mail__shade" d="M3 37 45 24 13 24z" /></g>
+						<path class="mail__sheet" d="M8 12h20l14 12-14 12H8z" />
+						<g class="mail__envelope">
 						<path class="mail__back" d="M4 18h40v26H4z" />
 						<path class="mail__up" d="M4 18h40L24 34z" />
 						<g class="mail__letter"><path class="mail__paper" d="M10 14h28v24H10z" /><path class="mail__ink" d="M15 20h18M15 25h18M15 30h11" /></g>
 						<path class="mail__front" d="M4 18l20 15 20-15v26H4z" />
 						<path class="mail__flap" d="M4 18h40L24 34z" />
+						</g>
 					</svg>
 				</a></p>
 			</section>
 
 			<p class="actions">
-				<a href="/">Home</a> · <a href="/roll.html">Roll again</a> ·
+				<span><a href="/">Home</a> · <a href="/roll.html">Roll again</a></span>
 				<button id="reset" type="button">Reset my progress</button>
 			</p>
 			<dialog id="reset-dialog" class="reset" aria-labelledby="reset-h">
@@ -382,6 +386,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				margin: 0;
 				color: #fefefe;
 				font: 16px/1.5 'Fira Mono', monospace;
+				/* The paper plane leaves on the right and comes back on the left. */
+				overflow-x: clip;
 			}
 			#confetti {
 				position: fixed;
@@ -464,7 +470,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				font-size: 1.6rem;
 				color: #f5d300;
 			}
-			/* An envelope. Every few seconds, and when somebody points at it, the letter comes out. */
+			/* An envelope. Every 7 seconds it folds itself into a paper plane, zips off to the
+			   right, comes back from the left and unfolds where it was. Pointing at it (or Tab)
+			   keeps it here and shows the letter. */
 			.feedback-btn {
 				display: inline-block;
 				padding: 0.75rem;
@@ -475,27 +483,27 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				display: block;
 				width: 88px;
 				height: 88px;
+				overflow: visible;
 				stroke: currentColor;
 				stroke-width: 2;
 				stroke-linejoin: round;
+				animation: mail-fly 7s linear infinite;
 			}
 			.mail__back,
 			.mail__front {
 				fill: #0c0618;
 			}
-			/* The flap is two pieces: down, in front of the letter, and up, behind it. */
 			.mail__flap,
 			.mail__up {
 				fill: #123a40;
 				transform-origin: 24px 18px;
-				animation: mail-flap 7s linear infinite;
 			}
 			.mail__up {
 				transform: scaleY(0);
-				animation-name: mail-up;
 			}
 			.mail__letter {
-				animation: mail-letter 7s ease-in-out infinite;
+				transform: translateY(5px);
+				transition: transform 0.35s ease-out;
 			}
 			.mail__paper {
 				fill: #fefefe;
@@ -504,32 +512,58 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			.mail__ink {
 				stroke: #fe53bb;
 			}
-			@keyframes mail-flap {
-				0%, 70%, 100% { transform: scaleY(1); }
-				73%, 97% { transform: scaleY(0); }
+			.mail__sheet {
+				fill: #123a40;
 			}
-			@keyframes mail-up {
-				0%, 73%, 97%, 100% { transform: scaleY(0); }
-				76%, 94% { transform: scaleY(-1); }
+			.mail__plane {
+				fill: #fefefe;
 			}
-			@keyframes mail-letter {
-				0%, 74%, 96%, 100% { transform: translateY(5px); }
-				82%, 90% { transform: translateY(-11px); }
+			.mail__shade {
+				fill: #9fd8d2;
+			}
+			.mail__envelope,
+			.mail__sheet,
+			.mail__plane {
+				transform-origin: 24px 24px;
+				animation: 7s ease-in-out infinite;
+			}
+			.mail__envelope {
+				animation-name: mail-envelope;
+			}
+			.mail__sheet {
+				transform: scale(0);
+				animation-name: mail-sheet;
+			}
+			.mail__plane {
+				transform: scale(0);
+				animation-name: mail-plane;
+			}
+			/* Folding: each shape turns away, and the next one turns up. */
+			@keyframes mail-envelope {
+				0%, 55%, 100% { transform: scaleY(1); }
+				58%, 97% { transform: scaleY(0); }
+			}
+			@keyframes mail-sheet {
+				0%, 58%, 65%, 91%, 97%, 100% { transform: scaleY(0); }
+				61%, 62%, 94% { transform: scaleY(1); }
+			}
+			@keyframes mail-plane {
+				0%, 65%, 91%, 100% { transform: scaleY(0); }
+				68%, 88% { transform: scaleY(1); }
+			}
+			@keyframes mail-fly {
+				0%, 68% { transform: none; animation-timing-function: ease-out; }
+				71% { transform: translate(-14px, 3px) rotate(-10deg); animation-timing-function: ease-in; }
+				78% { transform: translate(calc(50vw + 70px), -34px) rotate(-10deg); animation-timing-function: step-end; }
+				79% { transform: translate(calc(-50vw - 70px), -34px) rotate(8deg); animation-timing-function: ease-out; }
+				88%, 100% { transform: none; }
 			}
 			.feedback-btn:hover,
 			.feedback-btn:focus-visible {
 				color: #f5d300;
 			}
-			.feedback-btn:hover :is(.mail__flap, .mail__up, .mail__letter),
-			.feedback-btn:focus-visible :is(.mail__flap, .mail__up, .mail__letter),
-			.motion-off :is(.mail__flap, .mail__up, .mail__letter) {
+			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) :is(svg, .mail__envelope, .mail__sheet, .mail__plane) {
 				animation: none;
-			}
-			.mail__letter {
-				transition: transform 0.35s ease-out;
-			}
-			.mail__letter {
-				transform: translateY(5px);
 			}
 			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__flap {
 				transform: scaleY(0);
@@ -540,7 +574,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__letter {
 				transform: translateY(-11px);
 			}
-			.motion-off :is(.mail__flap, .mail__up, .mail__letter) {
+			.motion-off .mail__letter {
 				transition: none;
 			}
 			.feedback-btn:focus-visible {
@@ -657,6 +691,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				background: #3a0a0e;
 				color: #ff9c9c;
 			}
+			#reset {
+				padding: 0.4rem 0.9rem;
+			}
 			#reset:hover,
 			#reset-go:hover:not(:disabled) {
 				background: #c4161c;
@@ -701,8 +738,14 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				transform: none;
 				image-rendering: pixelated;
 			}
+			/* The red button keeps its distance; on phones it goes below the links. */
 			.actions {
-				margin-top: 5rem;
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				align-items: center;
+				gap: 1.75rem 2rem;
+				margin: 5rem 0 2rem;
 			}
 			button {
 				padding: 0.2rem 0.6rem;

@@ -2,12 +2,12 @@
 // about or contact page, it falls near the left or right edge, spins at the bottom for a
 // few seconds and rolls away on its edge. Clicking it picks it up. At most once each time a
 // page is opened. Clicking "Insert coin" calls it off (cancelToken).
-// On the dev server, or with ?token, it falls right after that first click, key or scroll.
+// With ?token it falls right after that first click, key or scroll.
 import { addToken, tokens } from '../../lib/knot/token.js';
 import { effects, motionOff, screenBusy, toast, tone } from '../secrets/fx.js';
 import { drawCoin, N, PX, R, TILT } from './coin-art.js';
 
-const WAIT_MS = import.meta.env.DEV || new URLSearchParams(location.search).has('token') ? 150 : 6000;
+const WAIT_MS = new URLSearchParams(location.search).has('token') ? 150 : 6000;
 const STAY_MS = 7000;
 const STAY_KEYS_MS = 20000; // somebody who uses the keyboard needs time to get there
 const SPIN = 7; // radians per second
