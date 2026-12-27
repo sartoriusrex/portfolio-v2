@@ -834,6 +834,8 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
   visit" and that nothing is sent anywhere. Many end with "Cheat codes do something
   special."
 - Credit third-party media on the page that uses it (cats by Vecteezy; sounds via Wikimedia Commons).
+- The FAQ is `src/pages/faq.astro`: no codes, no names of films or games. Its answers on tracking,
+  how long progress is kept, sound and resetting must stay true, so update it when those change.
 - The visitor-facing change log is `src/pages/changelog.astro` (keep it vague about
   secrets: "Hid a few secrets").
 
