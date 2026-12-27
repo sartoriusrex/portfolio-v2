@@ -1,34 +1,6 @@
 @use "variables" as *;
+@use "fonts";
 
-
-/* Fira_mono-regular - latin */
-@font-face {
-  font-family: 'Fira Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: local('Fira Mono'), local('Fira-Mono-Regular'),
-       url('../fonts/Fira_mono/FiraMono-Regular.woff2') format('woff2');
-}
-/* Fira_mono-Bold - latin */
-@font-face {
-  font-family: 'Fira Mono';
-  font-style: normal;
-  font-weight: bold;
-  font-display: swap;
-  src: local('Fira Mono Bold'), local('Fira-Mono-Bold'),
-       url('../fonts/Fira_mono/FiraMono-Bold.woff2') format('woff2');
-}
-
-/* Fira_mono-Medium - latin */
-@font-face {
-  font-family: 'Fira Mono';
-  font-style: normal;
-  font-weight: medium;
-  font-display: swap;
-  src: local('Fira Mono Medium'), local('Fira-Mono-Medium'),
-       url('../fonts/Fira_mono/FiraMono-Medium.woff2') format('woff2');
-}
 
 @font-face {
   font-family: 'VT323';
