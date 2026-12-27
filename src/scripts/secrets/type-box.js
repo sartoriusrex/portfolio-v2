@@ -189,7 +189,7 @@ function build() {
 		e.preventDefault();
 		const phrase = input.value.trim();
 		if (!phrase) return;
-		answer(sayCode(phrase));
+		sayCode(phrase).then(answer);
 	});
 
 	function answer(/** @type {'ran' | 'busy' | 'unknown'} */ result) {
@@ -217,7 +217,7 @@ function build() {
 		const result = entry.feed(key.dataset.step ?? '');
 		if (!result) return;
 		said.textContent = '';
-		answer(result);
+		result.then(answer);
 	});
 
 	input.addEventListener('input', () => (note.textContent = ''));

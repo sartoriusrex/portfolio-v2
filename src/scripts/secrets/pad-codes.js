@@ -6,9 +6,7 @@
 import { noteCheat } from '../../lib/cheat-log.js';
 import { fire } from '../konami.js';
 import { sayCheat } from './cheats.js';
-import { screenTaken } from './fx.js';
-import { turtles } from './scenes/turtles.js';
-import { woods } from './scenes/woods.js';
+import { screenTaken, toast } from './fx.js';
 
 // Roll pages that use the arrow keys themselves (the 7 games, the paint page, the
 // keyboard): the short Lost Woods code would go off there by accident, so it is off.
@@ -25,17 +23,29 @@ const ARROW_PAGES = new Set([
 ]);
 const arrowsTaken = () => ARROW_PAGES.has(/** @type {any} */ (window).__ROLL_SLUG__);
 
-/** @type {{ steps: string, run: () => boolean, off?: () => boolean }[]} run: false if something else has the screen; off: not on this page */
+/** @type {{ steps: string, run: () => boolean | Promise<boolean>, off?: () => boolean }[]} run: false if something else has the screen; off: not on this page */
 const CODES = [
 	{ steps: 'up up down down left right left right b a', run: () => fire() },
-	{ steps: 'b a b a up down b a left right b a', run: () => turtles() && (noteCheat('turtles'), true) },
-	{ steps: 'up left down left', run: () => woods() && (noteCheat('lostwoods'), true), off: arrowsTaken },
+	{ steps: 'b a b a up down b a left right b a', run: async () => (await import('./scenes/turtles.js')).turtles() && (noteCheat('turtles'), true) },
+	{ steps: 'up left down left', run: async () => (await import('./scenes/woods.js')).woods() && (noteCheat('lostwoods'), true), off: arrowsTaken },
 ];
 // Letters only, so cheats.js already knows it from the keyboard: just for the pad's C.
-const PAD_CODES = [...CODES, { steps: 'a b a c a b b', run: () => sayCheat('abacabb') === 'ran' }];
+const PAD_CODES = [...CODES, { steps: 'a b a c a b b', run: async () => (await sayCheat('abacabb')) === 'ran' }];
 const LONGEST = 12;
 
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', b: 'b', B: 'b', a: 'a', A: 'a' };
+
+/** @returns {Promise<'ran' | 'busy'>} */
+async function start(code) {
+	try {
+		return (await code.run()) ? 'ran' : 'busy';
+	} catch (error) {
+		// The scene is fetched when it's needed, and that can fail.
+		console.error(error);
+		toast('That one got lost on the way here. Try again.');
+		return 'busy';
+	}
+}
 
 /**
  * Follows one way of entering codes (keyboard, swipes and the pad each have
@@ -49,13 +59,13 @@ function entry(codes = CODES) {
 		reset() {
 			steps = [];
 		},
-		/** @returns {'ran' | 'busy' | null} null: no code yet */
+		/** @returns {Promise<'ran' | 'busy'> | null} null: no code yet */
 		feed(/** @type {string} */ step) {
 			steps = [...steps, step].slice(-LONGEST);
 			const code = codes.find((c) => endsWith(c.steps) && !c.off?.());
 			if (!code) return null;
 			steps = [];
-			return code.run() ? 'ran' : 'busy';
+			return start(code);
 		},
 	};
 }
@@ -65,7 +75,7 @@ export const padEntry = () => entry(PAD_CODES);
 /**
  * Any code, entered as text in the T box; arrow characters work too.
  * @param {string} phrase
- * @returns {'ran' | 'busy' | 'unknown'}
+ * @returns {Promise<'ran' | 'busy' | 'unknown'>}
  */
 export function sayCode(phrase) {
 	const said = phrase
@@ -77,7 +87,7 @@ export function sayCode(phrase) {
 		.replace(/[^a-z]/g, '');
 	const code = CODES.find((c) => c.steps.replaceAll(' ', '') === said && !c.off?.());
 	if (!code) return sayCheat(phrase);
-	return code.run() ? 'ran' : 'busy';
+	return start(code);
 }
 
 const keys = entry();

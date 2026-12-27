@@ -520,8 +520,26 @@ export function init() {
 	}
 
 	// ----------------------------------------------------------------- sizing
+	// On a phone that can't keep up, the picture gets coarser instead of slower.
+	let sharpness = 1;
+	let frames = 0;
+	let spent = 0;
+	/** @param {number} took seconds since the last frame */
+	function keepUp(took) {
+		// Not the first frames, nor a pause in between.
+		if (took > 0.5 || ++frames <= 5) return;
+		spent += took;
+		if (spent < 0.7) return;
+		const each = spent / (frames - 5);
+		if (each > 1 / 45 && sharpness > 0.3) {
+			// Half as wide and high is a quarter of the work.
+			sharpness = Math.max(0.3, sharpness * Math.max(0.5, Math.sqrt(1 / 55 / each)));
+			resize();
+		}
+		frames = spent = 0;
+	}
 	function resize() {
-		const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+		const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR) * sharpness;
 		const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
 		const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
 		if (canvas.width !== w || canvas.height !== h) {
@@ -535,13 +553,15 @@ export function init() {
 
 	// ------------------------------------------------------------------- loop
 	function frame(now) {
-		const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+		const took = last ? (now - last) / 1000 : 0;
+		const dt = Math.min(took, 0.1);
 		last = now;
 		sceneTime += dt * settings.speed;
 		mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 6);
 		mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 6);
 		while (ripples.length && sceneTime - ripples[0].born > 4) ripples.shift();
 		if (dt > 0) step(dt);
+		if (took) keepUp(took);
 		draw();
 		raf = requestAnimationFrame(frame);
 	}
