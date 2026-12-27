@@ -6,10 +6,11 @@
 // (The codes with arrows live in pad-codes.js.)
 //
 // This file only listens. The effects are in cheat-effects.js, which is big, and
-// is fetched when the first few letters of a code have been typed.
+// is fetched when the first few letters of a code have been typed. So is the
+// terminal, for the codes that open it.
 
 import { noteCheat } from '../../lib/cheat-log.js';
-import { enterTerminal, resumeTerminal } from './terminal-mode.js';
+import { enterTerminal, expectTerminal, resumeTerminal } from './terminal-mode.js';
 import { screenTaken, toast } from './fx.js';
 
 // The effects in cheat-effects.js (scripts/check-cheats.mjs compares the two).
@@ -59,7 +60,7 @@ const load = () =>
 		loading = null;
 		throw error;
 	}));
-const SOON = 3; // letters of a code, and the effects are on their way
+const SOON = 3; // letters of a code, and its files are on their way
 
 const LONGEST = Math.max(...CODES.map((c) => c.length));
 let typed = '';
@@ -81,7 +82,9 @@ addEventListener(
 				return;
 			}
 		}
-		if (NAMES.some((code) => typed.endsWith(code.slice(0, SOON)))) load().catch(() => {});
+		const begun = (code) => typed.endsWith(code.slice(0, SOON));
+		if (NAMES.some(begun)) load().catch(() => {});
+		if (Object.keys(DOORS).some(begun)) expectTerminal();
 	},
 	true,
 );

@@ -138,7 +138,7 @@ src/
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
       ambient-roll.js   triggers them on Roll-page clicks (Roll layout only)
-    terminal/         terminal mode, loaded only when somebody enters it
+    terminal/         terminal mode, loaded only when somebody starts typing its code
       index.js          the screen, keyboard, touch bar and shell (quotes, pipes, globs, Tab, history)
       commands.js       every command (help and man are built from this table) and the joke ones
       fs.js             the pretend disk: which page is which directory

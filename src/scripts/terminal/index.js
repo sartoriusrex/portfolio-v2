@@ -44,6 +44,13 @@ html.motion-off .term .term-cursor { animation: none; }
 .term .term-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 `;
 
+// The font starts loading with this file, during the rain, so the first lines
+// don't change font under the reader. (If it fails, the @font-face above tries again.)
+new FontFace('Term Mono', `url('${font}') format('woff2')`, { weight: '400', display: 'swap' })
+	.load()
+	.then((face) => document.fonts.add(face))
+	.catch(() => {});
+
 class Interrupt extends Error {}
 
 /**
