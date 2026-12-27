@@ -140,6 +140,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { finished, tokens } from '../lib/knot/token.js';
 			import { inventory, ITEMS } from '../lib/inventory.js';
 			import { drawCoin, N } from '../scripts/knot/coin-art.js';
+			import { mailPlane } from '../scripts/mail-plane.js';
 			import { needlePicture } from '../scripts/secrets/scenes/needle.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
@@ -185,6 +186,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				($('feedback') as HTMLAnchorElement).href =
 					`mailto:dmai.developer@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
 			}
+
+			mailPlane($('feedback'));
 
 			// Combo badge: every cheat code used (only on the earned certificate).
 			const cheats = usedCheats();
@@ -386,7 +389,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				margin: 0;
 				color: #fefefe;
 				font: 16px/1.5 'Fira Mono', monospace;
-				/* The paper plane leaves on the right and comes back on the left. */
+				/* The paper plane leaves on the right and comes back from there. */
 				overflow-x: clip;
 			}
 			#confetti {
@@ -470,9 +473,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				font-size: 1.6rem;
 				color: #f5d300;
 			}
-			/* An envelope. Every 7 seconds it folds itself into a paper plane, zips off to the
-			   right, comes back from the left and unfolds where it was. Pointing at it (or Tab)
-			   keeps it here and shows the letter. */
+			/* An envelope that turns into a paper plane now and then (scripts/mail-plane.js).
+			   Pointing at it (or Tab) shows the letter. */
 			.feedback p:last-child {
 				margin: -0.9rem 0 0;
 			}
@@ -490,7 +492,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				stroke: currentColor;
 				stroke-width: 2;
 				stroke-linejoin: round;
-				animation: mail-fly 7s linear infinite;
+				/* The plane passes over the page; only its place at home can be clicked. */
+				pointer-events: none;
 			}
 			.mail__back,
 			.mail__front {
@@ -531,46 +534,14 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			.mail__sheet,
 			.mail__plane {
 				transform-origin: 24px 31px;
-				animation: 7s ease-in-out infinite;
 			}
-			.mail__envelope {
-				animation-name: mail-envelope;
-			}
-			.mail__sheet {
-				transform: scale(0);
-				animation-name: mail-sheet;
-			}
+			.mail__sheet,
 			.mail__plane {
-				transform: scale(0);
-				animation-name: mail-plane;
-			}
-			/* Folding: each shape turns away, and the next one turns up. */
-			@keyframes mail-envelope {
-				0%, 47%, 100% { transform: scaleY(1); }
-				50%, 98% { transform: scaleY(0); }
-			}
-			@keyframes mail-sheet {
-				0%, 50%, 56%, 93%, 98%, 100% { transform: scaleY(0); }
-				53%, 95.5% { transform: scaleY(1); }
-			}
-			@keyframes mail-plane {
-				0%, 56%, 93%, 100% { transform: scaleY(0); }
-				59%, 91% { transform: scaleY(1); }
-			}
-			/* Off in a flash; back in fast, then slower and slower until it lands. */
-			@keyframes mail-fly {
-				0%, 59% { transform: none; animation-timing-function: ease-out; }
-				62% { transform: translate(-12px, 3px) rotate(-10deg); animation-timing-function: ease-in; }
-				68% { transform: translate(calc(50vw + 60px), -30px) rotate(-10deg); animation-timing-function: step-end; }
-				69% { transform: translate(calc(-50vw - 60px), -30px) rotate(7deg); animation-timing-function: cubic-bezier(0.15, 0.6, 0.2, 1); }
-				91%, 100% { transform: none; }
+				transform: scaleY(0);
 			}
 			.feedback-btn:hover,
 			.feedback-btn:focus-visible {
 				color: #f5d300;
-			}
-			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) :is(svg, .mail__envelope, .mail__sheet, .mail__plane) {
-				animation: none;
 			}
 			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__flap {
 				transform: scaleY(0);

@@ -103,6 +103,7 @@ src/
     site.js           every main page: motion toggle, nav contrast; imports secrets/index.js
     hero.js, about-scene.js, contact-question.js, animations.js, burger-menu.js, …
     konami.js         the fighter and the fireball (the code itself: secrets/pad-codes.js)
+    mail-plane.js     the feedback envelope on the Critical Hit page that flies off as a paper plane
     roll-hint.js      the hint card at the bottom of the screen (Roll hints and cheat hints)
     roll/             Roll-page code
       <slug>.js         the bigger pages keep their script here (smaller ones are inline in the .astro)
