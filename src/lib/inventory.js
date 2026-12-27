@@ -4,11 +4,12 @@
 //
 //   needle   the giant hypodermic needle from the Nyquist page. Used up by the
 //            VX gas on the same page (gas.js).
+//   d20      the golden d20, won on the home page's arcade (d20.js). Kept for good.
 
 const KEY = 'secrets.inventory';
 
 /** Every item, and what the Critical Hit page calls it. @type {Record<string, string>} */
-export const ITEMS = { needle: 'Giant hypodermic needle' };
+export const ITEMS = { needle: 'Giant hypodermic needle', d20: 'Golden d20' };
 
 // With storage blocked, things last until the page is left.
 let pockets = [];

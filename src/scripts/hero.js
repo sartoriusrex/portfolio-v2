@@ -5,6 +5,9 @@ import { randomCatFact } from '../lib/cat-facts.js';
 import { showRollHint } from './roll-hint';
 import { insertCoin } from './knot/coin.js';
 import { dropToken } from './knot/token-drop.js';
+import { hasD20 } from '../lib/d20.js';
+import { useUp } from '../lib/inventory.js';
+import { gotLost, tone } from './secrets/fx.js';
 
 dropToken(); // the golden token
 
@@ -12,8 +15,12 @@ starAnimation.pause();
 
 /*
 	The arcade hero: a pixel-art d20 (icosahedron) drawn on a tiny 192x144 canvas that CSS
-	scales up with crisp, chunky pixels. Around it: a scrolling starfield, two little
-	critters, and 0/1 "bits" that pop off the corners. Clicking the screen fires a burst.
+	scales up with crisp, chunky pixels. Around it: a scrolling starfield, bugs crawling
+	past, and 0/1 "bits" that pop off the corners. Clicking the screen fires a burst.
+
+	It is a small game: a click is 100 points, a bug 1,000, the fast golden one 10,000, and
+	every second on the page 10. Whoever beats the high score (with at least one click) gets
+	the golden d20 (secrets/scenes/golden-d20.js), once. /?d20 starts just below it.
 	"Insert coin" opens the old Cat Facts box.
 */
 
@@ -39,13 +46,14 @@ const MAX_DRIPS = 6;
 const MAX_SPLASHES = 40;
 const MAX_PUDDLES = 10;
 const DAY_LABEL =
-	'A rotating pixel-art 20-sided die in bright neon colors, with little pixel critters and flying bits. Click it for a bit burst.';
+	'Arcade game: a rotating pixel-art 20-sided die in bright neon colors, with little pixel bugs crawling past. Click the bugs, or press Enter to hit the one closest to the middle. The high score is 91,988.';
 const NIGHT_LABEL =
-	"It's after midnight. The arcade is not itself. The pixel 20-sided die glows blood red and drips onto the floor, red stars crawl past and the critters have glowing red eyes. Click it for a bit burst.";
+	"It's after midnight. The arcade is not itself. The pixel 20-sided die glows blood red and drips onto the floor, red stars crawl past and the bugs have glowing red eyes. Click them, or press Enter to hit the one closest to the middle. The high score is 91,988.";
 
 const canvas = document.getElementById('arcade-screen');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('arcade-score');
+const hiEl = document.getElementById('arcade-hi');
 const coinButton = document.querySelector('.insert-coin');
 // Set by the layout from the visitor's choice or their system's reduced-motion setting.
 const arcadeEl = canvas.closest('.arcade');
@@ -127,13 +135,14 @@ function sprite(rows, x, y, color, scale = 1) {
 	});
 }
 
-// 3x5 digits for the bits
+// 3x5 digits for the bits and the points
 const GLYPHS = {
+	'+': ['000', '010', '111', '010', '000'],
 	0: ['111', '101', '101', '101', '111'],
 	1: ['010', '110', '010', '010', '111'],
 };
 
-// Two original little critters, two animation frames each.
+// Five original little bugs, two animation frames each. The last one is the fast one.
 const CRITTERS = [
 	[
 		['..1111..', '.111111.', '11.11.11', '11111111', '.1.11.1.', '1......1'],
@@ -143,7 +152,20 @@ const CRITTERS = [
 		['..111..', '.11111.', '1.1.1.1', '1111111', '1.1.1.1'],
 		['..111..', '.11111.', '1.1.1.1', '1111111', '.1.1.1.'],
 	],
+	[
+		['.1.....1.', '..11111..', '.1.111.1.', '111111111', '..11111..', '.1.1.1.1.'],
+		['1.......1', '..11111..', '.1.111.1.', '111111111', '..11111..', '1..1.1..1'],
+	],
+	[
+		['1..1.1..1', '.1.111.1.', '..1.1.1..', '.1111111.', '1..111..1'],
+		['.1.1.1.1.', '1..111..1', '..1.1.1..', '.1111111.', '.1.111.1.'],
+	],
+	[
+		['.11...11.', '..11.11..', '111111111', '11.111.11', '..11111..'],
+		['.........', '111...111', '111111111', '11.111.11', '..11111..'],
+	],
 ];
+const FAST = 4;
 
 // ---------- world state ----------
 
@@ -157,18 +179,32 @@ const stars = Array.from({ length: 70 }, () => ({
 	color: pick(STAR_COLORS),
 }));
 
+// vx: canvas pixels per frame. back: when a bug that is gone returns (ms, 0: it's here).
 const critters = [
-	{ kind: 0, x: -10, y: 18, vx: 0.6, color: '#39FF14' },
-	{ kind: 1, x: W + 30, y: H - 22, vx: -0.45, color: '#FF9500' },
+	{ kind: 0, x: -10, y: 18, vx: 0.6, color: '#39FF14', back: 0 },
+	{ kind: 1, x: W + 30, y: H - 22, vx: -0.45, color: '#FF9500', back: 0 },
+	{ kind: 2, x: W + 8, y: 36, vx: -0.75, color: '#00FFFF', back: 0 },
+	{ kind: 3, x: -40, y: H - 42, vx: 0.5, color: '#FF3CF0', back: 0 },
+	{ kind: 0, x: W + 70, y: 66, vx: -0.6, color: '#FFF700', back: 0 },
+	{ kind: FAST, x: -10, y: 40, vx: 2.6, color: '#FFC928', back: performance.now() + 9000 },
 ];
+const POINTS = { miss: 100, bug: 1000, fast: 10000, second: 10 };
 // The holes in each critter's face row, lit up red at night.
 const CRITTER_EYES = [
 	[[2, 2], [5, 2]],
 	[[1, 2], [3, 2], [5, 2]],
+	[[2, 2], [6, 2]],
+	[[3, 2], [5, 2]],
+	[[2, 3], [6, 3]],
 ];
 
 let bits = [];
+let labels = []; // "+1000", floating up
+let rings = []; // shock waves
 let score = 0;
+let hi = 91988;
+let played = false; // clicked anywhere on the screen
+let won = hasD20();
 let angle = 0;
 let frame = 0;
 let paused = false;
@@ -177,8 +213,8 @@ let drips = []; // { v: vertex index, len, max, hold } while forming; { x, y, vy
 let splashes = [];
 let puddles = [];
 
-function spawnBit(x, y, burst = false) {
-	const speed = burst ? rand(0.6, 1.8) : rand(0.2, 0.6);
+function spawnBit(x, y, burst = false, power = 1) {
+	const speed = burst ? rand(0.6, 1.8) * power : rand(0.2, 0.6);
 	const dir = burst ? rand(0, Math.PI * 2) : rand(-Math.PI * 0.85, -Math.PI * 0.15);
 	bits.push({
 		x,
@@ -194,7 +230,112 @@ function spawnBit(x, y, burst = false) {
 function addScore(points) {
 	score = (score + points) % 1000000;
 	scoreEl.textContent = String(score).padStart(6, '0');
+	if (score <= hi) return;
+	hi = score;
+	hiEl.textContent = scoreEl.textContent;
+	if (won || !played) return;
+	won = true;
+	import('./secrets/scenes/golden-d20.js').then(
+		({ goldenD20 }) => goldenD20(canvas),
+		(error) => {
+			won = false; // the next points try again
+			gotLost(error);
+		},
+	);
 }
+
+// ---------- the bugs ----------
+
+const isFast = (c) => c.kind === FAST;
+const width = (c) => CRITTERS[c.kind][0][0].length;
+
+/** Gone, hit or not: back in a few seconds, on a new course. The fast one is rare. */
+function sendAway(c) {
+	c.back = performance.now() + (isFast(c) ? rand(18000, 30000) : rand(5000, 9000));
+}
+
+function bringBack(c) {
+	c.back = 0;
+	c.vx = Math.abs(c.vx) * pick([-1, 1]);
+	c.y = c.lane = rand(12, H - 26);
+	c.x = c.vx > 0 ? -10 : W + 2;
+	if (motionIsOff()) c.x = rand(10, W - 20); // nothing crawls in: it's just there
+	c.until = performance.now() + 4000; // how long the fast one stays with animations paused
+}
+
+function stepCritters() {
+	for (const c of critters) {
+		if (c.back) {
+			if (performance.now() >= c.back) bringBack(c);
+			continue;
+		}
+		c.x += c.vx;
+		if (isFast(c)) c.y = (c.lane ?? c.y) + Math.sin(c.x / 14) * 9;
+		if (c.vx > 0 ? c.x < W + 10 : c.x > -12) continue;
+		if (isFast(c)) sendAway(c);
+		else c.x = c.vx > 0 ? -10 : W + 10;
+	}
+}
+
+/** The bug at this spot (the fast one first), slop: how many canvas pixels off is still a hit. */
+function bugAt(x, y, slop) {
+	let best = null;
+	let bestFar = Infinity;
+	for (const c of critters) {
+		if (c.back) continue;
+		const dx = Math.abs(x - (c.x + width(c) / 2)) - width(c) / 2;
+		const dy = Math.abs(y - (c.y + 3)) - 3;
+		const far = Math.max(dx, dy) - (isFast(c) ? 100 : 0);
+		if (Math.max(dx, dy) <= slop && far < bestFar) [best, bestFar] = [c, far];
+	}
+	return best;
+}
+
+function explode(c) {
+	const big = isFast(c);
+	const [x, y] = [c.x + width(c) / 2, c.y + 3];
+	for (let i = 0; i < (big ? 110 : 30); i++) spawnBit(x, y, true, big ? 2.2 : 1);
+	rings.push({ x, y, r: 2, max: big ? 74 : 16, color: c.color });
+	if (big) rings.push({ x, y, r: -14, max: 74, color: '#FFFFFF' }, { x, y, r: -30, max: 74, color: '#FF9500' });
+	const text = `+${big ? POINTS.fast : POINTS.bug}`;
+	const scale = big ? 2 : 1;
+	const wide = text.length * 4 * scale;
+	labels.push({ text, scale, color: big ? '#FFF700' : '#FFFFFF', x: Math.max(2, Math.min(W - wide, x - wide / 2)), y: Math.max(8, y - 8), life: big ? 50 : 30 });
+	if (big) {
+		tone({ freq: 660, to: 60, type: 'sawtooth', dur: 0.6, vol: 0.12 });
+		[660, 880, 1320].forEach((freq, i) => tone({ freq, at: 0.08 * i, dur: 0.12, vol: 0.08 }));
+	} else tone({ freq: 720, to: 180, dur: 0.12, vol: 0.06 });
+	sendAway(c);
+}
+
+/** One shot at a spot on the canvas. @param {object | null} bug what it hits */
+function shoot(x, y, bug) {
+	played = true;
+	noteSecret('home-arcade');
+	if (bug) explode(bug);
+	else for (let i = 0; i < 24; i++) spawnBit(x, y, true);
+	// With animations paused nothing ever ages the bits away: keep the newest.
+	const most = motionIsOff() ? 120 : 400;
+	if (bits.length > most) bits = bits.slice(-most);
+	addScore(bug ? (isFast(bug) ? POINTS.fast : POINTS.bug) : POINTS.miss);
+	if (motionIsOff()) draw();
+}
+
+// Time on the page counts too. With animations paused the bugs come and go here.
+setInterval(() => {
+	if (document.hidden) return;
+	addScore(POINTS.second);
+	if (!motionIsOff()) return;
+	const now = performance.now();
+	for (const c of critters) {
+		if (c.back ? now >= c.back : false) bringBack(c);
+		else if (!c.back && isFast(c) && now > (c.until ?? 0)) sendAway(c);
+		else if (!c.back && (c.x < 0 || c.x > W - width(c))) c.x = rand(10, W - 20);
+	}
+	labels = [];
+	rings = [];
+	draw();
+}, 1000);
 
 // ---------- drawing ----------
 
@@ -244,10 +385,13 @@ function draw() {
 	}
 
 	for (const c of critters) {
+		if (c.back) continue;
 		const frames = CRITTERS[c.kind];
 		const bob = Math.floor(frame / 8) % 2;
-		sprite(frames[bob], c.x, c.y + bob, night ? NIGHT_CRITTER : c.color);
-		if (night && (frame + c.kind * 37) % 90 > 3) {
+		sprite(frames[bob], c.x, c.y + bob, night ? (isFast(c) ? BLOOD_LIGHT : NIGHT_CRITTER) : c.color);
+		// the fast one leaves a trail
+		if (isFast(c) && !motionIsOff()) for (let i = 1; i < 6; i++) px(c.x + width(c) / 2 - c.vx * i * 2.4, c.y + 3 + (i % 2), night ? BLOOD : '#FF9500');
+		if (night && !isFast(c) && (frame + c.kind * 37) % 90 > 3) {
 			// red eyes, with a slow blink
 			for (const [ex, ey] of CRITTER_EYES[c.kind]) px(c.x + ex, c.y + bob + ey, NIGHT_EYES);
 		}
@@ -257,6 +401,15 @@ function draw() {
 		if (b.life < 15 && b.life % 4 < 2) continue; // blink out
 		sprite(GLYPHS[b.glyph], b.x, b.y, b.color);
 	}
+
+	for (const r of rings) {
+		const dots = r.r > 0 ? Math.ceil(r.r * 3) : 0;
+		for (let i = 0; i < dots; i++) {
+			const a = (i / dots) * Math.PI * 2;
+			px(r.x + Math.cos(a) * r.r, r.y + Math.sin(a) * r.r, r.color);
+		}
+	}
+	for (const l of labels) [...l.text].forEach((ch, i) => sprite(GLYPHS[ch], l.x + i * 4 * l.scale, l.y, l.color, l.scale));
 
 	return points;
 }
@@ -405,11 +558,9 @@ function step() {
 		}
 	}
 
-	for (const c of critters) {
-		c.x += c.vx;
-		if (c.vx > 0 && c.x > W + 10) c.x = -10;
-		if (c.vx < 0 && c.x < -10) c.x = W + 10;
-	}
+	stepCritters();
+	rings = rings.filter((r) => (r.r += r.max > 20 ? 2.4 : 1.2) < r.max);
+	labels = labels.filter((l) => ((l.y -= 0.3), --l.life > 0));
 
 	bits = bits.filter((b) => {
 		b.x += b.vx;
@@ -428,7 +579,6 @@ function step() {
 		const p = pick(points.filter((pt) => pt.z < 0));
 		if (p) {
 			spawnBit(p.x, p.y);
-			addScore(1);
 		}
 	}
 }
@@ -470,28 +620,46 @@ else checkClock();
 draw();
 start();
 
-let d20Clicks = 0;
-canvas.addEventListener('click', (e) => {
+let shots = 0;
+function shot(x, y, bug) {
+	shoot(x, y, bug);
+	// A die that only spins can't take you anywhere: point to the real one, once.
+	shots += 1;
+	if (shots !== 3) return;
+	showRollHint({
+		text: 'This die only spins. The real one rolls you somewhere weird.',
+		link: 'Roll it →',
+		after: canvas.closest('.container--hero'),
+	});
+}
+
+const spot = (e) => {
 	const rect = canvas.getBoundingClientRect();
-	const x = ((e.clientX - rect.left) / rect.width) * W;
-	const y = ((e.clientY - rect.top) / rect.height) * H;
-	for (let i = 0; i < 24; i++) spawnBit(x, y, true);
-	noteSecret('home-arcade');
-	// With animations paused nothing ever ages the bits away: keep the newest.
-	if (bits.length > 120) bits = bits.slice(-120);
-	addScore(100);
-	if (motionIsOff()) draw();
-	// A die that only spins can't take you anywhere: after 3 clicks (and every
-	// 10 after that), point to the real one.
-	d20Clicks += 1;
-	if (d20Clicks >= 3 && (d20Clicks - 3) % 10 === 0) {
-		showRollHint({
-			text: 'This die only spins. The real one rolls you somewhere weird.',
-			link: 'Roll it →',
-			after: canvas.closest('.container--hero'),
-		});
-	}
+	return [((e.clientX - rect.left) / rect.width) * W, ((e.clientY - rect.top) / rect.height) * H];
+};
+// What the pointer went down on counts: by the time of the click the bug has moved on.
+// (Not shot right here: on phones this may turn into scrolling.)
+let aimed = null;
+canvas.addEventListener('pointerdown', (e) => {
+	aimed = bugAt(...spot(e), e.pointerType === 'mouse' ? 3 : 7);
 });
+canvas.addEventListener('click', (e) => {
+	shot(...spot(e), aimed && !aimed.back ? aimed : null);
+	aimed = null;
+});
+canvas.addEventListener('keydown', (e) => {
+	if (e.key !== 'Enter' && e.key !== ' ') return;
+	e.preventDefault();
+	if (!e.repeat) shot(W / 2, H / 2, bugAt(W / 2, H / 2, 26));
+});
+
+// For testing: /?d20 takes the golden d20 away and starts one click below the high score.
+if (new URLSearchParams(location.search).has('d20')) {
+	useUp('d20');
+	document.querySelector('.smart-roll')?.remove();
+	won = false;
+	addScore(91900);
+}
 
 // ---------- Cat Facts, behind the coin slot ----------
 

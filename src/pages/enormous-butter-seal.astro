@@ -45,6 +45,12 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 					<span class="desk__icon desk__icon--t" aria-hidden="true">T</span>say.exe
 				</button>
 			</li>
+			<!-- Only for whoever has the golden d20 (secrets/smart-roll.js). -->
+			<li id="smart-roll-icon" hidden>
+				<button type="button" class="desk__item" data-smart-roll aria-label="smart_roll.exe: the golden d20, every Roll page you've been to">
+					<span class="desk__icon desk__icon--die desk__icon--gold"><Fragment set:html={d20} /></span>smart_roll.exe
+				</button>
+			</li>
 			<li>
 				<button type="button" class="desk__item" data-file="cheats" data-reveal="hint" data-reveal-label="cheats.txt">
 					<span class="desk__icon desk__icon--doc"></span>cheats.txt
@@ -92,6 +98,9 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	import { ringThief } from '../scripts/secrets/scenes/ringthief.js';
 	import { noteSecret } from '../lib/achievements.js';
 	import { FINAL, JOKES, VIRUS } from '../lib/prank-lines.js';
+	import { hasD20 } from '../lib/d20.js';
+
+	(document.getElementById('smart-roll-icon') as HTMLElement).hidden = !hasD20();
 
 	let tookOver = false;
 	const layer = document.getElementById('windows') as HTMLElement;
@@ -397,9 +406,9 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		font-size: 12px;
 	}
 
-	/* The die and the T are desktop icons here; they return to their corner after
+	/* The dice and the T are desktop icons here; they return to their corners after
 	   the crash, when the desktop is gone. */
-	body:has(#after[hidden]) :is(.roll-die, .type-box__btn) {
+	body:has(#after[hidden]) :is(.roll-die, .type-box__btn, .smart-roll__btn) {
 		display: none !important;
 	}
 
@@ -487,6 +496,12 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		width: 28px;
 		height: 28px;
 		stroke: currentColor;
+	}
+
+	.desk__icon--gold {
+		color: #ffc928;
+		border-color: #ffc928;
+		box-shadow: 0 0 10px rgb(255 201 40 / 0.6);
 	}
 
 	.desk__icon--t {

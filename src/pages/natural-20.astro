@@ -140,6 +140,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { finished, tokens } from '../lib/knot/token.js';
 			import { inventory, ITEMS } from '../lib/inventory.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
+			import { d20Svg } from '../scripts/secrets/smart-roll.js';
 
 			type Page = { n: number; slug: string; title: string };
 			const pages: Page[] = (window as unknown as { __ROLL_PAGES__: Page[] }).__ROLL_PAGES__;
@@ -289,8 +290,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 
 			// What the visitor carries: icon, name, how many. The pictures are only fetched for
 			// things that are there; the list doesn't wait for them.
-			const PICTURES: Record<string, () => Promise<HTMLCanvasElement>> = {
+			const PICTURES: Record<string, () => Promise<Element>> = {
 				needle: async () => (await import('../scripts/secrets/scenes/needle.js')).needlePicture(),
+				d20: async () => document.createRange().createContextualFragment(d20Svg(true)).firstElementChild as Element,
 				token: async () => {
 					const { drawCoin, N } = await import('../scripts/knot/token-drop.js');
 					const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
@@ -725,6 +727,13 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				width: 14px;
 				height: 54px;
 				transform: rotate(45deg);
+			}
+			.things svg {
+				width: 46px;
+				height: 46px;
+				stroke: #ffc928;
+				fill: #ffc928;
+				filter: drop-shadow(0 0 4px #ffb300);
 			}
 			.things .coin {
 				width: 44px;

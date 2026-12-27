@@ -1,6 +1,6 @@
 // What to type for each cheat in ALL_CHEATS (cheat-log.js) and what it does, in
-// one line. Only the prize for playing a game on hard ever shows these to a
-// visitor (src/scripts/roll/prize.js); the admin page has the long versions.
+// one line. Only the prize for playing a game on hard (src/scripts/roll/prize.js) and
+// the golden d20 (d20.js) ever show these to a visitor; the admin page has the long versions.
 /** @type {Record<string, [string, string]>} */
 export const CHEAT_INFO = {
 	konami: ['↑ ↑ ↓ ↓ ← → ← → B A', 'a fireball'],

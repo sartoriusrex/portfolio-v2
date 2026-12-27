@@ -91,7 +91,8 @@ src/
     achievements.js   Olympus: page secrets, games played/won, terminal, the Deus unlock
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
-    inventory.js      things the visitor carries (the giant needle)
+    inventory.js      things the visitor carries (the giant needle, the golden d20)
+    d20.js            winning the golden d20, and its free cheat code
     gas.js            what the VX gas on the Nyquist page does to you
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
     terminal-guide.ts   every terminal command and its result, for the admin page
@@ -120,7 +121,7 @@ src/
       slow-mark.js      the green "⏱SLOW" HUD badge and the ⏱ score mark
       eggs/sfx.js       tiny synthesized sounds for the quieter pages' secrets
     secrets/          site-wide secrets (main site AND Roll pages)
-      index.js          imports pad-codes, paperclip, cheats, deus-hud, olympus, hints, type-box
+      index.js          imports pad-codes, paperclip, cheats, deus-hud, olympus, hints, mushroom, type-box, smart-roll
       cheats.js         typed cheat codes: listens on every page, sayCheat()
       cheat-effects.js  what the codes do (EFFECTS); big, so fetched when a code is typed
       fx.js             shared kit: claimCheat, holdQuiet/releaseQuiet, toast, pixelLayer, loop, tone/noise/playFile, sprite
@@ -137,6 +138,7 @@ src/
       terminal-mode.js  the way into and out of terminal mode (whiterabbit, dejavu)
       black-cat.js      the cat that crosses main pages twice (main pages only)
       pad-codes.js      the codes with arrows, A and B (keyboard, swipes, the T box's pad and text)
+      smart-roll.js     the golden d20 (bottom right): the Roll pages the visitor has been to
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
       ambient-roll.js   triggers them on Roll-page clicks (Roll layout only)
@@ -199,9 +201,11 @@ for a renamed slug is dropped.
 optional `background`, `csp`):
 
 - A d20 in the bottom-left corner that rolls again (`/roll.html?from=<slug>`).
-- A hidden "Home" link in the bottom-right corner: transparent text, but focusable,
+- A hidden "Home" link in the middle of the bottom edge: transparent text, but focusable,
   selectable and announced. After 30 s without a click, tap or key it lights up and
-  wiggles once.
+  wiggles once. While a game runs (`data-quiet`) it can't be clicked by accident.
+- The golden d20 in the bottom-right corner, for whoever has won it (`secrets/smart-roll.js`).
+  Keep the ~56×56 px there clear of important UI.
 - On phones both sit 16 px in from the edges plus the safe-area insets
   (`viewport-fit=cover`). Pages that scroll sideways raise `--roll-escape-bottom`.
 - Right of the die, the T box (`secrets/type-box.js`, not the layout itself). Keep the
@@ -264,7 +268,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.bulletTime` | `{until}` / `{paused: msLeft}` / `{ended}` | `lib/bullet-time.js` |
 | `secrets.cheats` | `[names]` of cheats used (badge) | `lib/cheat-log.js`, `konami.js` |
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
-| `secrets.inventory` | `[ids]` of things carried (today only `needle`) | `lib/inventory.js` |
+| `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`) | `lib/inventory.js` |
+| `secrets.d20` | `{code}`: the free cheat code that came with the golden d20 | `lib/d20.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
@@ -554,12 +559,12 @@ the Goat (`summonHead()` in `goat.js`; his layer is a `.goat-layer` too, so ever
 that waits for the Goat waits for him), but he chirps and isn't counted in `secrets.goat`.
 
 **The System alert desktop** (`enormous-butter-seal`): the alerts start when somebody
-presses Start. The d20 and the T are desktop icons there (roll.exe, say.exe; the corner
+presses Start. The d20 and the T are desktop icons there (roll.exe, say.exe, and smart_roll.exe for the golden d20; the corner
 ones are hidden until the crash). `cheats.txt` and `secrets.txt` show an error until
 `filesUnlocked()` (`src/lib/desktop-files.js`): Deus Mode is on, or `blacksheepwall` or
 `iddt` was used at some point. Then they list every code and every page secret, ticked
 when done. A new cheat needs a line in `CHEATS` there, and one in `CHEAT_INFO`
-(`src/lib/cheat-info.js`) for the prize. Nothing else public prints the codes. Its code is public, so it can be read without unlocking anything.
+(`src/lib/cheat-info.js`) for the prize. Besides those, only the golden d20 prints a code, one per visitor. Its code is public, so it can be read without unlocking anything.
 
 **Clipford** (`idclip`): an original googly-eyed paperclip in the top-right corner,
 22 parody tips.
@@ -569,8 +574,16 @@ only): each click or tap has a 1 in 10 chance (at least 30 s apart, never on lin
 away, never while quiet): a pixel starship, Gruyèrebert the cheese chomper, or (1 in 8)
 a loud jump scare. Test with `?ambient=starship|chomper|scare`.
 
+**The golden d20** (`home-d20`): the home arcade is a small game (`hero.js`). A click is 100 points,
+a bug 1,000, the fast golden bug 10,000, a second on the page 10. Passing HI (091988) with at least
+one click brings `secrets/scenes/golden-d20.js`: dark screen, golden light, the die, one free cheat
+code (`lib/d20.js`). From then on it sits in the bottom-right corner of every main and Roll page, the
+Critical Hit page and the user directory (`secrets/smart-roll.js`) and lists the Roll pages the visitor
+has been to. Any button with `data-smart-roll` opens the same list (`smart_roll.exe` on the System alert
+desktop). Not in the labyrinth: it would be an easy way out. `/?d20` starts one click below HI.
+
 **Main-site extras:** the home arcade's night mode (midnight to 4 a.m. local;
-`/?night=1` or `?night=0` forces it), the arcade's burst of bits and Roll hint card,
+`/?night=1` or `?night=0` forces it), the arcade's Roll hint card,
 the About page's red eyes (Roll hint), the Cat Facts box.
 
 ## Hidden hints to the cheat codes
@@ -844,7 +857,7 @@ each script's end for what it offers):
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
 `?ambient=starship|chomper|scare` (Roll pages), `/?night=1|0` (home),
-`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, and the admin page's Deus Mode switch.
+`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, `/?d20`, and the admin page's Deus Mode switch.
 
 ## Copy and content conventions
 
@@ -880,7 +893,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | change Deus/Bullet Time rules | `deus.js` / `bullet-time.js` header comments; admin `SITEWIDE`/`CHEATS`/`OLYMPUS`; `deus-hud.js` texts; Zeus copy |
 | add something that moves | fetch it when it is needed (`import()` near the screen, or on the first letter), with `gotLost` (`fx.js`) if that fails; a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
 | add something that plays sound | Web Audio via `fx.js`/`sfx.js`; files in `public/sounds/` with credit; test on iOS if timing matters |
-| add something pinned to a screen edge | safe-area insets; don't cover the corner d20 + T box / Home link (`--roll-escape-y`) |
+| add something pinned to a screen edge | safe-area insets; don't cover the corner d20 + T box, the Home link (bottom middle) or the golden d20 (bottom right) (`--roll-escape-y`) |
 | change the main pages | the admin `tree` entry; the home console lines if they mention it |
 | ship anything | `npm run build`, `npm run check`, commit; push only when asked |
 

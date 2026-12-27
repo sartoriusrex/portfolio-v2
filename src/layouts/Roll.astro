@@ -1,7 +1,7 @@
 ---
 // Layout for the 20 "Roll" pages: no site chrome, just the page, plus two links:
 // a visible die in the bottom-left corner to roll again, and a home link in the
-// bottom-right corner that stays invisible until focused or highlighted,
+// middle of the bottom edge that stays invisible until focused or highlighted,
 // and a note in the browser console explaining where you are.
 import { bySlug } from '../lib/rolls.js';
 import dice from '../images/dice.svg?raw';
@@ -39,7 +39,7 @@ const policy = [
 const consoleNote = {
 	title: `🎲 You rolled a ${roll.n}: ${roll.title}`,
 	about,
-	links: `Home: / . Roll again: /roll.html . (${die}; the home link hides in the bottom-right one. Press Tab to find them.)`,
+	links: `Home: / . Roll again: /roll.html . (${die}; the home link hides in the middle of the bottom edge. Press Tab to find them.)`,
 };
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
@@ -148,12 +148,19 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			}
 
 			.roll-escape .roll-home {
-				/* Its own corner, bottom right, well away from the die. */
+				/* In the middle, well away from the die and the golden d20 (secrets/smart-roll.js). */
 				position: fixed;
-				right: calc(var(--roll-corner) + env(safe-area-inset-right, 0px));
+				left: 50%;
+				translate: -50% 0;
 				bottom: var(--roll-escape-y);
 				color: transparent;
 				text-decoration: none;
+			}
+
+			/* Nobody goes home by accident in the middle of a game: it can lie over
+			   the controls on phones. (The keyboard still gets there.) */
+			html[data-quiet] .roll-escape:not(.roll-hint, .roll-reveal) .roll-home:not(:focus-visible) {
+				pointer-events: none;
 			}
 
 			.roll-escape .roll-home::selection {
@@ -173,6 +180,11 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 
 			html:not(.motion-off) .roll-escape.roll-hint .roll-home {
 				animation: roll-wiggle 0.5s ease-in-out 3;
+			}
+
+			/* The hint cards stay above it. */
+			.roll-hint.roll-hint.roll-hint:not(ul) {
+				bottom: calc(var(--roll-escape-y) + 52px);
 			}
 
 			@keyframes roll-wiggle {
@@ -246,7 +258,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			markSeen((window as unknown as { __ROLL_SLUG__: string }).__ROLL_SLUG__);
 
 			// Stuck? After 30 s with no click, tap or key press, the hidden Home link
-			// in the bottom-right corner shows itself for a few seconds, once.
+			// at the bottom shows itself for a few seconds, once.
 			const hint = document.querySelector('.roll-escape');
 			let timer = 0;
 			const arm = () => {

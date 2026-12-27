@@ -9,3 +9,4 @@ import './olympus.js';
 import './hints.js';
 import './mushroom.js';
 import './type-box.js';
+import './smart-roll.js';

@@ -44,6 +44,7 @@ export const SECRETS = [
 	'alert-ring', // system alert: open ring.exe
 	'dialup-bomb', // dial-up: click the ticking bomb
 	'clackers-vx', // keyboard: type V and X
+	'home-d20', // home: beat the arcade's high score, which brings the golden d20
 ];
 export const SECRET_COUNT = SECRETS.length;
 
@@ -75,6 +76,7 @@ export const SECRET_PAGES = {
 	'alert-ring': 'enormous-butter-seal',
 	'dialup-bomb': 'dial-up-time-capsule',
 	'clackers-vx': 'split-ortho-clackers',
+	'home-d20': 'index',
 };
 
 /** The main-site pages a secret can be on ("upstairs" on the iddt map), in map order. */

@@ -110,7 +110,7 @@ function drop() {
 	const dir = Math.random() < 0.5 ? -1 : 1;
 	// Near an edge, but clear of the T box in the bottom left corner.
 	const edge = Math.round(room * (0.05 + Math.random() * 0.06));
-	btn.style.setProperty('--x', `${dir < 0 ? Math.max(76, edge) : room - 48 - Math.max(16, edge)}px`);
+	btn.style.setProperty('--x', `${dir < 0 ? Math.max(76, edge) : room - 48 - Math.max(document.querySelector('.smart-roll') ? 68 : 16, edge)}px`);
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = N;
 	const g = canvas.getContext('2d');

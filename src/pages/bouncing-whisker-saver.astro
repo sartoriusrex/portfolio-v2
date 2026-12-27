@@ -149,8 +149,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 	.controls {
 		position: absolute;
-		/* Clear of the hidden Home link in the bottom-right corner. */
-		right: 44px;
+		/* Clear of the golden d20 in the bottom-right corner. */
+		right: calc(var(--roll-corner) + env(safe-area-inset-right, 0px) + 52px);
 		bottom: 10px;
 		display: flex;
 		flex-direction: column;
@@ -174,6 +174,14 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 	.toggle:active {
 		border-style: inset;
+	}
+
+	/* Phones: above the corner buttons and the Home link, not between them. */
+	@media (max-width: 600px) {
+		.controls {
+			right: calc(var(--roll-corner) + env(safe-area-inset-right, 0px));
+			bottom: calc(var(--roll-escape-y) + 52px);
+		}
 	}
 
 	.credit {
