@@ -92,8 +92,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				<p class="fine">Found a bug, a favorite page, or a better joke for the terminal? Let me know! Your email app opens with your stats filled in. Edit anything before sending.</p>
 				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Feedback%20on%20the%20Roll%20pages" aria-label="Send me feedback" title="Send me feedback">
 					<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-						<g class="mail__plane"><path d="M3 11 45 24 13 24z" /><path class="mail__shade" d="M3 37 45 24 13 24z" /></g>
-						<path class="mail__sheet" d="M8 12h20l14 12-14 12H8z" />
+						<g class="mail__plane"><path class="mail__shade" d="M46 29 9 21 16 30z" /><path class="mail__keel" d="M46 29 13 34 18 43z" /><path d="M46 29 16 30 2 37z" /></g>
+						<path class="mail__sheet" d="M8 19h20l14 12-14 12H8z" />
 						<g class="mail__envelope">
 						<path class="mail__back" d="M4 18h40v26H4z" />
 						<path class="mail__up" d="M4 18h40L24 34z" />
@@ -473,16 +473,19 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			/* An envelope. Every 7 seconds it folds itself into a paper plane, zips off to the
 			   right, comes back from the left and unfolds where it was. Pointing at it (or Tab)
 			   keeps it here and shows the letter. */
+			.feedback p:last-child {
+				margin: -0.9rem 0 0;
+			}
 			.feedback-btn {
 				display: inline-block;
-				padding: 0.75rem;
+				padding: 0.5rem;
 				border-radius: 8px;
 				color: #09fbd3;
 			}
 			.feedback-btn svg {
 				display: block;
-				width: 88px;
-				height: 88px;
+				width: 66px;
+				height: 66px;
 				overflow: visible;
 				stroke: currentColor;
 				stroke-width: 2;
@@ -521,10 +524,13 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			.mail__shade {
 				fill: #9fd8d2;
 			}
+			.mail__keel {
+				fill: #5ea8a2;
+			}
 			.mail__envelope,
 			.mail__sheet,
 			.mail__plane {
-				transform-origin: 24px 24px;
+				transform-origin: 24px 31px;
 				animation: 7s ease-in-out infinite;
 			}
 			.mail__envelope {
@@ -540,23 +546,24 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			}
 			/* Folding: each shape turns away, and the next one turns up. */
 			@keyframes mail-envelope {
-				0%, 55%, 100% { transform: scaleY(1); }
-				58%, 97% { transform: scaleY(0); }
+				0%, 47%, 100% { transform: scaleY(1); }
+				50%, 98% { transform: scaleY(0); }
 			}
 			@keyframes mail-sheet {
-				0%, 58%, 65%, 91%, 97%, 100% { transform: scaleY(0); }
-				61%, 62%, 94% { transform: scaleY(1); }
+				0%, 50%, 56%, 93%, 98%, 100% { transform: scaleY(0); }
+				53%, 95.5% { transform: scaleY(1); }
 			}
 			@keyframes mail-plane {
-				0%, 65%, 91%, 100% { transform: scaleY(0); }
-				68%, 88% { transform: scaleY(1); }
+				0%, 56%, 93%, 100% { transform: scaleY(0); }
+				59%, 91% { transform: scaleY(1); }
 			}
+			/* Off in a flash; back in fast, then slower and slower until it lands. */
 			@keyframes mail-fly {
-				0%, 68% { transform: none; animation-timing-function: ease-out; }
-				71% { transform: translate(-14px, 3px) rotate(-10deg); animation-timing-function: ease-in; }
-				78% { transform: translate(calc(50vw + 70px), -34px) rotate(-10deg); animation-timing-function: step-end; }
-				79% { transform: translate(calc(-50vw - 70px), -34px) rotate(8deg); animation-timing-function: ease-out; }
-				88%, 100% { transform: none; }
+				0%, 59% { transform: none; animation-timing-function: ease-out; }
+				62% { transform: translate(-12px, 3px) rotate(-10deg); animation-timing-function: ease-in; }
+				68% { transform: translate(calc(50vw + 60px), -30px) rotate(-10deg); animation-timing-function: step-end; }
+				69% { transform: translate(calc(-50vw - 60px), -30px) rotate(7deg); animation-timing-function: cubic-bezier(0.15, 0.6, 0.2, 1); }
+				91%, 100% { transform: none; }
 			}
 			.feedback-btn:hover,
 			.feedback-btn:focus-visible {
