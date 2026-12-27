@@ -137,8 +137,8 @@
 			margin: 0 5%;
 			height: 1rem;
 			position: absolute;
+			// See-through, not hidden: the keyboard has to reach it.
 			opacity: 0;
-			visibility: hidden;
 
 			&:checked + label {
 				color: $neon-pink;
@@ -156,9 +156,9 @@
 				cursor: pointer;
 			}
 
-			&:active,
-			&:focus {
-				outline: .1rem solid $neon-yellow;
+			&:focus-visible + label {
+				outline: .2rem solid $neon-yellow;
+				outline-offset: .2rem;
 			}
 		}
 
