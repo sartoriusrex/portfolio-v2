@@ -89,6 +89,8 @@ src/
     achievements.js   Olympus: page secrets, games played/won, terminal, the Deus unlock
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
+    inventory.js      things the visitor carries (the giant needle)
+    gas.js            what the VX gas on the Nyquist page does to you
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
     terminal-guide.ts   every terminal command and its result, for the admin page
     cheat-info.js     what to type and one line per cheat, for the prize
@@ -101,6 +103,7 @@ src/
     site.js           every main page: motion toggle, nav contrast; imports secrets/index.js
     hero.js, about-scene.js, contact-question.js, animations.js, burger-menu.js, …
     konami.js         the fighter and the fireball (the code itself: secrets/pad-codes.js)
+    mail-plane.js     the feedback envelope on the Critical Hit page that flies off as a paper plane
     roll-hint.js      the hint card at the bottom of the screen (Roll hints and cheat hints)
     roll/             Roll-page code
       <slug>.js         the bigger pages keep their script here (smaller ones are inline in the .astro)
@@ -257,6 +260,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.bulletTime` | `{until}` / `{paused: msLeft}` / `{ended}` | `lib/bullet-time.js` |
 | `secrets.cheats` | `[names]` of cheats used (badge) | `lib/cheat-log.js`, `konami.js` |
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
+| `secrets.inventory` | `[ids]` of things carried (today only `needle`) | `lib/inventory.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
@@ -396,8 +400,8 @@ its room in `ROOMS` (`fs.js`). A new Roll page needs an entry in `ROOMS` or `GAM
 
 A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
 
-- **Way in.** About 4 s after the first click, key or scroll on Home, About or Contact, a golden
-  token falls near an edge (`scripts/knot/token-drop.js`; right away on the dev server or with
+- **Way in.** About 6 s after the first click, key or scroll on Home, About or Contact, a golden
+  token falls near an edge (`scripts/knot/token-drop.js`; right away with
   `?token`). Clicking "Insert coin" calls it off for that page load. "Insert coin" with a token
   asks to play (`coin.js`); without one it says "Please insert token", then the Cat Facts.
 - **The map** is `src/lib/knot/scenes.js`: 44 scenes, their quotes (one per film, checked against
@@ -453,7 +457,7 @@ all of these are done, in any order:
 2. one win at Hearts and one at Solitaire (`noteGameWon`),
 3. at least one run of each of the other 5 games (`PLAY_GAMES`; pressing Start counts,
    `noteGamePlayed`),
-4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (15 today) page secrets
+4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (21 today) page secrets
    (`noteSecret`). Cheat codes don't count.
 
 `checkOlympus()` runs after every note. When the last one lands, it stores `unlocked`
@@ -637,6 +641,8 @@ our own.
 | Pong, Galaga-style shooters, Snake, Klondike, Hearts | the games |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
+| Speed (the bus that must stay above 50) | the bomb on the 2003 links page |
+| The Rock (VX gas, green glass beads, the needle) | Nyquist page |
 | D&D (d20, natural 20, Critical Hit) | the Roll system |
 
 ## The admin page
@@ -823,7 +829,7 @@ each script's end for what it offers):
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
 `?ambient=starship|chomper|scare` (Roll pages), `/?night=1|0` (home),
-`/natural-20.html?peek`, and the admin page's Deus Mode switch.
+`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, and the admin page's Deus Mode switch.
 
 ## Copy and content conventions
 
@@ -857,7 +863,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |
 | add a localStorage key | wrap every access; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |
 | change Deus/Bullet Time rules | `deus.js` / `bullet-time.js` header comments; admin `SITEWIDE`/`CHEATS`/`OLYMPUS`; `deus-hud.js` texts; Zeus copy |
-| add something that moves | a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
+| add something that moves | fetch it when it is needed (`import()` near the screen, or on the first letter), with `gotLost` (`fx.js`) if that fails; a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
 | add something that plays sound | Web Audio via `fx.js`/`sfx.js`; files in `public/sounds/` with credit; test on iOS if timing matters |
 | add something pinned to a screen edge | safe-area insets; don't cover the corner d20 + T box / Home link (`--roll-escape-y`) |
 | change the main pages | the admin `tree` entry; the home console lines if they mention it |

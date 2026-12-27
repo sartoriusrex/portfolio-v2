@@ -23,4 +23,6 @@ export const SECRET_INFO = {
 	'clackers-flag': 'Keyboard: type an I or a P, then click the flag.',
 	'404-noose': '404: click the noose under the last 4 (it swings, "somebody knew too much...").',
 	'alert-ring': 'System alert: open ring.exe on the desktop (Nub takes it: "Mine! Mine! Mine!").',
+	'dialup-bomb': 'Dial-up: click the little ticking bomb at the bottom (a city bus jumps a gap in the highway).',
+	'clackers-vx': 'Keyboard: type V and X right after each other (VX gas; costs a life, unless you picked up the giant needle there).',
 };

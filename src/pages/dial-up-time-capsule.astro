@@ -49,7 +49,7 @@ const upCount = sites.filter((s) => s.url).length;
 <Roll
 	slug="dial-up-time-capsule"
 	description="Kool links from the early 2000s: which ones are still online?"
-	about="A links page from the early 2000s web: famous sites from back then, with a link if they are still up (checked Dec 2026). The gone ones link to the Wayback Machine. All links open in a new tab. The visitor counter at the bottom still works. Sort of."
+	about="A links page from the early 2000s web: famous sites from back then, with a link if they are still up (checked Dec 2026). The gone ones link to the Wayback Machine. All links open in a new tab. The visitor counter at the bottom still works. Sort of. And something down there is ticking."
 	background="#000033"
 >
 	<main class="page">
@@ -115,6 +115,25 @@ const upCount = sites.filter((s) => s.url).length;
 		</table>
 
 		<footer class="foot">
+			<div class="clipart">
+				<svg viewBox="0 0 30 18" aria-hidden="true"><path fill="#fefefe" d="M2 2h26v14H2z" /><path fill="none" stroke="#000080" stroke-width="1.5" d="M2.500 2.500h25v13h-25zL15 11 27.500 2.500" /><path fill="#ff0000" d="M22 11h4v3h-4z" /></svg>
+				<svg viewBox="0 0 30 18" aria-hidden="true"><path fill="#f5d300" stroke="#111" d="M15 1 26 17H4z" /><path fill="#111" d="M14 6h2v6h-2zM14 13h2v2h-2z" /></svg>
+				<button type="button" class="bomb" id="bomb" data-secret="the bomb" aria-label="A small ticking bomb">
+					<svg viewBox="0 0 30 18" aria-hidden="true">
+						<path fill="#c8102e" d="M1 4h28v4H1zM1 9h28v4H1zM1 14h28v3H1z" />
+						<path fill="#ff6a6a" d="M1 4h28v1H1zM1 9h28v1H1zM1 14h28v1H1z" />
+						<path fill="#222" d="M4 3h2v15H4zM24 3h2v15h-2z" />
+						<path fill="none" stroke="#39ff14" d="M7.500 5V1.500h7V5" />
+						<path fill="none" stroke="#f5d300" d="M22.500 5V2.500h-5V5" />
+						<path fill="#000" stroke="#808080" d="M7.500 5.500h15v9h-15z" />
+						{/* 0:50 */}
+						<path fill="#ff2a1a" d="M9 7h3v1H9zM9 8h1v4H9zM11 8h1v4h-1zM9 12h3v1H9zM15 7h3v1h-3zM15 8h1v2h-1zM16 9h2v1h-2zM17 10h1v2h-1zM15 12h3v1h-3zM19 7h3v1h-3zM19 8h1v4h-1zM21 8h1v4h-1zM19 12h3v1h-3z" />
+						<path class="bomb__colon" fill="#ff2a1a" d="M13 8h1v1h-1zM13 11h1v1h-1z" />
+					</svg>
+				</button>
+				<svg viewBox="0 0 30 18" aria-hidden="true"><circle cx="15" cy="9" r="8" fill="#1261a6" /><path fill="#39ff14" d="M10 4h5v3h-2v3h-3V7H9V5zM16 9h5v3h-2v3h-2v-3h-1zM18 3h2v2h-2z" /></svg>
+				<svg viewBox="0 0 30 18" aria-hidden="true"><path fill="#2a2a8a" d="M7 1h14l2 2v14H7z" /><path fill="#c0c0c0" d="M10 1h9v5h-9z" /><path fill="#222" d="M16 2h2v3h-2z" /><path fill="#fefefe" d="M9 9h12v8H9z" /><path fill="#acacac" d="M10 11h10v1H10zM10 13h10v1H10z" /></svg>
+			</div>
 			<p class="counter">
 				You are visitor number
 				<button type="button" class="counter__digits" data-secret="the counter" id="hit-counter" title="Is this thing even connected?">
@@ -139,8 +158,39 @@ const upCount = sites.filter((s) => s.url).length;
 
 <script>
 	import { modem, still } from '../scripts/roll/eggs/sfx.js';
+	import { gotLost, screenBusy, screenTaken, tone } from '../scripts/secrets/fx.js';
 	import { maybeGoat } from '../scripts/roll/goat.js';
 	import { noteSecret } from '../lib/achievements.js';
+
+	// The bomb among the clip art. It ticks quietly while the pointer or the focus
+	// is on it, or while it is near the middle of the screen. (No sound before the
+	// first click or key: browsers don't allow it.)
+	const bomb = document.getElementById('bomb');
+	if (bomb) {
+		let near = false;
+		new IntersectionObserver((seen) => (near = seen[seen.length - 1].isIntersecting), { rootMargin: '-20% 0px -20% 0px' }).observe(bomb);
+		// The bus is fetched once the bomb is on screen, so it can leave on time.
+		const bus = () => import('../scripts/secrets/scenes/bus.js');
+		new IntersectionObserver((seen, watcher) => {
+			if (!seen.some((e) => e.isIntersecting)) return;
+			watcher.disconnect();
+			bus().catch(() => {});
+		}).observe(bomb);
+		let tock = false;
+		setInterval(() => {
+			const close = near || bomb.matches(':hover, :focus-visible');
+			if (!close || document.hidden || screenBusy() || screenTaken() || !navigator.userActivation?.hasBeenActive) return;
+			tock = !tock;
+			tone({ freq: tock ? 1700 : 2100, type: 'square', dur: 0.03, vol: 0.025 });
+		}, 1000);
+		bomb.addEventListener('click', async () => {
+			try {
+				if ((await bus()).bus50()) noteSecret('dialup-bomb', { zeusAfter: 11000 });
+			} catch (error) {
+				gotLost(error);
+			}
+		});
+	}
 
 	const counter = document.getElementById('hit-counter') as HTMLButtonElement | null;
 	const label = document.getElementById('hit-counter-label');
@@ -383,6 +433,47 @@ const upCount = sites.filter((s) => s.url).length;
 
 	.foot__small {
 		font-size: 11px;
+	}
+
+	.clipart {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 4px 8px;
+	}
+
+	.clipart svg {
+		display: block;
+		width: 60px;
+		height: 36px;
+		shape-rendering: crispEdges;
+	}
+
+	.bomb {
+		margin: 0;
+		padding: 6px;
+		border: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	.bomb:focus-visible {
+		outline: 2px solid #f5d300;
+	}
+
+	.bomb__colon {
+		animation: colon 1s steps(1) infinite;
+	}
+
+	@keyframes colon {
+		50% {
+			opacity: 0;
+		}
+	}
+
+	:global(html.motion-off) .bomb__colon {
+		animation: none;
 	}
 
 	.counter {

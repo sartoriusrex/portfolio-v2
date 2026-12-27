@@ -80,17 +80,33 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			</table>
 			<p class="fame-extra" id="fame-extra"></p>
 
-			<section class="feedback" aria-labelledby="feedback-h">
-				<h2 id="feedback-h">Tell me</h2>
-				<p class="fine">Found a bug, a favorite page, or a better joke for the terminal? Let me know! Your email app opens with your stats filled in. Edit anything before sending.</p>
-				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Feedback%20on%20the%20Roll%20pages">Send me feedback</a></p>
-			</section>
+			<h2>Inventory</h2>
+			<ul class="things" id="things"></ul>
+			<p class="fine" id="no-things">Your pockets are empty. Keep your eyes open out there.</p>
 
 			<h2>Your collection</h2>
 			<ol id="list" class="list"></ol>
 
+			<section class="feedback" aria-labelledby="feedback-h">
+				<h2 id="feedback-h">Feedback</h2>
+				<p class="fine">Found a bug, a favorite page, or a better joke for the terminal? Let me know! Your email app opens with your stats filled in. Edit anything before sending.</p>
+				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Feedback%20on%20the%20Roll%20pages" aria-label="Send me feedback" title="Send me feedback">
+					<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+						<g class="mail__plane"><path class="mail__shade" d="M46 29 9 21 16 30z" /><path class="mail__keel" d="M46 29 13 34 18 43z" /><path d="M46 29 16 30 2 37z" /></g>
+						<path class="mail__sheet" d="M8 19h20l14 12-14 12H8z" />
+						<g class="mail__envelope">
+						<path class="mail__back" d="M4 18h40v26H4z" />
+						<path class="mail__up" d="M4 18h40L24 34z" />
+						<g class="mail__letter"><path class="mail__paper" d="M10 14h28v24H10z" /><path class="mail__ink" d="M15 20h18M15 25h18M15 30h11" /></g>
+						<path class="mail__front" d="M4 18l20 15 20-15v26H4z" />
+						<path class="mail__flap" d="M4 18h40L24 34z" />
+						</g>
+					</svg>
+				</a></p>
+			</section>
+
 			<p class="actions">
-				<a href="/">Home</a> · <a href="/roll.html">Roll again</a> ·
+				<span><a href="/">Home</a> · <a href="/roll.html">Roll again</a></span>
 				<button id="reset" type="button">Reset my progress</button>
 			</p>
 			<dialog id="reset-dialog" class="reset" aria-labelledby="reset-h">
@@ -98,7 +114,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					<h2 id="reset-h">What should be forgotten?</h2>
 					<label><input type="checkbox" value="pages" checked /> <span>Pages found, rolls and this certificate</span></label>
 					<label><input type="checkbox" value="scores" /> <span>Game scores</span></label>
-					<label><input type="checkbox" value="secrets" /> <span>Secrets found, and Deus Mode with them</span></label>
+					<label><input type="checkbox" value="secrets" /> <span>Secrets found, with the things they gave you and Deus Mode</span></label>
 					<label><input type="checkbox" value="cheats" /> <span>Cheat codes used</span></label>
 					<label><input type="checkbox" value="knot" /> <span>Golden tokens, and that you got out of the Digital Knot</span></label>
 					<p class="fine">There is no undo. Afterwards you start again on the home page.</p>
@@ -121,7 +137,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { CLASSES } from '../lib/adventure/rules.js';
 			import { readWins } from '../lib/adventure/wins.js';
-			import { finished } from '../lib/knot/token.js';
+			import { finished, tokens } from '../lib/knot/token.js';
+			import { inventory, ITEMS } from '../lib/inventory.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
 			type Page = { n: number; slug: string; title: string };
@@ -166,6 +183,17 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				($('feedback') as HTMLAnchorElement).href =
 					`mailto:dmai.developer@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
 			}
+
+			// The paper plane is fetched once somebody gets near the envelope.
+			if (!document.documentElement.classList.contains('motion-off'))
+				new IntersectionObserver(
+					(seen, watcher) => {
+						if (!seen.some((e) => e.isIntersecting)) return;
+						watcher.disconnect();
+						import('../scripts/mail-plane.js').then(({ mailPlane }) => mailPlane($('feedback')), console.error);
+					},
+					{ rootMargin: '600px' },
+				).observe($('feedback'));
 
 			// Combo badge: every cheat code used (only on the earned certificate).
 			const cheats = usedCheats();
@@ -259,6 +287,33 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			if (cheats.length) bits.push(`Cheat codes used: ${cheats.length} of ${ALL_CHEATS.length}`);
 			$('fame-extra').textContent = bits.join(' · ');
 
+			// What the visitor carries: icon, name, how many. The pictures are only fetched for
+			// things that are there; the list doesn't wait for them.
+			const PICTURES: Record<string, () => Promise<HTMLCanvasElement>> = {
+				needle: async () => (await import('../scripts/secrets/scenes/needle.js')).needlePicture(),
+				token: async () => {
+					const { drawCoin, N } = await import('../scripts/knot/token-drop.js');
+					const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
+					const g = coin.getContext('2d');
+					if (g) drawCoin(g, 0, 0);
+					return coin;
+				},
+			};
+			const carry = (id: string, name: string, count = 1) => {
+				const li = document.createElement('li');
+				const [icon, what, many] = ['icon', 'name', 'count'].map((c) => Object.assign(document.createElement('span'), { className: `things__${c}` }));
+				icon.setAttribute('aria-hidden', 'true');
+				what.textContent = name;
+				many.textContent = `×${count}`;
+				li.append(icon, what, many);
+				$('things').append(li);
+				PICTURES[id]?.().then((picture) => icon.append(picture), console.error);
+			};
+			for (const id of inventory()) carry(id, ITEMS[id]);
+			// The golden tokens for the labyrinth have their own store.
+			if (tokens()) carry('token', 'Golden token', tokens());
+			$('no-things').hidden = $('things').childElementCount > 0;
+
 			const list = $('list');
 			for (const x of pages) {
 				const li = document.createElement('li');
@@ -343,6 +398,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				margin: 0;
 				color: #fefefe;
 				font: 16px/1.5 'Fira Mono', monospace;
+				position: relative;
 			}
 			#confetti {
 				position: fixed;
@@ -425,17 +481,95 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				font-size: 1.6rem;
 				color: #f5d300;
 			}
+			/* An envelope that turns into a paper plane now and then (scripts/mail-plane.js).
+			   Pointing at it (or Tab) shows the letter. */
+			.feedback p:last-child {
+				margin: -0.9rem 0 0;
+			}
 			.feedback-btn {
 				display: inline-block;
-				padding: 0.4rem 1rem;
-				border: 2px solid #09fbd3;
-				border-radius: 4px;
+				padding: 0.5rem;
+				border-radius: 8px;
 				color: #09fbd3;
-				text-decoration: none;
 			}
-			.feedback-btn:hover {
-				background: #09fbd3;
-				color: #05050c;
+			/* Where the paper plane flies: over the whole page, and cut off at its edges. */
+			.plane-sky {
+				position: absolute;
+				inset: 0;
+				z-index: 5;
+				overflow: hidden;
+				pointer-events: none;
+				color: #09fbd3;
+			}
+			.feedback-btn svg,
+			.plane-sky svg {
+				display: block;
+				width: 66px;
+				height: 66px;
+				overflow: visible;
+				stroke: currentColor;
+				stroke-width: 2;
+				stroke-linejoin: round;
+			}
+			.mail__back,
+			.mail__front {
+				fill: #0c0618;
+			}
+			.mail__flap,
+			.mail__up {
+				fill: #123a40;
+				transform-origin: 24px 18px;
+			}
+			.mail__up {
+				transform: scaleY(0);
+			}
+			.mail__letter {
+				transform: translateY(5px);
+				transition: transform 0.35s ease-out;
+			}
+			.mail__paper {
+				fill: #fefefe;
+				stroke: none;
+			}
+			.mail__ink {
+				stroke: #fe53bb;
+			}
+			.mail__sheet {
+				fill: #123a40;
+			}
+			.mail__plane {
+				fill: #fefefe;
+			}
+			.mail__shade {
+				fill: #9fd8d2;
+			}
+			.mail__keel {
+				fill: #5ea8a2;
+			}
+			.mail__envelope,
+			.mail__sheet,
+			.mail__plane {
+				transform-origin: 24px 31px;
+			}
+			.mail__sheet,
+			.mail__plane {
+				transform: scaleY(0);
+			}
+			.feedback-btn:hover,
+			.feedback-btn:focus-visible {
+				color: #f5d300;
+			}
+			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__flap {
+				transform: scaleY(0);
+			}
+			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__up {
+				transform: scaleY(-1);
+			}
+			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__letter {
+				transform: translateY(-11px);
+			}
+			.motion-off .mail__letter {
+				transition: none;
 			}
 			.feedback-btn:focus-visible {
 				outline: 2px solid #f5d300;
@@ -482,7 +616,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				color: #acacac;
 			}
 			h2 {
-				margin: 2.5rem 0 1rem;
+				margin: 5rem 0 1.5rem;
 				font-size: 1.1rem;
 				color: #08f7fe;
 			}
@@ -544,16 +678,68 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				gap: 0.75rem;
 				margin: 1rem 0 0;
 			}
+			/* Red: there is no undo. */
+			#reset,
 			#reset-go {
-				border-color: #fe53bb;
-				color: #fe53bb;
+				border-color: #ff4d4d;
+				background: #3a0a0e;
+				color: #ff9c9c;
+			}
+			#reset {
+				padding: 0.4rem 0.9rem;
+			}
+			#reset:hover,
+			#reset-go:hover:not(:disabled) {
+				background: #c4161c;
+				color: #ffffff;
 			}
 			button:disabled {
 				opacity: 0.4;
 				cursor: default;
 			}
+			/* One row per thing: icon, name, how many. */
+			.things {
+				margin: 0;
+				padding: 0;
+				list-style: none;
+				text-align: left;
+			}
+			.things li {
+				display: grid;
+				grid-template-columns: 56px 1fr auto;
+				align-items: center;
+				gap: 1rem;
+				padding: 0.5rem;
+				border-bottom: 1px solid #222;
+			}
+			.things__icon {
+				display: grid;
+				place-items: center;
+				height: 56px;
+			}
+			.things__count {
+				color: #f5d300;
+			}
+			/* The needle, at half its size and lying diagonally. */
+			.things canvas {
+				width: 14px;
+				height: 54px;
+				transform: rotate(45deg);
+			}
+			.things .coin {
+				width: 44px;
+				height: 44px;
+				transform: none;
+				image-rendering: pixelated;
+			}
+			/* The red button keeps its distance; on phones it goes below the links. */
 			.actions {
-				margin-top: 2rem;
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				align-items: center;
+				gap: 1.75rem 2rem;
+				margin: 5rem 0 2rem;
 			}
 			button {
 				padding: 0.2rem 0.6rem;

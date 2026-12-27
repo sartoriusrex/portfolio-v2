@@ -77,10 +77,9 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	<main class="desk">
 		<h1 class="roll-sr-only">Nyquist: a split ortholinear keyboard</h1>
 		<figure>
-			<div class="tilt">
+			<div class="tilt" data-secret="type a certain name">
 				<svg
 					class="board"
-					data-secret="type a certain name"
 					viewBox={layouts.wide.viewBox}
 					data-layouts={JSON.stringify(layouts)}
 					role="img"
@@ -136,7 +135,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			</div>
 			<figcaption>
 				<strong>Keebio Nyquist</strong>, a split ortholinear keyboard.
-				<span class="hint">Type on your keyboard (or tap a key) to light it up.</span>
+				<span class="hint" data-secret="two letters that should never mix">Type on your keyboard (or tap a key) to light it up.</span>
 				<span class="links">
 					<a href="https://keeb.io/collections/nyquist-keyboard-collection" target="_blank" rel="noopener">See the Nyquist at Keebio</a>
 				</span>
@@ -169,6 +168,13 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		flex-direction: column;
 		align-items: center;
 		gap: 20px;
+	}
+
+	/* Room for the needle on both sides, in any window. */
+	@media (min-width: 601px) and (not (pointer: coarse)) {
+		figure {
+			width: min(100% - 132px, 1100px);
+		}
 	}
 
 	.tilt {
@@ -381,6 +387,66 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		image-rendering: pixelated;
 	}
 
+	/* The giant needle, right of the keyboard. Where there is no room, it lies
+	   partly off the screen instead of on the keys. */
+	:global(.needle) {
+		--w: calc(var(--h) * 28 / 108);
+		--h: clamp(120px, 24vh, 190px);
+		--gap: 24px;
+		position: fixed;
+		z-index: 40;
+		top: calc(50% - var(--h) / 2);
+		right: 16px;
+		width: var(--w);
+		height: var(--h);
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		animation: needle-in 0.7s cubic-bezier(0.2, 1.3, 0.5, 1);
+	}
+
+	:global(.needle canvas) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+		filter: drop-shadow(0 0 10px rgba(255, 194, 58, 0.55));
+	}
+
+	:global(.needle:hover canvas) {
+		filter: drop-shadow(0 0 16px #ffc23a);
+	}
+
+	:global(.needle:focus-visible) {
+		outline: 2px solid #f5d300;
+		outline-offset: 2px;
+	}
+
+	@keyframes needle-in {
+		from { transform: translateX(120%); }
+	}
+
+	:global(html.motion-off .needle) {
+		animation: none;
+	}
+
+	/* Bigger for fingers. */
+	@media (max-width: 600px), (pointer: coarse) {
+		:global(.needle) {
+			--h: clamp(180px, 42vh, 340px);
+			right: min(24px, calc(50% - min(50% - 16px, 550px) + var(--gap) - 12px - var(--w)));
+		}
+	}
+
+	@media (max-width: 600px) {
+		:global(.needle) {
+			--gap: 34px;
+			right: min(24px, calc(50% - min(50% - 16px, 230px) + var(--gap) - 12px - var(--w)));
+		}
+	}
+
 	:global(.flag:focus-visible) {
 		outline: 2px solid #f5d300;
 		outline-offset: 4px;
@@ -435,8 +501,9 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { noteSecret } from '../lib/achievements.js';
+	import { carries, pickUp, useUp } from '../lib/inventory.js';
 	import { wavingFlag } from '../scripts/secrets/flags.js';
-	import { motionOff, toast } from '../scripts/secrets/fx.js';
+	import { gotLost, motionOff, screenTaken, toast } from '../scripts/secrets/fx.js';
 
 	const board = document.querySelector<SVGSVGElement>('.board');
 	const status = document.getElementById('last-key');
@@ -472,6 +539,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		const SECRET = 'dennis';
 		const NOISES = ['goose', 'goat', 'meow', 'fart'];
 		let typed = '';
+		let before = '';
 		const honk = () => {
 			const name = NOISES[Math.floor(Math.random() * NOISES.length)];
 			const audio = new Audio(`/sounds/${name}.mp3`);
@@ -491,9 +559,65 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 				honk();
 				noteSecret('clackers-name');
 			}
+			// V and X, right after each other: poison gas.
+			const pair = (before + ch).toLowerCase();
+			before = ch;
+			if (pair === 'vx' || pair === 'xv') gas();
+			// The first of the two: get the ball rolling.
+			else if (/^[vx]$/i.test(ch)) scene().catch(() => {});
 			// The I in "dennis" doesn't count.
 			if (/^[ip]$/i.test(ch) && !typed.endsWith('denni')) raiseFlag();
 		};
+
+		const scene = () => import('../scripts/secrets/scenes/vx.js');
+		const gas = async () => {
+			before = '';
+			try {
+				if ((await scene()).vx({ onEnd: () => layNeedle() })) noteSecret('clackers-vx', { zeusAfter: 10_000 });
+			} catch (error) {
+				gotLost(error);
+			}
+		};
+
+		// A giant needle turns up after 10 s, unless the visitor already has one. It
+		// stays until it is picked up, and is used up by the gas (then the next one comes).
+		const NEEDLE_MS = 10_000;
+		let needleTimer = 0;
+		function layNeedle(wait = NEEDLE_MS) {
+			// One is on its way already.
+			if (needleTimer) return;
+			needleTimer = window.setTimeout(async () => {
+				needleTimer = 0;
+				if (carries('needle')) return;
+				// Not under terminal mode: try again a little later.
+				if (screenTaken()) return layNeedle();
+				const picture = await import('../scripts/secrets/scenes/needle.js').catch(console.error);
+				if (!picture || carries('needle') || document.querySelector('.needle')) return;
+				const needle = document.createElement('button');
+				needle.type = 'button';
+				needle.className = 'needle';
+				needle.dataset.reveal = 'hint';
+				needle.dataset.revealLabel = 'a giant needle';
+				needle.setAttribute('aria-label', 'A giant hypodermic needle');
+				needle.append(picture.needlePicture());
+				needle.addEventListener('click', (e) => {
+					// No random surprise (ambient-roll.js) over the text.
+					e.stopPropagation();
+					pickUp('needle');
+					needle.remove();
+					const words = document.createDocumentFragment();
+					words.append('“Look how big this is. You want me to stick this into my heart, are you **** nuts?”\n\n', Object.assign(document.createElement('em'), { textContent: 'added to inventory' }));
+					toast(words, 7000, '#ffc23a');
+				});
+				document.body.append(needle);
+				if (status) status.textContent = 'A giant hypodermic needle has turned up on the right side of the screen.';
+			}, wait);
+		}
+		// ?needle: right away, also for somebody who has one (for testing).
+		if (new URLSearchParams(location.search).has('needle')) {
+			useUp('needle');
+			layNeedle(600);
+		} else layNeedle();
 
 		// An I or a P raises a flag in the top right corner for 10 s, once a
 		// minute at most. Click it: it turns upside down for

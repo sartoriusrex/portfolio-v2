@@ -2,11 +2,11 @@
 // about or contact page, it falls near the left or right edge, spins at the bottom for a
 // few seconds and rolls away on its edge. Clicking it picks it up. At most once each time a
 // page is opened. Clicking "Insert coin" calls it off (cancelToken).
-// On the dev server, or with ?token, it falls right after that first click, key or scroll.
+// With ?token it falls right after that first click, key or scroll.
 import { addToken, tokens } from '../../lib/knot/token.js';
 import { effects, motionOff, screenBusy, toast, tone } from '../secrets/fx.js';
 
-const WAIT_MS = import.meta.env.DEV || new URLSearchParams(location.search).has('token') ? 150 : 4000;
+const WAIT_MS = new URLSearchParams(location.search).has('token') ? 150 : 6000;
 const STAY_MS = 7000;
 const STAY_KEYS_MS = 20000; // somebody who uses the keyboard needs time to get there
 const SPIN = 7; // radians per second
@@ -14,7 +14,7 @@ const ROLL_PX = 190; // pixels per second
 
 // ---------------------------------------------------------------- the coin
 
-const N = 22; // canvas pixels
+export const N = 22; // canvas pixels
 const PX = 2; // screen pixels per canvas pixel
 const R = 9; // radius
 const THICK = 6;
@@ -32,7 +32,7 @@ function engraved(x, y) {
  * @param {number} turn around its upright axis (spinning in place)
  * @param {number} roll like a wheel
  */
-function drawCoin(g, turn, roll) {
+export function drawCoin(g, turn, roll) {
 	const c = Math.cos(turn);
 	const wide = Math.max(Math.abs(c), 0.02) * R;
 	const near = Math.sign(c || 1) * Math.sin(turn) * (THICK / 2); // the middle of the face we see
@@ -189,4 +189,7 @@ function start(e) {
 	started = true;
 	timer = window.setTimeout(drop, WAIT_MS);
 }
-for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(type, start, { passive: true, capture: true });
+/** Home, About and Contact call this. (The Critical Hit page only borrows the coin's picture.) */
+export function dropToken() {
+	for (const type of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(type, start, { passive: true, capture: true });
+}

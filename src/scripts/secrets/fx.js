@@ -180,7 +180,7 @@ function injectStyles() {
 	transform: translate(-50%, -150%); opacity: 0;
 	background: #05050c; color: #fff700; border: 3px solid #ff3cf0;
 	box-shadow: 4px 4px 0 #00ffff; font: 22px/1.1 'VT323', 'Fira Mono', monospace;
-	letter-spacing: 0.04em; text-align: center; pointer-events: none;
+	letter-spacing: 0.04em; text-align: center; white-space: pre-line; pointer-events: none;
 	transition: transform 200ms cubic-bezier(0.2, 1.5, 0.4, 1), opacity 150ms;
 }
 .secret-toast.on { transform: translate(-50%, 0); opacity: 1; }
@@ -192,7 +192,7 @@ html.motion-off .secret-toast { transition: none; }
 }
 
 /**
- * Shows (or updates) the one toast. ms = 0 keeps it until the next call.
+ * Shows (or updates) the one toast. text: a string, or a node with markup. ms = 0 keeps it until the next call.
  * above: show it over the Goat and Zeus too (normally it sits under them).
  */
 export function toast(text, ms = 2600, color, above = false) {
@@ -204,12 +204,18 @@ export function toast(text, ms = 2600, color, above = false) {
 		toastEl.setAttribute('aria-live', 'polite');
 		document.body.append(toastEl);
 	}
-	toastEl.textContent = text;
+	toastEl.replaceChildren(text);
 	toastEl.style.color = color || '';
 	toastEl.style.zIndex = above ? String(Z.scare + 1) : '';
 	clearTimeout(toastTimer);
 	requestAnimationFrame(() => toastEl?.classList.add('on'));
 	if (ms) toastTimer = window.setTimeout(hideToast, ms);
+}
+
+/** For effects that are fetched when they are needed: that can fail. @param {unknown} error */
+export function gotLost(error) {
+	console.error(error);
+	toast('That one got lost on the way here. Try again.');
 }
 
 export function hideToast() {
