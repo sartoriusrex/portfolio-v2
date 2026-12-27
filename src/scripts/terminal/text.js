@@ -65,6 +65,7 @@ const PLACES = {
 	'/about.html': '~/about-me',
 	'/contact.html': '~/contact',
 	'/changelog.html': '~/changelog',
+	'/faq.html': '~/faq',
 	'/404.html': '~/404',
 	'/roll.html': '~/roll',
 };

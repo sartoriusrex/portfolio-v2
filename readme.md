@@ -240,6 +240,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 |-----|-------|-----------|
 | `site.lastVisit` | ms of the last page load | `Keep.astro` |
 | `motion` | `'off'` / `'on'` ("Pause animations") | `scripts/site.js` |
+| `sound` | `'off'` / `'on'` ("Turn off sound") | `AudioUnlock.astro` |
 | `roll.progress` | `{rolls, seen: [slugs], first, nat20}` | `lib/roll-progress.js`, `pages/roll.astro` |
 | `<slug>.scores` | `[{score, at, level?, deus?, slow?}]` (Solitaire adds `draw`, Paddle Fury `games` and `won`) for the 7 games | each game script |
 | `<slug>.level` | the level picked last, for the 7 games | `roll/levels.js` |
@@ -266,7 +267,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 **The 30-day rule** (`src/components/Keep.astro`, inline at the top of every `<head>`,
 before any other script reads storage): every page load stores `site.lastVisit`. If
 the previous visit was more than 30 days ago, **every** key is wiped except those in
-`KEEP` (`motion`, an accessibility choice, and `site.lastVisit`). New keys are covered
+`KEEP` (`motion` and `sound`, the visitor's settings, and `site.lastVisit`). New keys are covered
 automatically. Exceptions go in `KEEP`. The adventure's two keys are in it, and expire 3 months after
 the last time somebody played.
 
@@ -735,6 +736,11 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
   Nyquist page. `kaioken.mp3` is a ~7 KB clip made with Piper TTS, voice
   `en_US-john-medium` (trained on public-domain LibriVox recordings), with a synthesized
   fallback. The Konami fighter's shout is the browser's own speech synthesis.
+- **Turn off sound** (footer, `localStorage.sound`): the switch is in `AudioUnlock.astro`.
+  Every AudioContext's `destination` is a volume knob, elements are muted, speech is
+  skipped. New sounds need nothing extra, as long as the page has `<AudioUnlock />`. A game
+  with its own sound button uses `scripts/site-sound.js`: it starts "off" when the site is,
+  and switching it on lets that page be heard (`hearThisPage`).
 - **iOS audio** (`AudioUnlock.astro`, inline in every `<head>`): resumes and unlocks
   every AudioContext on `touchend`/`click`/`keydown` (not `touchstart`/`pointerdown`),
   switches the audio session to "playback" only on pages that make sound (plays through
@@ -834,6 +840,8 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
   visit" and that nothing is sent anywhere. Many end with "Cheat codes do something
   special."
 - Credit third-party media on the page that uses it (cats by Vecteezy; sounds via Wikimedia Commons).
+- The FAQ is `src/pages/faq.astro`: no codes, no names of films or games. Its answers on tracking,
+  how long progress is kept, sound and resetting must stay true, so update it when those change.
 - The visitor-facing change log is `src/pages/changelog.astro` (keep it vague about
   secrets: "Hid a few secrets").
 

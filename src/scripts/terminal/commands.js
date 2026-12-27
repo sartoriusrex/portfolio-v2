@@ -316,7 +316,7 @@ export const COMMANDS = {
 			const top = abs.split('/')[2] ?? '';
 			const r = rolls.find((x) => abs.startsWith(`${HOME}/roll/${roomName(x)}`));
 			if (!find(abs)) return ctx.err(`open: ${ctx.args[0]}: No such file or directory`);
-			ctx.leave(r ? `/${r.slug}.html` : ({ 'about-me': '/about.html', contact: '/contact.html', changelog: '/changelog.html', 404: '/404.html', roll: '/roll.html' }[top] ?? '/'));
+			ctx.leave(r ? `/${r.slug}.html` : ({ 'about-me': '/about.html', contact: '/contact.html', changelog: '/changelog.html', faq: '/faq.html', 404: '/404.html', roll: '/roll.html' }[top] ?? '/'));
 		},
 	},
 	exit: {

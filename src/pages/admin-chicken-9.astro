@@ -227,6 +227,7 @@ const tree: Item[] = [
 		note: 'E-mail, the squiggles, the business card and the egg (scrolls so the egg sits at the bottom of the screen).',
 	},
 	{ href: '/changelog.html', label: 'Change log', note: 'Every version of the site, newest first. Winter 2026 hints that there are secrets and cheat codes.' },
+	{ href: '/faq.html', label: 'FAQ', note: 'Eight questions about the site, linked in the footer. Says that secrets exist and gives one gentle hint, but no codes, no film or game names, and no secret of its own.' },
 	{
 		href: '/roll.html',
 		label: 'Roll',
@@ -388,6 +389,7 @@ const SITEWIDE = [
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
 	'Deus Mode (earned by doing everything Olympus wants, see below): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game), and extra knobs plus a custom palette in Liquid neon. The badge and Zeus only list powers for pages the visitor has found. Scores made in it get a ⚡.',
 	'"Pause animations" (footer) is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
+	'"Turn off sound" (footer, below it) silences the whole site, sounds already playing too, and is remembered in localStorage "sound" (never wiped). The sound buttons in the games and the adventure start as "off" then; switching one on lets just that page be heard.',
 	'Memory: everything stored (scores, Roll progress, the drawing, secrets, Deus Mode, Goat count…) is kept until 30 days after the visitor\'s LAST visit; any page load counts. After 30 days away it is all wiped, except the "Pause animations" choice. localStorage "site.lastVisit"; see src/components/Keep.astro.',
 	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
 ];

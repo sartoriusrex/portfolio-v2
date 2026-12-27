@@ -1,0 +1,64 @@
+@use "variables" as *;
+@use "style" as *;
+@use "navigation" as *;
+@use "footer" as *;
+
+.container--faq {
+	width: 100%;
+	max-width: $max-width;
+	padding: 0 1rem;
+
+	h1 {
+		margin: 2rem 0;
+		color: $neon-yellow;
+		text-align: center;
+	}
+
+	article {
+		@include card($neon-green, $neon-pink);
+	}
+
+	h2 {
+		margin-bottom: 1rem;
+		font-size: 1.6rem;
+		line-height: 1.2;
+		// The titles' double shadow makes small letters hard to read.
+		text-shadow: none;
+		color: $neon-pink;
+		text-align: left;
+		// Jumping to a question must not hide it under the menu bar.
+		scroll-margin-top: 6rem;
+	}
+
+	p {
+		margin-bottom: 1rem;
+		color: $neon-yellow;
+		text-align: left;
+	}
+
+	article p:last-child {
+		margin-bottom: 0;
+	}
+
+	em {
+		color: inherit;
+		font-style: italic;
+	}
+
+	a {
+		color: $neon-pink;
+		text-decoration: underline;
+		text-underline-offset: .2em;
+
+		&:hover {
+			background: $neon-yellow;
+			color: $about-dark-purple;
+		}
+	}
+
+	.intro,
+	.outro {
+		margin: 2rem 0;
+		text-align: center;
+	}
+}

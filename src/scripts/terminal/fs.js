@@ -117,6 +117,7 @@ export const root = dir({
 			question: exe(P.question),
 		}),
 		changelog: dir({ 'changelog.txt': from('/changelog.html', '.container--change-log') }),
+		faq: dir({ 'faq.txt': from('/faq.html', '.container--faq') }),
 		404: dir({
 			'404.txt': {
 				read: async () => ({
