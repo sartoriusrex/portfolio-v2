@@ -1,7 +1,7 @@
 // The feedback envelope on the Critical Hit page. Every 7 seconds it folds itself into a
 // paper plane, takes off to the right, does a loop-de-loop halfway up the screen (not on
-// phones), leaves on the right, comes back in from there and glides down to the left, onto
-// the spot where it started. Pointing at the envelope (or Tab) calls it home. The shapes and
+// phones), leaves on the right, comes back in on the left and glides down onto the spot
+// where it started. Pointing at the envelope (or Tab) calls it home. The shapes and
 // the open envelope are in natural-20.astro.
 
 const EVERY = 7000;
@@ -21,9 +21,9 @@ const curve = (/** @type {Point} */ a, /** @type {Point} */ b, /** @type {Point}
 
 /**
  * Evenly timed stops along a path. pace: how far along (0..1) at which time (0..1).
- * @param {Point[]} path @param {(t: number) => number} pace @param {boolean} left it flies to the left
+ * @param {Point[]} path @param {(t: number) => number} pace
  */
-function stops(path, pace, left) {
+function stops(path, pace) {
 	const far = [0];
 	for (let i = 1; i < path.length; i++) far.push(far[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
 	const spot = (/** @type {number} */ k) => {
@@ -32,17 +32,16 @@ function stops(path, pace, left) {
 		const m = (s - far[i - 1]) / (far[i] - far[i - 1] || 1);
 		return [0, 1].map((n) => path[i - 1][n] + (path[i][n] - path[i - 1][n]) * m);
 	};
-	const side = left ? -1 : 1;
 	let last = 0;
 	return Array.from({ length: 81 }, (_, n) => {
 		const k = pace(n / 80);
 		const [x, y] = spot(k);
 		const [[x0, y0], [x1, y1]] = [spot(k - 0.01), spot(k + 0.01)];
 		// The nose follows the path. In the loop the angle keeps counting instead of jumping back.
-		let turn = Math.atan2((y1 - y0) * side, (x1 - x0) * side);
+		let turn = Math.atan2(y1 - y0, x1 - x0);
 		turn += Math.round((last - turn) / (Math.PI * 2)) * Math.PI * 2;
 		last = turn;
-		return { at: n / 80, transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(3)}rad) scaleX(${side})` };
+		return { at: n / 80, transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(3)}rad)` };
 	});
 }
 
@@ -60,7 +59,9 @@ export function mailPlane(link) {
 	const fly = () => {
 		const box = link.getBoundingClientRect();
 		const phone = matchMedia('(max-width: 600px), (pointer: coarse)').matches;
-		const edge = innerWidth - (box.left + box.width / 2) + 70;
+		const middle = box.left + box.width / 2;
+		const edge = innerWidth - middle + 70;
+		const start = -middle - 70;
 		const r = Math.min(100, innerHeight * 0.14);
 		// The middle of the screen, seen from the envelope. Always some way up.
 		const mid = Math.min(innerHeight / 2 - (box.top + box.height / 2), -r - 60);
@@ -75,13 +76,13 @@ export function mailPlane(link) {
 					...curve([edge * 0.45, mid + r], [edge * 0.65, mid + r], [edge * 0.8, mid + r * 0.6], [edge, mid + r * 0.3]).slice(1),
 				];
 		const top = phone ? -170 : mid;
-		const home = curve([edge, top], [edge * 0.5, top], [edge * 0.45, 0], [0, 0]);
+		const home = curve([start, top], [start * 0.5, top], [start * 0.45, 0], [0, 0]);
 		const when = (/** @type {number} */ ms) => ms / TOTAL;
 		const frames = [
-			{ offset: 0, transform: 'translate(0px, 0px) rotate(0rad) scaleX(1)' },
-			...stops(out, (t) => t ** 1.3, false).map((f) => ({ offset: when(FOLD + f.at * OUT), transform: f.transform })),
-			...stops(home, (t) => 1 - (1 - t) ** 2.3, true).map((f) => ({ offset: when(FOLD + OUT + f.at * BACK), transform: f.transform })),
-			{ offset: 1, transform: 'translate(0px, 0px) rotate(0rad) scaleX(-1)' },
+			{ offset: 0, transform: 'translate(0px, 0px) rotate(0rad)' },
+			...stops(out, (t) => t ** 1.3).map((f) => ({ offset: when(FOLD + f.at * OUT), transform: f.transform })),
+			...stops(home, (t) => 1 - (1 - t) ** 2.3).map((f) => ({ offset: when(FOLD + OUT + f.at * BACK), transform: f.transform })),
+			{ offset: 1, transform: 'translate(0px, 0px) rotate(0rad)' },
 		];
 		// Folding: each shape turns away, and the next one turns up. [when, how much of it shows]
 		const shape = (/** @type {string} */ name, /** @type {[number, number][]} */ steps) =>
