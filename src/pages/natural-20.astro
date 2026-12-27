@@ -389,8 +389,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				margin: 0;
 				color: #fefefe;
 				font: 16px/1.5 'Fira Mono', monospace;
-				/* The paper plane leaves on the right and comes back on the left. */
-				overflow-x: clip;
+				position: relative;
 			}
 			#confetti {
 				position: fixed;
@@ -484,7 +483,17 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				border-radius: 8px;
 				color: #09fbd3;
 			}
-			.feedback-btn svg {
+			/* Where the paper plane flies: over the whole page, and cut off at its edges. */
+			.plane-sky {
+				position: absolute;
+				inset: 0;
+				z-index: 5;
+				overflow: hidden;
+				pointer-events: none;
+				color: #09fbd3;
+			}
+			.feedback-btn svg,
+			.plane-sky svg {
 				display: block;
 				width: 66px;
 				height: 66px;
@@ -492,8 +501,6 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				stroke: currentColor;
 				stroke-width: 2;
 				stroke-linejoin: round;
-				/* The plane passes over the page; only its place at home can be clicked. */
-				pointer-events: none;
 			}
 			.mail__back,
 			.mail__front {
