@@ -27,6 +27,15 @@ function remember(state) {
 	} catch {}
 }
 
+/** The terminal, and the digital rain in front of it if there is one. @param {boolean} show */
+const fetchTerminal = (show) => Promise.all([import('../terminal/index.js'), show && !motionOff() ? import('../terminal/rain.js') : null]);
+
+/** Somebody is typing one of the codes: the files are on their way before the last letter. */
+export function expectTerminal() {
+	// If this fails, enterTerminal() tries again, and says so if it must.
+	fetchTerminal(true).catch(() => {});
+}
+
 /**
  * @param {{ show?: boolean, isCode?: (word: string) => boolean }} [opts]
  *   show: play the digital rain first. isCode: is this word a cheat code?
@@ -35,8 +44,7 @@ function remember(state) {
 export function enterTerminal({ show = true, isCode = () => false } = {}) {
 	const release = claimCheat({ quiet: true });
 	if (!release) return false;
-	const load = Promise.all([import('../terminal/index.js'), show && !motionOff() ? import('../terminal/rain.js') : null]);
-	load.then(
+	fetchTerminal(show).then(
 		([{ openTerminal }, falling]) => {
 			// A page in full screen would hide us.
 			if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

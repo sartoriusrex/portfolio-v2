@@ -1,7 +1,9 @@
 // The way into terminal mode: the page breaks into blocks, the blocks turn into
 // letters (the page's own ones), the letters turn green and fall. What is left
-// is black. Our own take on digital rain: it is this page that rains.
+// is black. Our own take on digital rain: it is this page that rains. A modem
+// dials in meanwhile.
 
+import { modem } from '../roll/eggs/sfx.js';
 import { dismissOn, loop, motionOff, noise, tone } from '../secrets/fx.js';
 
 const GREENS = ['#0b5c1e', '#12a035', '#39ff14', '#d6ffd0'];
@@ -44,12 +46,16 @@ export function rain(done) {
 
 	noise({ dur: 1.2, vol: 0.12, type: 'highpass', freq: 3000, to: 900 });
 	tone({ freq: 220, to: 40, type: 'sine', at: 1.2, dur: 2.4, vol: 0.2 });
+	// Without the ring it lasts about as long as the rain.
+	const call = new AbortController();
+	modem({ ring: false, gain: 0.6, signal: call.signal });
 
 	let over = false;
 	const finish = () => {
 		if (over) return;
 		over = true;
 		stop();
+		call.abort();
 		undo();
 		done();
 		canvas.remove();
