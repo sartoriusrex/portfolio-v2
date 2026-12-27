@@ -6,6 +6,7 @@ import { figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { allStones, epitaph } from '../../lib/adventure/graves.js';
 import { hearing, hello, play } from './sounds.js';
+import { hearThisPage, siteSoundOff } from '../site-sound.js';
 import { writeSaves } from '../../lib/adventure/saves.js';
 import { remember } from '../../lib/adventure/story/echoes.js';
 import { foundSecrets } from '../../lib/achievements.js';
@@ -66,11 +67,11 @@ export function freeName(name, taken) {
 
 /** The switch for the sounds. slot: the open game, or -1. */
 export const soundSwitch = (saves, slot, then = () => {}) => ({
-	t: `Sound: ${saves.sound ? 'on' : 'off'}`,
+	t: `Sound: ${saves.sound && !siteSoundOff() ? 'on' : 'off'}`,
 	go: () => {
-		saves.sound = !saves.sound;
+		saves.sound = !saves.sound || siteSoundOff();
 		writeSaves(saves, slot);
-		if (saves.sound) hello();
+		if (saves.sound) (hearThisPage(), hello());
 		then();
 	},
 });

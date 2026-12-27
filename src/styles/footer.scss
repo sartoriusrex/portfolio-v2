@@ -85,7 +85,8 @@ footer a:focus-visible svg.icon--business .tile {
 	fill: $neon-pink;
 }
 
-.button--motion {
+.button--motion,
+.button--sound {
 	margin-top: .5rem;
 	padding: .4rem 1rem;
 	font: inherit;

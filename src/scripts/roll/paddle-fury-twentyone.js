@@ -9,6 +9,7 @@ import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
+import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
@@ -206,7 +207,7 @@ const slowOn = () => !sim && bulletTimeActive();
 // ---------- sound (synthesized, no files) ----------
 
 let audio = null;
-let soundOn = true;
+let soundOn = !siteSoundOff();
 
 function ensureAudio() {
 	if (audio || !soundOn) return;
@@ -242,10 +243,15 @@ const sfx = {
 	lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.22, { type: 'triangle', delay: i * 0.18, vol: 0.16 })),
 };
 
-soundButton.addEventListener('click', () => {
-	soundOn = !soundOn;
+const showSound = () => {
 	soundButton.setAttribute('aria-pressed', String(soundOn));
 	soundButton.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+};
+showSound();
+soundButton.addEventListener('click', () => {
+	soundOn = !soundOn;
+	showSound();
+	if (soundOn) hearThisPage();
 	if (soundOn) ensureAudio();
 });
 

@@ -3,7 +3,7 @@
 // progress, drawings, secrets, Deus Mode...) lives until 30 days after the
 // visitor's LAST visit. Every page load counts as a visit. Runs inline in
 // <head>, before any other script reads storage. The "Pause animations"
-// choice is an accessibility setting, so it is never forgotten. Saved games of
+// and "Turn off sound" choices are settings, not progress, so they are never forgotten. Saved games of
 // the adventure are kept for 3 months (src/lib/adventure/saves.js).
 ---
 
@@ -11,7 +11,7 @@
 	(function () {
 		var KEY = 'site.lastVisit';
 		// The adventure's saved games have their own rule: 3 months after the last time played.
-		var KEEP = ['motion', KEY, 'adventure.saves', 'adventure.at'];
+		var KEEP = ['motion', 'sound', KEY, 'adventure.saves', 'adventure.at'];
 		var DAYS_30 = 30 * 24 * 60 * 60 * 1000;
 		try {
 			var now = Date.now();

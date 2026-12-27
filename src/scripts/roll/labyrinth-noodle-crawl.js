@@ -6,6 +6,7 @@ import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
+import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
@@ -397,7 +398,7 @@ const ghost = () => !sim && invulnerable();
 // ---------- sound (synthesized) ----------
 
 let audio = null;
-let soundOn = true;
+let soundOn = !siteSoundOff();
 
 function ensureAudio() {
 	if (audio || !soundOn) return;
@@ -436,10 +437,15 @@ const sfx = {
 	turn: () => tone(1200, 0.012, { vol: 0.02 }),
 };
 
-soundButton.addEventListener('click', () => {
-	soundOn = !soundOn;
+const showSound = () => {
 	soundButton.setAttribute('aria-pressed', String(soundOn));
 	soundButton.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+};
+showSound();
+soundButton.addEventListener('click', () => {
+	soundOn = !soundOn;
+	showSound();
+	if (soundOn) hearThisPage();
 	if (soundOn) ensureAudio();
 });
 

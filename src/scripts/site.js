@@ -1,7 +1,8 @@
 import './secrets/index.js';
 import './secrets/black-cat.js';
+import { setSiteSound, siteSoundOff } from './site-sound.js';
 
-// Runs on every page: the motion toggle and the nav's contrast switch.
+// Runs on every page: the motion and sound toggles and the nav's contrast switch.
 
 const root = document.documentElement;
 
@@ -41,6 +42,24 @@ motionButton?.addEventListener('click', () => {
 });
 
 applyMotion();
+
+// ---------- sound toggle ----------
+
+const soundButton = document.querySelector('.button--sound');
+
+function syncSoundButton() {
+	if (soundButton) soundButton.textContent = siteSoundOff() ? 'Turn on sound' : 'Turn off sound';
+}
+
+soundButton?.addEventListener('click', () => {
+	setSiteSound(!siteSoundOff());
+	syncSoundButton();
+});
+// Switched in another tab, or on another page before coming back to this one.
+addEventListener('storage', syncSoundButton);
+addEventListener('pageshow', syncSoundButton);
+
+syncSoundButton();
 
 // ---------- nav contrast ----------
 // The nav bar is transparent, and its cyan text vanishes over light sections.

@@ -9,6 +9,7 @@ import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
+import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
@@ -325,7 +326,7 @@ const GOAT_COLORS = { t: C.tan, h: C.horn, k: C.dark, E: C.red, n: C.black, b: C
 // ---------- audio (synthesized) ----------
 
 let audio = null;
-let soundOn = true;
+let soundOn = !siteSoundOff();
 
 function ensureAudio() {
 	if (audio) return audio;
@@ -635,10 +636,15 @@ shareButton.addEventListener('click', () => {
 		if (r === 'copied') announce('Score copied to the clipboard.');
 	});
 });
-soundButton.addEventListener('click', () => {
-	soundOn = !soundOn;
+const showSound = () => {
 	soundButton.textContent = soundOn ? 'Sound: on' : 'Sound: off';
 	soundButton.setAttribute('aria-pressed', String(soundOn));
+};
+showSound();
+soundButton.addEventListener('click', () => {
+	soundOn = !soundOn;
+	showSound();
+	if (soundOn) hearThisPage();
 });
 
 document.addEventListener('visibilitychange', () => {

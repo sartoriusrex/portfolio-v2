@@ -24,14 +24,98 @@
 // 4. A phone call, the app switcher or the back/forward cache can leave a
 //    context 'suspended' or 'interrupted': we resume on pageshow and when the
 //    page becomes visible again, once the visitor has interacted.
+//
+// It is also the site's sound switch ("Turn off sound" in the footer, kept in
+// localStorage "sound"). Every context gets a volume knob in front of its real
+// output, so sounds that are already playing go quiet, too, and nothing else has to
+// know about it. Sound files played by an element are muted, and the browser's own
+// voice says nothing. window.siteSound is used by scripts/site-sound.js.
 ---
 
 <script is:inline>
 	(function () {
 		var w = window;
+		var off = false;
+		var contexts = [];
+		var knobs = [];
+		var media = [];
+		var onSwitch = [];
+		function read() {
+			try {
+				return localStorage.getItem('sound') === 'off';
+			} catch (e) {
+				return false;
+			}
+		}
+		function hush(el) {
+			if (off && !el.muted) {
+				el.muted = true;
+				el.__hushed = true;
+			} else if (!off && el.__hushed) {
+				el.muted = false;
+				el.__hushed = false;
+			}
+		}
+		function apply(value) {
+			if (off === value) return;
+			off = value;
+			knobs.forEach(function (k) {
+				k.gain.value = off ? 0 : 1;
+			});
+			media.forEach(hush);
+			if (off && w.speechSynthesis) w.speechSynthesis.cancel();
+			onSwitch.forEach(function (fn) {
+				fn();
+			});
+		}
+		off = read();
+		w.siteSound = {
+			off: function () {
+				return off;
+			},
+			set: function (value) {
+				try {
+					localStorage.setItem('sound', value ? 'off' : 'on');
+				} catch (e) {}
+				apply(value);
+			},
+			// This page only, not remembered.
+			here: function () {
+				apply(false);
+			},
+		};
+		// Another tab, or back to a page the browser kept.
+		addEventListener('storage', function (e) {
+			if (e.key === 'sound') apply(read());
+		});
+		addEventListener('pageshow', function (e) {
+			if (e.persisted) apply(read());
+		});
+		var elements = w.HTMLMediaElement && w.HTMLMediaElement.prototype;
+		if (elements && !elements.__hush) {
+			elements.__hush = true;
+			var play = elements.play;
+			elements.play = function () {
+				if (media.indexOf(this) < 0) {
+					media.push(this);
+					this.addEventListener('ended', function () {
+						var i = media.indexOf(this);
+						if (i >= 0) media.splice(i, 1);
+					}, { once: true });
+				}
+				hush(this);
+				return play.apply(this, arguments);
+			};
+		}
+		if (w.SpeechSynthesis) {
+			var speak = w.SpeechSynthesis.prototype.speak;
+			w.SpeechSynthesis.prototype.speak = function (words) {
+				if (!off) speak.call(this, words);
+			};
+		}
+
 		var Native = w.AudioContext || w.webkitAudioContext;
 		if (!Native || Native.__unlocked) return;
-		var contexts = [];
 		var kicked = typeof WeakSet === 'function' ? new WeakSet() : null;
 		var activated = false;
 		var inGesture = false;
@@ -41,7 +125,7 @@
 
 		// 2. Play through the silent switch, but only once the page makes sound.
 		function playbackSession() {
-			if (sessionDone) return;
+			if (sessionDone || off) return;
 			sessionDone = true;
 			try {
 				if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -50,7 +134,7 @@
 		function htmlAudioTrick() {
 			// Older iOS (no navigator.audioSession): a media element started in a
 			// gesture moves the page's audio session to 'playback'.
-			if (htmlTrickDone || navigator.audioSession || !contexts.length) return;
+			if (off || htmlTrickDone || navigator.audioSession || !contexts.length) return;
 			if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
 			htmlTrickDone = true;
 			try {
@@ -59,6 +143,30 @@
 				var p = el.play();
 				if (p && p.catch) p.catch(function () {});
 			} catch (e) {}
+		}
+
+		// Sound off: hand the phone's speaker back to the visitor's music.
+		onSwitch.push(function () {
+			if (!off) {
+				if (contexts.length) playbackSession();
+				return;
+			}
+			sessionDone = false;
+			try {
+				if (navigator.audioSession) navigator.audioSession.type = 'auto';
+			} catch (e) {}
+		});
+
+		// The volume knob: scripts connect to ctx.destination as always, and get this.
+		function wire(ctx) {
+			try {
+				var knob = ctx.createGain();
+				knob.gain.value = off ? 0 : 1;
+				knob.connect(ctx.destination);
+				Object.defineProperty(ctx, 'destination', { value: knob });
+				knobs.push(knob);
+			} catch (e) {}
+			return ctx;
 		}
 
 		// 1. Resume, and play one silent sample the first time (inside the gesture).
@@ -81,7 +189,7 @@
 		function makeSpare() {
 			if (spare) return;
 			try {
-				spare = new Native();
+				spare = wire(new Native());
 				kick(spare);
 				var s = spare;
 				// Parked: unlocked, but not holding the audio output.
@@ -127,7 +235,7 @@
 				ctx = spare;
 				spare = null;
 			} else {
-				ctx = options === undefined ? new Native() : new Native(options);
+				ctx = wire(options === undefined ? new Native() : new Native(options));
 			}
 			contexts.push(ctx);
 			if (inGesture || (activated && ctx.state !== 'running')) kick(ctx);

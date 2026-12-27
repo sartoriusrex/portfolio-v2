@@ -13,6 +13,7 @@ import { hidePrize, runDropped, runEnded } from "./prize.js";
 import { holdQuiet, releaseQuiet } from "../secrets/fx.js";
 import { shareScore } from "./share.js";
 import { noteGameWon } from "../../lib/achievements.js";
+import { hearThisPage, siteSoundOff } from "../site-sound.js";
 
 let level = "medium";
 // Every kind of help, but never on impossible.
@@ -496,7 +497,7 @@ function faceHtml(c) {
 // ---------- sound (synthesized) ----------
 
 let audio = null;
-let soundOn = true;
+let soundOn = !siteSoundOff();
 let noiseBuf = null;
 
 function ensureAudio() {
@@ -610,10 +611,15 @@ const sfx = {
     ),
 };
 
-soundBtn.addEventListener("click", () => {
-  soundOn = !soundOn;
+const showSound = () => {
   soundBtn.setAttribute("aria-pressed", String(soundOn));
   soundBtn.textContent = soundOn ? "Sound: on" : "Sound: off";
+};
+showSound();
+soundBtn.addEventListener("click", () => {
+  soundOn = !soundOn;
+  showSound();
+  if (soundOn) hearThisPage();
   if (soundOn) ensureAudio();
 });
 

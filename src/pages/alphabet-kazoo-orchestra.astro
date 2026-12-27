@@ -11,7 +11,7 @@ import Roll from '../layouts/Roll.astro';
 	<main class="orchestra">
 		<header class="top">
 			<h1>Alphabet orchestra</h1>
-			<p class="tagline">Type or click. Low notes bottom left, high notes top right. Hold Shift for sharps. (Turn your sound on!)</p>
+			<p class="tagline">Type or click. Low notes bottom left, high notes top right. Hold Shift for sharps. <span id="sound-tip">(Turn your sound on!)</span></p>
 			<div class="options">
 				<label>Instrument
 					<select id="instrument">
@@ -316,5 +316,10 @@ import Roll from '../layouts/Roll.astro';
 
 <script>
 	import { init } from '../scripts/roll/alphabet-kazoo-orchestra.js';
+	import { siteSoundOff } from '../scripts/site-sound.js';
+
+	// An orchestra nobody can hear: say why.
+	const soundTip = document.getElementById('sound-tip');
+	if (soundTip && siteSoundOff()) soundTip.textContent = '(You turned the sound off. The button is at the bottom of the home page.)';
 	init();
 </script>
