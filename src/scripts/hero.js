@@ -644,6 +644,8 @@ canvas.addEventListener('pointerdown', (e) => {
 	aimed = bugAt(...spot(e), e.pointerType === 'mouse' ? 3 : 7);
 });
 canvas.addEventListener('click', (e) => {
+	// Pressed by a screen reader: no place on the screen, so the same as Enter.
+	if (!e.detail) return shot(W / 2, H / 2, bugAt(W / 2, H / 2, 26));
 	shot(...spot(e), aimed && !aimed.back ? aimed : null);
 	aimed = null;
 });
