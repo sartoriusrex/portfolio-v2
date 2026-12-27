@@ -80,7 +80,8 @@ function injectStyles() {
 	css.textContent = `
 .bt-tint { position: fixed; inset: 0; z-index: ${Z.effect - 1}; pointer-events: none;
 	-webkit-backdrop-filter: grayscale(0.85) contrast(1.08); backdrop-filter: grayscale(0.85) contrast(1.08);
-	background: rgba(57, 255, 20, 0.14); mix-blend-mode: normal; opacity: 0; transition: opacity 350ms ease-out; }
+	/* The page goes dark, so the green and the bullets stand out on any page. */
+	background: linear-gradient(rgba(57, 255, 20, 0.14), rgba(57, 255, 20, 0.14)), rgba(5, 5, 12, 0.72); mix-blend-mode: normal; opacity: 0; transition: opacity 350ms ease-out; }
 .bt-tint.on { opacity: 1; }
 .bt-tint.out { transition: opacity 1600ms ease-in-out; opacity: 0; }
 `;

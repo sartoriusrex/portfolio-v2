@@ -5,12 +5,23 @@ header {
 	position: fixed;
 	top: 0;
 	z-index: 40;
-	// Half see-through, in the color of whatever section is under it.
-	background-color: $paper-half;
-	transition: background-color 150ms;
 	margin: 0;
 	display: flex;
 	justify-content: center;
+}
+
+// Behind the menu bar: half see-through in the color of whatever section is under
+// it, from the top to the middle, then it fades away toward the bottom.
+header::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background-color: $paper-half;
+	-webkit-mask-image: linear-gradient(to top, transparent, #000 50%);
+	mask-image: linear-gradient(to top, transparent, #000 50%);
+	transition: background-color 150ms;
+	pointer-events: none;
 }
 
 nav {
@@ -265,14 +276,19 @@ header {
 	}
 }
 
-// Over the black arcade, half of the light color would be a murky gray.
-html.light header.nav--on-dark {
+// Over the black arcade, half of the light color would be a murky gray, and the
+// dark logo needs the color behind it almost to the bottom.
+html.light header.nav--on-dark::before {
 	background-color: #ebe3cfe0;
+	-webkit-mask-image: linear-gradient(to top, transparent, #000 15%);
+	mask-image: linear-gradient(to top, transparent, #000 15%);
+}
+
+header.nav--on-light::before {
+	background-color: $band-half;
 }
 
 header.nav--on-light {
-	background-color: $band-half;
-
 	#logo path {
 		fill: $black !important;
 		stroke: $black !important;
