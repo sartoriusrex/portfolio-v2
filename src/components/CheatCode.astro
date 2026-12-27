@@ -1,0 +1,10 @@
+---
+// A cheat code that copies itself when clicked. The page also has to import
+// scripts/secrets/copy-code.js. "a / b": two codes, a button each.
+interface Props {
+	code: string;
+}
+const codes = Astro.props.code.split(' / ');
+---
+
+<code>{codes.map((c, i) => <Fragment>{i > 0 && ' / '}<button type="button" class="copy-code" data-copy-code={c} title="Click to copy">{c}</button></Fragment>)}</code>

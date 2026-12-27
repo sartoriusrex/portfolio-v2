@@ -2,6 +2,7 @@
 // The exit of The Digital Knot (issue #74): every code, secret and way through. Only for
 // visitors who got out (localStorage "knot.out"), or with ?peek from the admin page.
 import Keep from '../components/Keep.astro';
+import CheatCode from '../components/CheatCode.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { CHEATS } from '../lib/cheat-info.js';
@@ -86,7 +87,7 @@ const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 						ALL_CHEATS.map((id) => (
 							<div>
 								<dt>
-									<code>{CHEATS[id][0]}</code>
+									<CheatCode code={CHEATS[id][0]} />
 									{!told.has(id) && <i title="Only told here">★</i>}
 								</dt>
 								<dd>{CHEATS[id][1]}</dd>
@@ -123,7 +124,7 @@ const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 					<li>Play each of these at least once: {games}.</li>
 					<li>Find at least {SECRETS_NEEDED} of the {SECRETS.length} page secrets above.</li>
 				</ul>
-				<p>Two shortcuts: the code <code>whosyourdaddy</code> gives you one minute of it. And whoever wins the adventure on the terminal page as the Ventriloquist gets it with no time limit.</p>
+				<p>Two shortcuts: the code <CheatCode code="whosyourdaddy" /> gives you one minute of it. And whoever wins the adventure on the terminal page as the Ventriloquist gets it with no time limit.</p>
 			</section>
 
 			<p class="home"><a href="/">Back to the front page</a></p>
@@ -159,7 +160,8 @@ const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 			@media (max-width: 640px) { dl div { grid-template-columns: minmax(0, 1fr); } }
 		</style>
 		<script>
-			import exit from '../scripts/knot/art/exit.js';
+			import '../scripts/secrets/copy-code.js';
+	import exit from '../scripts/knot/art/exit.js';
 			import { bakeScene, paint } from '../scripts/knot/pixel.js';
 			import { readProgress } from '../lib/roll-progress.js';
 			import { rolls } from '../lib/rolls.js';

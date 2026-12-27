@@ -10,6 +10,7 @@ import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { SECRETS, foundSecrets } from '../../lib/achievements.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
 import { longGame } from './goat-time.js';
+import { codeButton } from '../secrets/copy-code.js';
 
 const KEY = 'secrets.prize';
 export const PRIZE_COOLDOWN_MS = 30 * 60 * 1000;
@@ -49,6 +50,11 @@ function show(...parts) {
 }
 
 const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+const wrap = (button) => {
+	const code = el('code', '');
+	code.append(button);
+	return code;
+};
 
 let ms = 0;
 
@@ -90,6 +96,6 @@ export function runEnded(level, playedMs) {
 	const why = 'For more than 5 minutes on hard, ';
 	if (x.kind === 'cheat') {
 		const [code, what] = CHEAT_INFO[x.id];
-		show(el('b', 'Prize! '), why, 'a cheat code you haven\'t used: type ', el('code', code), ` on any page (${what}).`);
+		show(el('b', 'Prize! '), why, 'a cheat code you haven\'t used: type ', wrap(codeButton(code)), ` on any page (${what}).`);
 	} else show(el('b', 'Prize! '), why, 'a secret you haven\'t found. ', SECRET_INFO[x.id]);
 }

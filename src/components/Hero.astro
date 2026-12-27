@@ -66,15 +66,16 @@ const FLAME_FRONT = pixels(FRONT);
 	<div class="arcade" data-nav-surface="dark">
 		<div class="arcade-hud" aria-hidden="true">
 			<span>1UP <b id="arcade-score">000000</b></span>
-			<span>HI <b>001988</b></span>
+			<span>HI <b id="arcade-hi">091988</b></span>
 		</div>
 		<canvas
 			id="arcade-screen"
 			data-secret="click me"
 			width="192"
 			height="144"
-			role="img"
-			aria-label="A rotating pixel-art 20-sided die in bright neon colors, with little pixel critters and flying bits. Click it for a bit burst."
+			role="button"
+			tabindex="0"
+			aria-label="Arcade game: a rotating pixel-art 20-sided die in bright neon colors, with little pixel bugs crawling past. Click the bugs, or press Enter to hit the one closest to the middle. The high score is 91,988."
 		></canvas>
 		<button class="insert-coin" type="button">Insert coin</button>
 		<!-- Hint to a cheat code (kaioken): clicking the ball engulfs it in blue flames. -->

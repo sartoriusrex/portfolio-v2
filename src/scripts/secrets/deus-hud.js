@@ -27,11 +27,11 @@ function injectStyles() {
 .deus-hud[data-spot$='l'] { align-items: flex-start; }
 .deus-hud[data-spot$='r'] { align-items: flex-end; }
 /* Clear of phone notches, rounded corners and the home bar (safe-area insets),
-   and on the Roll pages clear of the die and the Home link (--roll-escape-y). */
+   and on the Roll pages clear of the die (--roll-escape-y); bottom right also of the golden d20. */
 .deus-hud[data-spot^='t'] { top: calc(8px + env(safe-area-inset-top, 0px)); }
 .deus-hud[data-spot='bc'] { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 .deus-hud[data-spot='bl'] { bottom: calc(var(--roll-escape-y, 4px + env(safe-area-inset-bottom, 0px)) + 52px); }
-.deus-hud[data-spot='br'] { bottom: calc(var(--roll-escape-y, 4px + env(safe-area-inset-bottom, 0px)) + 24px); }
+.deus-hud[data-spot='br'] { bottom: calc(var(--roll-escape-y, 4px + env(safe-area-inset-bottom, 0px)) + 52px); }
 .deus-hud[data-spot$='c'] { left: 50%; translate: -50% 0; }
 .deus-hud[data-spot$='l'] { left: calc(8px + env(safe-area-inset-left, 0px)); }
 .deus-hud[data-spot$='r'] { right: calc(8px + env(safe-area-inset-right, 0px)); }

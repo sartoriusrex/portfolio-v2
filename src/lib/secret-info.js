@@ -5,6 +5,7 @@
 /** @type {Record<string, string>} */
 export const SECRET_INFO = {
 	'home-arcade': 'Home: click the arcade (burst of bits).',
+	'home-d20': 'Home: beat the high score on the arcade (the bugs are worth 1,000, the fast golden one 10,000). It wins you the golden d20.',
 	'404-digits': '404: click one of the 4-0-4 digits.',
 	'almanac-fly': 'Poop almanac: swat a fly (fart, wobble).',
 	'paint-goat-gray': 'Paint: pick the "Goat gray" swatch.',

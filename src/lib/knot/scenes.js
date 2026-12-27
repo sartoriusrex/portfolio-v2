@@ -183,6 +183,7 @@ export const SCENES = {
 		],
 		secret: 'home-arcade',
 		how: 'text',
+		also: { secret: 'home-d20', how: 'side' },
 	},
 	'3B': {
 		films: ["Wayne's World 1 and 2", 'Airheads'],

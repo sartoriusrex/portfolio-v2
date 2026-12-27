@@ -69,6 +69,16 @@ $arcade-green: #39FF14;
     aspect-ratio: 4 / 3;
     image-rendering: pixelated;
     cursor: crosshair;
+    // Fast tapping is part of the game: no zooming in, no selecting.
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+        outline: 2px solid $arcade-yellow;
+        outline-offset: 2px;
+    }
 }
 
 .insert-coin {
