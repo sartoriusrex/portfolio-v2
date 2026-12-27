@@ -276,10 +276,15 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 
 			// What the visitor carries: a picture and a name.
 			const pictures: Record<string, () => HTMLCanvasElement> = { needle: needlePicture };
-			const carry = (picture: HTMLCanvasElement | undefined, name: string) => {
+			const carry = (picture: HTMLCanvasElement | undefined, name: string, count = 1) => {
 				const li = document.createElement('li');
+				const cell = (className: string, content: string | Node) => {
+					const span = Object.assign(document.createElement('span'), { className });
+					span.append(content);
+					return span;
+				};
 				picture?.setAttribute('aria-hidden', 'true');
-				li.append(...(picture ? [picture] : []), name);
+				li.append(cell('things__icon', picture ?? ''), cell('things__name', name), cell('things__count', `×${count}`));
 				$('things').append(li);
 			};
 			for (const id of inventory()) carry(pictures[id]?.(), ITEMS[id]);
@@ -289,7 +294,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
 				const g = coin.getContext('2d');
 				if (g) drawCoin(g, 0, 0);
-				carry(coin, coins === 1 ? 'A golden token' : `${coins} golden tokens`);
+				carry(coin, 'Golden token', coins);
 			}
 			$('no-things').hidden = $('things').childElementCount > 0;
 
@@ -661,32 +666,40 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				opacity: 0.4;
 				cursor: default;
 			}
+			/* One row per thing: icon, name, how many. */
 			.things {
-				display: flex;
-				flex-wrap: wrap;
-				justify-content: center;
-				gap: 1rem;
 				margin: 0;
 				padding: 0;
 				list-style: none;
+				text-align: left;
 			}
 			.things li {
-				display: flex;
+				display: grid;
+				grid-template-columns: 56px 1fr auto;
 				align-items: center;
 				gap: 1rem;
-				padding: 0.75rem 1.25rem;
-				border: 2px solid #f5d300;
-				border-radius: 0.5rem;
-				background: #0c0618;
+				padding: 0.5rem;
+				border-bottom: 1px solid #222;
 			}
+			.things__icon {
+				display: grid;
+				place-items: center;
+				height: 56px;
+			}
+			.things__count {
+				color: #f5d300;
+			}
+			/* The needle, at half its size and lying diagonally. */
 			.things canvas {
-				width: 28px;
-				height: 108px;
-				image-rendering: pixelated;
+				width: 14px;
+				height: 54px;
+				transform: rotate(45deg);
 			}
 			.things .coin {
-				width: 66px;
-				height: 66px;
+				width: 44px;
+				height: 44px;
+				transform: none;
+				image-rendering: pixelated;
 			}
 			.actions {
 				margin-top: 5rem;

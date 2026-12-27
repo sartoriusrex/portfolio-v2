@@ -7,7 +7,7 @@ import { addToken, tokens } from '../../lib/knot/token.js';
 import { effects, motionOff, screenBusy, toast, tone } from '../secrets/fx.js';
 import { drawCoin, N, PX, R, TILT } from './coin-art.js';
 
-const WAIT_MS = import.meta.env.DEV || new URLSearchParams(location.search).has('token') ? 150 : 4000;
+const WAIT_MS = import.meta.env.DEV || new URLSearchParams(location.search).has('token') ? 150 : 6000;
 const STAY_MS = 7000;
 const STAY_KEYS_MS = 20000; // somebody who uses the keyboard needs time to get there
 const SPIN = 7; // radians per second

@@ -208,7 +208,7 @@ const tree: Item[] = [
 			'Welcome, Crawler, to the first floor. · If you know how to open this, you know how to find more. Roll the die in the menu (/roll.html). There are 20 rooms down there. Find them all and something special happens. · Old gamers know: cheat codes do something special here. · Wake up, Crawler. Follow the white rabbit. It sits in the grass, under the stars, behind my wizard.',
 		details: [
 			'"Insert coin" without a golden token: "Please insert token", then a random Cat Fact; Escape closes it. With a token: asks if you want to play the labyrinth (/the-digital-knot.html). No → the Cat Fact, and the token stays.',
-			'Golden token (also on About and Contact): falls near an edge about 4 s after the first click, key or scroll, at most once per page load, stays 7 s (20 s for keyboard users), then rolls away. Clicking "Insert coin" first calls it off. ?token makes it fall right away. localStorage "knot.tokens".',
+			'Golden token (also on About and Contact): falls near an edge about 6 s after the first click, key or scroll, at most once per page load, stays 7 s (20 s for keyboard users), then rolls away. Clicking "Insert coin" first calls it off. ?token makes it fall right away. localStorage "knot.tokens".',
 			'Clicking the arcade makes a burst of bits. After the 3rd click (and every 10 after that, per visit) a hint card at the bottom points to the Roll page: "This die only spins. The real one rolls you somewhere weird."',
 			'The nav turns dark while it is over the cyan "About this place" band.',
 			'Night mode: between midnight and 4 a.m. (visitor\'s local time) the arcade turns spooky: red stars, blood-red cabinet glow, the d20 drips blood that splats on the floor, critters with red eyes. Switches live at midnight and 4 a.m. Force it with /?night=1 (or day with /?night=0).',
@@ -258,7 +258,7 @@ const tree: Item[] = [
 			'This link adds ?peek so you can see it anyway.',
 			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes and the two terminal ones). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n"`,
 			'Dragon badge "Hero of the Horns" on the certificate after winning the adventure; it names the classes. It goes with the saved games, 3 months after the last play.',
-			'Inventory: a picture and the name of everything the visitor carries (the giant needle and the golden tokens, with how many), or "Your pockets are empty. Keep your eyes open out there." Shown to everyone.',
+			'Inventory: a list of everything the visitor carries, with a picture, the name and how many (the giant needle and the golden tokens), or "Your pockets are empty. Keep your eyes open out there." Shown to everyone.',
 			'Feedback (the last section): an envelope whose letter comes out every 7 s and on hover (name and tooltip "Send me feedback"; animations paused: it stays open) opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
 			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time, and [Hard] and so on the level.',
 		],

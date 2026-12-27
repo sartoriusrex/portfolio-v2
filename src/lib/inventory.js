@@ -8,7 +8,7 @@
 const KEY = 'secrets.inventory';
 
 /** Every item, and what the Critical Hit page calls it. @type {Record<string, string>} */
-export const ITEMS = { needle: 'A giant hypodermic needle' };
+export const ITEMS = { needle: 'Giant hypodermic needle' };
 
 // With storage blocked, things last until the page is left.
 let pockets = [];
