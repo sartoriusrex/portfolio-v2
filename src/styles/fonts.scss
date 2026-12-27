@@ -1,31 +1,23 @@
 // Self-hosted fonts, shared by the main site and the Roll pages.
+// The Fira files are trimmed to Latin letters, punctuation, arrows and drawing
+// symbols (half the size). Any other letter falls back to the visitor's own font.
 
-/* Fira_mono-regular - latin */
+/* Normal text uses the Medium cut: it always has, so keep that look.
+   (The Regular file is only for the terminal mode, scripts/terminal/index.js.) */
 @font-face {
   font-family: 'Fira Mono';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: local('Fira Mono'), local('Fira-Mono-Regular'),
-       url('../fonts/Fira_mono/FiraMono-Regular.woff2') format('woff2');
+  src: local('Fira Mono Medium'), local('FiraMono-Medium'),
+       url('../fonts/Fira_mono/FiraMono-Medium.woff2') format('woff2');
 }
 
-/* Fira_mono-Bold - latin */
 @font-face {
   font-family: 'Fira Mono';
   font-style: normal;
   font-weight: bold;
   font-display: swap;
-  src: local('Fira Mono Bold'), local('Fira-Mono-Bold'),
+  src: local('Fira Mono Bold'), local('FiraMono-Bold'),
        url('../fonts/Fira_mono/FiraMono-Bold.woff2') format('woff2');
-}
-
-/* Fira_mono-Medium - latin */
-@font-face {
-  font-family: 'Fira Mono';
-  font-style: normal;
-  font-weight: medium;
-  font-display: swap;
-  src: local('Fira Mono Medium'), local('Fira-Mono-Medium'),
-       url('../fonts/Fira_mono/FiraMono-Medium.woff2') format('woff2');
 }
