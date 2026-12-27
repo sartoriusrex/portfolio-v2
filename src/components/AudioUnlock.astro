@@ -59,6 +59,7 @@
 		function apply(value) {
 			if (off === value) return;
 			off = value;
+			show();
 			knobs.forEach(function (k) {
 				k.gain.value = off ? 0 : 1;
 			});
@@ -68,7 +69,12 @@
 				fn();
 			});
 		}
+		// The switches show this (components/Switches.astro).
+		function show() {
+			document.documentElement.classList.toggle('sound-off', off);
+		}
 		off = read();
+		show();
 		w.siteSound = {
 			off: function () {
 				return off;

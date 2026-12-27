@@ -1,0 +1,69 @@
+---
+// Light or dark, decided inline in <head> before anything paints. Only for the
+// main pages (layouts/Base.astro): the Roll pages, the DOS page and terminal
+// mode are always dark. The colors are in styles/style.scss.
+//
+// By day: what the visitor chose (localStorage "theme"), or else their system's
+// setting. From 10 pm to 6 am, by the visitor's own clock, it is dark whatever
+// they chose. They can still switch to light then, but only until 6
+// (localStorage "theme.tonight" holds the time that ends).
+//
+// window.siteTheme is used by scripts/site.js.
+---
+
+<script is:inline>
+	(function () {
+		var NIGHT = 22, MORNING = 6;
+		var root = document.documentElement;
+		var system = window.matchMedia('(prefers-color-scheme: light)');
+		// Also kept here, for browsers that block storage.
+		var memory = {};
+		function get(key) {
+			try {
+				return localStorage.getItem(key);
+			} catch (e) {
+				return memory[key] || null;
+			}
+		}
+		function set(key, value) {
+			memory[key] = value;
+			try {
+				localStorage.setItem(key, value);
+			} catch (e) {}
+		}
+		function night() {
+			var hour = new Date().getHours();
+			return hour >= NIGHT || hour < MORNING;
+		}
+		function light() {
+			if (night()) return Number(get('theme.tonight')) > Date.now();
+			var choice = get('theme');
+			return choice ? choice === 'light' : system.matches;
+		}
+		function apply() {
+			root.classList.toggle('light', light());
+		}
+		apply();
+		window.siteTheme = {
+			light: light,
+			night: night,
+			toggle: function () {
+				var next = !light();
+				if (night()) {
+					var end = new Date();
+					if (end.getHours() >= NIGHT) end.setDate(end.getDate() + 1);
+					end.setHours(MORNING, 0, 0, 0);
+					set('theme.tonight', next ? String(end.getTime()) : '0');
+				} else set('theme', next ? 'light' : 'dark');
+				apply();
+			},
+		};
+		// 10 pm or 6 am while the page is open, or the laptop was asleep.
+		setInterval(apply, 20000);
+		document.addEventListener('visibilitychange', apply);
+		addEventListener('pageshow', apply);
+		// Another tab, or the system setting.
+		addEventListener('storage', apply);
+		if (system.addEventListener) system.addEventListener('change', apply);
+	})();
+</script>

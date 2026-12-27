@@ -26,7 +26,7 @@
 			font-size: inherit;
 			color: inherit;
 			text-decoration: underline;
-    		text-decoration-color: $neon-pink;
+    		text-decoration-color: $line-pink;
     		text-decoration-skip-ink: auto;
 			-webkit-text-decoration-skip-ink: auto;
 			text-decoration-style: wavy;
@@ -77,7 +77,7 @@
 		text-align: center;
 		font-size: 1.5rem;
 		line-height: 1.5;
-		border: .25rem dashed $neon-blue;
+		border: .25rem dashed $line-blue;
 		padding: 1rem;
 		transform: skewX(10deg);
 		border-radius: 4rem 0 4rem 0;
@@ -203,7 +203,7 @@
 
 #email-link {
 	padding-bottom: 1rem;
-	border-bottom: 1px solid $neon-pink;
+	border-bottom: 1px solid $line-pink;
 	transform: translateX(100vw) skewX(-45deg);
 	transition: transform 300ms linear;
 	transform-origin: center;
@@ -272,9 +272,9 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	border: .1rem solid $neon-blue;
+	border: .1rem solid $line-blue;
 	border-radius: $radius;
-	box-shadow: 0 0 1rem $neon-blue;
+	box-shadow: 0 0 1rem $line-blue;
 
 }
 

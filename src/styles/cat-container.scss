@@ -6,7 +6,7 @@
     border-radius: 50%;
     width: 100%;
     height: calc(100vh + 3rem);
-    background-color: $neon-yellow;
+    background-color: $bright-yellow;
     transition: transform 250ms linear, border-radius 300ms linear;
     transition-delay: 250ms;
     z-index: 50;
@@ -115,7 +115,7 @@
         }
 
         .cancel {
-            border: .2rem solid $neon-pink;
+            border: .2rem solid $bright-pink;
         }
 
         .subscribe {
@@ -128,7 +128,7 @@
     position: absolute;
     bottom: 2%;
     color: $pastel-orange;
-    background-color: $neon-yellow;
+    background-color: $bright-yellow;
     opacity: .8;
     font-size: .75rem;
     text-align: center;

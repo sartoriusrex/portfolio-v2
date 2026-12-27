@@ -79,6 +79,8 @@ src/
     Roll.astro      the 20 Roll pages: no site chrome, corner d20, hidden Home link, console note
   components/
     Keep.astro          30-day storage wipe, inline in every <head>
+    Theme.astro         light or dark, inline in <head> (main pages)
+    Switches.astro      the light/sound/animations buttons (corner, menu, footer)
     AudioUnlock.astro   makes Web Audio work on phones (iOS above all), inline in every <head>
     DesktopNote.astro   "Best played on a computer with a keyboard" note on the 7 games
     LevelPicker.astro   easy / medium / hard / impossible above the 7 games, and the prize box
@@ -244,6 +246,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `site.lastVisit` | ms of the last page load | `Keep.astro` |
 | `motion` | `'off'` / `'on'` ("Pause animations") | `scripts/site.js` |
 | `sound` | `'off'` / `'on'` ("Turn off sound") | `AudioUnlock.astro` |
+| `theme` | `'light'` / `'dark'`, once the visitor chose | `Theme.astro` |
+| `theme.tonight` | ms until which light mode stays on tonight (`0`: off) | `Theme.astro` |
 | `roll.progress` | `{rolls, seen: [slugs], first, nat20}` | `lib/roll-progress.js`, `pages/roll.astro` |
 | `<slug>.scores` | `[{score, at, level?, deus?, slow?}]` (Solitaire adds `draw`, Paddle Fury `games` and `won`) for the 7 games | each game script |
 | `<slug>.level` | the level picked last, for the 7 games | `roll/levels.js` |
@@ -271,7 +275,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 **The 30-day rule** (`src/components/Keep.astro`, inline at the top of every `<head>`,
 before any other script reads storage): every page load stores `site.lastVisit`. If
 the previous visit was more than 30 days ago, **every** key is wiped except those in
-`KEEP` (`motion` and `sound`, the visitor's settings, and `site.lastVisit`). New keys are covered
+`KEEP` (`motion`, `sound` and `theme`, the visitor's settings, and `site.lastVisit`). New keys are covered
 automatically. Exceptions go in `KEEP`. The adventure's two keys are in it, and expire 3 months after
 the last time somebody played.
 
@@ -724,6 +728,15 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
   Everything that moves checks `motionOff()` (or the class) and has a still version:
   CSS animations are paused, effects show a still frame or just a toast, Zeus stands
   still, the Goat fades in place.
+- **Light and dark** (`components/Theme.astro`, main pages only, decided inline before paint):
+  `<html class="light">`. By day the visitor's choice, or else their system's. From 10 pm to 6 am
+  always dark, unless they switch it back on, which lasts until 6. Colors: `$neon-*` (text) and
+  `$line-*` (borders, shadows, areas) in `styles/_variables.scss` are CSS custom properties, set
+  in `styles/style.scss`; `$bright-*` never change. The arcade, the wizard's night and everything
+  scripts lay over the page always get the dark set.
+- **The three switches** (`components/Switches.astro`): light/dark, sound, animations. Floating
+  top left, in the burger menu, and in the footer. What they show follows the classes on `<html>`
+  (`light`, `sound-off`, `motion-off`); clicks are handled in `scripts/site.js`.
 - **Flashing:** never more than 3 flashes per second (Zeus: strikes at least 800 ms
   apart). No flashes at all with motion off.
 - **Keyboard and touch.** Every secret is a real `<button>` (or focusable element) with

@@ -1,5 +1,6 @@
 ---
 import { decorative } from '../lib/svg.js';
+import Switches from './Switches.astro';
 import pdf from '../images/icons/pdf.svg?raw';
 import github from '../images/icons/github.svg?raw';
 import linkedin from '../images/icons/linkedin.svg?raw';
@@ -27,8 +28,7 @@ const links = [
 		<li><a href="/changelog.html">Change Log</a></li>
 		<li><a href="/faq.html">FAQ</a></li>
 	</ul>
-	<button class="button--motion" type="button" aria-pressed="false">Pause animations</button>
-	<button class="button--sound" type="button">Turn off sound</button>
+	<Switches class="switches--footer" reverse />
 	<p class="cookies">* I don't use cookies and I don't track you.</p>
 	<p>Copyright {new Date().getFullYear()} Dennis Mai</p>
 </footer>

@@ -84,21 +84,3 @@ footer a:hover svg.icon--business .tile,
 footer a:focus-visible svg.icon--business .tile {
 	fill: $neon-pink;
 }
-
-.button--motion,
-.button--sound {
-	margin-top: .5rem;
-	padding: .4rem 1rem;
-	font: inherit;
-	font-size: .85rem;
-	color: $neon-blue;
-	background: none;
-	border: .1rem solid $neon-blue;
-	border-radius: $radius;
-	cursor: pointer;
-
-	&:hover {
-		color: $neon-pink;
-		border-color: $neon-pink;
-	}
-}

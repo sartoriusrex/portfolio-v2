@@ -6,10 +6,27 @@ $gray: #ACACAC;
 
 // LANDING
 
-$neon-blue: #08F7FE;
-$neon-green: #09FBD3;
-$neon-pink: #FE53BB;
-$neon-yellow: #F5D300;
+// These change with the theme (style.scss sets the values, light mode is
+// decided in components/Theme.astro).
+// $neon-*: text and icons, always readable on $paper.
+// $line-*: borders, shadows, underlines and filled areas. Not for text.
+$neon-blue: var(--neon-blue);
+$neon-green: var(--neon-green);
+$neon-pink: var(--neon-pink);
+$neon-yellow: var(--neon-yellow);
+$line-blue: var(--line-blue);
+$line-green: var(--line-green);
+$line-pink: var(--line-pink);
+$line-yellow: var(--line-yellow);
+$paper: var(--paper);
+$paper-veil: var(--paper-veil);
+$band: var(--band);
+
+// These never change: for things that are bright or dark in both themes.
+$bright-blue: #08F7FE;
+$bright-green: #09FBD3;
+$bright-pink: #FE53BB;
+$bright-yellow: #F5D300;
 
 // ABOUT
 
@@ -34,7 +51,7 @@ $blog-night-violet: #120052;
 
 // VALUES
 
-$background-color: $black;
+$background-color: $paper;
 $radius: .5rem;
 $max-width: 35rem;
 

@@ -29,7 +29,7 @@ $scene-cols: 80; // COLS in wizard-scene.js
             -.4rem -.2rem 0 $pastel-green,
             -.6rem -.3rem 0 $pastel-orange,
             -.8rem -.4rem 0 $pastel-yellow,
-            0 0 2rem .1rem $neon-pink;
+            0 0 2rem .1rem $line-pink;
 
         @media (min-width: 40rem) {
             padding: 1rem 1.25rem;
@@ -126,12 +126,12 @@ $scene-cols: 80; // COLS in wizard-scene.js
     // ---- the wizard: the brightest thing on the screen
     .wz {
         color: $neon-green;
-        text-shadow: 0 0 .3rem $neon-green;
+        text-shadow: 0 0 .3rem $line-green;
     }
 
     .wz-st {
         color: $neon-yellow;
-        text-shadow: 0 0 .3rem $neon-yellow;
+        text-shadow: 0 0 .3rem $line-yellow;
     }
 
     .rb {
@@ -335,7 +335,7 @@ $scene-cols: 80; // COLS in wizard-scene.js
     0%,
     70% {
         color: $neon-yellow;
-        text-shadow: 0 0 .3rem $neon-yellow;
+        text-shadow: 0 0 .3rem $line-yellow;
     }
 
     85% {

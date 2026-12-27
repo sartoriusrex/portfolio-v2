@@ -1,5 +1,6 @@
 @use "variables" as *;
 @use "fonts";
+@use "switches";
 
 
 @font-face {
@@ -9,6 +10,48 @@
   font-display: swap;
   src: local('VT323-Regular'), local('VT323-Regular'),
        url('../fonts/VT323/VT323-Regular.woff2') format('woff2');
+}
+
+// The two themes. Dark is the site's own look. Light is "Beige Box": the family
+// computer that the arcade ran on.
+@mixin dark-colors {
+	--neon-blue: #{$bright-blue};
+	--neon-green: #{$bright-green};
+	--neon-pink: #{$bright-pink};
+	--neon-yellow: #{$bright-yellow};
+	--line-blue: #{$bright-blue};
+	--line-green: #{$bright-green};
+	--line-pink: #{$bright-pink};
+	--line-yellow: #{$bright-yellow};
+	--band: #{$bright-blue};
+	--paper: #{$black};
+	--paper-veil: #222222ee;
+}
+
+:root {
+	@include dark-colors;
+}
+
+:root.light {
+	--neon-blue: #005f6b;
+	--neon-green: #00664f;
+	--neon-pink: #b0125b;
+	--neon-yellow: #33135c;
+	--line-blue: #3cc4cf;
+	--line-green: #3fd0b0;
+	--line-pink: #{$bright-pink};
+	--line-yellow: #e0a800;
+	--band: #8fdbe0;
+	--paper: #ebe3cf;
+	--paper-veil: #ebe3cfee;
+}
+
+// Always dark, in both themes: the arcade, the wizard's night, and whatever the
+// scripts lay over the page (effects, pop-ups, terminal mode).
+.container--wizard,
+.roll-hint,
+body > :not(header, main, footer, .skip-link) {
+	@include dark-colors;
 }
 
 *{
@@ -57,14 +100,14 @@ a {
 }
 
 body {
-  background-color: $black;
+  background-color: $paper;
   overflow-x: hidden;
   max-width: 100vw;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: 'VT323';
-  text-shadow: .1rem .1rem 0 $neon-pink;
+  text-shadow: .1rem .1rem 0 $line-pink;
 }
 
 h1 {
@@ -149,7 +192,7 @@ button {
 svg.icon--business {
 	.mark {
 		fill: none !important;
-		stroke: $black !important;
+		stroke: $paper !important;
 	}
 
 	.dot {
@@ -181,7 +224,7 @@ main:focus {
 	left: .5rem;
 	z-index: 100;
 	padding: .5rem 1rem;
-	background-color: $neon-yellow;
+	background-color: $line-yellow;
 	color: $black;
 	font-weight: bold;
 	transform: translateY(-200%);

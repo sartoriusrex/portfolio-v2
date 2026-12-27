@@ -15,7 +15,7 @@
 	}
 
 	article {
-		@include card($neon-green, $neon-pink);
+		@include card($line-green, $line-pink);
 	}
 
 	h2 {
@@ -51,7 +51,7 @@
 		text-underline-offset: .2em;
 
 		&:hover {
-			background: $neon-yellow;
+			background: $line-yellow;
 			color: $about-dark-purple;
 		}
 	}

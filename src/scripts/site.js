@@ -1,24 +1,17 @@
 import './secrets/index.js';
 import './secrets/black-cat.js';
 import { setSiteSound, siteSoundOff } from './site-sound.js';
+import { toast } from './secrets/fx.js';
 
-// Runs on every page: the motion and sound toggles and the nav's contrast switch.
+// Runs on every page: the switches and the nav's contrast switch.
 
 const root = document.documentElement;
 
-// ---------- motion toggle ----------
-
-const motionButton = document.querySelector('.button--motion');
+// ---------- the switches: light or dark, sound, animations ----------
+// (components/Switches.astro; the page itself follows the classes on <html>)
 
 export function motionOff() {
 	return root.classList.contains('motion-off');
-}
-
-function syncMotionButton() {
-	if (!motionButton) return;
-	const off = motionOff();
-	motionButton.setAttribute('aria-pressed', String(off));
-	motionButton.textContent = off ? 'Play animations' : 'Pause animations';
 }
 
 function applyMotion() {
@@ -27,39 +20,28 @@ function applyMotion() {
 		if (motionOff()) video.pause();
 		else video.play().catch(() => {});
 	});
-	syncMotionButton();
 	document.dispatchEvent(new CustomEvent('motionchange', { detail: { off: motionOff() } }));
 }
 
-motionButton?.addEventListener('click', () => {
-	root.classList.toggle('motion-off');
-	try {
-		localStorage.setItem('motion', motionOff() ? 'off' : 'on');
-	} catch (e) {
-		// Storage blocked: the choice still holds for this page.
-	}
-	applyMotion();
-});
+const SWITCH = {
+	theme() {
+		window.siteTheme?.toggle();
+		if (window.siteTheme?.night() && window.siteTheme.light()) toast("It's past 10. Your eyes, your rules. (Until 6 am.)", 4000);
+	},
+	sound: () => setSiteSound(!siteSoundOff()),
+	motion() {
+		root.classList.toggle('motion-off');
+		try {
+			localStorage.setItem('motion', motionOff() ? 'off' : 'on');
+		} catch (e) {
+			// Storage blocked: the choice still holds for this page.
+		}
+		applyMotion();
+	},
+};
+for (const button of document.querySelectorAll('[data-switch]')) button.addEventListener('click', () => SWITCH[button.dataset.switch]());
 
 applyMotion();
-
-// ---------- sound toggle ----------
-
-const soundButton = document.querySelector('.button--sound');
-
-function syncSoundButton() {
-	if (soundButton) soundButton.textContent = siteSoundOff() ? 'Turn on sound' : 'Turn off sound';
-}
-
-soundButton?.addEventListener('click', () => {
-	setSiteSound(!siteSoundOff());
-	syncSoundButton();
-});
-// Switched in another tab, or on another page before coming back to this one.
-addEventListener('storage', syncSoundButton);
-addEventListener('pageshow', syncSoundButton);
-
-syncSoundButton();
 
 // ---------- nav contrast ----------
 // The nav bar is transparent, and its cyan text vanishes over light sections.
