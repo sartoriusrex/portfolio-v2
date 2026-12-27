@@ -88,9 +88,17 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			<ol id="list" class="list"></ol>
 
 			<section class="feedback" aria-labelledby="feedback-h">
-				<h2 id="feedback-h">Tell me</h2>
+				<h2 id="feedback-h">Feedback</h2>
 				<p class="fine">Found a bug, a favorite page, or a better joke for the terminal? Let me know! Your email app opens with your stats filled in. Edit anything before sending.</p>
-				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Feedback%20on%20the%20Roll%20pages">Send me feedback</a></p>
+				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Feedback%20on%20the%20Roll%20pages" aria-label="Send me feedback" title="Send me feedback">
+					<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+						<path class="mail__back" d="M4 18h40v26H4z" />
+						<path class="mail__up" d="M4 18h40L24 34z" />
+						<g class="mail__letter"><path class="mail__paper" d="M10 14h28v24H10z" /><path class="mail__ink" d="M15 20h18M15 25h18M15 30h11" /></g>
+						<path class="mail__front" d="M4 18l20 15 20-15v26H4z" />
+						<path class="mail__flap" d="M4 18h40L24 34z" />
+					</svg>
+				</a></p>
 			</section>
 
 			<p class="actions">
@@ -102,7 +110,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					<h2 id="reset-h">What should be forgotten?</h2>
 					<label><input type="checkbox" value="pages" checked /> <span>Pages found, rolls and this certificate</span></label>
 					<label><input type="checkbox" value="scores" /> <span>Game scores</span></label>
-					<label><input type="checkbox" value="secrets" /> <span>Secrets found, with your inventory and Deus Mode</span></label>
+					<label><input type="checkbox" value="secrets" /> <span>Secrets found, with the things they gave you and Deus Mode</span></label>
 					<label><input type="checkbox" value="cheats" /> <span>Cheat codes used</span></label>
 					<label><input type="checkbox" value="knot" /> <span>Golden tokens, and that you got out of the Digital Knot</span></label>
 					<p class="fine">There is no undo. Afterwards you start again on the home page.</p>
@@ -125,8 +133,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { CLASSES } from '../lib/adventure/rules.js';
 			import { readWins } from '../lib/adventure/wins.js';
-			import { finished } from '../lib/knot/token.js';
+			import { finished, tokens } from '../lib/knot/token.js';
 			import { inventory, ITEMS } from '../lib/inventory.js';
+			import { drawCoin, N } from '../scripts/knot/coin-art.js';
 			import { needlePicture } from '../scripts/secrets/scenes/needle.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
@@ -267,15 +276,22 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 
 			// What the visitor carries: a picture and a name.
 			const pictures: Record<string, () => HTMLCanvasElement> = { needle: needlePicture };
-			const things = inventory();
-			$('no-things').hidden = things.length > 0;
-			for (const id of things) {
+			const carry = (picture: HTMLCanvasElement | undefined, name: string) => {
 				const li = document.createElement('li');
-				const picture = pictures[id]?.();
 				picture?.setAttribute('aria-hidden', 'true');
-				li.append(...(picture ? [picture] : []), ITEMS[id]);
+				li.append(...(picture ? [picture] : []), name);
 				$('things').append(li);
+			};
+			for (const id of inventory()) carry(pictures[id]?.(), ITEMS[id]);
+			// The golden tokens for the labyrinth have their own store.
+			const coins = tokens();
+			if (coins) {
+				const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
+				const g = coin.getContext('2d');
+				if (g) drawCoin(g, 0, 0);
+				carry(coin, coins === 1 ? 'A golden token' : `${coins} golden tokens`);
 			}
+			$('no-things').hidden = $('things').childElementCount > 0;
 
 			const list = $('list');
 			for (const x of pages) {
@@ -443,17 +459,84 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				font-size: 1.6rem;
 				color: #f5d300;
 			}
+			/* An envelope. Every few seconds, and when somebody points at it, the letter comes out. */
 			.feedback-btn {
 				display: inline-block;
-				padding: 0.4rem 1rem;
-				border: 2px solid #09fbd3;
-				border-radius: 4px;
+				padding: 0.75rem;
+				border-radius: 8px;
 				color: #09fbd3;
-				text-decoration: none;
 			}
-			.feedback-btn:hover {
-				background: #09fbd3;
-				color: #05050c;
+			.feedback-btn svg {
+				display: block;
+				width: 88px;
+				height: 88px;
+				stroke: currentColor;
+				stroke-width: 2;
+				stroke-linejoin: round;
+			}
+			.mail__back,
+			.mail__front {
+				fill: #0c0618;
+			}
+			/* The flap is two pieces: down, in front of the letter, and up, behind it. */
+			.mail__flap,
+			.mail__up {
+				fill: #123a40;
+				transform-origin: 24px 18px;
+				animation: mail-flap 7s linear infinite;
+			}
+			.mail__up {
+				transform: scaleY(0);
+				animation-name: mail-up;
+			}
+			.mail__letter {
+				animation: mail-letter 7s ease-in-out infinite;
+			}
+			.mail__paper {
+				fill: #fefefe;
+				stroke: none;
+			}
+			.mail__ink {
+				stroke: #fe53bb;
+			}
+			@keyframes mail-flap {
+				0%, 70%, 100% { transform: scaleY(1); }
+				73%, 97% { transform: scaleY(0); }
+			}
+			@keyframes mail-up {
+				0%, 73%, 97%, 100% { transform: scaleY(0); }
+				76%, 94% { transform: scaleY(-1); }
+			}
+			@keyframes mail-letter {
+				0%, 74%, 96%, 100% { transform: translateY(5px); }
+				82%, 90% { transform: translateY(-11px); }
+			}
+			.feedback-btn:hover,
+			.feedback-btn:focus-visible {
+				color: #f5d300;
+			}
+			.feedback-btn:hover :is(.mail__flap, .mail__up, .mail__letter),
+			.feedback-btn:focus-visible :is(.mail__flap, .mail__up, .mail__letter),
+			.motion-off :is(.mail__flap, .mail__up, .mail__letter) {
+				animation: none;
+			}
+			.mail__letter {
+				transition: transform 0.35s ease-out;
+			}
+			.mail__letter {
+				transform: translateY(5px);
+			}
+			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__flap {
+				transform: scaleY(0);
+			}
+			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__up {
+				transform: scaleY(-1);
+			}
+			:is(.feedback-btn:hover, .feedback-btn:focus-visible, .motion-off) .mail__letter {
+				transform: translateY(-11px);
+			}
+			.motion-off :is(.mail__flap, .mail__up, .mail__letter) {
+				transition: none;
 			}
 			.feedback-btn:focus-visible {
 				outline: 2px solid #f5d300;
@@ -562,9 +645,17 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				gap: 0.75rem;
 				margin: 1rem 0 0;
 			}
+			/* Red: there is no undo. */
+			#reset,
 			#reset-go {
-				border-color: #fe53bb;
-				color: #fe53bb;
+				border-color: #ff4d4d;
+				background: #3a0a0e;
+				color: #ff9c9c;
+			}
+			#reset:hover,
+			#reset-go:hover:not(:disabled) {
+				background: #c4161c;
+				color: #ffffff;
 			}
 			button:disabled {
 				opacity: 0.4;
@@ -592,6 +683,10 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				width: 28px;
 				height: 108px;
 				image-rendering: pixelated;
+			}
+			.things .coin {
+				width: 66px;
+				height: 66px;
 			}
 			.actions {
 				margin-top: 5rem;

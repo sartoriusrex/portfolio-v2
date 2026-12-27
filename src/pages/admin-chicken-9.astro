@@ -258,8 +258,8 @@ const tree: Item[] = [
 			'This link adds ?peek so you can see it anyway.',
 			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes and the two terminal ones). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n"`,
 			'Dragon badge "Hero of the Horns" on the certificate after winning the adventure; it names the classes. It goes with the saved games, 3 months after the last play.',
-			'Inventory: a picture and the name of everything the visitor carries (today only the giant needle), or "Your pockets are empty. Keep your eyes open out there." Shown to everyone.',
-			'Tell me (the last section): a "Send me feedback" button opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
+			'Inventory: a picture and the name of everything the visitor carries (the giant needle and the golden tokens, with how many), or "Your pockets are empty. Keep your eyes open out there." Shown to everyone.',
+			'Feedback (the last section): an envelope whose letter comes out every 7 s and on hover (name and tooltip "Send me feedback"; animations paused: it stays open) opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
 			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time, and [Hard] and so on the level.',
 		],
 	},
@@ -403,7 +403,7 @@ const SITEWIDE = [
 
 // Only on the 20 Roll pages.
 const ROLL_ONLY = [
-	'Reset on the Critical Hit page (src/lib/reset.js): choose pages, game scores, secrets (with the inventory and Deus Mode) or used cheat codes; only pages is ticked at first. Then it goes to the home page.',
+	'Reset on the Critical Hit page (src/lib/reset.js): choose pages, game scores, secrets (with the giant needle and Deus Mode) or used cheat codes; only pages is ticked at first. Then it goes to the home page.',
 	'Hearts and Solitaire keep games that were lost or left, too ({ lost: true } in "<page>.scores"), below the wins. The Critical Hit page shows them only when there is no win.',
 	'Random surprises: each click or tap has a 1 in 25 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (about 1 in 3 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
 	'Games set <html data-quiet> while running (the paint page while drawing), so surprises wait.',
