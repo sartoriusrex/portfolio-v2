@@ -418,6 +418,7 @@ A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
 - **Pictures** are drawn in code: the kit is `scripts/knot/pixel.js`, the scenes are in
   `scripts/knot/art/level-<n>.js`, loaded per level. All 44 are drawn. (A new
   scene shows "NOT DRAWN YET" and named boxes until it has a picture.)
+- **The level** ("Level 3 of 11: The rec room") is in the bottom-left corner, from `LEVELS` in `scenes.js`.
 - **On screen** nothing says where an object leads. Objects are real buttons, in left-to-right order.
 - **A golden token on every level** (`scatter` in `lib/knot/token.js`): in a random scene each try, never in the
   first one or in 9D. Picked up, it pays for another try, right from the kicked-out screen.

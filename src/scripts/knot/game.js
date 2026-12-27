@@ -1,6 +1,6 @@
 // The Digital Knot, the game: shows a scene, lets the visitor click its four objects or
 // highlight its quotes, and moves them along. Nothing on screen says where an object leads.
-import { SCENES, FRONT, OUT, EXIT, KINDS } from '../../lib/knot/scenes.js';
+import { SCENES, LEVELS, FRONT, OUT, EXIT, KINDS } from '../../lib/knot/scenes.js';
 import { addToken, coinIn, enter, finish, finished, leave, moveTo, takeCoin, tokens, whereAmI } from '../../lib/knot/token.js';
 import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
@@ -13,7 +13,7 @@ const NEAR_PX = 28; // this close to a quote counts as on it
 const COIN = 4; // the golden token's `o`, after the four objects
 
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-const main = $('knot'), pan = $('pan'), stage = $('stage'), quotes = $('quotes'), found = $('found'), motionBtn = $('motion');
+const main = $('knot'), pan = $('pan'), stage = $('stage'), quotes = $('quotes'), found = $('found'), levelEl = $('level'), motionBtn = $('motion');
 const root = document.documentElement;
 const motionOff = () => root.classList.contains('motion-off');
 
@@ -119,6 +119,7 @@ async function choose(k) {
 function over(title, secret) {
 	leave();
 	view = null;
+	levelEl.textContent = '';
 	found.classList.remove('on');
 	const box = document.createElement('div');
 	box.className = 'out';
@@ -158,12 +159,19 @@ function explain(scene) {
 
 // ---------------------------------------------------------------- a scene
 
+/** Only touched when it changes, so screen readers don't hear it in every scene. */
+function showLevel(level) {
+	const text = `Level ${level} of ${LEVELS.length}: ${LEVELS[level - 1][0]}`;
+	if (levelEl.textContent !== text) levelEl.textContent = text;
+}
+
 async function show(next) {
 	busy = true;
 	const level = parseInt(next, 10);
 	const load = ART[`./art/level-${level}.js`];
 	const make = load ? /** @type {any} */ (await load()).default[next] : null;
 	id = next;
+	showLevel(level);
 	const scene = SCENES[id];
 	getSelection()?.removeAllRanges();
 	stage.replaceChildren();

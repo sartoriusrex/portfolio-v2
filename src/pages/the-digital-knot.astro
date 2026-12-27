@@ -36,6 +36,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<span class="edge edge--r" aria-hidden="true"></span>
 			<div class="quotes" id="quotes"></div>
 		</main>
+		<p class="level" id="level" role="status"></p>
 		<button type="button" class="motion" id="motion" aria-pressed="false">Pause animations</button>
 		<div class="found" id="found" role="status" aria-live="polite"></div>
 		<noscript>The knot needs JavaScript. <a href="/">Back to the front page</a></noscript>
@@ -67,6 +68,8 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			.more-l .edge--l, .more-r .edge--r { opacity: 1; }
 			html:not(.motion-off) .more-r.fresh .edge--r::before { animation: nudge 700ms ease-in-out 4 alternate; }
 			@keyframes nudge { to { transform: translateX(-10px); } }
+			/* Across from the button, in the strip that main keeps free. On phones it takes two lines. */
+			.level { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); display: flex; align-items: center; min-height: 44px; max-width: calc(100vw - 160px); margin: 0; text-wrap: balance; font-size: 18px; line-height: 1.1; color: #ffe45c; pointer-events: none; }
 			.motion { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 8px; font: 18px 'VT323', monospace; color: #b8b4c8; background: none; border: 0; cursor: pointer; }
 			.motion:hover { color: #fff; }
 			.motion:focus-visible, .out a:focus-visible { outline: 3px solid #ffe45c; }
