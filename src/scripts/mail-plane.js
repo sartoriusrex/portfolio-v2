@@ -71,10 +71,10 @@ function loopPath(/** @type {number} */ x, /** @type {number} */ y, /** @type {n
 	];
 }
 
-/** @param {HTMLElement} link */
+/** Not for visitors who paused animations. @param {HTMLElement} link */
 export function mailPlane(link) {
 	const svg = link.querySelector('svg');
-	if (!svg || document.documentElement.classList.contains('motion-off')) return;
+	if (!svg) return;
 	const sky = document.createElement('div');
 	sky.className = 'plane-sky';
 	sky.setAttribute('aria-hidden', 'true');

@@ -212,6 +212,12 @@ export function toast(text, ms = 2600, color, above = false) {
 	if (ms) toastTimer = window.setTimeout(hideToast, ms);
 }
 
+/** For effects that are fetched when they are needed: that can fail. @param {unknown} error */
+export function gotLost(error) {
+	console.error(error);
+	toast('That one got lost on the way here. Try again.');
+}
+
 export function hideToast() {
 	toastEl?.classList.remove('on');
 }

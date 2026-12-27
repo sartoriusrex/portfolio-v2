@@ -139,9 +139,6 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { readWins } from '../lib/adventure/wins.js';
 			import { finished, tokens } from '../lib/knot/token.js';
 			import { inventory, ITEMS } from '../lib/inventory.js';
-			import { drawCoin, N } from '../scripts/knot/coin-art.js';
-			import { mailPlane } from '../scripts/mail-plane.js';
-			import { needlePicture } from '../scripts/secrets/scenes/needle.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
 			type Page = { n: number; slug: string; title: string };
@@ -187,7 +184,16 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					`mailto:dmai.developer@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\r\n'))}`;
 			}
 
-			mailPlane($('feedback'));
+			// The paper plane is fetched once somebody gets near the envelope.
+			if (!document.documentElement.classList.contains('motion-off'))
+				new IntersectionObserver(
+					(seen, watcher) => {
+						if (!seen.some((e) => e.isIntersecting)) return;
+						watcher.disconnect();
+						import('../scripts/mail-plane.js').then(({ mailPlane }) => mailPlane($('feedback')), console.error);
+					},
+					{ rootMargin: '600px' },
+				).observe($('feedback'));
 
 			// Combo badge: every cheat code used (only on the earned certificate).
 			const cheats = usedCheats();
@@ -281,28 +287,31 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			if (cheats.length) bits.push(`Cheat codes used: ${cheats.length} of ${ALL_CHEATS.length}`);
 			$('fame-extra').textContent = bits.join(' · ');
 
-			// What the visitor carries: a picture and a name.
-			const pictures: Record<string, () => HTMLCanvasElement> = { needle: needlePicture };
-			const carry = (picture: HTMLCanvasElement | undefined, name: string, count = 1) => {
-				const li = document.createElement('li');
-				const cell = (className: string, content: string | Node) => {
-					const span = Object.assign(document.createElement('span'), { className });
-					span.append(content);
-					return span;
-				};
-				picture?.setAttribute('aria-hidden', 'true');
-				li.append(cell('things__icon', picture ?? ''), cell('things__name', name), cell('things__count', `×${count}`));
-				$('things').append(li);
+			// What the visitor carries: icon, name, how many. The pictures are only fetched for
+			// things that are there; the list doesn't wait for them.
+			const PICTURES: Record<string, () => Promise<HTMLCanvasElement>> = {
+				needle: async () => (await import('../scripts/secrets/scenes/needle.js')).needlePicture(),
+				token: async () => {
+					const { drawCoin, N } = await import('../scripts/knot/token-drop.js');
+					const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
+					const g = coin.getContext('2d');
+					if (g) drawCoin(g, 0, 0);
+					return coin;
+				},
 			};
-			for (const id of inventory()) carry(pictures[id]?.(), ITEMS[id]);
+			const carry = (id: string, name: string, count = 1) => {
+				const li = document.createElement('li');
+				const [icon, what, many] = ['icon', 'name', 'count'].map((c) => Object.assign(document.createElement('span'), { className: `things__${c}` }));
+				icon.setAttribute('aria-hidden', 'true');
+				what.textContent = name;
+				many.textContent = `×${count}`;
+				li.append(icon, what, many);
+				$('things').append(li);
+				PICTURES[id]?.().then((picture) => icon.append(picture), console.error);
+			};
+			for (const id of inventory()) carry(id, ITEMS[id]);
 			// The golden tokens for the labyrinth have their own store.
-			const coins = tokens();
-			if (coins) {
-				const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
-				const g = coin.getContext('2d');
-				if (g) drawCoin(g, 0, 0);
-				carry(coin, 'Golden token', coins);
-			}
+			if (tokens()) carry('token', 'Golden token', tokens());
 			$('no-things').hidden = $('things').childElementCount > 0;
 
 			const list = $('list');

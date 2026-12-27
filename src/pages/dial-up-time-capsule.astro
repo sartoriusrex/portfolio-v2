@@ -158,8 +158,7 @@ const upCount = sites.filter((s) => s.url).length;
 
 <script>
 	import { modem, still } from '../scripts/roll/eggs/sfx.js';
-	import { screenBusy, screenTaken, tone } from '../scripts/secrets/fx.js';
-	import { bus50 } from '../scripts/secrets/scenes/bus.js';
+	import { gotLost, screenBusy, screenTaken, tone } from '../scripts/secrets/fx.js';
 	import { maybeGoat } from '../scripts/roll/goat.js';
 	import { noteSecret } from '../lib/achievements.js';
 
@@ -170,6 +169,13 @@ const upCount = sites.filter((s) => s.url).length;
 	if (bomb) {
 		let near = false;
 		new IntersectionObserver((seen) => (near = seen[seen.length - 1].isIntersecting), { rootMargin: '-20% 0px -20% 0px' }).observe(bomb);
+		// The bus is fetched once the bomb is on screen, so it can leave on time.
+		const bus = () => import('../scripts/secrets/scenes/bus.js');
+		new IntersectionObserver((seen, watcher) => {
+			if (!seen.some((e) => e.isIntersecting)) return;
+			watcher.disconnect();
+			bus().catch(() => {});
+		}).observe(bomb);
 		let tock = false;
 		setInterval(() => {
 			const close = near || bomb.matches(':hover, :focus-visible');
@@ -177,8 +183,12 @@ const upCount = sites.filter((s) => s.url).length;
 			tock = !tock;
 			tone({ freq: tock ? 1700 : 2100, type: 'square', dur: 0.03, vol: 0.025 });
 		}, 1000);
-		bomb.addEventListener('click', () => {
-			if (bus50()) noteSecret('dialup-bomb', { zeusAfter: 11000 });
+		bomb.addEventListener('click', async () => {
+			try {
+				if ((await bus()).bus50()) noteSecret('dialup-bomb', { zeusAfter: 11000 });
+			} catch (error) {
+				gotLost(error);
+			}
 		});
 	}
 

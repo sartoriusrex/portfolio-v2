@@ -863,7 +863,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |
 | add a localStorage key | wrap every access; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |
 | change Deus/Bullet Time rules | `deus.js` / `bullet-time.js` header comments; admin `SITEWIDE`/`CHEATS`/`OLYMPUS`; `deus-hud.js` texts; Zeus copy |
-| add something that moves | a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
+| add something that moves | fetch it when it is needed (`import()` near the screen, or on the first letter), with `gotLost` (`fx.js`) if that fails; a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
 | add something that plays sound | Web Audio via `fx.js`/`sfx.js`; files in `public/sounds/` with credit; test on iOS if timing matters |
 | add something pinned to a screen edge | safe-area insets; don't cover the corner d20 + T box / Home link (`--roll-escape-y`) |
 | change the main pages | the admin `tree` entry; the home console lines if they mention it |
