@@ -80,14 +80,18 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			</table>
 			<p class="fame-extra" id="fame-extra"></p>
 
+			<h2>Inventory</h2>
+			<ul class="things" id="things"></ul>
+			<p class="fine" id="no-things">Your pockets are empty. Keep your eyes open out there.</p>
+
+			<h2>Your collection</h2>
+			<ol id="list" class="list"></ol>
+
 			<section class="feedback" aria-labelledby="feedback-h">
 				<h2 id="feedback-h">Tell me</h2>
 				<p class="fine">Found a bug, a favorite page, or a better joke for the terminal? Let me know! Your email app opens with your stats filled in. Edit anything before sending.</p>
 				<p><a class="feedback-btn" id="feedback" href="mailto:dmai.developer@gmail.com?subject=Feedback%20on%20the%20Roll%20pages">Send me feedback</a></p>
 			</section>
-
-			<h2>Your collection</h2>
-			<ol id="list" class="list"></ol>
 
 			<p class="actions">
 				<a href="/">Home</a> · <a href="/roll.html">Roll again</a> ·
@@ -123,6 +127,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { readWins } from '../lib/adventure/wins.js';
 			import { finished } from '../lib/knot/token.js';
 			import { inventory, ITEMS } from '../lib/inventory.js';
+			import { needlePicture } from '../scripts/secrets/scenes/needle.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
 			type Page = { n: number; slug: string; title: string };
@@ -258,9 +263,19 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			const bits: string[] = [];
 			if (goats) bits.push(`Goat sightings: ${goats}`);
 			if (cheats.length) bits.push(`Cheat codes used: ${cheats.length} of ${ALL_CHEATS.length}`);
-			const things = inventory();
-			if (things.length) bits.push(`Inventory: ${things.map((id) => ITEMS[id]).join(', ')}`);
 			$('fame-extra').textContent = bits.join(' · ');
+
+			// What the visitor carries: a picture and a name.
+			const pictures: Record<string, () => HTMLCanvasElement> = { needle: needlePicture };
+			const things = inventory();
+			$('no-things').hidden = things.length > 0;
+			for (const id of things) {
+				const li = document.createElement('li');
+				const picture = pictures[id]?.();
+				picture?.setAttribute('aria-hidden', 'true');
+				li.append(...(picture ? [picture] : []), ITEMS[id]);
+				$('things').append(li);
+			}
 
 			const list = $('list');
 			for (const x of pages) {
@@ -485,7 +500,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				color: #acacac;
 			}
 			h2 {
-				margin: 2.5rem 0 1rem;
+				margin: 5rem 0 1.5rem;
 				font-size: 1.1rem;
 				color: #08f7fe;
 			}
@@ -555,8 +570,31 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				opacity: 0.4;
 				cursor: default;
 			}
+			.things {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 1rem;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			.things li {
+				display: flex;
+				align-items: center;
+				gap: 1rem;
+				padding: 0.75rem 1.25rem;
+				border: 2px solid #f5d300;
+				border-radius: 0.5rem;
+				background: #0c0618;
+			}
+			.things canvas {
+				width: 28px;
+				height: 108px;
+				image-rendering: pixelated;
+			}
 			.actions {
-				margin-top: 2rem;
+				margin-top: 5rem;
 			}
 			button {
 				padding: 0.2rem 0.6rem;

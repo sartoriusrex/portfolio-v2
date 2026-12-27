@@ -192,7 +192,7 @@ html.motion-off .secret-toast { transition: none; }
 }
 
 /**
- * Shows (or updates) the one toast. ms = 0 keeps it until the next call.
+ * Shows (or updates) the one toast. text: a string, or a node with markup. ms = 0 keeps it until the next call.
  * above: show it over the Goat and Zeus too (normally it sits under them).
  */
 export function toast(text, ms = 2600, color, above = false) {
@@ -204,7 +204,7 @@ export function toast(text, ms = 2600, color, above = false) {
 		toastEl.setAttribute('aria-live', 'polite');
 		document.body.append(toastEl);
 	}
-	toastEl.textContent = text;
+	toastEl.replaceChildren(text);
 	toastEl.style.color = color || '';
 	toastEl.style.zIndex = above ? String(Z.scare + 1) : '';
 	clearTimeout(toastTimer);

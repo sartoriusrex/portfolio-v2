@@ -594,7 +594,9 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 					e.stopPropagation();
 					pickUp('needle');
 					needle.remove();
-					toast('“Look how big this is. You want me to stick this into my heart, are you **** nuts?”\n\n*added to inventory*', 7000, '#ffc23a');
+					const words = document.createDocumentFragment();
+					words.append('“Look how big this is. You want me to stick this into my heart, are you **** nuts?”\n\n', Object.assign(document.createElement('em'), { textContent: 'added to inventory' }));
+					toast(words, 7000, '#ffc23a');
 				});
 				document.body.append(needle);
 				if (status) status.textContent = 'A giant hypodermic needle has turned up on the right side of the screen.';
