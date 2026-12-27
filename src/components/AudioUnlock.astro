@@ -25,7 +25,7 @@
 //    context 'suspended' or 'interrupted': we resume on pageshow and when the
 //    page becomes visible again, once the visitor has interacted.
 //
-// It is also the site's sound switch ("Turn off sound" in the footer, kept in
+// It is also the site's sound switch ("Turn off sound", Switches.astro, kept in
 // localStorage "sound"). Every context gets a volume knob in front of its real
 // output, so sounds that are already playing go quiet, too, and nothing else has to
 // know about it. Sound files played by an element are muted, and the browser's own
@@ -59,6 +59,7 @@
 		function apply(value) {
 			if (off === value) return;
 			off = value;
+			show();
 			knobs.forEach(function (k) {
 				k.gain.value = off ? 0 : 1;
 			});
@@ -68,7 +69,12 @@
 				fn();
 			});
 		}
+		// The switches show this (components/Switches.astro).
+		function show() {
+			document.documentElement.classList.toggle('sound-off', off);
+		}
 		off = read();
+		show();
 		w.siteSound = {
 			off: function () {
 				return off;

@@ -155,7 +155,7 @@ function fireRain() {
 
 // ---------------------------------------------------------------- cow level (a goat)
 
-const GOAT_FRAMES = [
+const GOAT = [
 	[
 		'hh..........',
 		'.hh.........',
@@ -178,7 +178,20 @@ const GOAT_FRAMES = [
 		'....ww...ww.',
 		'....kk...kk.',
 	],
-].map((rows) => sprite(rows, { h: '#8a7f6a', w: '#fefefe', e: '#fefefe', k: '#05050c', b: '#acacac', t: '#acacac' }));
+];
+const goatFrames = (/** @type {string[][]} */ frames) => frames.map((rows) => sprite(rows, { h: '#8a7f6a', w: '#fefefe', e: '#fefefe', k: '#05050c', b: '#acacac', t: '#acacac' }));
+
+/** The same picture with a black line around it (one pixel bigger on every side). */
+function outlined(/** @type {string[]} */ rows) {
+	const wide = rows[0].length + 2;
+	const at = (/** @type {number} */ x, /** @type {number} */ y) => rows[y - 1]?.[x - 1] ?? '.';
+	return Array.from({ length: rows.length + 2 }, (_, y) =>
+		Array.from({ length: wide }, (_, x) => {
+			if (at(x, y) !== '.') return at(x, y);
+			return [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].some((c) => c !== '.') ? 'k' : '.';
+		}).join(''),
+	);
+}
 
 function cowLevel() {
 	const done = claimCheat();
@@ -187,21 +200,24 @@ function cowLevel() {
 	tone({ freq: 220, to: 110, type: 'square', dur: 0.4, vol: 0.1 });
 	setTimeout(() => {
 		const { g, W, H, remove } = pixelLayer(6);
-		const y = H - 13;
+		// White on a light page: it needs an outline there.
+		const light = document.documentElement.classList.contains('light');
+		const goat = goatFrames(light ? GOAT.map(outlined) : GOAT);
+		const y = H - 13 - (light ? 1 : 0);
 		const finish = () => {
 			remove();
 			hideToast();
 			done();
 		};
 		if (motionOff()) {
-			g.drawImage(GOAT_FRAMES[0], Math.round(W / 2 - 6), y);
+			g.drawImage(goat[0], Math.round(W / 2 - 6), y);
 			playFile('/sounds/goat.mp3');
 			toast('...but there is a goat.', 0);
 			setTimeout(finish, 3000);
 			return;
 		}
 		const ltr = Math.random() < 0.5;
-		const frames = ltr ? GOAT_FRAMES.map(flipped) : GOAT_FRAMES;
+		const frames = ltr ? goat.map(flipped) : goat;
 		const speed = Math.max(20, W / 7);
 		let x = ltr ? -14 : W + 2;
 		let bleated = false;

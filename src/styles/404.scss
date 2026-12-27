@@ -21,7 +21,7 @@
     p {
         text-align: center;
         padding: 1rem;
-        border: .1rem solid $neon-green;
+        border: .1rem solid $line-green;
         max-width: 35rem;
         transform: rotate(2deg);
     }
@@ -94,4 +94,10 @@
     display: flex;
     justify-content: center;
     margin-bottom: 4rem;
+}
+
+
+html.light .container--404svg svg path {
+    fill: $neon-yellow !important;
+    stroke: $neon-yellow !important;
 }

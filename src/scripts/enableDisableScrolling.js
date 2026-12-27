@@ -5,6 +5,9 @@
 var keys = { 37: 1, 38: 1, 39: 1, 40: 1 };
 
 function preventDefault(e) {
+    // The open burger menu may scroll itself, when it's taller than the screen.
+    const menu = e.target instanceof Element && e.target.closest('.ul--burger-menu[data-burger="open"]');
+    if (menu && menu.scrollHeight > menu.clientHeight) return;
     e.preventDefault();
 }
 

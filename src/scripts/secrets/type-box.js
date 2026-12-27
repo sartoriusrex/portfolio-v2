@@ -8,6 +8,8 @@
 // Touch screens also get a small game pad in it, for the codes made of arrows,
 // A, B and C (pad-codes.js).
 //
+// In light mode it is a beige keycap: styles/_keycaps.scss.
+//
 // Any other button with data-type-box opens it too (the desktop icon on the
 // System alert page, which hides the T).
 

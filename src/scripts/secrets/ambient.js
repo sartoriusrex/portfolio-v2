@@ -201,6 +201,7 @@ export function scare() {
 	const done = effects.start();
 	const still = motionOff();
 	const layer = document.createElement('div');
+	layer.className = 'dark-layer'; // styles/_keycaps.scss
 	layer.setAttribute('role', 'img');
 	layer.setAttribute('aria-label', 'BOO! A screaming goat skull with burning eyes.');
 	layer.style.cssText = `position:fixed;inset:0;z-index:${Z.scare};pointer-events:none;background:#05050c;overflow:hidden;`;

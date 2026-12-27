@@ -16,14 +16,14 @@ main {
 
 h1 {
     padding: .5rem;
-    border: .25rem dashed $neon-yellow;
+    border: .25rem dashed $line-yellow;
     transform: rotate(-5deg);
     margin: 1rem;
     z-index: 10;
     max-width: 30rem;
     margin-bottom: 3rem;
     text-align: center;
-    background-color: #222222ee;
+    background-color: $paper-veil;
     text-shadow: none;
 }
 
@@ -34,7 +34,7 @@ h1 {
     max-width: 35rem;
     margin-bottom: 3rem;
     text-decoration: underline;
-    text-decoration-color: $neon-pink;
+    text-decoration-color: $line-pink;
     text-decoration-skip-ink: auto;
     -webkit-text-decoration-skip-ink: auto;
     text-decoration-style: wavy;
@@ -49,7 +49,7 @@ h1 {
         padding: .5rem;
         font-size: 1rem;
         text-align: center;
-        color: $neon-yellow;
+        color: $bright-yellow;
         width: 100%;
         opacity: .9;
         transform: scale(0);
@@ -82,7 +82,7 @@ h1 {
 
 .container--about-this-place {
     width: 100%;
-    background-color: $neon-blue;
+    background-color: $band;
     padding-bottom: 4rem;
     display: flex;
     flex-direction: column;
@@ -114,7 +114,7 @@ h1 {
 
     span {
         text-decoration: underline;
-        text-decoration-color: $neon-yellow;
+        text-decoration-color: $line-yellow;
         text-decoration-skip-ink: auto;
         -webkit-text-decoration-skip-ink: auto;
         text-decoration-style: wavy;
@@ -128,7 +128,7 @@ h1 {
             background: $black;
             padding: .5rem;
             text-align: center;
-            color: $neon-yellow;
+            color: $bright-yellow;
             width: 10rem;
             opacity: .9;
             transform: scale(0);
@@ -152,7 +152,7 @@ h1 {
     p {
         line-height: 1.2;
         padding: .5rem;
-        background-color: $neon-pink;
+        background-color: $line-pink;
         margin: .5rem 2rem;
         transform-origin: top right;
         width: 95%;
@@ -192,7 +192,7 @@ h1 {
         font: inherit;
         color: $black;
         cursor: pointer;
-        text-decoration: underline wavy $neon-yellow;
+        text-decoration: underline wavy $line-yellow;
         text-decoration-skip-ink: auto;
 
         &:focus-visible {
@@ -203,7 +203,7 @@ h1 {
 
 .container--what-you-will-find {
     @extend .container--about-this-place;
-    background-color: $black;
+    background-color: $paper;
 }
 
 .container--what-text {
@@ -214,11 +214,11 @@ h1 {
     }
 
     ul {
-        background: linear-gradient(155deg, $neon-blue, $neon-green 75%);
+        background: linear-gradient(155deg, $line-blue, $line-green 75%);
         clip-path: polygon(0% 0%, 97% 0%, 100% 11%, 97% 22%, 100% 33%, 97% 44%, 100% 55%, 97% 66%, 100% 77%, 97% 88%, 100% 100%, 3% 100%, 0% 88%, 3% 77%, 0% 66%, 3% 55%, 0% 44%, 3% 33%, 0% 22%, 3% 11%);
         padding: 1rem;
         list-style: disc;
-        border: .5rem solid $neon-pink;
+        border: .5rem solid $line-pink;
         border-left: none;
         border-right: none;
         margin: 0 1rem;
@@ -238,7 +238,7 @@ h1 {
         color: $blog-night-violet;
         border-radius: .1rem;
         text-decoration: underline;
-        text-decoration-color: $neon-pink;
+        text-decoration-color: $line-pink;
         text-decoration-skip-ink: auto;
         -webkit-text-decoration-skip-ink: auto;
         text-decoration-style: wavy;
@@ -251,7 +251,7 @@ h1 {
             background: $black;
             padding: .5rem;
             text-align: center;
-            color: $neon-yellow;
+            color: $bright-yellow;
             min-width: 5rem;
             opacity: 1;
             font-size: 1rem;
@@ -335,7 +335,7 @@ h1 {
     .container--what-text {
         ul {
             clip-path: none;
-            border: .5rem solid $neon-pink;
+            border: .5rem solid $line-pink;
 
             li {
                 transform: skew(10deg);
@@ -346,4 +346,18 @@ h1 {
     .container--ul-what-text {
         transform: skew(-10deg);
     }
+}
+
+
+// The skyline above "About This Place" is cut out of the page's own color.
+html.light .svg-hero-divider {
+    background: $paper;
+    -webkit-mask: url("../images/wave.svg") repeat-x;
+    mask: url("../images/wave.svg") repeat-x;
+}
+
+html.light .svg-what-you-find-divider {
+    background: $band;
+    -webkit-mask: url("../images/wave2.svg") repeat-x;
+    mask: url("../images/wave2.svg") repeat-x;
 }

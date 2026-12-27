@@ -5,10 +5,23 @@ header {
 	position: fixed;
 	top: 0;
 	z-index: 40;
-	background-color: transparent;
 	margin: 0;
 	display: flex;
 	justify-content: center;
+}
+
+// Behind the menu bar: half see-through in the color of whatever section is under
+// it, from the top to the middle, then it fades away toward the bottom.
+header::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background-color: $paper-half;
+	-webkit-mask-image: linear-gradient(to top, transparent, #000 50%);
+	mask-image: linear-gradient(to top, transparent, #000 50%);
+	transition: background-color 150ms;
+	pointer-events: none;
 }
 
 nav {
@@ -19,8 +32,11 @@ nav {
 	padding: 0 1.5rem;
 }
 
+// The floating switches stand in the top left corner. Where the window is too
+// narrow to have room for them beside the bar, the logo moves over, just enough.
 @media screen and (min-width: $medium) {
 	nav {
+		padding-left: max(1.5rem, 4rem - max(0px, (100vw - 60rem) / 2));
 		align-items: flex-end;
 	}
 }
@@ -89,8 +105,15 @@ nav {
 	align-items: center;
 	width: 100%;
 	height: 100vh;
+	// The part a phone really shows, without its address bar.
+	height: 100dvh;
 	padding: 2.5rem 2rem;
-	background-color: $black;
+	// Room for the T box in the corner.
+	padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+	// A phone held sideways: the menu is taller than the screen.
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background-color: $paper;
 
 	&[data-burger="closed"] {
 		display: none;
@@ -159,6 +182,7 @@ nav {
 			border: none;
 			background-color: transparent;
 			flex-direction: row;
+			overflow: visible;
 			height: auto;
 			width: auto;
 			position: relative;
@@ -214,7 +238,7 @@ nav {
 	margin-bottom: 1rem;
 
 	button{
-		background-color: $black;
+		background-color: $paper;
 
 		&:hover {
 			color: $neon-pink;
@@ -255,6 +279,18 @@ header {
 	}
 }
 
+// Over the black arcade, half of the light color would be a murky gray, and the
+// dark logo needs the color behind it almost to the bottom.
+html.light header.nav--on-dark::before {
+	background-color: #ebe3cfe0;
+	-webkit-mask-image: linear-gradient(to top, transparent, #000 15%);
+	mask-image: linear-gradient(to top, transparent, #000 15%);
+}
+
+header.nav--on-light::before {
+	background-color: $band-half;
+}
+
 header.nav--on-light {
 	#logo path {
 		fill: $black !important;
@@ -280,5 +316,66 @@ header.nav--on-light {
 			fill: $black;
 			stroke: $black;
 		}
+	}
+}
+
+// Light mode: these drawings carry their neon in the file. Only what is neon there
+// changes, so the empty outlines stay empty.
+html.light header:not(.nav--on-light) :is(#logo, .button--burger-menu:not(:hover) svg) {
+	[fill^="#08f7f"],
+	[style*="fill:#08f7f"] {
+		fill: $neon-blue !important;
+	}
+
+	[stroke^="#08f7f"],
+	[style*="stroke:#08f7f"] {
+		stroke: $neon-blue !important;
+	}
+}
+
+html.light #logo path:hover {
+	fill: $neon-pink !important;
+}
+
+// ---------- the switches at the bottom of the burger menu ----------
+.ul--burger-menu .menu-switches {
+	margin-top: auto;
+
+	&:hover {
+		transform: none;
+	}
+
+	.switches {
+		display: flex;
+		justify-content: center;
+		width: 100%;
+		max-width: 24rem;
+	}
+
+	.switch {
+		flex: 1;
+		padding: .5rem .25rem;
+		font-size: .8rem;
+		line-height: 1.3;
+		color: $neon-blue;
+
+		&:hover {
+			color: $neon-pink;
+		}
+	}
+
+	.switch__state {
+		flex-direction: column;
+	}
+
+	.switch__icon {
+		width: 1.75rem;
+		height: 1.75rem;
+	}
+}
+
+@media screen and (min-width: $medium) {
+	.ul--burger-menu[data-burger] .menu-switches {
+		display: none;
 	}
 }

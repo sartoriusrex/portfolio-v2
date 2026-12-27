@@ -5,6 +5,11 @@ gsap.registerPlugin(MotionPathPlugin);
 
 // Animate Dennis Mai on start, fade in to color\
 export function animateLogo() {
+    // In light mode the color comes from the stylesheet, so there it fades in instead.
+    if (document.documentElement.classList.contains('light')) {
+        gsap.from('#logo', { duration: 1.5, opacity: 0, ease: 'power1.inOut' });
+        return;
+    }
     gsap.from('#logo path', {
         duration: 1.5,
         attr: {

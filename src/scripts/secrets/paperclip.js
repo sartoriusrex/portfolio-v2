@@ -81,6 +81,8 @@ function injectStyles() {
 	background: #ffffe1; color: #222; border: 2px solid #222; border-radius: 10px; box-shadow: 3px 3px 0 #fe53bb; }
 .clipford__tip::before { content: ''; position: absolute; top: -10px; right: 34px; border: 8px solid transparent;
 	border-top: 0; border-bottom: 10px solid #222; }
+/* The site colors every element (style.scss): not in here. */
+.clipford__text { color: inherit; }
 .clipford__tip[hidden] { display: none; }
 .clipford--up { flex-direction: column-reverse; top: auto; bottom: calc(var(--clipford-bottom, 10px) + env(safe-area-inset-bottom, 0px)); }
 .clipford--up .clipford__tip::before { top: auto; bottom: -10px; border-bottom: 0; border-top: 10px solid #222; }

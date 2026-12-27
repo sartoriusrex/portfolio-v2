@@ -238,6 +238,11 @@ import '../styles/contact.scss';
 		text-shadow: 2px 2px 0 #05050c;
 	}
 
+	:global(html.light) .section--contact .deck-quote {
+		color: #a30018;
+		text-shadow: none;
+	}
+
 	.section--contact .deck-quote:empty {
 		display: none;
 	}
@@ -272,6 +277,10 @@ import '../styles/contact.scss';
 	.section--contact .deck.is-target .deck-player,
 	.section--contact .deck.is-armed .deck-player {
 		filter: drop-shadow(0 0 6px #08f7fe);
+	}
+
+	:global(html.light) .section--contact .deck:is(.is-target, .is-armed) .deck-player {
+		filter: drop-shadow(0 0 5px #b0125b);
 	}
 
 	.section--contact .deck-tape {

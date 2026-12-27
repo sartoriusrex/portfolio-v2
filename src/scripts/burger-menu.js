@@ -22,7 +22,8 @@ function toggleBurger() {
 
 const burgerElements = document.querySelectorAll('[data-burger]');
 
-burgerElements.forEach(el => el.addEventListener('click', () => toggleBurger()));
+// (The switches at the bottom of the menu leave it open.)
+burgerElements.forEach(el => el.addEventListener('click', (e) => e.target.closest('.switches') || toggleBurger()));
 
 // Escape closes the open menu and returns focus to the menu button.
 document.addEventListener('keydown', (e) => {

@@ -1,0 +1,51 @@
+---
+// Three switches: light or dark, sound, animations. They are on every main page
+// three times: floating in the top left corner (wide screens), at the bottom of
+// the burger menu (small screens), and in the footer.
+//
+// Icons and words follow the classes on <html> (light, sound-off, motion-off), so
+// all of them always agree, even before any script runs. Sun, moon and
+// speaker show how things are now, pause and play what a click does (as on any
+// player). The words always say what a click does. Clicks are handled in scripts/site.js.
+interface Props {
+	class: string;
+	/** Animations first, light or dark last. */
+	reverse?: boolean;
+}
+const { class: place, reverse } = Astro.props;
+
+// 1 character = 1 pixel, 12 x 12.
+const ART = {
+	sun: ['.....##.....', '.#...##...#.', '..#......#..', '....####....', '...######...', '##.######.##', '##.######.##', '...######...', '....####....', '..#......#..', '.#...##...#.', '.....##.....'],
+	moon: ['....####....', '..####......', '.####.......', '.###........', '####........', '####........', '####........', '#####.....#.', '.#####..###.', '.##########.', '..########..', '....####....'],
+	sound: ['............', '.....#...#..', '....##....#.', '...###..#..#', '######...#.#', '######...#.#', '######...#.#', '######...#.#', '...###..#..#', '....##....#.', '.....#...#..', '............'],
+	quiet: ['............', '.....#......', '....##......', '...###.#...#', '######..#.#.', '######...#..', '######...#..', '######..#.#.', '...###.#...#', '....##......', '.....#......', '............'],
+	pause: ['............', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '..###..###..', '............'],
+	play: ['............', '..##........', '..####......', '..######....', '..########..', '..##########', '..##########', '..########..', '..######....', '..####......', '..##........', '............'],
+};
+const path = (rows: string[]) => rows.flatMap((row, y) => [...row.matchAll(/#+/g)].map((run) => `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`)).join('');
+
+// [what it switches, the class on <html>, without that class, with it]
+const SWITCHES = [
+	['theme', 'light', ['moon', 'Switch to light mode'], ['sun', 'Switch to dark mode']],
+	['sound', 'sound-off', ['sound', 'Turn off sound'], ['quiet', 'Turn on sound']],
+	['motion', 'motion-off', ['pause', 'Pause animations'], ['play', 'Play animations']],
+] as const;
+---
+
+<div class:list={['switches', place]} role="group" aria-label="Light, sound and animations">
+	{
+		(reverse ? [...SWITCHES].reverse() : SWITCHES).map(([what, , ...states]) => (
+			<button type="button" class={`switch button--${what}`} data-switch={what}>
+				{states.map(([icon, words], i) => (
+					<span class={`switch__state ${i ? 'if' : 'unless'}-${what}`}>
+						<svg class="switch__icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+							<path d={path(ART[icon])} />
+						</svg>
+						<span class="switch__words">{words}</span>
+					</span>
+				))}
+			</button>
+		))
+	}
+</div>
