@@ -384,7 +384,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	   partly off the screen instead of on the keys. */
 	:global(.needle) {
 		--w: calc(var(--h) * 28 / 108);
-		--h: clamp(180px, 42vh, 340px);
+		--h: clamp(120px, 24vh, 190px);
 		--gap: 24px;
 		position: fixed;
 		z-index: 40;
@@ -423,6 +423,13 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 	:global(html.motion-off .needle) {
 		animation: none;
+	}
+
+	/* Bigger for fingers. */
+	@media (max-width: 600px), (pointer: coarse) {
+		:global(.needle) {
+			--h: clamp(180px, 42vh, 340px);
+		}
 	}
 
 	@media (max-width: 600px) {

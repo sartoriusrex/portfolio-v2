@@ -1,4 +1,4 @@
-// The bomb on the old web page: a gray city bus that must not go slower than
+// The bomb on the old web page: an old silver city bus that must not go slower than
 // 50 mph races down a highway, jumps a gap in it, and drives off.
 import { noise, toast, tone } from '../fx.js';
 import { ease, lerp, letters, line, oval, picture, play, poly, rect, span } from './stage.js';
@@ -7,50 +7,85 @@ const ROAD = 22; // the wheels touch it here
 const SPEED = 130; // canvas pixels per second
 const GAP = 114;
 const [JUMP, LAND, LEAVE, DUR] = [4.6, 6.05, 7, 9.2];
-const WHEELS = [-28, 25];
+const [REAR, FRONT] = [-37, 25]; // its wheels
+const QUOTE = "Pop quiz, hotshit. There's a bomb on a bus.";
 
 let art;
-/** The bus without its wheels. (0, 0) is on the road, under its middle; it drives to the right. */
+/** A window that leans forward: x, y is its lower left corner. */
+const pane = (g, x, y, w, h) => {
+	poly(g, '#1a222c', [x, y, x + w, y, x + w + h * 0.45, y - h, x + h * 0.45, y - h]);
+	line(g, '#6f8798', 1, [x + 2, y - 2, x + h * 0.45, y - h + 1]);
+};
+/** An old silver city bus, without its wheels. (0, 0) is on the road, under its middle; it drives to the right. */
 function body(g) {
-	rect(g, '#5d646e', -46, -35, 92, 29);
-	rect(g, '#a3a9b1', -46, -34, 92, 26);
-	rect(g, '#ccd1d7', -44, -36, 88, 3);
-	rect(g, '#7f868f', -46, -14, 92, 6);
-	rect(g, '#4d6a94', -46, -16, 92, 2);
-	// Where it goes.
-	rect(g, '#14161c', -45, -33, 51, 9);
-	letters(g, '#ffae2e', 'ROUTE 50', -43, -32);
-	// Windows, and the people behind them.
-	for (let i = 0; i < 6; i++) {
-		const x = -44 + i * 11;
-		rect(g, '#1b2733', x, -23, 10, 7);
-		oval(g, ['#c98f6b', '#8a5a3c', '#e3b48f'][i % 3], x + 4 + (i % 2), -18, 2);
-		rect(g, '#5b7c98', x + 7, -23, 1, 4);
+	// The shell, with rounded ends.
+	poly(g, '#d5d9de', [-56, -29, -53, -33, 45, -33, 51, -29, 56, -17, 56, -6, -56, -6]);
+	rect(g, '#f3f5f7', -52, -33, 98, 2);
+	rect(g, '#4c525c', -54, -30, 90, 2);
+	// Ribbed metal, and a blue stripe under the windows.
+	for (let y = -13; y < -6; y += 2) rect(g, '#aeb5be', -56, y, 104, 1);
+	rect(g, '#4a6a9c', -56, -16, 92, 2);
+	rect(g, '#3a3f48', -55, -6, 108, 2);
+	// Two pairs of windows behind the middle door, two in front of it.
+	for (const x of [-55, -48, -37, -30, -5, 2, 11, 18]) pane(g, x, -18, 6, 9);
+	// An ad: hills by the sea.
+	rect(g, '#9fc0cf', -4, -13, 19, 6);
+	poly(g, '#33505c', [-4, -7, 1, -11, 5, -9, 10, -12, 15, -7]);
+	// The middle door: two halves that meet in the middle, two windows each.
+	rect(g, '#5a616b', -20, -28, 13, 23);
+	for (const x of [-19, -13]) {
+		rect(g, '#c3c9d0', x, -27, 5, 21);
+		rect(g, '#1a222c', x + 1, -26, 3, 9);
+		rect(g, '#1a222c', x + 1, -15, 3, 7);
+		rect(g, '#6f8798', x + 1, -26, 1, 4);
 	}
-	// The door, the windshield, the lights.
-	rect(g, '#1b2733', 24, -30, 11, 21);
-	rect(g, '#a3a9b1', 29, -30, 1, 21);
-	rect(g, '#1b2733', 39, -31, 7, 14);
-	oval(g, '#c98f6b', 41, -21, 2);
-	rect(g, '#8fb4cc', 44, -30, 1, 8);
-	rect(g, '#fff3b0', 44, -12, 2, 3);
-	rect(g, '#e0203a', -46, -12, 1, 3);
-	rect(g, '#363b43', -47, -7, 94, 2);
-	for (const x of WHEELS) oval(g, '#23272e', x, -6, 7, 6);
+	rect(g, '#14161c', -14, -28, 1, 23);
+	// Somebody with dark hair stands right behind the driver.
+	poly(g, '#2c3a47', [27, -16, 35, -16, 35, -28, 32, -28]);
+	rect(g, '#1c110c', 30, -26, 4, 8);
+	rect(g, '#d9a27c', 32, -25, 2, 4);
+	rect(g, '#7d3f46', 30, -20, 5, 4);
+	// The front door, all black glass.
+	rect(g, '#5a616b', 36, -30, 11, 25);
+	rect(g, '#07080b', 37, -29, 9, 23);
+	line(g, '#333c48', 1, [39, -21, 43, -27]);
+	// The blue nose, the big windshield, and the driver.
+	poly(g, '#27437c', [47, -17, 56, -17, 57, -10, 57, -6, 47, -6]);
+	poly(g, '#2c3a47', [47, -17, 47, -29, 51, -29, 56, -17]);
+	oval(g, '#d9a27c', 50, -22, 1.5, 2);
+	rect(g, '#5b4030', 48, -25, 4, 2);
+	rect(g, '#2f4d8a', 48, -19, 4, 2);
+	line(g, '#a9c3d4', 1, [52, -28, 55, -20]);
+	rect(g, '#14161c', 45, -33, 5, 3);
+	rect(g, '#fff3b0', 54, -14, 3, 3);
+	rect(g, '#eef1f4', 48, -8, 11, 3);
+	rect(g, '#8d949d', 48, -6, 11, 1);
+	rect(g, '#d8203a', -56, -13, 1, 4);
+	for (const x of [REAR, FRONT]) {
+		oval(g, '#8d949d', x, -7, 8, 7);
+		oval(g, '#17191e', x, -6, 7, 6);
+		rect(g, '#17191e', x - 7, -6, 15, 2);
+	}
 }
 
-/** tilt: how much higher the nose is, per pixel. */
-function bus(g, x, y, tilt, turn) {
-	art ??= picture(100, 46, (p) => {
+/** One solid piece that turns around the foot of its rear wheel. angle: how far the nose points up, in radians. */
+function bus(g, x, y, angle, turn) {
+	art ??= picture(124, 44, (p) => {
 		p.translate(0, 20);
 		body(p);
 	});
-	// Column by column, so that the pixels stay square.
-	for (let i = 0; i < 100; i++) g.drawImage(art, i, 0, 1, 46, Math.round(x) - 50 + i, Math.round(y - 43 - tilt * (i - 50)), 1, 46);
-	for (const w of WHEELS) {
-		const [wx, wy] = [Math.round(x) + w, Math.round(y - 5 - tilt * w)];
+	g.save();
+	g.imageSmoothingEnabled = false;
+	g.translate(Math.round(x) + REAR, Math.round(y));
+	g.rotate(-angle);
+	g.drawImage(art, -62 - REAR, -42);
+	g.restore();
+	for (const w of [REAR, FRONT]) {
+		const [dx, up] = [w - REAR, 5];
+		const wx = Math.round(Math.round(x) + REAR + dx * Math.cos(angle) - up * Math.sin(angle));
+		const wy = Math.round(y - dx * Math.sin(angle) - up * Math.cos(angle));
 		oval(g, '#0e1014', wx, wy, 5);
-		oval(g, '#9aa1ab', wx, wy, 2);
+		oval(g, '#c3c9d0', wx, wy, 2);
 		for (const s of [0, Math.PI]) rect(g, '#454b55', wx + Math.cos(turn + s) * 2, wy + Math.sin(turn + s) * 2);
 	}
 }
@@ -118,14 +153,13 @@ function speedometer(g, mph) {
 }
 
 export function bus50() {
-	const SAY = 'Stay above 50!';
 	return play({
 		w: 164,
 		h: 124,
 		dur: DUR,
 		still: 5.2,
-		say: 'A gray city bus races along a highway at just over 50 miles per hour, jumps over a gap in the road, lands on the other side, and drives off.',
-		onStill: () => toast(SAY, 3000, '#ffae2e'),
+		say: 'An old silver city bus with only a driver and one passenger races along a highway at just over 50 miles per hour, jumps over a gap in the road, lands on the other side, and drives off.',
+		onStill: () => toast(QUOTE, 3800, '#ffae2e'),
 		draw(g, t, api) {
 			const { W } = api;
 			const s = t * SPEED;
@@ -133,7 +167,7 @@ export function bus50() {
 			g.globalAlpha = fade;
 			city(g, api, s);
 			// The hole comes from the right.
-			const hole = 40 - (t - JUMP) * SPEED;
+			const hole = 30 - (t - JUMP) * SPEED;
 			const edge = Math.max(-W / 2 - 1, Math.min(W / 2 + 1, hole));
 			highway(g, api, s, -W / 2 - 1, edge);
 			highway(g, api, s, Math.max(-W / 2 - 1, hole + GAP), W / 2 + 1);
@@ -149,17 +183,19 @@ export function bus50() {
 			}
 			const air = span(t, JUMP, LAND);
 			const flying = air > 0 && air < 1;
-			const lift = 104 * air * (1 - air);
+			const lift = 56 * air * (1 - air);
 			const bump = flying ? 0 : Math.sin(t * 27) > 0.75 ? 1 : 0;
-			const shock = t > LAND ? Math.exp((LAND - t) * 5) * Math.cos((t - LAND) * 17) : 0;
-			const x = lerp(-W / 2 - 60, 0, ease(span(t, 0.2, 1.7))) + span(t, LEAVE, DUR - 0.4) ** 2 * (W / 2 + 60);
-			bus(g, x, ROAD - lift - bump, flying ? lerp(0.17, -0.13, air) : shock * -0.08, s / 5);
+			// Nose up all the way over. The rear wheels land first, then the front drops and bounces once.
+			const down = t - LAND;
+			const angle = down < 0 ? 0.3 * ease(span(t, JUMP - 0.05, JUMP + 0.3)) - 0.16 * ease(span(t, LAND - 0.5, LAND)) : down < 0.16 ? 0.14 * (1 - (down / 0.16) ** 2) : down < 0.42 ? 0.035 * Math.sin(((down - 0.16) / 0.26) * Math.PI) : 0;
+			const x = lerp(-W / 2 - 70, 0, ease(span(t, 0.2, 1.7))) + span(t, LEAVE, DUR - 0.4) ** 2 * (W / 2 + 70);
+			bus(g, x, ROAD - lift - bump, angle, s / 5);
 			// Dust where it lands.
 			const dust = span(t, LAND, LAND + 0.8);
 			if (dust > 0 && dust < 1)
 				for (let i = 0; i < 9; i++) {
 					g.globalAlpha = fade * 0.5 * (1 - dust);
-					oval(g, '#d8cfc4', x - 34 + i * 7 - dust * 60, ROAD - 2 - dust * (5 + (i % 3) * 5), 2 + dust * 5);
+					oval(g, '#d8cfc4', x - 46 + i * 9 - dust * 60, ROAD - 2 - dust * (5 + (i % 3) * 5), 2 + dust * 5);
 				}
 			g.globalAlpha = fade;
 			speedometer(g, Math.round(52.5 + Math.sin(t * 2.1) * 1.4 + (flying ? 2 : 0)));
@@ -170,7 +206,7 @@ export function bus50() {
 					tone({ freq: 72 + i * 4, to: 76 + i * 4, type: 'sawtooth', dur: 0.7, vol: 0.12 });
 					noise({ dur: 0.7, vol: 0.08, freq: 260 });
 				});
-			api.at(1.4, () => toast(SAY, 2400, '#ffae2e'));
+			api.at(1.4, () => toast(QUOTE, 3000, '#ffae2e'));
 			for (let i = 0; i < 6; i++) api.at(1.5 + i * 0.5, () => tone({ freq: 1900, type: 'square', dur: 0.03, vol: 0.05 }));
 			api.at(3.4, () => [311, 370].forEach((freq) => tone({ freq, type: 'sawtooth', dur: 0.8, vol: 0.09 })));
 			api.at(hit, () => noise({ dur: 0.25, vol: 0.45, freq: 2200, to: 300 }));
