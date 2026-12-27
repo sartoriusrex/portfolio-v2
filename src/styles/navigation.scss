@@ -5,7 +5,9 @@ header {
 	position: fixed;
 	top: 0;
 	z-index: 40;
-	background-color: transparent;
+	// Half see-through, in the color of whatever section is under it.
+	background-color: $paper-half;
+	transition: background-color 150ms;
 	margin: 0;
 	display: flex;
 	justify-content: center;
@@ -263,7 +265,14 @@ header {
 	}
 }
 
+// Over the black arcade, half of the light color would be a murky gray.
+html.light header.nav--on-dark {
+	background-color: #ebe3cfe0;
+}
+
 header.nav--on-light {
+	background-color: $band-half;
+
 	#logo path {
 		fill: $black !important;
 		stroke: $black !important;

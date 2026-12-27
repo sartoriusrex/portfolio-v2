@@ -109,7 +109,9 @@ export function fire() {
 	const layer = document.createElement('div');
 	layer.setAttribute('role', 'status');
 	layer.style.cssText =
-		'position:fixed;inset:0;z-index:2147483646;pointer-events:none;overflow:hidden;';
+		'position:fixed;inset:0;z-index:2147483646;pointer-events:none;overflow:hidden;' +
+		// The page goes dark behind the fight.
+		'background:rgba(5,5,12,0);transition:background-color 300ms;';
 	const canvas = document.createElement('canvas');
 	canvas.setAttribute('aria-hidden', 'true');
 	canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;';
@@ -122,6 +124,7 @@ export function fire() {
 	layer.append(canvas, shout);
 	document.body.append(layer);
 	requestAnimationFrame(() => {
+		layer.style.backgroundColor = 'rgba(5,5,12,0.72)';
 		shout.style.opacity = '1';
 		shout.style.transform = 'rotate(-6deg) scale(1)';
 	});
@@ -191,6 +194,7 @@ export function fire() {
 		}
 		if (t > end - 400) {
 			shout.style.opacity = '0';
+			layer.style.backgroundColor = 'rgba(5,5,12,0)';
 		}
 	};
 	requestAnimationFrame(tick);

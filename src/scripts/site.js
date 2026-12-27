@@ -44,17 +44,18 @@ for (const button of document.querySelectorAll('[data-switch]')) button.addEvent
 applyMotion();
 
 // ---------- nav contrast ----------
-// The nav bar is transparent, and its cyan text vanishes over light sections.
+// The nav bar is half see-through, and its cyan text vanishes over light sections.
 // Sections marked data-nav-surface="light" switch it to dark text while they sit
-// under the middle of the nav bar.
+// under the middle of the nav bar. Over "dark" ones (the arcade, the wizard's night) the bar
+// gets more solid in light mode (navigation.scss).
 
 const header = document.querySelector('header');
-const lightSurfaces = document.querySelectorAll('[data-nav-surface="light"]');
+const surfaces = document.querySelectorAll('[data-nav-surface]');
 let surfaceObserver;
 
 function watchSurfaces() {
 	surfaceObserver?.disconnect();
-	if (!header || lightSurfaces.length === 0) return;
+	if (!header || surfaces.length === 0) return;
 
 	const line = Math.round(header.offsetHeight / 2);
 	const under = new Set();
@@ -65,12 +66,13 @@ function watchSurfaces() {
 				if (entry.isIntersecting) under.add(entry.target);
 				else under.delete(entry.target);
 			}
-			header.classList.toggle('nav--on-light', under.size > 0);
+			for (const kind of ['light', 'dark'])
+				header.classList.toggle(`nav--on-${kind}`, [...under].some((el) => el.dataset.navSurface === kind));
 		},
 		// Shrink the viewport to a 1px line through the middle of the nav bar.
 		{ rootMargin: `-${line}px 0px -${window.innerHeight - line - 1}px 0px` },
 	);
-	lightSurfaces.forEach((el) => surfaceObserver.observe(el));
+	surfaces.forEach((el) => surfaceObserver.observe(el));
 }
 
 watchSurfaces();

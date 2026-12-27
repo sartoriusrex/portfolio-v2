@@ -24,8 +24,10 @@
 	--line-pink: #{$bright-pink};
 	--line-yellow: #{$bright-yellow};
 	--band: #{$bright-blue};
+	--band-half: #08f7fe80;
 	--paper: #{$black};
 	--paper-veil: #222222ee;
+	--paper-half: #22222280;
 }
 
 :root {
@@ -42,8 +44,10 @@
 	--line-pink: #{$bright-pink};
 	--line-yellow: #e0a800;
 	--band: #8fdbe0;
+	--band-half: #8fdbe080;
 	--paper: #ebe3cf;
 	--paper-veil: #ebe3cfee;
+	--paper-half: #ebe3cf80;
 }
 
 // Always dark, in both themes: the arcade, the wizard's night, and whatever the
