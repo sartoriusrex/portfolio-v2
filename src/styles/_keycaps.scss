@@ -42,13 +42,10 @@ $key-ring: #33135c;
 		color: $key-ink;
 	}
 
-	// The letter sits in the top left corner of the cap, like on the real ones.
 	.type-box__t {
 		@include key;
-		place-items: start;
 		width: 34px;
 		height: 34px;
-		padding: 2px 0 0 4px;
 		font-size: 18px;
 	}
 
