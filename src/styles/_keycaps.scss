@@ -119,8 +119,8 @@ $key-ring: #33135c;
 		opacity: 1;
 		color: $key-ink;
 
-		&:focus {
-			outline-color: $key-ring;
+		&:focus-visible {
+			outline-color: $key-ring !important;
 		}
 	}
 

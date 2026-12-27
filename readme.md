@@ -724,7 +724,7 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
 
 - **Motion.** `<html class="motion-off">` is decided inline in the `<head>` before
   paint: `localStorage.motion === 'off'`, or the system's reduced-motion setting unless
-  the visitor chose `'on'`. The footer's "Pause animations" button toggles it.
+  the visitor chose `'on'`. The "Pause animations" switch toggles it.
   Everything that moves checks `motionOff()` (or the class) and has a still version:
   CSS animations are paused, effects show a still frame or just a toast, Zeus stands
   still, the Goat fades in place.
@@ -757,7 +757,7 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
   Nyquist page. `kaioken.mp3` is a ~7 KB clip made with Piper TTS, voice
   `en_US-john-medium` (trained on public-domain LibriVox recordings), with a synthesized
   fallback. The Konami fighter's shout is the browser's own speech synthesis.
-- **Turn off sound** (footer, `localStorage.sound`): the switch is in `AudioUnlock.astro`.
+- **Turn off sound** (`localStorage.sound`): the switch is in `AudioUnlock.astro`.
   Every AudioContext's `destination` is a volume knob, elements are muted, speech is
   skipped. New sounds need nothing extra, as long as the page has `<AudioUnlock />`. A game
   with its own sound button uses `scripts/site-sound.js`: it starts "off" when the site is,

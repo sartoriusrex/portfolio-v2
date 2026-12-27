@@ -37,11 +37,6 @@ nav {
 @media screen and (min-width: $medium) {
 	nav {
 		padding-left: max(1.5rem, 4rem - max(0px, (100vw - 60rem) / 2));
-	}
-}
-
-@media screen and (min-width: $medium) {
-	nav {
 		align-items: flex-end;
 	}
 }
@@ -110,7 +105,14 @@ nav {
 	align-items: center;
 	width: 100%;
 	height: 100vh;
+	// The part a phone really shows, without its address bar.
+	height: 100dvh;
 	padding: 2.5rem 2rem;
+	// Room for the T box in the corner.
+	padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+	// A phone held sideways: the menu is taller than the screen.
+	overflow-y: auto;
+	overscroll-behavior: contain;
 	background-color: $paper;
 
 	&[data-burger="closed"] {
@@ -180,6 +182,7 @@ nav {
 			border: none;
 			background-color: transparent;
 			flex-direction: row;
+			overflow: visible;
 			height: auto;
 			width: auto;
 			position: relative;
@@ -318,7 +321,7 @@ header.nav--on-light {
 
 // Light mode: these drawings carry their neon in the file. Only what is neon there
 // changes, so the empty outlines stay empty.
-html.light header:not(.nav--on-light) :is(#logo, .button--burger-menu svg) {
+html.light header:not(.nav--on-light) :is(#logo, .button--burger-menu:not(:hover) svg) {
 	[fill^="#08f7f"],
 	[style*="fill:#08f7f"] {
 		fill: $neon-blue !important;
@@ -368,11 +371,6 @@ html.light #logo path:hover {
 	.switch__icon {
 		width: 1.75rem;
 		height: 1.75rem;
-
-		path {
-			fill: currentColor;
-			stroke: none;
-		}
 	}
 }
 

@@ -1,4 +1,4 @@
-// The site-wide "Turn off sound" choice (footer). The switch itself lives in
+// The site-wide "Turn off sound" choice (components/Switches.astro). The switch itself lives in
 // components/AudioUnlock.astro, which every sound on the site goes through.
 
 /** @returns {{ off: () => boolean, set: (off: boolean) => void, here: () => void } | undefined} */

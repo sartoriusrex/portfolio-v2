@@ -219,6 +219,12 @@ a:focus-visible svg.icon--business .dot {
 	outline-offset: .2rem;
 }
 
+// Small things on top of a light page (the token, the mushroom, the cat, Clipford):
+// they keep the dark colors, but their ring lies on the beige.
+html.light:not([data-quiet]) :is(body > button, .clipford button, .deus-hud button):focus-visible {
+	outline-color: #33135c !important;
+}
+
 main:focus {
 	outline: none;
 }

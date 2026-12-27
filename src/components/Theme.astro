@@ -16,20 +16,23 @@
 		var NIGHT = 22, MORNING = 6;
 		var root = document.documentElement;
 		var system = window.matchMedia('(prefers-color-scheme: light)');
-		// Also kept here, for browsers that block storage.
+		// Kept here if the browser won't store it (blocked, or full).
 		var memory = {};
 		function get(key) {
+			if (key in memory) return memory[key];
 			try {
 				return localStorage.getItem(key);
 			} catch (e) {
-				return memory[key] || null;
+				return null;
 			}
 		}
 		function set(key, value) {
-			memory[key] = value;
 			try {
 				localStorage.setItem(key, value);
-			} catch (e) {}
+				delete memory[key];
+			} catch (e) {
+				memory[key] = value;
+			}
 		}
 		function night() {
 			var hour = new Date().getHours();
@@ -48,7 +51,8 @@
 			light: light,
 			night: night,
 			toggle: function () {
-				var next = !light();
+				// The opposite of what is on the screen right now.
+				var next = !root.classList.contains('light');
 				if (night()) {
 					var end = new Date();
 					if (end.getHours() >= NIGHT) end.setDate(end.getDate() + 1);

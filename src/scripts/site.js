@@ -46,33 +46,39 @@ applyMotion();
 // ---------- nav contrast ----------
 // The nav bar is half see-through, and its cyan text vanishes over light sections.
 // Sections marked data-nav-surface="light" switch it to dark text while they sit
-// under the middle of the nav bar. Over "dark" ones (the arcade, the wizard's night) the bar
-// gets more solid in light mode (navigation.scss).
+// under the middle of the nav bar. Over "dark" ones (the arcade, the wizard's night)
+// the bar gets more solid in light mode (navigation.scss), as soon as they reach the
+// words in its lower half.
 
 const header = document.querySelector('header');
-const surfaces = document.querySelectorAll('[data-nav-surface]');
-let surfaceObserver;
+/** Kind of section, and the part of the bar (0: top, 1: bottom) it has to be under. */
+const PARTS = { light: [0.5, 0.5], dark: [0.4, 0.92] };
+let surfaceObservers = [];
 
 function watchSurfaces() {
-	surfaceObserver?.disconnect();
-	if (!header || surfaces.length === 0) return;
-
-	const line = Math.round(header.offsetHeight / 2);
-	const under = new Set();
-
-	surfaceObserver = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (entry.isIntersecting) under.add(entry.target);
-				else under.delete(entry.target);
-			}
-			for (const kind of ['light', 'dark'])
-				header.classList.toggle(`nav--on-${kind}`, [...under].some((el) => el.dataset.navSurface === kind));
-		},
-		// Shrink the viewport to a 1px line through the middle of the nav bar.
-		{ rootMargin: `-${line}px 0px -${window.innerHeight - line - 1}px 0px` },
-	);
-	surfaces.forEach((el) => surfaceObserver.observe(el));
+	surfaceObservers.forEach((observer) => observer.disconnect());
+	surfaceObservers = [];
+	if (!header) return;
+	for (const [kind, [from, to]] of Object.entries(PARTS)) {
+		const sections = document.querySelectorAll(`[data-nav-surface="${kind}"]`);
+		if (!sections.length) continue;
+		const top = Math.round(header.offsetHeight * from);
+		const bottom = Math.round(header.offsetHeight * to);
+		const under = new Set();
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) under.add(entry.target);
+					else under.delete(entry.target);
+				}
+				header.classList.toggle(`nav--on-${kind}`, under.size > 0);
+			},
+			// Shrink the viewport to that part of the nav bar (at least a 1px line).
+			{ rootMargin: `-${top}px 0px -${window.innerHeight - bottom - 1}px 0px` },
+		);
+		sections.forEach((el) => observer.observe(el));
+		surfaceObservers.push(observer);
+	}
 }
 
 watchSurfaces();
