@@ -15,7 +15,7 @@ import { noteGamePlayed } from '../../lib/achievements.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle, soda } = helpFor(() => level, 'banana-raptor-sprint');
+const { deusActive, onDeusChange, invulnerable, shieldActive, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle, soda } = helpFor(() => level, 'banana-raptor-sprint');
 
 let goatTimer = 0;
 /*
@@ -630,6 +630,8 @@ function newRun() {
 		quietUntil: 0, // nothing else spawns while the alien crouches
 		nextDoom: DOOM_AT,
 		won: false, // 5 minutes on hard
+		shielded: false, // the shield saved this run: a win needs full health
+		told: false, // ... and the player knows
 		hurt: 0,
 		shake: 0,
 		off: { cloud: 0, hill: 0, tree: 0, floor: 0 },
@@ -1003,9 +1005,18 @@ function update(dt) {
 	}
 
 	if (level === 'hard' && !s.won && s.t >= WIN_AT) {
-		s.won = true;
-		toast('5 minutes on hard: you win! Now see how far you get.', 4000, '#39ff14');
-		announce('5 minutes on hard: you win! The run goes on.');
+		// Nobody dies with the shield, so lasting 5 minutes proves nothing: it takes full health, too.
+		if (!deusActive() && (shieldActive() || s.shielded) && s.health < s.maxHealth) {
+			if (!s.told) {
+				toast('5 minutes! You can’t die, so you only win with full health. Eat something.', 5000, '#ff9be8');
+				announce('5 minutes on hard. You cannot die, so you only win with full health: eat fruit.');
+			}
+			s.told = true;
+		} else {
+			s.won = true;
+			toast('5 minutes on hard: you win! Now see how far you get.', 4000, '#39ff14');
+			announce('5 minutes on hard: you win! The run goes on.');
+		}
 	}
 
 	// regular obstacles, spaced by distance
@@ -1068,8 +1079,8 @@ function update(dt) {
 			const hb = { x: o.x + inset, y: o.y + inset, w: o.w - inset * 2, h: o.h - inset };
 			if (overlaps(box, hb)) {
 				o.hit = true;
-				if (invulnerable()) {
-					// Deus Mode or the shield: nothing hurts.
+				if (deusActive()) {
+					// Deus Mode: nothing hurts. (The shield: it hurts, but nobody dies.)
 					popup('-0', r.x, r.y - 22, DEUS_GOLD);
 					continue;
 				}
@@ -1095,11 +1106,17 @@ function update(dt) {
 					continue;
 				}
 				const dmg = level === 'impossible' ? 1 : Math.round(def.dmg * LEVEL[level].hurt);
-				s.health = Math.max(0, s.health - dmg);
+				const had = s.health;
+				s.health = Math.max(0, had - dmg);
+				const spared = s.health < 1 && shieldActive();
+				if (spared) {
+					s.health = 1;
+					s.shielded = true;
+				}
 				s.hurt = 0.45;
 				if (soda.is('Second Wind')) s.safe = 2;
 				if (def.dmg >= 30) s.shake = 0.3;
-				popup(`-${dmg}`, r.x, r.y - 22, C.red);
+				popup(`-${spared ? had - 1 : dmg}`, r.x, r.y - 22, C.red);
 				if (s.health <= 0 && soda.once('Good Health', 'That should have been it. It wasn’t.')) s.health = 25;
 				if (s.health <= 0 && takeExtraLife()) {
 					s.health = MAX_HEALTH;

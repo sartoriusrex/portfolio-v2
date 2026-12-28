@@ -55,9 +55,10 @@ assert.ok(Array.from({ length: 40 }, (_, i) => play('impossible', i, { slow: 0.2
 const none = { off: 400, most: 60 };
 const safe = newRun('hard', { rand: seeded(1), help: { ...NO_HELP, safe: () => true } }); // and nobody throws
 while (safe.state === 'running' && safe.t < 60) update(safe, 1 / 60);
-assert.ok(safe.n > 1, 'the nights go on');
+assert.equal(safe.n, 1, 'safe: the moths come back until somebody hits them');
 assert.equal(safe.lives, 3, 'safe: no holes');
-assert.equal(safe.score, 0, 'and no points for nights in which every moth got through');
+assert.equal(safe.score, 0);
+assert.ok(play('hard', 1, { slow: 0.8, off: 19, help: { ...NO_HELP, safe: () => true } }).won, 'safe: but so-so players win');
 for (const buff of ['Toughness', 'Good Health', 'Big Burp']) {
 	let used = 0;
 	play('impossible', 3, { ...none, help: { ...NO_HELP, once: (b) => b === buff && !used && Boolean(++used) } });

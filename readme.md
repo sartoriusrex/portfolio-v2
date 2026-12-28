@@ -564,6 +564,10 @@ the visitor has found):
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
 
+The shield only means that nobody dies. Two games ask for more than waiting: in Banana Raptor Sprint
+hits still cost health (never the last point), and after 5 minutes on hard only full health wins; in
+Moth Season a moth that got through comes back until a slipper hits it.
+
 Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
 impossible.
 

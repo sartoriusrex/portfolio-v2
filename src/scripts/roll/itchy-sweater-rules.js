@@ -135,7 +135,9 @@ export function aimAt(s, x, y) {
 function bite(s, m) {
 	const gone = () => (s.moths = s.moths.filter((x) => x !== m));
 	if (s.help.safe()) {
-		s.missed += 1; // no hole, but no perfect night either
+		// No hole. But it comes back with the next ones, until a slipper gets it.
+		s.missed += 1;
+		s.toCome += 1;
 		return gone();
 	}
 	if (s.paddle && !s.batted) {
