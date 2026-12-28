@@ -83,6 +83,7 @@ src/
     Switches.astro      the light/sound/animations buttons (corner, menu, footer)
     AudioUnlock.astro   makes Web Audio work on phones (iOS above all), inline in every <head>
     DesktopNote.astro   "Best played on a computer with a keyboard" note on the 7 games
+    RollDie.astro       the blue d20 that rolls; CornerDie.astro puts it in the corner of the inventory and the shop
     LevelPicker.astro   easy / medium / hard / impossible above the 7 games, and the prize box
     Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
   lib/              shared state, no DOM effects

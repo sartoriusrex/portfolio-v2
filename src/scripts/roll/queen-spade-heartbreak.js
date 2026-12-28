@@ -873,13 +873,13 @@ async function playHand(token) {
     received = got[0];
     h.shoot = intent.map((on, s) => on && moonish(h.hands[s]));
     sfx.pass();
-    setMsg(
+    setNews(
       `${PLAYERS[passFrom(h.dir)].name} passed you ${listCards(received)}.`,
       true,
     );
   } else {
     h.shoot = intent;
-    setMsg(`Hand ${n}: a hold hand. Nobody passes.`, true);
+    setNews(`Hand ${n}: a hold hand. Nobody passes.`, true);
   }
 
   state = "playing";
@@ -899,7 +899,8 @@ async function playHand(token) {
       ({ card, fromRect } = await mine);
       check(token);
     } else {
-      if (seat !== 0) setMsg(`${PLAYERS[seat].name} is thinking…`);
+      if (seat !== 0 && performance.now() >= newsUntil)
+        setMsg(`${PLAYERS[seat].name} is thinking…`);
       await sleep(AI_MS * LEVEL[level].pace, token);
       card = seat === 0 ? aiPlay(0, h) : computerPlay(seat, h);
       fromRect = (
@@ -917,7 +918,7 @@ async function playHand(token) {
     if (!wasBroken && h.heartsBroken) {
       sfx.heartbreak();
       announce(`${said} Hearts are broken!`);
-      setMsg("💔 Hearts are broken!");
+      setNews("💔 Hearts are broken!");
     } else announce(said);
     await showPlay(seat, card, fromRect);
     check(token);
@@ -1193,7 +1194,15 @@ function quip(seat, text) {
 
 // ---------- rendering ----------
 
+// News stays readable: "… is thinking" doesn't replace it right away.
+const NEWS_MS = 1500;
+let newsUntil = 0;
+function setNews(text, say = false) {
+  setMsg(text, say);
+  newsUntil = performance.now() + NEWS_MS;
+}
 function setMsg(text, say = false) {
+  newsUntil = 0;
   msgEl.textContent = text;
   if (say) announce(text);
 }
