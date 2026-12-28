@@ -12,6 +12,7 @@ import { screenTaken, toast } from './fx.js';
 // keyboard): the short Lost Woods code would go off there by accident, so it is off.
 const ARROW_PAGES = new Set([
 	'banana-raptor-sprint',
+	'cosmic-dustbunny-roundup',
 	'crayon-static-easel',
 	'goat-chased-slalom',
 	'labyrinth-noodle-crawl',

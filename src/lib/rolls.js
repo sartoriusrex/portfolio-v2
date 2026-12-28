@@ -12,7 +12,7 @@ export const rolls = [
 	{ n: 7, slug: 'green-glass-terminal', title: 'C:\\>' },
 	{ n: 8, slug: 'strider-pixel-ranger', title: 'Strider' },
 	{ n: 9, slug: 'outraged-velvet-pasha', title: 'This is an outrage' },
-	{ n: 10, ...gameBySlug['paddle-fury-twentyone'] },
+	{ n: 10, slug: 'woodgrain-channel-three', title: 'Channel 3' },
 	{ n: 11, slug: 'velvet-thunder-trumpet', title: 'Exclusive footage' },
 	{ n: 12, slug: 'dial-up-time-capsule', title: 'The web, circa 2003' },
 	{ n: 13, slug: 'alphabet-kazoo-orchestra', title: 'Alphabet orchestra' },

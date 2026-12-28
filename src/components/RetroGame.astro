@@ -1,0 +1,415 @@
+---
+// The page of a retro game: title, levels, screen, buttons, scores. The script behind it is
+// src/scripts/roll/retro-game.js, which finds everything by the ids below (one game per page).
+import DesktopNote from './DesktopNote.astro';
+import LevelPicker from './LevelPicker.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+
+interface Props {
+	title: string;
+	/** One line under the title. */
+	tagline: string;
+	/** The canvas in its own pixels, and what a screen reader says about it. */
+	width: number;
+	height: number;
+	picture: string;
+	notes: { easy: string; medium: string; hard: string; impossible: string };
+	/** id, label, first value. The script's stats() fills them. */
+	stats: [string, string, string][];
+	/** On-screen buttons, a group per thumb. areas: CSS grid areas; buttons: [area and key, sign, name]. */
+	pads: { label: string; areas: string; buttons: [string, string, string][] }[];
+	/** Below an empty score list. */
+	empty: string;
+	/** The page of the machine it stands on. */
+	back: { href: string; text: string };
+	/** main and light: bright. dark: shadows and borders. deep: behind the buttons. */
+	colors: { main: string; light: string; dark: string; deep: string };
+}
+const { title, tagline, width, height, picture, notes, stats, pads, empty, back, colors } = Astro.props;
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+const look = `--rg-main:${colors.main};--rg-light:${colors.light};--rg-dark:${colors.dark};--rg-deep:${colors.deep};--rg-ratio:${width / height}`;
+---
+
+<style is:global set:html={fontFace}></style>
+<main class="rg" style={look}>
+	<h1 class="rg-title">{title}</h1>
+	<p class="rg-rules" id="rg-rules">{tagline}</p>
+	<p class="rg-controls"><slot name="controls" /></p>
+	<DesktopNote accent={colors.main} />
+	<LevelPicker accent={colors.main} notes={notes} />
+
+	<div class="rg-cabinet" id="rg-game" tabindex="0" aria-describedby="rg-rules rg-status">
+		<canvas id="rg-canvas" width={width} height={height} role="img" aria-label={`Game screen: ${picture}`}></canvas>
+
+		<div class="rg-overlay" id="rg-start">
+			<button type="button" class="rg-button" id="rg-start-button">Start</button>
+		</div>
+
+		<div class="rg-overlay" id="rg-paused" hidden>
+			<p class="rg-big">Paused</p>
+			<button type="button" class="rg-button" id="rg-resume-button">Resume</button>
+			<button type="button" class="rg-button rg-share" id="rg-restart-button">Restart</button>
+		</div>
+
+		<div class="rg-overlay" id="rg-over" hidden>
+			<p class="rg-big" id="rg-over-title">Game over</p>
+			<p class="rg-result" id="rg-result"></p>
+			<button type="button" class="rg-button" id="rg-again-button">Play again</button>
+			<button type="button" class="rg-button rg-share" id="rg-share-button">Share my score</button>
+		</div>
+	</div>
+
+	<div class="rg-pads" id="rg-pads">
+		{
+			pads.map((pad) => (
+				<div class="rg-pad" role="group" aria-label={pad.label} style={`grid-template-areas:${pad.areas}`}>
+					{pad.buttons.map(([key, sign, name]) => (
+						<button type="button" class="rg-arrow" style={`grid-area:${key}`} data-key={key} aria-label={name}>
+							{sign}
+						</button>
+					))}
+				</div>
+			))
+		}
+	</div>
+
+	<p class="rg-status" id="rg-status">
+		{stats.map(([id, label, value]) => <span>{label}: <strong id={`rg-${id}`}>{value}</strong></span>)}
+	</p>
+	<p class="roll-sr-only" id="rg-live" aria-live="polite"></p>
+	<p class="rg-tools">
+		<button type="button" class="rg-small" id="rg-sound" aria-pressed="true">Sound: on</button>
+		<button type="button" class="rg-small rg-touch-pause" id="rg-pause">Pause</button>
+	</p>
+
+	<section class="rg-scores" aria-labelledby="rg-scores-heading">
+		<h2 id="rg-scores-heading">Best scores</h2>
+		<ol id="rg-score-list"></ol>
+		<p class="rg-empty" id="rg-score-empty">No scores yet. {empty}</p>
+		<p class="rg-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
+	</section>
+	<p class="rg-note rg-back"><a href={back.href}>← {back.text}</a></p>
+</main>
+
+<style>
+	.rg {
+		width: min(100%, 560px);
+		margin: 0 auto;
+		padding: 16px 16px calc(72px + env(safe-area-inset-bottom, 0px));
+		color: #fefefe;
+		font-family: 'VT323', monospace;
+		font-size: 1.35rem;
+		line-height: 1.25;
+	}
+
+	.rg-title {
+		margin: 0.2em 0 0.1em;
+		font-size: clamp(2rem, 9vw, 3.4rem);
+		font-weight: 400;
+		line-height: 1;
+		color: var(--rg-main);
+		text-shadow:
+			3px 3px 0 var(--rg-dark),
+			6px 6px 0 var(--rg-deep);
+	}
+
+	.rg-rules {
+		margin: 0.4em 0 0.1em;
+		font-size: 1.5rem;
+		color: #fff700;
+	}
+
+	.rg-controls {
+		margin: 0 0 0.8em;
+		color: #acacac;
+	}
+
+	.rg-controls :global(kbd) {
+		padding: 0 0.3em;
+		border: 1px solid #7a8cff;
+		border-bottom-width: 3px;
+		border-radius: 3px;
+		font-family: inherit;
+		color: #fefefe;
+	}
+
+	.rg-cabinet {
+		position: relative;
+		width: min(100%, calc((100svh - 40px) * var(--rg-ratio)));
+		min-width: min(100%, 288px);
+		margin: 0 auto;
+		aspect-ratio: var(--rg-ratio);
+		border: 3px solid var(--rg-main);
+		box-shadow:
+			0 0 0 3px #05050c,
+			0 0 0 6px var(--rg-dark);
+		background: #05050c;
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.rg-cabinet:focus-visible {
+		outline: 3px solid #f5d300;
+		outline-offset: 8px;
+	}
+
+	canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+		cursor: pointer;
+	}
+
+	.rg-overlay {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3em;
+		padding: 8px;
+		text-align: center;
+		background: rgba(5, 5, 12, 0.62);
+	}
+
+	#rg-start {
+		justify-content: flex-end;
+		padding-bottom: 28%;
+		background: transparent;
+	}
+
+	.rg-overlay[hidden] {
+		display: none;
+	}
+
+
+	.rg-big {
+		margin: 0;
+		font-size: clamp(1.8rem, 9vw, 3.2rem);
+		line-height: 1;
+		color: #fff700;
+		text-shadow: 3px 3px 0 var(--rg-dark);
+	}
+
+	.rg-result {
+		margin: 0;
+		font-size: clamp(1.1rem, 4.4vw, 1.7rem);
+		line-height: 1.1;
+	}
+
+	.rg-button {
+		margin-top: 0.2em;
+		padding: 0.15em 0.9em 0.25em;
+		border: 3px solid #05050c;
+		box-shadow:
+			0 0 0 3px var(--rg-main),
+			5px 5px 0 3px var(--rg-dark);
+		background: #fff700;
+		color: #05050c;
+		font: inherit;
+		font-size: clamp(1.3rem, 5vw, 2rem);
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.rg-share {
+		margin-top: 8px;
+		font-size: clamp(1.1rem, 4vw, 1.5rem);
+	}
+
+	.rg-button:hover {
+		background: var(--rg-light);
+	}
+
+	.rg-button:active {
+		transform: translate(3px, 3px);
+		box-shadow:
+			0 0 0 3px var(--rg-main),
+			2px 2px 0 3px var(--rg-dark);
+	}
+
+	.rg-button:focus-visible,
+	.rg-small:focus-visible {
+		outline: 3px solid #fefefe;
+		outline-offset: 7px;
+	}
+
+	.rg-pads {
+		display: flex;
+		justify-content: center;
+		gap: 26px;
+		margin: 14px auto 0;
+	}
+
+	/* One group per thumb. */
+	.rg-pad {
+		display: grid;
+		grid-auto-columns: var(--key-w, 40px);
+		grid-auto-rows: var(--key-h, 34px);
+		gap: 6px;
+		touch-action: manipulation;
+	}
+
+	.rg-arrow {
+		padding: 0;
+		border: 2px solid var(--rg-dark);
+		border-bottom-width: 5px;
+		border-radius: 6px;
+		background: var(--rg-deep);
+		color: var(--rg-light);
+		font-size: 1.3rem;
+		cursor: pointer;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.rg-arrow:active {
+		border-bottom-width: 2px;
+		background: var(--rg-dark);
+	}
+
+	.rg-arrow:focus-visible {
+		outline: 3px solid #fefefe;
+		outline-offset: 3px;
+	}
+
+	.rg-status {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.2em 1em;
+		margin: 0.9em 0 0;
+		font-size: 1.5rem;
+	}
+
+	.rg-status strong {
+		font-weight: 400;
+		color: var(--rg-light);
+	}
+
+	.rg-tools {
+		margin: 0.4em 0 0;
+		text-align: right;
+	}
+
+	.rg-small {
+		padding: 0.05em 0.6em;
+		border: 2px solid #7a8cff;
+		background: transparent;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.rg-small:hover {
+		border-color: var(--rg-dark);
+	}
+
+	.rg-scores {
+		margin-top: 1.2em;
+		padding: 0.6em 1em 0.8em;
+		border: 2px dashed #652ec7;
+	}
+
+	.rg-scores h2 {
+		margin: 0 0 0.3em;
+		font-size: 1.7rem;
+		font-weight: 400;
+		color: var(--rg-main);
+	}
+
+	.rg-scores ol {
+		margin: 0;
+		padding-left: 1.6em;
+	}
+
+	.rg-scores li::marker {
+		color: #7a8cff;
+	}
+
+	.rg-empty,
+	.rg-note {
+		margin: 0.3em 0 0;
+		color: #acacac;
+	}
+
+	.rg-back {
+		margin-top: 1.6rem;
+		text-align: center;
+	}
+
+	.rg-back a {
+		color: var(--rg-light);
+	}
+
+	.rg-empty[hidden] {
+		display: none;
+	}
+
+	.rg-note {
+		font-size: 1.1rem;
+	}
+
+	/* Phones held sideways: keep text clear of the notch (0 elsewhere). */
+	.rg {
+		padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+	}
+
+	/* Phones have no Esc key: a Pause button, shown only on touch screens mid-run. */
+	.rg-touch-pause {
+		display: none;
+	}
+
+	@media (pointer: coarse) {
+		.rg-pad {
+			--key-w: clamp(48px, 16vw, 60px);
+			--key-h: 50px;
+		}
+
+		.rg-pads {
+			gap: 14px;
+		}
+
+		.rg-pads:has(.rg-pad + .rg-pad) {
+			justify-content: space-between;
+		}
+
+		:global(html[data-quiet]) .rg-touch-pause {
+			display: inline-block;
+		}
+
+		.rg-small {
+			min-height: 44px;
+		}
+	}
+
+	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+		/* Sideways phone: the whole screen fits the height. */
+		.rg-cabinet {
+			min-width: 0;
+			width: calc((100svh - 24px) * var(--rg-ratio));
+		}
+
+		/* The buttons beside it, under the thumbs. */
+		:global(html[data-quiet]) .rg-pad {
+			--key-w: 44px;
+			--key-h: 48px;
+			position: fixed;
+			z-index: 5;
+			top: 50%;
+			right: max(12px, env(safe-area-inset-right, 0px));
+			transform: translateY(-50%);
+		}
+
+		:global(html[data-quiet]) .rg-pad:has(+ .rg-pad) {
+			right: auto;
+			left: max(12px, env(safe-area-inset-left, 0px));
+		}
+	}
+</style>

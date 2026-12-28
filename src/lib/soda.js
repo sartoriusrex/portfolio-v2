@@ -18,12 +18,14 @@ const PADDLE = 'paddle-fury-twentyone';
 const SLALOM = 'goat-chased-slalom';
 const NOODLE = 'labyrinth-noodle-crawl';
 const CRUMBS = 'moonlit-larder-scamper';
+const BUNNIES = 'cosmic-dustbunny-roundup';
 const HEARTS = 'queen-spade-heartbreak';
 const SOLITAIRE = 'velvet-deck-patience';
 
 /** What each buff does in each game. No entry: nothing. @type {Record<string, Record<string, string>>} */
 export const SODA_EFFECTS = {
 	Reflexes: {
+		[BUNNIES]: 'the bunnies and the sock are 12% slower',
 		[CRUMBS]: 'the cats are 12% slower',
 		[NEBULA]: 'aliens and their bullets 12% slower',
 		[RAPTOR]: 'everything comes at you 12% slower',
@@ -33,6 +35,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'the clock runs 12% slower',
 	},
 	Toughness: {
+		[BUNNIES]: 'the first hit doesn’t hurt',
 		[CRUMBS]: 'the first cat that gets you doesn’t hurt',
 		[NEBULA]: 'the first hit bounces off your ship',
 		[RAPTOR]: 'the first hit doesn’t hurt',
@@ -42,6 +45,7 @@ export const SODA_EFFECTS = {
 		[HEARTS]: 'up to 5 points off every hand you sip through',
 	},
 	Pep: {
+		[BUNNIES]: 'you turn and fly 10% faster',
 		[CRUMBS]: 'the mouse is 10% faster',
 		[NEBULA]: 'your ship is 10% faster',
 		[RAPTOR]: 'you jump a little higher',
@@ -50,6 +54,7 @@ export const SODA_EFFECTS = {
 		[NOODLE]: 'the noodle is 10% faster. Good luck',
 	},
 	'Big Gulp': {
+		[BUNNIES]: 'your shots are bigger',
 		[CRUMBS]: 'you eat crumbs from one step away',
 		[NEBULA]: 'the aliens are easier to hit',
 		[RAPTOR]: 'you grab fruit from further away',
@@ -58,6 +63,7 @@ export const SODA_EFFECTS = {
 		[NOODLE]: 'you eat snacks from one step away',
 	},
 	Refresh: {
+		[BUNNIES]: '10% more points',
 		[CRUMBS]: '10% more points',
 		[NEBULA]: '10% more points',
 		[RAPTOR]: 'every second counts 10% more',
@@ -68,6 +74,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'your time counts 10% less',
 	},
 	'Good Health': {
+		[BUNNIES]: 'one more try when your lives are gone',
 		[CRUMBS]: 'one more try when your lives are gone',
 		[NEBULA]: 'one lost ship is free',
 		[RAPTOR]: 'the hit that would end your run doesn’t',
@@ -77,6 +84,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'on hard: one more time through the stock',
 	},
 	Luck: {
+		[BUNNIES]: 'some bunnies are golden and count double',
 		[CRUMBS]: 'some crumbs count double',
 		[NEBULA]: 'some aliens are worth double',
 		[RAPTOR]: 'more fruit trees',
@@ -86,6 +94,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'your next deal is a kind one',
 	},
 	'Big Burp': {
+		[BUNNIES]: 'the first hit gets burped away, with everything near you',
 		[CRUMBS]: 'the first cat that gets you is burped home, with the others around you',
 		[NEBULA]: 'the first hit gets burped away, with everything near you',
 		[RAPTOR]: 'the first hit gets burped away, with everything near you',
@@ -96,6 +105,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'one burp turns a card over in every pile',
 	},
 	'Second Wind': {
+		[BUNNIES]: 'you’re safe for 2 seconds longer after a lost life',
 		[CRUMBS]: 'you’re safe for 2 seconds after a lost life',
 		[NEBULA]: 'a new ship is safe for 2 seconds longer',
 		[RAPTOR]: 'nothing hurts for 2 seconds after a hit',
@@ -103,6 +113,7 @@ export const SODA_EFFECTS = {
 		[SLALOM]: 'you’re safe for 2 seconds longer after a crash',
 	},
 	'Sharp Eyes': {
+		[BUNNIES]: 'you see where your shots will go',
 		[CRUMBS]: 'you see where every cat wants to go',
 		[NEBULA]: 'you see where the bullets will come down',
 		[RAPTOR]: 'you run further back and see more',
@@ -113,6 +124,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'you see the next card in the stock',
 	},
 	'Sour Face': {
+		[BUNNIES]: 'the sock shoots further off the mark',
 		[CRUMBS]: 'the cats take a wrong turn now and then',
 		[NEBULA]: 'every third alien forgets to shoot',
 		[RAPTOR]: 'whatever flies misses you more often',
@@ -121,6 +133,7 @@ export const SODA_EFFECTS = {
 		[HEARTS]: 'the others play a random card now and then',
 	},
 	[COLA_BUFF]: {
+		[BUNNIES]: 'a slower vacuum cleaner, 10% fewer points, and hiccups',
 		[CRUMBS]: 'a slower mouse, 10% fewer points, and hiccups',
 		[NEBULA]: 'a slower ship that’s easier to hit, 10% fewer points, and hiccups',
 		[RAPTOR]: 'lower jumps, easier to hit, 10% less for every second, and hiccups',

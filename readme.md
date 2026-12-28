@@ -53,7 +53,7 @@ npm run build     # static site into dist/
 npm run preview   # serve dist/
 npm run check     # astro check: type-checks .astro files and JSDoc'd JS
 npm run check:knot  # proves that the labyrinth can be solved
-npm run check:crumbs # the mazes of Midnight Crumbs, and how far a bot gets on every level
+npm run check:games # a bot plays the retro games: mazes, rules, and how far it gets on every level
 npm run check:cheats # the names in cheats.js match the effects in cheat-effects.js
 ```
 
@@ -85,6 +85,7 @@ src/
     AudioUnlock.astro   makes Web Audio work on phones (iOS above all), inline in every <head>
     DesktopNote.astro   "Best played on a computer with a keyboard" note on the games
     RollDie.astro       the blue d20 that rolls; CornerDie.astro puts it in the corner of the inventory and the shop
+    RetroGame.astro     the page of a retro game (title, screen, buttons, scores); its script is roll/retro-game.js
     LevelPicker.astro   easy / medium / hard / impossible above the games, and the prize box
     Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
   lib/              shared state, no DOM effects
@@ -195,7 +196,7 @@ The slots are `src/lib/rolls.js`:
 | 7 | green-glass-terminal | C:\> | DOS terminal: riddles, questions, jokes |
 | 8 | strider-pixel-ranger | Strider | pixel art |
 | 9 | outraged-velvet-pasha | This is an outrage | Donut, a grumpy Persian cat in ASCII |
-| 10 | paddle-fury-twentyone | Paddle Fury | **game** |
+| 10 | woodgrain-channel-three | Channel 3 | an old console: Paddle Fury and Dust Bunnies |
 | 11 | velvet-thunder-trumpet | Exclusive footage | rickroll |
 | 12 | dial-up-time-capsule | The web, circa 2003 | old-web link list |
 | 13 | alphabet-kazoo-orchestra | Alphabet orchestra | keyboard synth |
@@ -503,6 +504,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Goat Slalom | 2,500 m | a Goat nobody outruns |
 | Noodle Maze | 100 snacks | the noodle never stops growing |
 | Midnight Crumbs | clear maze 5 | cats almost twice as fast as you |
+| Dust Bunnies | clear room 5 | every bunny flies at you |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -555,6 +557,7 @@ the visitor has found):
 | Goat Slalom | fly over trees, no crashes |
 | Noodle Maze | pass through walls |
 | Midnight Crumbs | always huge, no lost lives |
+| Dust Bunnies | faster shots that go through, no lost lives |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -747,6 +750,7 @@ our own.
 | SkiFree | Goat Slalom (the chaser) |
 | Pong, Galaga-style shooters, Snake, Klondike, Hearts | the games |
 | Pac-Man (dots, a chase, tables turned) | Midnight Crumbs: our own mouse, cats and mazes |
+| Asteroids (what you hit falls apart) | Dust Bunnies: our own vacuum cleaner, fluff and sock |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
 | Speed (the bus that must stay above 50) | the bomb on the 2003 links page |
@@ -955,7 +959,7 @@ each script's end for what it offers):
 | Goat Slalom | `gcsDebug` |
 | Solitaire | `solDebug` (`nearWin()`, `deal(seed)`, `setState`, …) |
 | Noodle Maze | `nmDebug` |
-| Midnight Crumbs | `mlcDebug` |
+| Midnight Crumbs and later retro games | `retroDebug` (`run`, `skip(seconds)`, and what the game adds) |
 
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
@@ -987,7 +991,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | When you… | …also update |
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
-| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade it also needs a show in `roll/sticky-carpet-tokens.js`, on the desktop an icon); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; only if it counts towards Deus Mode (new ones don't): `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade and on the console it also needs a show and colors (`roll/sticky-carpet-tokens.js`, `roll/woodgrain-channel-three.js`, and their pages), on the desktop an icon); a retro game gets most of the rest of this row from `<RetroGame>` and `retroGame()` (`roll/retro-game.js`), keeps its rules in a file without a page (`retro-rules.js`) and has a bot in `scripts/` (`check:games`); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; only if it counts towards Deus Mode (new ones don't): `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |

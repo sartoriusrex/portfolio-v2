@@ -1,0 +1,60 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="cosmic-dustbunny-roundup"
+	description="Dust Bunnies: a tiny vacuum cleaner, a room without walls, and fluff that falls apart into more fluff."
+	about="Dust Bunnies: you are a small flying vacuum cleaner, and it is set to blow. Press Start (or Enter). Turn with the left and right arrow keys (or A and D), fly with up (or W), shoot with Space (hold it to keep shooting). Down (or S) is a sneeze: it throws you somewhere else in the room, and nobody knows where. A big bunny (20 points) falls apart into two middle ones (50), and those into two small ones (100). Whatever leaves on one side comes back on the other, you too. Now and then a lost sock floats through and shoots its buttons at you: 200 points, or 500 for the small one, which aims better. Clear the room to get to the next one: one more bunny, a bit faster. Pick a level first: easy (5 lives), medium (3), hard (3; clear 5 rooms to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="Dust Bunnies"
+		tagline="Shoot the fluff. It falls apart. Then shoot that, too."
+		width={256}
+		height={208}
+		picture="a dark room without walls, seen from above. Striped balls of fluff with rabbit ears drift through it, and a small red vacuum cleaner flies between them. Score, lives and room number are written below the game."
+		notes={{
+			easy: 'Five lives, two slow bunnies to begin with.',
+			medium: 'Three lives, three bunnies to begin with.',
+			hard: 'Three lives, faster bunnies, and a sock that can aim. Clear 5 rooms to win.',
+			impossible: 'One life. Nobody lasts much more than a minute.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['room', 'Room', '1'],
+		]}
+		pads={[
+			{
+				label: 'Turn',
+				areas: "'left right'",
+				buttons: [
+					['left', '↺', 'Turn left'],
+					['right', '↻', 'Turn right'],
+				],
+			},
+			{
+				label: 'Fly, shoot and sneeze',
+				areas: "'sneeze up fire'",
+				buttons: [
+					['sneeze', '🤧', 'Sneeze: jump somewhere else'],
+					['up', '▲', 'Fly'],
+					['fire', '●', 'Shoot'],
+				],
+			},
+		]}
+		empty="Dust never sleeps."
+		back={{ href: '/woodgrain-channel-three.html', text: 'Back to the console' }}
+		colors={{ main: '#ff8fc8', light: '#8fe8ff', dark: '#5a4fc0', deep: '#241c4a' }}
+	>
+		<Fragment slot="controls">
+			Turn: <kbd>←</kbd> <kbd>→</kbd>. Fly: <kbd>↑</kbd>. Shoot: <kbd>Space</kbd>. Sneeze somewhere else: <kbd>↓</kbd>. Pause: <kbd>Esc</kbd>. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> works, too.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/cosmic-dustbunny-roundup.js';
+</script>
