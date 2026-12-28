@@ -232,6 +232,7 @@
 }
 
 #container--egg-hatcher {
+	position: relative;
 	width: 100%;
 	margin: 0;
 	padding: 0;
@@ -256,7 +257,6 @@
 
 @media screen and (min-width: $small) {
 	#container--egg-hatcher {
-		position: static;
 
 		svg {
 			position: static;
@@ -345,4 +345,15 @@
 			transform: scaleX(-1);
 		}
 	}
+}
+
+// The seven-star ball, on the ground next to the egg (contact-question.js).
+.ball-spot {
+	position: absolute;
+	left: 50%;
+	bottom: 26px;
+	width: 44px;
+	height: 44px;
+	margin-left: -22px;
+	line-height: 0;
 }

@@ -91,7 +91,8 @@ src/
     achievements.js   Olympus: page secrets, games played/won, terminal, the Deus unlock
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
-    inventory.js      things the visitor carries (the giant needle, the golden d20)
+    inventory.js      things the visitor carries (the giant needle, the golden d20, the dragon balls and what they bring)
+    balls.js          the seven dragon balls: where they are, and the wish
     d20.js            the golden d20 and its free cheat code
     gas.js            what the VX gas on the Nyquist page does to you
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
@@ -118,6 +119,7 @@ src/
       touch.js          isTouch, bringIntoView, wireTouchPause
       share.js          shareScore(): share sheet or clipboard
       fullscreen.js     full screen from inside a gesture, fails quietly
+      golden-paddle.js  the Golden Paddle of Shenron: drawing and 🏓 score mark
       slow-mark.js      the green "⏱SLOW" HUD badge and the ⏱ score mark
       eggs/sfx.js       tiny synthesized sounds for the quieter pages' secrets
     secrets/          site-wide secrets (main site AND Roll pages)
@@ -139,6 +141,8 @@ src/
       black-cat.js      the cat that crosses main pages twice (main pages only)
       pad-codes.js      the codes with arrows, A and B (keyboard, swipes, the T box's pad and text)
       smart-roll.js     the golden d20 (bottom right): the Roll pages the visitor has been to
+      ball.js           one dragon ball: ballButton(n), or data-ball="n" + placeBalls()
+      scenes/dragon.js  the dragon and the three wishes (picture: dragon-art.js, voice: dragon-roar.js)
       copy-code.js      click a revealed code to copy it; the T box wiggles and glows
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare
@@ -269,7 +273,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.bulletTime` | `{until}` / `{paused: msLeft}` / `{ended}` | `lib/bullet-time.js` |
 | `secrets.cheats` | `[names]` of cheats used (badge) | `lib/cheat-log.js`, `konami.js` |
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
-| `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`) | `lib/inventory.js` |
+| `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`, `ball1`–`ball7`, `paddle`, `riches`) | `lib/inventory.js` |
+| `secrets.wish` | `{kind: 'safe'\|'paddle'\|'riches', paid?}` what the dragon granted | `lib/balls.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
@@ -533,7 +538,7 @@ things or it won't see them:
 
 - `data-secret="label"`: a page secret (green dashed, "secret · label").
 - `data-cheat-hint="…"`: a hint button (cyan dotted, "hint"), automatically.
-- `data-reveal="hint"`: a hint spot with its own script (the four-star ball, the
+- `data-reveal="hint"`: a hint spot with its own script (the dragon balls, the
   Contact tape and tape player, the duel ticker).
 - `data-reveal="hidden-text"`: a hint line that is hidden or invisible (pink, "hidden
   text"; while revealed it gets a readable color, if it is rendered at all): the Raptor
@@ -587,6 +592,17 @@ Critical Hit page and the user directory (`secrets/smart-roll.js`) and lists the
 has been to. Any button with `data-smart-roll` opens the same list (`smart_roll.exe` on the System alert
 desktop). Not in the labyrinth: it would be an easy way out. `/?d20` starts one click below HI.
 
+**The seven dragon balls** (`dragon-balls`, `lib/balls.js` has the list): 1 is the "o" of "The Change
+Log", 2 lies under the liquid of Liquid neon (top left), 3 in the zero of the 404, 4 on the home arcade,
+5 among Pixel Smudge's colors, 6 in the Recycle Bin (the thumbnail of
+`bulma-vegeta-fan-art.gif`), 7 rolls out of Contact's egg. Picking one up sets it on fire (blue, a hint to `kaioken`) and puts it in the inventory. All seven bring the dragon
+(`secrets/scenes/dragon.js`): one wish, then the balls are gone until "Reset my progress".
+Invincibility is the shield for a day (also in the adventure). The Golden Paddle does something in every
+game (`helpFor().goldenPaddle()`; scores get `gold: true` and a 🏓) and waits in the adventure's next inn
+(`story/paddle.js`). Riches are 99,999 gold for the next adventure. Neither the `iddt` map nor
+`secrets.txt` says where the balls are. `?dragon` on any page with cheat codes brings
+the dragon right away and forgets an earlier wish. The admin page has buttons for the same.
+
 **Main-site extras:** the home arcade's night mode (midnight to 4 a.m. local;
 `/?night=1` or `?night=0` forces it), the arcade's Roll hint card,
 the About page's red eyes (Roll hint), the Cat Facts box.
@@ -605,7 +621,7 @@ Mechanisms:
   and no link; a title in `*asterisks*` is shown in italics. The card never points at the T box: visitors
   should discover it themselves. Use `data-cheat-hint`, **not** `data-hint`: plain `data-hint` belongs to the
   paint page's tool tooltips (Pixel Smudge) and must not open a hint card.
-- **Interactive props** with their own scripts: the four-star ball (`Hero.astro`, blue
+- **Interactive props** with their own scripts: the dragon balls (`secrets/ball.js`, blue
   flames, no text) and the Contact tape deck (`src/scripts/tape-deck.js`).
 - **Console lines** (`console.log` in a page script, `src/scripts/secrets/white-rabbit.js`,
   or a Roll page's `about` prop).
@@ -614,7 +630,7 @@ Mechanisms:
 
 | Code | Where |
 |------|-------|
-| `kaioken` | Home: the tiny four-star ball on the arcade cabinet (`Hero.astro`); clicking it engulfs it in blue flames, no text |
+| `kaioken` | the seven dragon balls (`secrets/ball.js`): clicking one engulfs it in blue flames, no text |
 | `bullettime` | console "Wake up, Crawler. Follow the white rabbit." on Home and About (`white-rabbit.js`) + the white ASCII rabbit in the About night scene ("…I can dodge bullets…") |
 | `iwanttoplayagame` | Contact: drag the cassette tape (end of the "answer a quick question" line) into the tape player under the arrow → "Wanna play a game?"; a plain click on the tape says "Play me" (`tape-deck.js`) |
 | `xyzzy` | terminal: `DIR` lists `ADVENT.TXT`; `TYPE ADVENT.TXT`, `ADVENT`, `PLUGH` |
@@ -651,7 +667,7 @@ our own.
 | GTA San Andreas (`hesoyam`) | cheat, Raptor hint |
 | Age of Empires (`howdoyouturnthison`) | hot-rod cheat |
 | Mortal Kombat (`abacabb`, FATALITY) | finishing moves |
-| Dragon Ball Z (Kaio-ken, King Kai, four-star ball, "over 9000") | `kaioken` + home hint |
+| Dragon Ball Z (Kaio-ken, King Kai, the seven balls, the dragon and his wishes, "over 9000") | `kaioken` + `dragon-balls` |
 | Saw ("I want to play a game") | `iwanttoplayagame` + the Contact tape deck |
 | The Matrix (white rabbit, bullet time, "I can dodge bullets") | `bullettime` + its hints, terminal mode (digital rain, the black cat) |
 | Dungeon Crawler Carl ("Crawler", Donut, Mongo, `glurpglurp`) | home console, the outrage page, cheat |
@@ -864,7 +880,7 @@ each script's end for what it offers):
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
 `?ambient=starship|chomper|scare` (Roll pages), `/?night=1|0` (home),
-`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, `/?d20`, and the admin page's Deus Mode switch.
+`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, `/?d20`, `/?dragon`, and the admin page's Deus Mode switch.
 
 ## Copy and content conventions
 
@@ -891,7 +907,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | When you… | …also update |
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
-| add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |

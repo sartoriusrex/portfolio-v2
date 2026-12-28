@@ -5,11 +5,19 @@
 //   needle   the giant hypodermic needle from the Nyquist page. Used up by the
 //            VX gas on the same page (gas.js).
 //   d20      the golden d20, won on the home page's arcade (d20.js). Kept for good.
+//   ball1-7  the dragon balls (balls.js). Gone once the dragon has granted the wish:
+//   paddle, riches   two of the three wishes. Kept for good.
 
 const KEY = 'secrets.inventory';
 
 /** Every item, and what the Critical Hit page calls it. @type {Record<string, string>} */
-export const ITEMS = { needle: 'Giant hypodermic needle', d20: 'Golden d20' };
+export const ITEMS = {
+	needle: 'Giant hypodermic needle',
+	d20: 'Golden d20',
+	...Object.fromEntries(['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'].map((n, i) => [`ball${i + 1}`, `${n}-star ball`])),
+	paddle: 'The Golden Paddle of Shenron',
+	riches: 'riches: a fat pile of gold',
+};
 
 // With storage blocked, things last until the page is left.
 let pockets = [];

@@ -460,6 +460,9 @@ const fourZeroFourShadow = document.querySelector('.container--404shadow svg');
 
 const fourZeroFourAnimation = gsap.timeline({ repeat: -1 });
 
+// The three-star dragon ball lies in the zero and bobs along (404.astro).
+const zeroAndBall = [fourZeroFour[1], document.querySelector('.in-zero')].filter(Boolean);
+
 export const animate404 = function () {
     return (
         fourZeroFourAnimation
@@ -476,8 +479,8 @@ export const animate404 = function () {
             })
             .to(fourZeroFour[0], numbersStart, 'start')
             .to(fourZeroFour[0], numbersEnd, 'start+=2')
-            .to(fourZeroFour[1], numbersStart, 'start+=.5')
-            .to(fourZeroFour[1], numbersEnd, 'start+=2.5')
+            .to(zeroAndBall, numbersStart, 'start+=.5')
+            .to(zeroAndBall, numbersEnd, 'start+=2.5')
             .to(lastFour, numbersStart, 'start+=1')
             .to(lastFour, numbersEnd, 'start+=3')
 

@@ -187,7 +187,9 @@ const quietWatch = new MutationObserver(placeSoon);
 function fmt(ms) {
 	if (!Number.isFinite(ms)) return '∞';
 	const s = Math.ceil(ms / 1000);
-	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+	const min = Math.floor(s / 60);
+	const sec = String(s % 60).padStart(2, '0');
+	return min < 60 ? `${min}:${sec}` : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}:${sec}`;
 }
 
 const item = (b) => el?.querySelector(`[data-badge='${b.id}']`);

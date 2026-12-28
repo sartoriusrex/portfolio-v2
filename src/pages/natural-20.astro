@@ -214,7 +214,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			// Hall of Fame: the best score from each game's own list.
 			// low: true where a lower score is better (time to win, points taken).
 			// lost: how a game that wasn't won reads (only when there is no win to show).
-			type Run = { score: number; at: number; deus?: boolean; slow?: boolean; lost?: boolean; quit?: boolean; cards?: number; level?: string; games?: number[]; won?: boolean; tricks?: number };
+			type Run = { score: number; at: number; deus?: boolean; slow?: boolean; gold?: boolean; lost?: boolean; quit?: boolean; cards?: number; level?: string; games?: number[]; won?: boolean; tricks?: number };
 			const GAMES: { slug: string; name: string; show: (n: number, e: Run) => string; low?: boolean; lost?: (e: Run) => string }[] = [
 				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n.toFixed(1)} s` },
 				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n, e) => (e.games ? `${e.won ? 'won' : 'lost'} ${e.games.join('–')}` : n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
@@ -272,10 +272,10 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					name.setAttribute('aria-label', 'A game you have not found yet');
 				}
 				const score = document.createElement('td');
-				// ⚡ = made in Deus Mode, with a little divine help; ⏱ = in Bullet Time.
+				// ⚡ = made in Deus Mode, with a little divine help; ⏱ = in Bullet Time; 🏓 = with the Golden Paddle.
 				score.textContent = top ? (top.lost && g.lost ? g.lost(top) : g.show(top.score, top)) : '–';
-				if (top) score.append(levelMark(top), (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : ''));
-				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time'].filter(Boolean);
+				if (top) score.append(levelMark(top), (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') + (top.gold ? ' 🏓' : ''));
+				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time', top?.gold && 'the Golden Paddle'].filter(Boolean);
 				if (helps.length) score.title = `Made in ${helps.join(' and ')}`;
 				const when = document.createElement('td');
 				when.textContent = top ? new Date(top.at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'not played';
@@ -290,9 +290,13 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 
 			// What the visitor carries: icon, name, how many. The pictures are only fetched for
 			// things that are there; the list doesn't wait for them.
+			const svg = (html: string) => document.createRange().createContextualFragment(html).firstElementChild as Element;
 			const PICTURES: Record<string, () => Promise<Element>> = {
 				needle: async () => (await import('../scripts/secrets/scenes/needle.js')).needlePicture(),
-				d20: async () => document.createRange().createContextualFragment(d20Svg(true)).firstElementChild as Element,
+				d20: async () => svg(d20Svg(true)),
+				paddle: async () => svg((await import('../scripts/secrets/prize-art.js')).paddleSvg()),
+				riches: async () => svg((await import('../scripts/secrets/prize-art.js')).goldSvg()),
+				...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`ball${n}`, async () => svg((await import('../scripts/secrets/ball.js')).ballSvg(n))])),
 				token: async () => {
 					const { drawCoin, N } = await import('../scripts/knot/token-drop.js');
 					const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
@@ -734,6 +738,12 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				stroke: #ffc928;
 				fill: #ffc928;
 				filter: drop-shadow(0 0 4px #ffb300);
+			}
+			.things :is(.pixels, .d-ball__ball) {
+				width: 40px;
+				height: 40px;
+				stroke: none;
+				filter: none;
 			}
 			.things .coin {
 				width: 44px;

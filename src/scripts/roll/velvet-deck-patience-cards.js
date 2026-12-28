@@ -95,17 +95,20 @@ function faceSvg(id) {
 	);
 }
 
-function backSvg() {
+/** @param {[string, string, string, string]} c ground, dots, edge, frame */
+function backSvg([ground, dots, edge, frame]) {
 	const star = ['...X...', '..XXX..', '.XX.XX.', 'XX...XX', '.XX.XX.', '..XXX..', '...X...'];
 	return svg(
 		'<defs><pattern id="p" width="6" height="6" patternUnits="userSpaceOnUse">' +
-			'<rect width="6" height="6" fill="#33135C"/><rect x="2" y="2" width="2" height="2" fill="#DE38C8"/></pattern></defs>' +
-			'<rect x=".5" y=".5" width="49" height="69" rx="3.5" fill="#05050C" stroke="#FF3CF0"/>' +
-			'<rect x="4" y="4" width="42" height="62" fill="url(#p)" stroke="#00FFFF"/>' +
+			`<rect width="6" height="6" fill="${ground}"/><rect x="2" y="2" width="2" height="2" fill="${dots}"/></pattern></defs>` +
+			`<rect x=".5" y=".5" width="49" height="69" rx="3.5" fill="#05050C" stroke="${edge}"/>` +
+			`<rect x="4" y="4" width="42" height="62" fill="url(#p)" stroke="${frame}"/>` +
 			`<g shape-rendering="crispEdges"><rect x="13" y="23" width="24" height="24" fill="#05050C"/>` +
 			`<g fill="#FFF700">${px(star, 14.5, 24.5, 3)}</g></g>`,
 	);
 }
 
 export const FACE_URLS = Array.from({ length: 52 }, (_, id) => url(faceSvg(id)));
-export const BACK_URL = url(backSvg());
+export const BACK_URL = url(backSvg(['#33135C', '#DE38C8', '#FF3CF0', '#00FFFF']));
+/** For whoever has the Golden Paddle of Shenron. For show. */
+export const GOLD_BACK_URL = url(backSvg(['#8a5208', '#ffc928', '#ffd84a', '#fff2a0']));

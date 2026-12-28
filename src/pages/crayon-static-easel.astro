@@ -191,6 +191,8 @@ const COLORS = [
 				<div class="ps-palette" role="toolbar" aria-label="Colors. Enter picks the primary color, Shift+Enter the secondary." id="ps-palette">
 					{
 						COLORS.map(([hex, name], i) => (
+							<>
+							{i === 25 && <span class="ps-ball" data-ball="5" />}
 							<button
 								type="button"
 								class="ps-swatch"
@@ -202,6 +204,7 @@ const COLORS = [
 								aria-pressed={i === 0 ? 'true' : 'false'}
 								tabindex={i === 0 ? 0 : -1}
 							/>
+							</>
 						))
 					}
 					<button
@@ -567,6 +570,22 @@ const COLORS = [
 			inset 0 0 0 2px #000;
 	}
 
+	/* The five-star dragon ball lies in the one cell that has no color (secrets/ball.js). */
+	.ps-ball {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-width: 0;
+		line-height: 0;
+	}
+	.ps-ball:not(:global(.has-ball)) {
+		display: none;
+	}
+	.ps-ball :global(.d-ball.d-ball.d-ball) {
+		width: 22px;
+		height: 22px;
+	}
+
 	/* The odd one out gets a tiny pair of horns. */
 	.ps-swatch--goat {
 		position: relative;
@@ -731,3 +750,8 @@ const COLORS = [
 		}
 	}
 </style>
+
+<script>
+	import { placeBalls } from '../scripts/secrets/ball.js';
+	placeBalls();
+</script>

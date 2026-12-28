@@ -1,6 +1,7 @@
 import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
+import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
@@ -10,7 +11,7 @@ import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, onShieldChange } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, onShieldChange, goldenPaddle } = helpFor(() => level);
 
 /*
 	Noodle Maze: a grid snake (a neon noodle) inside a maze of glowing walls, on a
@@ -605,7 +606,7 @@ let goatTimer = 0;
 let lastScore = 0;
 
 function newRun() {
-	const run = { score: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false, won: false, deus: false };
+	const run = { score: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false, won: false, deus: false, gold: false, broke: null };
 	enterLevel(run, 1, START_LENGTH);
 	return run;
 }
@@ -700,6 +701,12 @@ function update(dt) {
 	}
 }
 
+/** The Golden Paddle of Shenron breaks through one wall per run, however thick, but never out of the maze. */
+function breaksWall(head, x, y) {
+	if (!s.gold || x < 1 || y < 1 || x >= COLS - 1 || y >= ROWS - 1 || !isWall(s.maze, x, y)) return false;
+	return !s.broke || (s.broke.x === head.x && s.broke.y === head.y);
+}
+
 function step() {
 	if (s.queue.length) {
 		const next = s.queue.shift();
@@ -715,6 +722,17 @@ function step() {
 	// The tail moves out of the way this step unless we're eating.
 	const bodyToCheck = eating ? s.body : s.body.slice(0, -1);
 	const hitsSelf = bodyToCheck.some((b) => b.x === nx && b.y === ny);
+	if (!deus && !hitsSelf && breaksWall(head, nx, ny)) {
+		// The hole stays until the next maze. (A copy: the mazes are used again.)
+		const rows = s.maze.rows.map((r, y) => (y === ny ? r.slice(0, nx) + '.' + r.slice(nx + 1) : r));
+		if (!s.broke) {
+			sfx.crash();
+			announce('The Golden Paddle broke through the wall. It will not work twice.');
+		}
+		s.maze = { ...s.maze, rows };
+		s.broke = { x: nx, y: ny };
+		s.flash = 0.25;
+	} else if (s.broke) s.broke = { x: -1, y: -1 }; // out on the other side: coming back into the hole breaks nothing more
 	if (!deus && (isWall(s.maze, nx, ny) || hitsSelf)) {
 		s.crashed = { x: nx, y: ny, wall: isWall(s.maze, nx, ny) };
 		if (!sim) sfx.crash();
@@ -883,9 +901,11 @@ function start() {
 	bringIntoView(game, pad);
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
+	s.gold = goldenPaddle();
 	announce(
 		`Go! Level 1: ${s.maze.name}. Steer with the arrow keys, W A S D, swipes, or the arrow buttons.` +
-			(s.deus ? ' Deus Mode active: you pass through walls, yourself, and the edges.' : ''),
+			(s.deus ? ' Deus Mode active: you pass through walls, yourself, and the edges.' : '') +
+			(s.gold ? ' You hold the Golden Paddle: it breaks through one wall.' : ''),
 	);
 	updateText();
 	loop();
@@ -1077,6 +1097,7 @@ function drawNoodle() {
 
 function render() {
 	ctx.drawImage(wallLayer(s.maze), 0, 0);
+	if (s.gold && !s.broke) drawPaddle(ctx, 2, 2);
 	if (s.food) {
 		const f = SNACKS[s.food.kind];
 		const bob = !motionIsOff() && state === 'running' && Math.floor(s.t * 3) % 2 ? -1 : 0;
@@ -1146,7 +1167,7 @@ function save(list) {
 
 function recordScore(score, deus = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }) });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(s.gold && { gold: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
@@ -1167,6 +1188,7 @@ function renderScores() {
 			li.textContent = `${e.score} snack${e.score === 1 ? '' : 's'}, ${when(e.at)}`;
 			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
+			if (e.gold) li.append(paddleMark());
 			return li;
 		}),
 	);

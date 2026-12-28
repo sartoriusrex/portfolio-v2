@@ -94,12 +94,13 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 <script>
 	import { goFullscreen } from '../scripts/roll/fullscreen.js';
 	import { cheatsFile, filesUnlocked, secretsFile } from '../lib/desktop-files.js';
-	import { binFile, CAT, FINGER } from '../lib/desktop-junk.js';
+	import { BALL_FILE, BIN, binFoot, binLine, CAT, FINGER, thumb } from '../lib/desktop-junk.js';
 	import { ringThief } from '../scripts/secrets/scenes/ringthief.js';
 	import { noteSecret } from '../lib/achievements.js';
 	import { FINAL, JOKES, VIRUS } from '../lib/prank-lines.js';
 	import { hasD20 } from '../lib/d20.js';
 	import { codeButtons } from '../scripts/secrets/copy-code.js';
+	import { ballButton } from '../scripts/secrets/ball.js';
 
 	(document.getElementById('smart-roll-icon') as HTMLElement).hidden = !hasD20();
 
@@ -201,7 +202,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	function contents(name: string): Win {
 		if (name === 'computer') return { kind: 'file', title: 'My Computer', text: FINGER };
 		if (name === 'folder') return { kind: 'file', title: 'totally_normal_folder', text: '' };
-		if (name === 'bin') return { kind: 'file', title: 'Recycle Bin', text: binFile() };
+		if (name === 'bin') return { kind: 'file', title: 'Recycle Bin', text: '' };
 		if (name === 'passwords')
 			return {
 				kind: 'locked',
@@ -234,6 +235,15 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 			text.setAttribute('role', 'img');
 			text.setAttribute('aria-label', 'A completely blurred picture. Something orange, with pointy ears?');
 			text.innerHTML = CAT;
+		} else if (name === 'bin') {
+			// Every file has a thumbnail. One of them is the six-star dragon ball.
+			const fill = () => {
+				const ball = ballButton(6, { onGone: () => (fill(), ok.focus()) });
+				const lines: [Element, string[]][] = BIN.map((f) => [document.createRange().createContextualFragment(thumb(f[2])).firstElementChild as Element, f]);
+				if (ball) lines.splice(8, 0, [ball, BALL_FILE]);
+				text.replaceChildren(...lines.flatMap(([icon, f]) => [icon, binLine(f)]), binFoot(lines.length));
+			};
+			fill();
 		} else if (name === 'cheats' && open) {
 			// "[x] iddqd": the code copies itself. (Not the line with the coffee on it.)
 			text.replaceChildren(
@@ -657,6 +667,31 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		white-space: pre;
 	}
 
+	.dlg--bin .thumb {
+		width: 12px;
+		height: 12px;
+		vertical-align: -2px;
+	}
+
+	/* The ball is a thumbnail among the others, with more room for fingers around it. */
+	.dlg--bin .d-ball.d-ball.d-ball {
+		width: 12px;
+		height: 12px;
+		vertical-align: -2px;
+		opacity: 1;
+	}
+
+	.dlg--bin .d-ball.d-ball.d-ball:focus-visible {
+		outline-offset: 1px;
+		outline-color: #000080;
+	}
+
+	.dlg--bin .d-ball::after {
+		content: '';
+		position: absolute;
+		inset: -14px;
+	}
+
 	/* Blurred for good: no hover, no click, nothing sharpens it. */
 	.dlg--folder .dlg__file {
 		padding: 0;
@@ -674,6 +709,13 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	@media (max-width: 480px) {
 		.dlg--bin .dlg__file {
 			font-size: 11px;
+		}
+	}
+
+	@media (max-width: 400px) {
+		.dlg--bin .dlg__file {
+			padding-inline: 6px;
+			font-size: 10px;
 		}
 	}
 

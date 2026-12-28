@@ -5,6 +5,7 @@ import { bySlug, rolls } from '../lib/rolls.js';
 import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
+import { BALLS } from '../lib/balls.js';
 import { TERMINAL_GUIDE } from '../lib/terminal-guide';
 
 // Roll pages describe themselves (the `description` prop they pass to the
@@ -194,7 +195,7 @@ const EXTRA: Record<string, string[]> = {
 		'The fake taskbar clock reads 4:20 PM.',
 		'Desktop icons: roll.exe is the d20, say.exe is the T box and smart_roll.exe is the golden d20, only for those who have won it (all three are hidden in their corners here, and return after the crash).',
 		'cheats.txt and secrets.txt: "Access denied" until Deus Mode is on, or blacksheepwall or iddt was used once. Then they list all the cheat codes (except the Deus ones, a coffee stain until Deus Mode is known) and all the page secrets, ticked when done. blacksheepwall marks both icons as hints.',
-		'My Computer: an ASCII middle finger. totally_normal_folder: a picture blurred for good (an orange tabby). Recycle Bin: a list of silly, racy file names (PG-13). passwords.txt: always "Access denied". Not secrets, they do not count. Texts: src/lib/desktop-junk.js.',
+		'My Computer: an ASCII middle finger. totally_normal_folder: a picture blurred for good (an orange tabby). Recycle Bin: a list of silly, racy file names (PG-13), each with a tiny thumbnail; the one of bulma-vegeta-fan-art.gif is the six-star dragon ball, and that line is gone once it is picked up. passwords.txt: always "Access denied". Not secrets, they do not count. Texts: src/lib/desktop-junk.js.',
 		'HINT (myprecious): ring.exe, a golden ring. Click it → it lights up and Nub, a pale cave creature, crawls across the screen and reaches for it ("Mine! Mine! Mine!").',
 	],
 };
@@ -260,9 +261,9 @@ const tree: Item[] = [
 			'This link adds ?peek so you can see it anyway.',
 			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes and the two terminal ones). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n"`,
 			'Dragon badge "Hero of the Horns" on the certificate after winning the adventure; it names the classes. It goes with the saved games, 3 months after the last play.',
-			'Inventory: a list of everything the visitor carries, with a picture, the name and how many (the giant needle, the golden d20 and the golden tokens), or "Your pockets are empty. Keep your eyes open out there." Shown to everyone.',
+			'Inventory: a list of everything the visitor carries, with a picture, the name and how many (the giant needle, the golden d20, the dragon balls, the dragon\'s paddle or riches, and the golden tokens), or "Your pockets are empty. Keep your eyes open out there." Shown to everyone.',
 			'Feedback (the last section): an envelope that folds into a paper plane every 7 s, takes off to the right, does a loop-de-loop halfway up the screen (not on phones), leaves on the right, comes back in on the left and glides down onto the same place (src/scripts/mail-plane.js); on hover and focus it stays and the letter comes out (name and tooltip "Send me feedback"; animations paused: it just lies there, open) opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
-			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time, and [Hard] and so on the level.',
+			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time, 🏓 one made with the Golden Paddle of Shenron, and [Hard] and so on the level.',
 		],
 	},
 	{ href: '/404.html', label: '404', note: 'The "you are lost" page.' },
@@ -320,6 +321,7 @@ const ANIMATIONS: [string, string, string][] = [
 	['The city bus that jumps the gap', 'The web, circa 2003: click the little bomb above the visitor counter', 'Secret'],
 	['The VX gas (two endings)', 'Nyquist page: type V and X right after each other. With the giant needle you are saved, without it you lose a life', 'Secret'],
 	['The golden d20', 'Home: beat the high score on the arcade (/?d20: one click is enough)', 'Secret'],
+	['The dragon and the three wishes', 'Pick up all seven dragon balls (see Works on every page, or open /?dragon)', 'Secret'],
 	['The giant needle', 'Nyquist page: wait 10 s, then click it', 'Extra'],
 	['Green mushroom', 'Any page, by chance; ?oneup always brings it', 'Luck'],
 	['Starship, Gruyèrebert, jump scare', 'Roll pages: a click now and then', 'Luck'],
@@ -336,7 +338,7 @@ const CHEAT_NOTES = [
 // Hidden hints to the cheat codes: [page, where, mechanism, code]. Pop-culture
 // codes on the main pages, game codes on the Roll pages. Not every code has one.
 const HINTS: [string, string, string, string][] = [
-	['Home', 'Bottom-right corner of the arcade cabinet: a tiny orange ball with four red stars', 'Button ("A four-star ball"), no text: click or tap → the ball grows and is engulfed in blue pixel flames for 1.8 s (motion off: a still blue glow). Screen readers hear "The ball is engulfed in blue flames." Code in src/components/Hero.astro.', 'kaioken'],
+	['Seven pages, until picked up', 'The dragon balls (see Works on every page for where)', 'Button ("A four-star ball"), no text: click or tap → the ball grows, is engulfed in blue pixel flames for 1.8 s (motion off: a still blue glow), and goes into the inventory. Code in src/scripts/secrets/ball.js.', 'kaioken'],
 	['Home', 'Developer console, third message (green)', 'Console: "Wake up, Crawler. Follow the white rabbit." with blank lines above and below (src/scripts/secrets/white-rabbit.js). Points to the About rabbit. Its last two words are also a code themselves.', 'bullettime / whiterabbit'],
 	['About', 'Developer console', 'The same line as Home: "Wake up, Crawler. Follow the white rabbit.", blank lines above and below.', 'bullettime'],
 	['Home, About, Contact, 404, Changelog', 'A black pixel cat walks across the bottom of the screen, right to left, about 12 s after the page loads, then right away once more; each time it stops for 1 s three quarters of the way across', 'Button (data-cheat-hint): shows up on one page load in five; click or tap it on its first crossing → “meow”; on the second → “...huh...deja vu 🐇” (deja vu in italics). Once per page per visit (sessionStorage "secrets.cat:<path>"); test with ?cat. Motion off: it sits there, vanishes, and sits there again. Code in src/scripts/secrets/black-cat.js.', 'dejavu'],
@@ -362,7 +364,7 @@ const HINTS: [string, string, string, string][] = [
 	['System alert (virus prank)', 'ring.exe on the desktop', 'Button → a cave creature crawls in and reaches for it.', 'myprecious'],
 ];
 const HINT_NOTES = [
-	'Hint buttons (data-cheat-hint, src/scripts/secrets/hints.js; not plain data-hint, which the Pixel Smudge paint page uses for its tool tips; not the four-star ball or the Contact tape, which have their own scripts) open the same card as the Roll hints, without a link. The card never mentions the T box, on purpose: visitors find it themselves.',
+	'Hint buttons (data-cheat-hint, src/scripts/secrets/hints.js; not plain data-hint, which the Pixel Smudge paint page uses for its tool tips; not the dragon balls or the Contact tape, which have their own scripts) open the same card as the Roll hints, without a link. The card never mentions the T box, on purpose: visitors find it themselves.',
 	'blacksheepwall outlines hint spots in their own color: data-cheat-hint buttons automatically, other spots and hidden lines via data-reveal="hint" / "hidden-text" (label: data-reveal-label). They are not page secrets (they don\'t count toward Deus Mode), so they no longer carry data-secret.',
 	'No hints (on purpose): konami, turtles, lostwoods, idclip, iddt, money, goat, boo, the Deus codes.',
 ];
@@ -381,6 +383,7 @@ const OLYMPUS = [
 ];
 // Which page each secret is on (SECRET_PAGES: a Roll slug or an UPSTAIRS page).
 function pageOf(id: string): { title: string; href: string } {
+	if (id === 'dragon-balls') return { title: 'Seven pages', href: '#dragon-balls' };
 	const page = (SECRET_PAGES as Record<string, string>)[id] ?? '';
 	const up = UPSTAIRS.find((u) => u.page === page);
 	if (up) return up;
@@ -390,6 +393,11 @@ function pageOf(id: string): { title: string; href: string } {
 
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
+	`The seven dragon balls (src/lib/balls.js, src/scripts/secrets/ball.js): ${BALLS.map((b) => `${b.n} = ${b.title} (${b.where})`).join(' ')} Click one: blue flames, then it is in the inventory (localStorage "secrets.inventory") and gone from its page. The first one found says "His power level...!".`,
+	'The dragon (src/scripts/secrets/scenes/dragon.js): comes with the seventh ball. The screen fades, he appears, and 3 s later he asks: "Choose your prize, mortal". Esc sends him away without a wish; he is back on the next page until there is one. After the wish the balls scatter and are gone until "Reset my progress" (localStorage "secrets.wish" = {kind: safe | paddle | riches, paid}). /?dragon (on any main or Roll page) brings him right away and forgets an earlier wish; so does the button under Admin controls.',
+	'Wish 1, invincibility for 1 day: the shield (src/lib/shield.js) for 24 hours, in all games except on impossible. It is also the only shield that works in the adventure: no blow can finish you there (at least 1 health stays; the librarian still wins), and against the last dragon it saves you once and breaks.',
+	'Wish 2, the Golden Paddle of Shenron, until the progress is reset. Paddle Fury: a golden, bigger paddle, and a dotted line shows where the ball will reach you. Raptor: swats away the 1st, 5th, 9th... hit. Nebula Swarm: golden double shots. Slalom: swats the Goat away once a run. Noodle Maze: breaks through one wall a run. Hearts and Solitaire: golden card backs. Scores made with it get a 🏓. Never on impossible. Adventure: it waits on a table tennis table in the next inn, in every game, and doubles the blows and spells of whoever wields it (a hero or a companion). Ordinary fights and bosses do not count it; the last dragon does, but aims for a 10% better chance than without.',
+	'Wish 3, riches: coins rain, "riches: a fat pile of gold" goes into the inventory, and the hero in front of the next adventure that is opened or started gets 99,999 gold, once.',
 	'Levels (src/scripts/roll/levels.js, picker: src/components/LevelPicker.astro): all 7 games have easy, medium (the game as it was), hard and impossible, picked before a game and remembered per game (localStorage "<page>.level"). Picking another level halfway pauses the game and asks; yes starts a new game. Every pause screen has Restart, too (Solitaire: New game; Hearts has a Pause button and Esc). A dropped run keeps its score, except in Paddle Fury. Impossible: one mistake ends it, nobody lasts much more than 60 s, and Deus Mode, Bullet Time, spare lives and invulnerability do nothing. Scores carry a [Hard] tag; older scores count as medium. The best run of each level is always in the list. Any level counts for Olympus.',
 	'Prize (src/scripts/roll/prize.js): more than 5 minutes on hard in one game (runs add up while the page is open; pauses don\'t count) → when the run ends, a yellow box tells one cheat code or page secret this visitor has not found yet. Once per run, then 30 minutes of rest (localStorage "secrets.prize"). Nothing left: a friendly line instead.',
 	'Lives (src/lib/lives.js, localStorage "secrets.lives"): one number from -1 to +1. The green mushroom and the Turtles code add one, the alien Hunter, the burning eye and the VX gas (without the needle) take one; they cancel out and never add up. A lost life comes back after an hour (nothing shows the time). One life down: Raptor starts with 1 health, Paddle Fury with the first game lost, Nebula Swarm with one ship less, Slalom with one crash used. A spare life is used the moment a run would end ("Extra life! The mushroom saves you."). No effect in Noodle Maze, Hearts and Solitaire, nor on impossible. While invulnerable, the monsters take nothing.',
@@ -409,7 +417,7 @@ const SITEWIDE = [
 
 // Only on the 20 Roll pages.
 const ROLL_ONLY = [
-	'Reset on the Critical Hit page (src/lib/reset.js): choose pages, game scores, secrets (with the giant needle, the golden d20 and Deus Mode) or used cheat codes; only pages is ticked at first. Then it goes to the home page.',
+	'Reset on the Critical Hit page (src/lib/reset.js): choose pages, game scores, secrets (with the giant needle, the golden d20, the dragon balls, the wish and its prize, and Deus Mode) or used cheat codes; only pages is ticked at first. Then it goes to the home page.',
 	'Hearts and Solitaire keep games that were lost or left, too ({ lost: true } in "<page>.scores"), below the wins. The Critical Hit page shows them only when there is no win.',
 	'Random surprises: each click or tap has a 1 in 25 chance (at least 30 s apart; never on links away, never during a game): a pixel starship, Gruyèrebert the cheese-wedge chomper, or (about 1 in 3 of them) a loud jump scare. Test with ?ambient=starship|chomper|scare (fires on the next click).',
 	'Games set <html data-quiet> while running (the paint page while drawing), so surprises wait.',
@@ -751,6 +759,11 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 					<button type="button" id="deus-toggle" aria-pressed="false">Deus Mode (no timer)</button>
 					<span id="deus-state" aria-live="polite"></span>
 				</p>
+				<p id="dragon-balls">
+					<button type="button" id="balls-all">Give me all seven dragon balls</button>
+					<button type="button" id="balls-none">Forget the balls and the wish</button>
+					<span id="balls-state" aria-live="polite"></span>
+				</p>
 				<p class="note">On until you switch it off. Only in this browser; visitors are not affected.</p>
 			</details>
 
@@ -933,6 +946,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 			</details>
 		</main>
 		<script>
+			import { allBalls, ballsCarried, dragonWaits, forgetBalls, wish } from '../lib/balls.js';
 			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
 
 			// A link to a folded part opens it, and everything around it.
@@ -950,6 +964,10 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				b.addEventListener('click', () => all.forEach((d) => (d.open = b.dataset.fold === 'open'))),
 			);
 
+			const ballsState = () => (document.getElementById('balls-state')!.textContent = wish() ? `Wished for: ${wish()}.` : `${ballsCarried()} of 7 carried.${dragonWaits() ? ' The dragon comes on the next page with cheat codes.' : ''}`);
+			document.getElementById('balls-all')?.addEventListener('click', () => (allBalls(), ballsState()));
+			document.getElementById('balls-none')?.addEventListener('click', () => (forgetBalls(), ballsState()));
+			ballsState();
 			const btn = document.getElementById('deus-toggle') as HTMLButtonElement;
 			const state = document.getElementById('deus-state') as HTMLElement;
 			const render = () => {

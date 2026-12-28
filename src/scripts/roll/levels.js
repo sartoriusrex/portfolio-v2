@@ -7,6 +7,7 @@ import { deusActive, onDeusChange } from '../../lib/deus.js';
 import { invulnerable, onShieldChange, shieldActive } from '../../lib/shield.js';
 import { hasExtraLife, lifeLost, takeExtraLife } from '../../lib/lives.js';
 import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
+import { hasPaddle } from '../../lib/balls.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 
 export const LEVELS = ['easy', 'medium', 'hard', 'impossible'];
@@ -94,6 +95,7 @@ export function helpFor(level) {
 		invulnerable: () => ok() && invulnerable(),
 		shieldActive: () => ok() && shieldActive(),
 		bulletTimeActive: () => ok() && bulletTimeActive(),
+		goldenPaddle: () => ok() && hasPaddle(),
 		hasExtraLife: () => ok() && hasExtraLife(),
 		takeExtraLife: () => ok() && takeExtraLife(),
 		lifeLost: () => ok() && lifeLost(),

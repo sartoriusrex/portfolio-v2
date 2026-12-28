@@ -10,7 +10,12 @@ import './hints.js';
 import './mushroom.js';
 import './type-box.js';
 import { hasD20 } from '../../lib/d20.js';
+import { allBalls, dragonWaits } from '../../lib/balls.js';
 import { gotLost } from './fx.js';
 
 // The golden d20: only fetched for those who have won it.
 if (hasD20()) import('./smart-roll.js').catch(gotLost);
+// All seven dragon balls, and no wish yet: he comes back on every page until there is one.
+// ?dragon in the address, for testing: he comes right away, whatever was wished for before.
+if (new URLSearchParams(location.search).has('dragon')) allBalls();
+if (dragonWaits()) import('./scenes/dragon.js').then(({ dragon }) => dragon(1500), gotLost);

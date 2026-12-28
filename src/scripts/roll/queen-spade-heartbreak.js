@@ -17,7 +17,7 @@ import { hearThisPage, siteSoundOff } from "../site-sound.js";
 
 let level = "medium";
 // Every kind of help, but never on impossible.
-const { deusActive, onDeusChange, invulnerable, shieldActive } = helpFor(
+const { deusActive, onDeusChange, invulnerable, shieldActive, goldenPaddle } = helpFor(
   () => level,
 );
 
@@ -755,6 +755,8 @@ function start() {
   hidePrize();
   level = picker.level;
   g = { totals: [0, 0, 0, 0], history: [], handNo: 0, id: Date.now() };
+  // Golden card backs for whoever has the Golden Paddle of Shenron. For show.
+  document.getElementById("qh").classList.toggle("is-golden", goldenPaddle());
   youWon = false;
   clock.reset();
   busy(true);

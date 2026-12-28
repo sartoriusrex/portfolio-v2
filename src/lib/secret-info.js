@@ -6,6 +6,7 @@
 export const SECRET_INFO = {
 	'home-arcade': 'Home: click the arcade (burst of bits).',
 	'home-d20': 'Home: beat the high score on the arcade (the bugs are worth 1,000, the fast golden one 10,000). It wins you the golden d20.',
+	'dragon-balls': 'All over the site: find the seven tiny orange balls with red stars, one each on seven pages, and pick them up. All seven bring a dragon, who grants one wish.',
 	'404-digits': '404: click one of the 4-0-4 digits.',
 	'almanac-fly': 'Poop almanac: swat a fly (fart, wobble).',
 	'paint-goat-gray': 'Paint: pick the "Goat gray" swatch.',

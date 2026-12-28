@@ -30,6 +30,7 @@ if (on('dragon')) {
 		['cloak, lipstick, vial', 3, { gear: ['cloak', 'lipstick'], items: { vial: 1 } }],
 		['Mango', 3, { gear: ['mango'] }],
 		['Donut', 3, { edge: { donut: true } }],
+		['Golden Paddle', 3, { paddle: true }], // the dragon aims for 10% less than the goal
 		['all of it', 10, { over: true, gear: ['cloak', 'mango', 'laser'], items: { vial: 1, delta: 1, elixir: 1 }, edge: { donut: true } }],
 		...[['egg back (gentler fire)', { gentle: 9 }], ['hoard back (she lands)', { grounded: true }], ['tunnel closed (tired)', { tired: true }], ['surprise', { first: true }]].flatMap(([t, plus]) => [
 			[`2 quests, ${t}`, 2, { plus }],
@@ -43,6 +44,7 @@ if (on('dragon')) {
 				const hero = yardstick(c, 5, last ? 2 : 0);
 				hero.items = { ...hero.items, ...(more.items ?? {}) };
 				hero.gear = more.gear ?? [];
+				if (more.paddle) hero.paddle = true;
 				if (more.over) hero.weapon = { id: Object.keys(WEAPONS).find((w) => WEAPONS[w].over && WEAPONS[w].for.includes(c)) ?? 'buster', up: 2 };
 				const edge = last ? more.edge ?? {} : {};
 				const k = tune(hero, fight, 2, { edge, deeds });

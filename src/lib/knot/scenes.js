@@ -688,6 +688,7 @@ export const SCENES = {
 		],
 		secret: 'dialup-counter',
 		how: 'text',
+		also: { secret: 'dragon-balls', how: 'side' },
 	},
 	'11A': {
 		films: ['Tron', 'Akira', 'Blade Runner'],

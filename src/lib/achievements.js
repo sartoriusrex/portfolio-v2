@@ -45,13 +45,15 @@ export const SECRETS = [
 	'dialup-bomb', // dial-up: click the ticking bomb
 	'clackers-vx', // keyboard: type V and X
 	'home-d20', // home: beat the arcade's high score, which brings the golden d20
+	'dragon-balls', // all over the site: find all seven (balls.js), which brings the dragon
 ];
 export const SECRET_COUNT = SECRETS.length;
 
 /**
  * Where each secret lives: a Roll page slug (src/lib/rolls.js) or one of the
  * UPSTAIRS pages. The iddt map (second typing) and the admin page read it, so
- * a new secret needs a line here as well as in SECRETS.
+ * a new secret needs a line here as well as in SECRETS. (Not the dragon balls:
+ * they are on seven pages, and the map doesn't give that away.)
  * @type {Record<string, string>}
  */
 export const SECRET_PAGES = {
