@@ -3,7 +3,7 @@ import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { carries } from '../../lib/inventory.js';
 import { gold, goldText, spend, storeOpen } from '../../lib/purse.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
-import { BUFFS, buyGood, buySoda, cans, COLA, GOODS, shelf, tell, today, told, tokensLeft } from '../../lib/shop.js';
+import { BUFFS, buyGood, buySoda, cans, COLA, GOODS, priceOf, sale, shelf, tell, today, told, tokensLeft } from '../../lib/shop.js';
 import { newOne } from '../roll/prize.js';
 import { codeButtons } from '../secrets/copy-code.js';
 import { loop, motionOff, toast, tone } from '../secrets/fx.js';
@@ -73,7 +73,7 @@ let warned = false;
 /** Draws what can have changed: the purse, and what the buttons say. */
 let refresh = () => {};
 
-/** @param {string} list @param {{ art: string, name: string, lines: [string, string][], label: () => [string, boolean], buy: () => void }} o */
+/** @param {string} list @param {{ art: string, name: string, price: number, lines: [string, string][], label: () => [string, boolean], buy: () => void }} o */
 function put(list, o) {
 	const li = document.createElement('li');
 	li.innerHTML = o.art;
@@ -92,9 +92,11 @@ function put(list, o) {
 	refresh = () => {
 		before();
 		const [label, off] = o.label();
-		b.textContent = label;
+		// On a holiday the old price is crossed out in front of the new one.
+		const was = !off && priceOf(o) < o.price ? goldText(o.price) : '';
+		b.replaceChildren(...(was ? [el('s', was), ' '] : []), label);
 		b.setAttribute('aria-disabled', String(off));
-		b.setAttribute('aria-label', `${o.name}: ${label}`);
+		b.setAttribute('aria-label', `${o.name}: ${label}${was ? `, was ${was}` : ''}`);
 	};
 }
 const paid = (line) => {
@@ -129,19 +131,25 @@ if (!storeOpen()) {
 } else {
 	$('open').hidden = false;
 	$('purse-icon').innerHTML = goodSvg('purse');
-	say(pick(HELLO));
+	const day = today();
+	const party = sale();
+	say(party ? `Hey, it’s ${party}! Everything’s 15% off. My boss said 10, but I am my boss.` : pick(HELLO));
+	if (party) {
+		$('sale').textContent = `15% off everything for ${party}`;
+		$('sale').hidden = false;
+	}
 	showTold();
 	refresh = () => ($('gold').textContent = goldText(gold()));
 
-	const day = today();
 	for (const s of [...shelf(day), COLA])
 		put('sodas', {
 			art: canSvg(s.colors),
 			name: s.name,
+			price: s.price,
 			lines: [[`From ${s.from}. ${s.flavor[0].toUpperCase()}${s.flavor.slice(1)}.`, ''], [BUFFS[s.buff] ? `${s.buff}: ${BUFFS[s.buff]}` : `${s.buff}.`, 'buff']],
-			label: () => [`${s.price} gold for 4${cans()[s.id] ? ` (you have ${cans()[s.id]})` : ''}`, false],
+			label: () => [`${priceOf(s)} gold for 4${cans()[s.id] ? ` (you have ${cans()[s.id]})` : ''}`, false],
 			buy: () => {
-				if (s === COLA && !warned && gold() >= s.price) {
+				if (s === COLA && !warned && gold() >= priceOf(s)) {
 					warned = true;
 					return say(SURE);
 				}
@@ -156,10 +164,11 @@ if (!storeOpen()) {
 		put('goods', {
 			art: goodSvg(/** @type {any} */ (x.id)),
 			name: x.name,
+			price: x.price,
 			lines: [[x.text, ''], ...(x.id === 'token' ? /** @type {[string, string][]} */ ([['Five a day, then I’m out.', '']]) : [])],
 			label: () => {
 				if (out()) return [x.once ? 'Yours already' : kind ? 'You know them all' : 'Sold out until tomorrow', true];
-				return [`${goldText(x.price)} gold${x.id === 'token' ? ` (${tokensLeft()} left today)` : ''}`, false];
+				return [`${goldText(priceOf(x))} gold${x.id === 'token' ? ` (${tokensLeft()} left today)` : ''}`, false];
 			},
 			buy: () => {
 				if (!kind) {
@@ -170,7 +179,7 @@ if (!storeOpen()) {
 				}
 				const id = newOne(kind, told());
 				if (!id) return;
-				if (!spend(x.price)) return poor();
+				if (!spend(priceOf(x))) return poor();
 				tell(id);
 				paid('Come closer. Closer. Okay, not that close. I wrote it down for you, right down here.');
 				showTold();
@@ -182,7 +191,7 @@ if (!storeOpen()) {
 	addEventListener('storage', () => (refresh(), showTold()));
 	document.addEventListener('visibilitychange', () => {
 		if (document.hidden) return;
-		if (today() !== day) location.reload();
+		if (today() !== day || sale() !== party) location.reload();
 		else refresh();
 	});
 }

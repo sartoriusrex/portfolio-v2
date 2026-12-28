@@ -612,7 +612,8 @@ game pays at its end, through `runEnded()` in `roll/prize.js` (`pay()` in `lib/p
 roll screen and below the inventory, show themselves with the first gold. The inventory
 (`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` and on the Critical Hit page. The page's script is
 `scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
-never its logo). The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
+never its logo). On the big US holidays (`lib/holidays.js`) everything is 15% off; `?holiday=2027-07-04`
+tests it. The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
 (`walk-person-tunes.js`): keep it that way. `?walk` plays one after 2 s for whoever has it.
 
 **Main-site extras:** the home arcade's night mode (midnight to 4 a.m. local;

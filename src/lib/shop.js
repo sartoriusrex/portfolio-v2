@@ -6,6 +6,7 @@
 //   told: the cheat codes and secrets the bear gave away
 //   walkOff: the Walk-person is switched off
 
+import { holiday } from './holidays.js';
 import { carries, pickUp } from './inventory.js';
 import { addToken } from './knot/token.js';
 import { spend } from './purse.js';
@@ -132,6 +133,14 @@ export const tell = (id) => {
 export const walkOff = () => Boolean(read().walkOff);
 export const setWalkOff = (/** @type {boolean} */ off) => write({ ...read(), walkOff: off });
 
+/** 15% off everything on the big US holidays. For testing: ?holiday=2027-07-04 in the address. @returns {string} which one, or '' */
+export function sale() {
+	const [y, m, d] = (new URLSearchParams(location.search).get('holiday') ?? '').split('-').map(Number);
+	return holiday(y && m && d ? new Date(y, m - 1, d) : new Date());
+}
+/** What something costs today. @param {{ price: number }} x */
+export const priceOf = (x) => (sale() ? Math.round(x.price * 0.85) : x.price);
+
 /** Six sodas a day, the same for everybody. In 8 days all 48 have been on the shelf. */
 export function shelf(day = today()) {
 	let seed = Math.floor(day / 8) * 7919 + 13;
@@ -146,7 +155,7 @@ export function shelf(day = today()) {
 
 /** A four-pack. @param {string} id @returns {boolean} false: not enough gold */
 export function buySoda(id) {
-	if (!spend(sodaById[id].price)) return false;
+	if (!spend(priceOf(sodaById[id]))) return false;
 	const v = read();
 	write({ ...v, cans: { ...v.cans, [id]: (v.cans[id] ?? 0) + 4 } });
 	return true;
@@ -155,7 +164,7 @@ export function buySoda(id) {
 export function buyGood(id) {
 	const good = GOODS.find((x) => x.id === id);
 	if (id === 'token' ? tokensLeft() <= 0 : good.once && carries(id)) return 'out';
-	if (!spend(good.price)) return 'poor';
+	if (!spend(priceOf(good))) return 'poor';
 	if (id === 'token') {
 		const v = read();
 		write({ ...v, day: today(), tokens: TOKENS_A_DAY - tokensLeft() + 1 });

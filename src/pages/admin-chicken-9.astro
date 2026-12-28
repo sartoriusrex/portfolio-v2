@@ -267,6 +267,7 @@ const tree: Item[] = [
 			'Gold (src/lib/purse.js, localStorage "secrets.purse"): every game pays at its end. Won: easy 10, medium 20, hard and impossible 30. Not won: half, after at least 20 s. The games without an end count as won after a minute. The dragon\'s "Riches" put 99,999 in, once. It is not the gold of the adventure.',
 			`Six four-packs a day, the same for everybody (days change at midnight UTC); all ${SODAS.length} come by in 8 days. Plus Olde Cola, the house brand: the bear warns once, the second press buys it.`,
 			`Also for sale: ${GOODS.map((x) => `${x.name} (${x.price.toLocaleString('en-US')})`).join(', ')}. Golden tokens: ${TOKENS_A_DAY} a day per visitor. Hint and cheat code: only what this visitor doesn't know yet; both stay on the page under "What the bear told you".`,
+			'Sale: 15% off everything on the big US holidays (src/lib/holidays.js: New Year\'s Eve and Day, MLK Day, Presidents\' Day, Memorial Day, Juneteenth, July 4, Labor Day, Halloween, Veterans Day, Thanksgiving, Black Friday, Christmas Eve and Day), by the visitor\'s own calendar. Test: /ye-olde-shoppe.html?holiday=2027-07-04.',
 			'Walk-person: 5 seconds of one of five old melodies as synth pop (Beethoven twice, Bach, Mozart, Grieg), every 2 to 6 minutes, on every page and during games. Off: the button in the inventory, or the site\'s sound switch. ?walk plays one after 2 s, for whoever has it.',
 			'Everything is forgotten with "Secrets found" in the reset.',
 		],

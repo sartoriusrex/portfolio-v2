@@ -49,6 +49,8 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<div id="open" hidden>
 				<p class="purse"><span id="purse-icon"></span> <span>Your purse: <b id="gold">0</b> gold</span></p>
 
+				<p class="sale" id="sale" hidden></p>
+
 				<h2>Today’s four-packs</h2>
 				<p class="fine">Real sodas from all over the world. New ones every day.</p>
 				<ul class="goods" id="sodas"></ul>
@@ -123,6 +125,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 				border-bottom-color: #f6e7cf;
 			}
 			.told {
+				box-sizing: border-box;
 				max-width: 44rem;
 				margin: 1rem auto 0;
 				padding: 0.75rem 1rem;
@@ -160,6 +163,17 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			}
 			.purse b {
 				color: #ffc928;
+			}
+			.sale {
+				box-sizing: border-box;
+				max-width: 44rem;
+				margin: 0.75rem auto 0;
+				padding: 0.35rem 1rem;
+				color: #fff;
+				background: #a81e2c;
+				border: 3px dashed #ffc928;
+				font: 400 1.7rem/1.2 'VT323', monospace;
+				text-align: center;
 			}
 			.goods {
 				display: grid;
@@ -206,6 +220,9 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 				border-radius: 0;
 				font: 700 0.95rem/1.2 'Fira Mono', monospace;
 				cursor: pointer;
+			}
+			.goods button s {
+				font-weight: 400;
 			}
 			.goods button:hover {
 				background: #fff2a0;
