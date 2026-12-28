@@ -1,0 +1,314 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import { gamesOn } from '../lib/games.js';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+/** The label of each cartridge: its color, and the stripe on it. */
+const LABELS: Record<string, [string, string]> = {
+	'paddle-fury-twentyone': ['#1f8fa8', '#7df0ff'],
+	'cosmic-dustbunny-roundup': ['#b04a8c', '#ffc4e6'],
+};
+const games = gamesOn('woodgrain-channel-three').map((g) => ({ ...g, label: LABELS[g.slug] ?? ['#666666', '#dddddd'] }));
+const duds = [
+	{ id: 'cousin', title: 'Space Cousin', label: ['#4f7a34', '#c4e89a'] },
+	{ id: 'taxes', title: 'Tax Return ’79', label: ['#8a7a3c', '#eee0a4'] },
+];
+---
+
+<Roll
+	slug="woodgrain-channel-three"
+	description="Channel 3: a living room from 1981, a TV with a belly, and a game console made of wood. More or less."
+	about="Channel 3: a game console from the time when electronics had to look like furniture. The TV shows what is on each cartridge; point at one (or Tab to it) to see its game, click it (or press Enter) to play. Two of the cartridges are not worth it. The two switches on the console are real: Power turns the TV off and on, and TV Type is for people whose TV has no color yet. Your best scores are on the labels."
+	background="#2a1a10"
+>
+	<style set:html={fontFace}></style>
+	<main class="den">
+		<h1 class="roll-sr-only">Channel 3</h1>
+		<div class="tv">
+			<div class="tv__glass"><canvas id="den-screen" width="128" height="96" role="img" aria-label="A TV that shows a bit of every game"></canvas></div>
+			<div class="tv__side" aria-hidden="true">
+				<span class="tv__dial"><b>3</b></span>
+				<span class="tv__dial tv__dial--small"></span>
+				<span class="tv__holes"></span>
+			</div>
+		</div>
+		<div class="box">
+			<button type="button" class="box__switch" id="den-power" aria-pressed="true">Power</button>
+			<span class="box__slot" aria-hidden="true"><i id="den-in-slot"></i></span>
+			<button type="button" class="box__switch" id="den-color" aria-pressed="true" aria-label="TV type: color">TV Type</button>
+		</div>
+		<p class="den__say" id="den-say" role="status">Pick a cartridge.</p>
+		<ul class="shelf">
+			{
+				games.map((g) => (
+					<li>
+						<a class="cart" href={`/${g.slug}.html`} data-show={g.slug} style={`--label:${g.label[0]};--stripe:${g.label[1]}`} aria-label={`Play ${g.title}`}>
+							<span class="cart__label">{g.title}</span>
+							<span class="cart__best" data-best={g.slug}>1 player</span>
+						</a>
+					</li>
+				))
+			}
+			{
+				duds.map((g) => (
+					<li>
+						<button type="button" class="cart" data-show={g.id} data-dud style={`--label:${g.label[0]};--stripe:${g.label[1]}`}>
+							<span class="cart__label">{g.title}</span>
+							<span class="cart__best">0 players</span>
+						</button>
+					</li>
+				))
+			}
+		</ul>
+	</main>
+</Roll>
+
+<style>
+	.den {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		min-height: 100svh;
+		padding: 28px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+		overflow: hidden;
+		color: #fbeed3;
+		font: 1.35rem/1.2 'VT323', monospace;
+		text-align: center;
+		/* Wallpaper: circles in circles, in the only four colors there were. */
+		background:
+			radial-gradient(circle at 50% 50%, #8a3f1c 11px, #d98a2b 12px 20px, #6b2f16 21px 28px, transparent 29px) 0 0 / 76px 76px,
+			radial-gradient(circle at 50% 50%, #d98a2b 8px, #8a3f1c 9px 16px, transparent 17px) 38px 38px / 76px 76px,
+			#4a2313;
+		box-shadow: inset 0 0 0 100vmax rgb(20 9 4 / 0.55);
+	}
+
+	.tv {
+		display: flex;
+		gap: 14px;
+		width: min(100%, 520px);
+		padding: 16px;
+		border: 4px solid #24120a;
+		border-radius: 14px;
+		background:
+			repeating-linear-gradient(93deg, rgb(0 0 0 / 0.16) 0 2px, transparent 2px 9px),
+			linear-gradient(#8a5a30, #6a4020);
+		box-shadow: 0 10px 24px rgb(0 0 0 / 0.6);
+	}
+
+	.tv__glass {
+		flex: 1;
+		min-width: 0;
+		padding: 12px;
+		border-radius: 26px / 34px;
+		background: #17120f;
+		box-shadow: inset 0 0 0 3px #3a2f28;
+	}
+
+	canvas {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		border-radius: 18px / 26px;
+		background: #050505;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+	}
+
+	.tv__side {
+		display: flex;
+		flex: 0 0 74px;
+		flex-direction: column;
+		align-items: center;
+		gap: 16px;
+		padding: 12px 6px;
+		border-radius: 8px;
+		background: #2c241f;
+	}
+
+	.tv__dial {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border: 3px solid #8d8478;
+		border-radius: 50%;
+		background: radial-gradient(circle, #d8d0c0 38%, #6f675c 40%);
+		color: #1c1510;
+		font-size: 1.5rem;
+	}
+
+	.tv__dial b {
+		font-weight: 400;
+	}
+
+	.tv__dial--small {
+		width: 32px;
+		height: 32px;
+	}
+
+	.tv__holes {
+		flex: 1;
+		width: 46px;
+		min-height: 20px;
+		background: repeating-linear-gradient(#0d0a08 0 3px, transparent 3px 8px);
+	}
+
+	/* The console. */
+	.box {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		width: min(94%, 460px);
+		margin-top: 22px;
+		padding: 14px 18px 26px;
+		border-radius: 8px 8px 4px 4px;
+		background:
+			repeating-linear-gradient(91deg, rgb(0 0 0 / 0.2) 0 2px, transparent 2px 11px) 0 100% / 100% 16px no-repeat,
+			linear-gradient(#a06a34, #a06a34) 0 100% / 100% 16px no-repeat,
+			repeating-linear-gradient(#1f1b18 0 5px, #2b2622 5px 8px);
+		box-shadow: 0 8px 14px rgb(0 0 0 / 0.55);
+	}
+
+	.box__switch {
+		min-width: 84px;
+		min-height: 44px;
+		padding: 4px 8px 8px;
+		border: 2px solid #0c0a08;
+		border-radius: 4px;
+		background: linear-gradient(#e8e2d4 0 6px, #8d8478 6px 9px, #1f1b18 9px);
+		color: #ffb65a;
+		font: inherit;
+		font-size: 1.15rem;
+		cursor: pointer;
+	}
+
+	.box__switch[aria-pressed='false'] {
+		padding: 10px 8px 2px;
+		background: linear-gradient(#1f1b18 calc(100% - 9px), #8d8478 0 calc(100% - 6px), #e8e2d4 0);
+	}
+
+	.box__slot {
+		position: relative;
+		flex: 1;
+		max-width: 130px;
+		height: 14px;
+		border-radius: 3px;
+		background: #050403;
+	}
+
+	/* The cartridge that is in. */
+	.box__slot i {
+		position: absolute;
+		right: 12px;
+		bottom: 4px;
+		left: 12px;
+		height: 30px;
+		border: 2px solid #050403;
+		border-bottom: 0;
+		border-radius: 4px 4px 0 0;
+		background: var(--label, #333);
+	}
+
+	.den__say {
+		min-height: 1.4em;
+		margin: 16px 0 12px;
+		padding: 0.05em 0.7em;
+		border-radius: 3px;
+		background: rgb(20 10 5 / 0.88);
+		color: #ffd27a;
+	}
+
+	.shelf {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 16px;
+		width: min(100%, 760px);
+		margin: 0;
+		padding: 0 8px;
+		list-style: none;
+	}
+
+	.cart {
+		display: flex;
+		flex-direction: column;
+		box-sizing: border-box;
+		width: 148px;
+		height: 132px;
+		padding: 16px 10px 10px;
+		border: 0;
+		border-radius: 8px 8px 3px 3px;
+		background: repeating-linear-gradient(90deg, #15110f 0 4px, #26201c 4px 7px) 0 0 / 100% 10px no-repeat #1c1714;
+		box-shadow: 0 6px 12px rgb(0 0 0 / 0.6);
+		color: #fff;
+		font: inherit;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.cart:hover,
+	.cart:focus-visible {
+		translate: 0 -6px;
+	}
+
+	.cart:focus-visible,
+	.box__switch:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 3px;
+	}
+
+	html:not(.motion-off) .cart {
+		transition: translate 120ms;
+	}
+
+	.cart__label {
+		display: grid;
+		flex: 1;
+		place-items: center;
+		border-top: 8px solid var(--stripe);
+		background: var(--label);
+		font-size: 1.4rem;
+		line-height: 1;
+		text-shadow: 1px 1px 0 rgb(0 0 0 / 0.7);
+	}
+
+	.cart__best {
+		padding: 2px 0;
+		background: #f2e8cf;
+		color: #2a1a10;
+		font-size: 1.1rem;
+	}
+
+	@media (max-width: 500px) {
+		.tv {
+			gap: 8px;
+			padding: 10px;
+		}
+
+		.tv__side {
+			flex-basis: 52px;
+			padding-inline: 2px;
+		}
+
+		.tv__dial {
+			width: 40px;
+			height: 40px;
+		}
+
+		.shelf {
+			gap: 12px;
+			padding: 0;
+		}
+
+		.cart {
+			width: min(148px, calc(50vw - 24px));
+		}
+	}
+</style>
+
+<script>
+	import '../scripts/roll/woodgrain-channel-three.js';
+</script>

@@ -2,16 +2,17 @@
 // its own Roll page (src/lib/rolls.js), be reached from another page, or both. The slug is
 // the address and the storage key, so it never changes.
 // on: the machine it is also on (a Roll page), file and size: what it is called there (in the
-// arcade only terminal mode shows the file).
+// arcade and on the console only terminal mode shows the file).
 export const games = [
 	{ slug: 'queen-spade-heartbreak', title: 'Hearts', on: 'enormous-butter-seal', file: 'HEARTS.EXE', size: '105 KB' },
 	{ slug: 'banana-raptor-sprint', title: 'Banana Raptor Sprint' },
-	{ slug: 'paddle-fury-twentyone', title: 'Paddle Fury' },
+	{ slug: 'paddle-fury-twentyone', title: 'Paddle Fury', on: 'woodgrain-channel-three', file: 'PADDLE.EXE', size: '' },
 	{ slug: 'nebula-swarm-gauntlet', title: 'Nebula Swarm', on: 'sticky-carpet-tokens', file: 'NEBULA.EXE', size: '' },
 	{ slug: 'goat-chased-slalom', title: 'Goat Slalom', on: 'enormous-butter-seal', file: 'GOATSKI.EXE', size: '91 KB' },
 	{ slug: 'velvet-deck-patience', title: 'Solitaire', on: 'enormous-butter-seal', file: 'SOL.EXE', size: '52 KB' },
 	{ slug: 'labyrinth-noodle-crawl', title: 'Noodle Maze', on: 'green-glass-terminal', file: 'NOODLE.EXE', size: '24,576' },
 	{ slug: 'moonlit-larder-scamper', title: 'Midnight Crumbs', on: 'sticky-carpet-tokens', file: 'CRUMBS.EXE', size: '' },
+	{ slug: 'cosmic-dustbunny-roundup', title: 'Dust Bunnies', on: 'woodgrain-channel-three', file: 'BUNNIES.EXE', size: '' },
 ];
 
 export const gameBySlug = Object.fromEntries(games.map((g) => [g.slug, g]));
