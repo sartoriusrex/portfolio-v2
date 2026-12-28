@@ -450,6 +450,7 @@ function updateTabStops() {
  * were (FLIP). focus: an element, or {pile} for that pile's tab stop.
  */
 function render({ animate = true, focus = null } = {}) {
+	const back = goldenPaddle() ? GOLD_BACK_URL : BACK_URL;
 	const active = document.activeElement;
 	const hadFocus = active instanceof HTMLElement && board.contains(active) ? active : null;
 	const anim = animate && !motionOff();
@@ -490,7 +491,7 @@ function render({ animate = true, focus = null } = {}) {
 			el.dataset.i = String(i);
 			el.style.zIndex = String(i + 1);
 			el.style.transform = '';
-			el.style.backgroundImage = `url("${g.up[id] ? FACE_URLS[id] : goldenPaddle() ? GOLD_BACK_URL : BACK_URL}")`;
+			el.style.backgroundImage = `url("${g.up[id] ? FACE_URLS[id] : back}")`;
 			el.classList.toggle('sol-up', g.up[id]);
 			el.inert = key === 'stock';
 			el.classList.toggle('sol-held', !!held && held.key === key && i >= held.i);

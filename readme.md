@@ -594,8 +594,8 @@ desktop). Not in the labyrinth: it would be an easy way out. `/?d20` starts one 
 
 **The seven dragon balls** (`dragon-balls`, `lib/balls.js` has the list): 1 is the "o" of "The Change
 Log", 2 lies under the liquid of Liquid neon (top left), 3 in the zero of the 404, 4 on the home arcade,
-5 among Pixel Smudge's colors, 6 in the Recycle Bin (the thumbnail of `bulma-vegeta-fan-art.gif`), 7 rolls out of Contact's egg. Picking one up sets it
-on fire (blue, a hint to `kaioken`) and puts it in the inventory. All seven bring the dragon
+5 among Pixel Smudge's colors, 6 in the Recycle Bin (the thumbnail of
+`bulma-vegeta-fan-art.gif`), 7 rolls out of Contact's egg. Picking one up sets it on fire (blue, a hint to `kaioken`) and puts it in the inventory. All seven bring the dragon
 (`secrets/scenes/dragon.js`): one wish, then the balls are gone until "Reset my progress".
 Invincibility is the shield for a day (also in the adventure). The Golden Paddle does something in every
 game (`helpFor().goldenPaddle()`; scores get `gold: true` and a 🏓) and waits in the adventure's next inn

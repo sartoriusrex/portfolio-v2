@@ -64,9 +64,9 @@ function body(t) {
 			else if (v < 0.72) c = G[4];
 			else {
 				// Scales: rows of little arcs, every second one shifted.
-				const row = Math.floor(v * 3.4), along = (s + (row % 2) * 3.5) % 7, across = (v * 3.4) % 1;
+				const row = Math.floor(v * 3.4), along = (s + (row % 2) * 3.5) % 7, up = (v * 3.4) % 1;
 				const shade = Math.min(3, Math.max(0, Math.floor(light * 3.4)));
-				c = along < 1 + across * 1.2 ? G[Math.min(4, shade + 1)] : along > 5.4 && across < 0.55 ? G[Math.max(0, shade - 1)] : G[shade];
+				c = along < 1 + up * 1.2 ? G[Math.min(4, shade + 1)] : along > 5.4 && up < 0.55 ? G[Math.max(0, shade - 1)] : G[shade];
 			}
 			put(X, Y0, c);
 		}

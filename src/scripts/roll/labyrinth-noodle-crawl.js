@@ -732,7 +732,7 @@ function step() {
 		s.maze = { ...s.maze, rows };
 		s.broke = { x: nx, y: ny };
 		s.flash = 0.25;
-	}
+	} else if (s.broke) s.broke = { x: -1, y: -1 }; // out on the other side: coming back into the hole breaks nothing more
 	if (!deus && (isWall(s.maze, nx, ny) || hitsSelf)) {
 		s.crashed = { x: nx, y: ny, wall: isWall(s.maze, nx, ny) };
 		if (!sim) sfx.crash();

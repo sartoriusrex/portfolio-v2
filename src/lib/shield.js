@@ -32,7 +32,6 @@ export function shieldActive() {
 
 export const shieldRemainingMs = () => Math.max(0, until() - Date.now());
 
-/** Nothing can hurt the player: the shield, or Deus Mode. */
 /** The dragon's wish: a whole day, and the only shield that works in the adventure, too. */
 export function dayShield() {
 	try {
@@ -41,6 +40,7 @@ export function dayShield() {
 		return false;
 	}
 }
+/** Nothing can hurt the player: the shield, or Deus Mode. */
 export const invulnerable = () => shieldActive() || deusActive();
 
 let timer = 0;

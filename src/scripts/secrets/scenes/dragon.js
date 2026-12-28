@@ -83,6 +83,7 @@ function show(release) {
 
 	let gone = false;
 	let chosen = false;
+	let scattering = false;
 	let timer = 0;
 	let stop = () => {};
 	let hush = () => {};
@@ -118,7 +119,9 @@ function show(release) {
 
 	/** The balls rise, stop for a moment, and are gone in seven directions. */
 	const scatter = () => {
-		if (still) return end();
+		// Esc while they fly: enough of it.
+		if (still || scattering) return end();
+		scattering = true;
 		box.hidden = true;
 		const far = Math.hypot(innerWidth, innerHeight) * 0.6;
 		BALLS.forEach(({ n }, i) => {

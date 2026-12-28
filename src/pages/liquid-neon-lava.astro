@@ -131,7 +131,8 @@ const decimals = (step: number) => Math.max(1, String(step).split('.')[1]?.lengt
 		opacity: 0;
 		transition: opacity 0.25s;
 	}
-	.lava-ball:is(.is-seen, :focus-within) :global(.d-ball__ball) {
+	.lava-ball:is(.is-seen, :focus-within) :global(.d-ball__ball),
+	.lava-ball :global(.is-lit .d-ball__ball) {
 		opacity: 1;
 	}
 
