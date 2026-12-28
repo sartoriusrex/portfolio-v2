@@ -54,6 +54,21 @@ const start = (more, o = {}) => {
 	const hero = Object.assign(yardstick('paladin', 3), more);
 	return startBattle({ hero, k: 1, seed: 9, edge: { first: true }, ...o });
 };
+// The dragon's wishes: a day in which nothing finishes you (the last dragon breaks it, once), and the paddle.
+for (const cls of Object.keys(CLASSES)) {
+	const safe = startBattle({ hero: { ...yardstick(cls, 3), hp: 1 }, fight: 'bandits', k: 4, seed: 7, edge: { immortal: true } });
+	for (let t = 0; t < 3000 && !safe.over; t++) act(safe, { id: 'attack' });
+	assert.equal(safe.over, 'won', `${cls}: invincible`);
+}
+{
+	const last = startBattle({ hero: yardstick('thief', 5, 2), fight: 'dragon', k: 9, seed: 1, edge: { immortal: 'once' } });
+	const told = [];
+	for (let t = 0; t < 400 && !last.over; t++) told.push(...act(last, { id: 'attack' }));
+	assert.equal(last.over, 'lost');
+	assert.equal(told.filter((n) => /breaks like a plate/.test(n.t)).length, 1);
+	const blow = (paddle) => /(\d+) damage/.exec(act(startBattle({ hero: { ...yardstick('paladin', 3), paddle }, fight: 'rabbit', k: 40, seed: 12, edge: { first: true } }), { id: 'attack' }).find((n) => /hit,|HIT,/i.test(n.t))?.t ?? '')?.[1];
+	assert.ok(blow(false) > 0 && Number(blow(true)) === 2 * Number(blow(false)), 'the paddle doubles a blow');
+}
 // The Holy Hand Grenade ends the rabbit at once.
 let b = start({ items: { grenade: 1 } }, { fight: 'rabbit' });
 act(b, { id: 'item:grenade' });
