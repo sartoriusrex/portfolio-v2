@@ -368,7 +368,7 @@ function draw() {
 	ctx.fillStyle = ink(night ? NIGHT_BG : '#05050C');
 	ctx.fillRect(0, 0, W, H);
 
-	ctx.globalAlpha = light ? 0.55 : 1; // dark specks on cream are louder than stars
+	ctx.globalAlpha = light ? 0.55 : 1; // dark specks on a pale screen are louder than stars
 	stars.forEach((s, i) => {
 		if (night) {
 			// slow, uneven twinkle: each star goes dark for a while now and then
