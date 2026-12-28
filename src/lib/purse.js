@@ -1,9 +1,11 @@
 // The visitor's gold, for Ye Olde Shoppe (issue #95). It has nothing to do with the gold in
-// the adventure. The games pay it (scripts/roll/prize.js), and the dragon's "Riches" once.
+// the adventure. The games pay it (scripts/roll/prize.js), and the dragon's "Riches" and the
+// money codes (motherlode, showmethemoney) once each.
 //
-// localStorage "secrets.purse" = { gold, ever: true, riches?: true }
+// localStorage "secrets.purse" = { gold, ever: true, riches?: true, coins?: true }
 //   ever: has had gold at some point: from then on the store can be found
 //   riches: the dragon's 99,999 are in it
+//   coins: the money codes have paid
 
 import { vault } from './vault.js';
 import { wish } from './balls.js';
@@ -17,9 +19,9 @@ function read() {
 	let p = here;
 	try {
 		const v = JSON.parse(vault.getItem(KEY) || 'null');
-		p = { gold: Number.isInteger(v?.gold) && v.gold > 0 ? v.gold : 0, ever: v?.ever === true, ...(v?.riches === true && { riches: true }) };
+		p = { gold: Number.isInteger(v?.gold) && v.gold > 0 ? v.gold : 0, ever: v?.ever === true, ...(v?.riches === true && { riches: true }), ...(v?.coins === true && { coins: true }) };
 	} catch {}
-	return wish() === 'riches' && !p.riches ? write({ gold: p.gold + RICHES, ever: true, riches: true }) : p;
+	return wish() === 'riches' && !p.riches ? write({ ...p, gold: p.gold + RICHES, ever: true, riches: true }) : p;
 }
 function write(p) {
 	here = p;
@@ -38,6 +40,14 @@ export const emptyPurse = () => void write({ gold: 0, ever: false, ...(wish() ==
 export function earn(n) {
 	const p = read();
 	write({ ...p, gold: p.gold + n, ever: true });
+}
+export const COINS = 999;
+/** The money codes pay once, both together. @returns {number} what they paid now */
+export function claimCoins() {
+	const p = read();
+	if (p.coins) return 0;
+	write({ ...p, gold: p.gold + COINS, ever: true, coins: true });
+	return COINS;
 }
 /** @param {number} n @returns {boolean} false: not enough */
 export function spend(n) {

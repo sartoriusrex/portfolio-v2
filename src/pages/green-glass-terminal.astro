@@ -5,7 +5,7 @@ import Roll from '../layouts/Roll.astro';
 <Roll
 	slug="green-glass-terminal"
 	description="An old-school DOS terminal with riddles, questions, jokes and a green glass door."
-	about="An old-school DOS terminal. Type anything and press Enter for the menu: answer riddles, answer questions about yourself, hear jokes, or pass through the green glass door. Your progress stays in this browser. Finish every riddle, question and joke and see who is watching. Or go on an adventure with dice, which takes several hours. HELP lists the DOS commands."
+	about="An old-school DOS terminal. Type anything and press Enter for the menu: answer riddles, answer questions about yourself, hear jokes, or pass through the green glass door. DIR lists the files, and there is a game among them. Your progress stays in this browser. Finish every riddle, question and joke and see who is watching. Or go on an adventure with dice, which takes several hours. HELP lists the DOS commands."
 	background="#000"
 >
 	<main class="dos" id="dos">
@@ -197,6 +197,7 @@ import Roll from '../layouts/Roll.astro';
 	import { sayCheat } from '../scripts/secrets/cheats.js';
 	import { isTerminalCode } from '../scripts/secrets/terminal-mode.js';
 	import { startDeus, deusActive } from '../lib/deus.js';
+	import { gamesOn } from '../lib/games.js';
 	import { vault } from '../lib/vault.js';
 	import {
 		checkOlympus,
@@ -293,6 +294,8 @@ import Roll from '../layouts/Roll.astro';
 	// Easter-egg DOS commands. They work at the menu and at the green glass
 	// door (except mid-riddle, where a typed word is an answer). Return null
 	// when the input isn't a command.
+	const GAMES = gamesOn('green-glass-terminal');
+	const nameOf = (file: string) => file.toLowerCase().replace(/\.\w+$/, '');
 	const FILES = [
 		['AUTOEXEC', 'BAT', '   420'],
 		['CONFIG', 'SYS', '   128'],
@@ -300,6 +303,9 @@ import Roll from '../layouts/Roll.astro';
 		['WIZARD', 'COM', ' 6,666'],
 		['RAPTOR', 'EXE', '20,000'],
 		['ADVENT', 'TXT', '   350'],
+		...GAMES.map((g) => [...g.file.split('.'), g.size.padStart(6)]),
+		['INSTALL', 'EXE', '   999'],
+		['SAVEGAME', 'DAT', '     7'],
 		['README', 'TXT', '    42'],
 		['SECRETS', 'TXT', '     0'],
 	];
@@ -315,6 +321,9 @@ import Roll from '../layouts/Roll.astro';
 		'secrets.txt': ['Access denied. Nice try, though.'],
 		'autoexec.bat': ['@ECHO OFF', 'PROMPT $P$G', 'REM Press Enter to begin.'],
 		'config.sys': ['FILES=20', 'BUFFERS=20', 'DICE=D20'],
+		'savegame.dat': ['LEVEL 99   LIVES 99   GOLD 99999', 'CHECKSUM ERROR. This save is corrupt. So, probably, is whoever made it.'],
+		'install.exe': ['This is a program. It would like to be typed without TYPE.'],
+		...Object.fromEntries(GAMES.map((g) => [g.file.toLowerCase(), ['MZ☺♥ ▒▒░ ☻♣ÇéÄ ▒♦', `(That was a program. To run it, type ${nameOf(g.file).toUpperCase()}.)`]])),
 		'cheese.exe': ['This file is not readable. It is edible.'],
 		'wizard.com': ['     /\\', '    /* \\', '   /____\\   Fireball loaded.', '   ( o o)   Try the About page.'],
 		'raptor.exe': ['WARNING: velociraptor arrives every 20 seconds.', 'Run. (Or roll the die until you find the game.)'],
@@ -369,6 +378,8 @@ import Roll from '../layouts/Roll.astro';
 		'DennisDOS 20.0                  12 December 1993          DENNISMAI.DEV(1)',
 	];
 
+	let disk = 1; // INSTALL.EXE: the last one it asked for
+
 	type Out = string[] | 'CLS' | 'MENU' | 'DEUS' | null;
 
 	function command(raw: string): Out {
@@ -388,7 +399,8 @@ import Roll from '../layouts/Roll.astro';
 					'CD       Change directory',
 					'EXIT     Leave',
 					...(progress.deus ? ['DEUS     Call Zeus again'] : []),
-					'At the menu, type 1-5 to pick something.',
+					...GAMES.map((g) => `${nameOf(g.file).toUpperCase().padEnd(9)}Play ${g.title}`),
+					`At the menu, type 1-${maxOption()} to pick something.`,
 					'Still lost? RTFM.',
 				];
 			case 'menu':
@@ -446,6 +458,10 @@ import Roll from '../layouts/Roll.astro';
 			case 'raptor':
 			case 'raptor.exe':
 				return ['You hear clicking in the kitchen. Clever girl.'];
+			case 'install':
+			case 'install.exe':
+				disk = disk < 14 ? disk + 1 : 2;
+				return disk < 14 ? [`Please insert disk ${disk} of 14 in drive A: and type INSTALL.`] : ['Disk 14 of 14 is damaged. Please start again with disk 1.'];
 			case 'plugh':
 				return ['A hollow voice says "Wrong word. Try the other one."'];
 			case 'xyzzy':
@@ -507,7 +523,7 @@ import Roll from '../layouts/Roll.astro';
 	let question: Question | null = null;
 	let joke: Joke | null = null;
 
-	const OPTIONS = ['Answer a riddle', 'Answer a question', 'Hear a joke', 'Pass through the green glass door', 'Go on an adventure (several hours, with dice)'];
+	const OPTIONS = ['Answer a riddle', 'Answer a question', 'Hear a joke', 'Pass through the green glass door', 'Go on an adventure (several hours, with dice)', 'Play a game'];
 
 	function showMenu() {
 		if (maybeUnlock()) return;
@@ -516,7 +532,7 @@ import Roll from '../layouts/Roll.astro';
 		print('');
 		print('What do you want to do?', 'reply menu-head');
 		OPTIONS.forEach((o, i) => print(`  ${i + 1}  ${o}`, 'reply option'));
-		if (progress.deus) print('  6  Call Zeus (15 more minutes of Deus Mode)', 'reply option deus');
+		if (progress.deus) print('  7  Call Zeus (15 more minutes of Deus Mode)', 'reply option deus');
 		print(
 			`Riddles ${count('r')}/${RIDDLES.length} · Questions ${count('q')}/${QUESTIONS.length} · Jokes ${count('j')}/${JOKES.length}`,
 			'reply score',
@@ -525,9 +541,9 @@ import Roll from '../layouts/Roll.astro';
 		if (todo.length) print(`Olympus still wants: ${todo.join(' · ')}`, 'reply score');
 		print(`Type a number (1-${maxOption()}) and press Enter.`, 'reply hint-line');
 	}
-	const maxOption = () => (progress.deus ? 6 : 5);
+	const maxOption = () => (progress.deus ? 7 : 6);
 
-	/** "1", "1.", "one", "riddle", "a riddle please", "JOKE"... → 1-6, or 0. */
+	/** "1", "1.", "one", "riddle", "a riddle please", "JOKE"... → 1-7, or 0. */
 	function choice(text: string): number {
 		const t = text.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 		const n = t.match(/^(\d+)$/)?.[1] ?? t.match(/^(?:option |number |#)?(\d)\b/)?.[1];
@@ -546,8 +562,10 @@ import Roll from '../layouts/Roll.astro';
 			[/\b(door|glass|green)\b/, 4],
 			[/^(five|fifth)\b/, 5],
 			[/\b(adventure|dragon|quest)\b/, 5],
+			[/^(six|sixth)\b/, 6],
+			[/\b(games?|play)\b/, 6],
 		];
-		if (progress.deus) words.push([/^(six|sixth)\b/, 6], [/\b(zeus|deus|god)\b/, 6]);
+		if (progress.deus) words.push([/^(seven|seventh)\b/, 7], [/\b(zeus|deus|god)\b/, 7]);
 		return words.find(([re]) => re.test(t))?.[1] ?? 0;
 	}
 
@@ -579,6 +597,10 @@ import Roll from '../layouts/Roll.astro';
 		} else if (n === 5) {
 			goAdventuring();
 		} else if (n === 6) {
+			print('GAMES ON THIS DISK', 'reply ask');
+			for (const g of GAMES) print(`  ${g.file.padEnd(14)}${g.title}`, 'reply option').dataset.type = nameOf(g.file).toUpperCase();
+			print('(Type the name of the file and press Enter.)', 'reply dim');
+		} else if (n === 7) {
 			callZeus(false);
 		}
 	}
@@ -621,7 +643,7 @@ import Roll from '../layouts/Roll.astro';
 
 	/**
 	 * Everything Olympus wants is done (here, on another page, or in another
-	 * tab while this one was open): the terminal remembers it (DEUS, option 6,
+	 * tab while this one was open): the terminal remembers it (DEUS, option 7,
 	 * RTFM) and prints the achievement. Zeus comes here if he is still owed;
 	 * if he already came (olympus.js, another tab), not a second time.
 	 */
@@ -759,6 +781,23 @@ import Roll from '../layouts/Roll.astro';
 		}, 1500);
 	}
 
+	/** "noodle", "noodle.exe": off to that game's page; true if it was one. */
+	function runGame(text: string): boolean {
+		const name = text.toLowerCase();
+		const game = GAMES.find((g) => name === g.file.toLowerCase() || name === nameOf(g.file));
+		if (!game) return false;
+		print(`Loading ${game.file}...`);
+		setBusy(true);
+		setTimeout(() => (location.href = `/${game.slug}.html`), 700);
+		return true;
+	}
+	// Back from a game, and the browser kept this page as it was.
+	addEventListener('pageshow', (e) => {
+		if (!e.persisted) return;
+		setBusy(false);
+		input.focus();
+	});
+
 	/** Runs a DOS command; true if it was one. */
 	function runCommand(text: string): boolean {
 		const out = text ? command(text) : null;
@@ -797,6 +836,7 @@ import Roll from '../layouts/Roll.astro';
 		} else if (mode === 'joke') {
 			tellPunchline();
 		} else if (mode === 'door') {
+			// (No games here: "noodle" is an answer.)
 			if (isMenu) showMenu();
 			else if (door.stage === 'riddle' || !runCommand(text)) {
 				if (text) {
@@ -807,11 +847,11 @@ import Roll from '../layouts/Roll.astro';
 			} else door.stage = 'start';
 		} else if (mode === 'idle') {
 			// Typing anything wakes it up. (Commands still work.)
-			if (!runCommand(text)) showMenu();
+			if (!runGame(text) && !runCommand(text)) showMenu();
 		} else if (!text) {
 			// "Press Enter for the menu" works at the menu too.
 			showMenu();
-		} else if (!runCommand(text)) {
+		} else if (!runGame(text) && !runCommand(text)) {
 			const n = choice(text);
 			if (n) start(n);
 			else {
@@ -830,7 +870,7 @@ import Roll from '../layouts/Roll.astro';
 		// Phones: tap a menu line to pick it (same as typing its number).
 		const option = (event.target as HTMLElement).closest?.('.option');
 		if (option && mode === 'menu' && !busy && matchMedia('(pointer: coarse)').matches) {
-			const n = option.textContent?.trim().match(/^\d/)?.[0];
+			const n = (option as HTMLElement).dataset.type ?? option.textContent?.trim().match(/^\d/)?.[0];
 			if (n) {
 				input.value = n;
 				form.requestSubmit();
@@ -854,7 +894,7 @@ import Roll from '../layouts/Roll.astro';
 	}
 
 	// Earned on another page and Zeus came there: the terminal just remembers
-	// it (DEUS, option 6, RTFM), without the achievement fanfare.
+	// it (DEUS, option 7, RTFM), without the achievement fanfare.
 	if (!progress.deus && olympusUnlockedAt() && !zeusPending()) {
 		progress.deus = olympusUnlockedAt();
 		saveProgress();

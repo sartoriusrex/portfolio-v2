@@ -18,6 +18,8 @@
 // localStorage "site.id" = this browser's id, 8 characters; "site.old": was here before the signatures
 // localStorage "secrets.caught" = { times, at, pending }
 
+import { games } from './games.js';
+
 /**
  * When the signatures went live: has to be the real day. (After putting an older version of the site
  * online for a while, move it, or what was saved in the meantime counts as cheating.)
@@ -36,10 +38,9 @@ const ID = 'site.id';
 const CAUGHT = 'secrets.caught';
 export const CAUGHT_EVENT = 'cheatercaught';
 
-const GAMES = ['banana-raptor-sprint', 'paddle-fury-twentyone', 'labyrinth-noodle-crawl', 'nebula-swarm-gauntlet', 'goat-chased-slalom', 'velvet-deck-patience', 'queen-spade-heartbreak'];
 /** Everything that is signed. The real settings (motion, sound, theme, colors, drawings) are not in here: changing them is fine. */
 const KEYS = [
-	...GAMES.map((g) => `${g}.scores`),
+	...games.map((g) => `${g.slug}.scores`),
 	'roll.progress',
 	'green-glass-terminal.progress',
 	...['olympus', 'cheats', 'goat', 'deus', 'deusCheat', 'bulletTime', 'lives', 'prize', 'shield', 'inventory', 'wish', 'creatures', 'purse', 'shop', 'soda', 'goatPal', 'caught'].map((k) => `secrets.${k}`),

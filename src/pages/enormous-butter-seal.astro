@@ -8,7 +8,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 <Roll
 	slug="enormous-butter-seal"
 	description="URGENT: your computer has been infected. (Not really.)"
-	about="URGENT SYSTEM ALERT! Your computer is fine: this is a harmless prank made of fake pop-up windows. Press Start, then click OK (or press Enter) on each one and see where it goes. Nothing is installed, nothing is sent anywhere."
+	about="URGENT SYSTEM ALERT! Your computer is fine: this is a harmless prank made of fake pop-up windows. Have a look around the desktop first, there are games in one of the folders. Press Start, then click OK (or press Enter) on each one and see where it goes. Nothing is installed, nothing is sent anywhere."
 	background="#05050C"
 	die="The die is one of the desktop icons"
 >
@@ -23,6 +23,11 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 			<li>
 				<button type="button" class="desk__item" data-file="folder">
 					<span class="desk__icon desk__icon--folder"></span>totally_normal_folder
+				</button>
+			</li>
+			<li>
+				<button type="button" class="desk__item" data-file="games">
+					<span class="desk__icon desk__icon--folder"></span>Games
 				</button>
 			</li>
 			<li>
@@ -94,10 +99,11 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 <script>
 	import { goFullscreen } from '../scripts/roll/fullscreen.js';
 	import { cheatsFile, filesUnlocked, secretsFile } from '../lib/desktop-files.js';
-	import { BALL_FILE, BIN, binFoot, binLine, CAT, FINGER, thumb } from '../lib/desktop-junk.js';
+	import { BALL_FILE, BIN, binFoot, binLine, CAT, FINGER, GAME_ICONS, GAME_JUNK, thumb } from '../lib/desktop-junk.js';
 	import { ringThief } from '../scripts/secrets/scenes/ringthief.js';
 	import { noteSecret } from '../lib/achievements.js';
 	import { FINAL, JOKES, VIRUS } from '../lib/prank-lines.js';
+	import { gamesOn } from '../lib/games.js';
 	import { hasD20 } from '../lib/d20.js';
 	import { codeButtons } from '../scripts/secrets/copy-code.js';
 	import { ballButton } from '../scripts/secrets/ball.js';
@@ -198,11 +204,25 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		return { box, ok, x, text };
 	}
 
+	let disk = 1; // INSTALL.EXE: the last one it asked for
+
 	/** What a desktop icon opens. cheats.txt and secrets.txt: an error, or (unlocked) the file itself. */
 	function contents(name: string): Win {
 		if (name === 'computer') return { kind: 'file', title: 'My Computer', text: FINGER };
 		if (name === 'folder') return { kind: 'file', title: 'totally_normal_folder', text: '' };
 		if (name === 'bin') return { kind: 'file', title: 'Recycle Bin', text: '' };
+		if (name === 'games') return { kind: 'file', title: 'Games', text: '' };
+		if (name === 'README.TXT') return { kind: 'file', title: name, text: GAME_JUNK[name].text };
+		if (name === 'SAVEGAME.DAT') return { kind: 'locked', title: name, text: GAME_JUNK[name].text, icon: 'error' };
+		if (name === 'INSTALL.EXE') {
+			disk = disk < 14 ? disk + 1 : 2;
+			return {
+				kind: 'locked',
+				title: 'Setup',
+				text: disk < 14 ? `Please insert disk ${disk} of 14 in drive A: and open INSTALL.EXE again.` : 'Disk 14 of 14 is damaged. Please start again with disk 1.',
+				icon: disk < 14 ? 'info' : 'error',
+			};
+		}
 		if (name === 'passwords')
 			return {
 				kind: 'locked',
@@ -226,7 +246,8 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	function openFile(name: string, opener: HTMLElement) {
 		const win = contents(name);
 		const open = !win.icon;
-		const { box, ok, x, text } = build(win, 'desk-file');
+		const under = layer.lastElementChild as HTMLElement | null; // the Games folder, when one of its files opens
+		const { box, ok, x, text } = build(win, under ? 'game-file' : 'desk-file');
 		box.classList.add(`dlg--${name}`);
 		if (name === 'computer') {
 			text.setAttribute('role', 'img');
@@ -244,6 +265,30 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 				text.replaceChildren(...lines.flatMap(([icon, f]) => [icon, binLine(f)]), binFoot(lines.length));
 			};
 			fill();
+		} else if (name === 'games') {
+			const row = (el: HTMLElement, file: string, size: string) => {
+				el.className = 'game-row';
+				const label = document.createElement('span');
+				label.textContent = file;
+				const bytes = document.createElement('span');
+				bytes.textContent = size;
+				el.append(document.createRange().createContextualFragment(thumb(GAME_ICONS[file])), label, bytes);
+				return el;
+			};
+			text.replaceChildren(
+				...gamesOn('enormous-butter-seal').map((g) => {
+					const a = row(document.createElement('a'), g.file, g.size) as HTMLAnchorElement;
+					a.href = `/${g.slug}.html`;
+					a.setAttribute('aria-label', `${g.file}: play ${g.title}`);
+					return a;
+				}),
+				...Object.entries(GAME_JUNK).map(([file, { size }]) => {
+					const b = row(document.createElement('button'), file, size) as HTMLButtonElement;
+					b.type = 'button';
+					b.addEventListener('click', () => openFile(file, b));
+					return b;
+				}),
+			);
 		} else if (name === 'cheats' && open) {
 			// "[x] iddqd": the code copies itself. (Not the line with the coffee on it.)
 			text.replaceChildren(
@@ -255,10 +300,10 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		}
 		const close = () => {
 			box.remove();
-			desk.inert = false;
+			(under ?? desk).inert = false;
 			opener.focus();
 		};
-		desk.inert = true;
+		(under ?? desk).inert = true;
 		if (open) text.tabIndex = 0;
 		ok.addEventListener('click', close);
 		x.addEventListener('click', close);
@@ -269,7 +314,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 			} else if (e.key === 'Tab') {
 				// Stay in the window: the text (arrow keys scroll it), the codes in it, and OK.
 				e.preventDefault();
-				const stops: HTMLElement[] = [...(open ? [text, ...text.querySelectorAll('button')] : []), ok];
+				const stops: HTMLElement[] = [...(open ? [text, ...text.querySelectorAll<HTMLElement>('a, button')] : []), ok];
 				const at = stops.indexOf(document.activeElement as HTMLElement);
 				stops[(at + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus();
 			}
@@ -651,6 +696,7 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 	}
 
 	.dlg--computer,
+	.dlg--games,
 	.dlg--folder {
 		width: min(360px, calc(100vw - 32px));
 	}
@@ -671,6 +717,41 @@ const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg ari
 		width: 12px;
 		height: 12px;
 		vertical-align: -2px;
+	}
+
+	.game-row {
+		display: grid;
+		grid-template-columns: 24px 1fr auto;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		padding: 5px 4px;
+		font: inherit;
+		text-align: left;
+		text-decoration: none;
+		color: #111;
+		background: none;
+		border: 0;
+		cursor: pointer;
+	}
+
+	.game-row .thumb {
+		width: 24px;
+		height: 24px;
+	}
+
+	.game-row:hover,
+	.game-row:focus-visible {
+		color: #fefefe;
+		background: #000080;
+		outline: 1px dotted #f5d300;
+		outline-offset: -1px;
+	}
+
+	@media (pointer: coarse) {
+		.game-row {
+			min-height: 40px;
+		}
 	}
 
 	/* The ball is a thumbnail among the others, with more room for fingers around it. */

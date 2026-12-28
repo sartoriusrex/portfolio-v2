@@ -1,8 +1,9 @@
 ---
-// Layout for the 20 "Roll" pages: no site chrome, just the page, plus two links:
+// Layout for the 20 "Roll" pages, and for games without a side of the die: no site chrome, just the page, plus two links:
 // a visible die in the bottom-left corner to roll again, and a home link in the
 // middle of the bottom edge that stays invisible until focused or highlighted,
 // and a note in the browser console explaining where you are.
+import { gameBySlug } from '../lib/games.js';
 import { bySlug } from '../lib/rolls.js';
 import RollDie from '../components/RollDie.astro';
 
@@ -21,7 +22,8 @@ interface Props {
 
 const { slug, description, about, background = '#05050C', csp = '', die = 'The die sits in the bottom-left corner' } = Astro.props;
 const roll = bySlug[slug];
-if (!roll) throw new Error(`Unknown roll page: ${slug}`);
+const { title } = roll ?? gameBySlug[slug] ?? {};
+if (!title) throw new Error(`Unknown roll page: ${slug}`);
 
 const policy = [
 	"default-src 'self' 'unsafe-inline'",
@@ -33,7 +35,7 @@ const policy = [
 	.join('; ');
 
 const consoleNote = {
-	title: `🎲 You rolled a ${roll.n}: ${roll.title}`,
+	title: roll ? `🎲 You rolled a ${roll.n}: ${title}` : `🎮 You found ${title}`,
 	about,
 	links: `Home: / . Roll again: /roll.html . (${die}; the home link hides in the middle of the bottom edge. Press Tab to find them.)`,
 };
@@ -52,7 +54,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 		<meta name="description" content={description} />
 		<meta name="robots" content="noindex" />
 		<meta name="theme-color" content="#FE53BB" />
-		<title>{roll.title} // Dennis Mai</title>
+		<title>{title} // Dennis Mai</title>
 		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
 		<link rel="icon" type="image/png" sizes="32x32" href="/imgs/favicon32x32.png" />
 		<link rel="apple-touch-icon" href="/imgs/apple-touch-icon.png" />

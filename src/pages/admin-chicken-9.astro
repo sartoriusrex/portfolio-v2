@@ -1,7 +1,7 @@
 ---
 // Hidden site map for Dennis: every page, indented by where it lives, with a
 // one-line description. Not linked from anywhere and kept out of search engines.
-import { bySlug, rolls } from '../lib/rolls.js';
+import { bySlug, offDie, rolls } from '../lib/rolls.js';
 import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
@@ -85,7 +85,7 @@ const EXTRA: Record<string, string[]> = {
 		'Cats by Vecteezy, credited on the page.',
 	],
 	'green-glass-terminal': [
-		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, 5 the adventure (own pages, see the contents), plus 6 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-5." MENU goes back.',
+		'Press Enter (or type anything) → the menu: 1 riddle, 2 question, 3 joke, 4 green glass door, 5 the adventure (own pages, see the contents), 6 the games on this disk (src/lib/games.js: "on" and "file"), plus 7 "Call Zeus" once earned. Numbers or words both work ("a joke please"); anything else → "Bad command or option. Choose 1-5." MENU goes back.',
 		'Riddles (5): 3 tries, then the answer; counts only when solved. Questions (10, about the visitor): any answer counts, with a witty reply. Jokes (10): setup, Enter, punchline. Unseen ones come first. Progress line on the menu: "Riddles 2/5 · Questions 4/10 · Jokes 7/10".',
 		'Storage: "green-glass-terminal.progress" = {seen, done, deus}.',
 		'Finishing 5/5 riddles + 10/10 questions + 10/10 jokes is only one of the Deus Mode requirements (see "Deus Mode: what Olympus wants" below). If the rest is missing: "Olympus is watching, but not yet impressed. Still to do: win at Hearts · win at Solitaire · play every game (3/5) · find secrets (4/10)." and the menu shows "Olympus still wants: …" under the progress line.',
@@ -94,7 +94,7 @@ const EXTRA: Record<string, string[]> = {
 		'The riddle path: a statement → "Please ask a question." · a question → "What you really want to ask is \'Are you an AI?\'" · "are you an ai" → offers "Through the green glass door" · any yes (~80 phrases) → the riddle · a word with a double letter wins, except the riddle\'s own words, plurals too: "green", "glass" and "door" ("Nice try. That\'s the door itself.") and "boots" ("Nice try. The boots are already through."); "a green apple" still wins · anything else → "No, try again."',
 		'Winning brings the Goat one time in three ("You got through the green glass door. The Goat approves.").',
 		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM." The line "Finish them all and the gods take notice. Type DEUS." (and HELP\'s DEUS line) only show once Deus Mode is earned.',
-		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl."), ADVENT, PLUGH, XYZZY (runs the xyzzy cheat; see Cheat-code hints).',
+		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, NOODLE (starts Noodle Maze; not at the green glass door, where "noodle" is an answer), INSTALL (asks for disk 2, 3, ... 14), CHEESE, WIZARD, RAPTOR ("Clever girl."), ADVENT, PLUGH, XYZZY (runs the xyzzy cheat; see Cheat-code hints).',
 		'No debug hook any more (?debug / window.termDebug was removed so nobody can skip to Deus Mode). To test, in development: vaultDebug.set("green-glass-terminal.progress", …) and "secrets.olympus" in the console (localStorage itself counts as cheating).',
 	],
 	'strider-pixel-ranger': [
@@ -197,7 +197,7 @@ const EXTRA: Record<string, string[]> = {
 		'The fake taskbar clock reads 4:20 PM.',
 		'Desktop icons: roll.exe is the d20, say.exe is the T box and smart_roll.exe is the golden d20, only for those who have won it (all three are hidden in their corners here, and return after the crash).',
 		'cheats.txt and secrets.txt: "Access denied" until Deus Mode is on, or blacksheepwall or iddt was used once. Then they list all the cheat codes (except the Deus ones, a coffee stain until Deus Mode is known) and all the page secrets, ticked when done. blacksheepwall marks both icons as hints.',
-		'My Computer: an ASCII middle finger. totally_normal_folder: a picture blurred for good (an orange tabby). Recycle Bin: a list of silly, racy file names (PG-13), each with a tiny thumbnail; the one of bulma-vegeta-fan-art.gif is the six-star dragon ball, and that line is gone once it is picked up. passwords.txt: always "Access denied". Not secrets, they do not count. Texts: src/lib/desktop-junk.js.',
+		'My Computer: an ASCII middle finger. totally_normal_folder: a picture blurred for good (an orange tabby). Recycle Bin: a list of silly, racy file names (PG-13), each with a tiny thumbnail; the one of bulma-vegeta-fan-art.gif is the six-star dragon ball, and that line is gone once it is picked up. Games: Solitaire, Hearts and Goat Slalom as .EXE files (src/lib/games.js), plus INSTALL.EXE (asks for one disk after another, up to 14), SAVEGAME.DAT and README.TXT, which are only jokes. passwords.txt: always "Access denied". Not secrets, they do not count. Texts: src/lib/desktop-junk.js.',
 		'HINT (myprecious): ring.exe, a golden ring. Click it → it lights up and Nub, a pale cave creature, crawls across the screen and reaches for it ("Mine! Mine! Mine!").',
 	],
 };
@@ -263,6 +263,13 @@ const tree: Item[] = [
 			details: EXTRA[r.slug],
 		})),
 	},
+	...offDie.map((g) => ({
+		href: `/${g.slug}.html`,
+		label: `${g.title} (not on the die)`,
+		note: prop(g.slug, 'description'),
+		console: prop(g.slug, 'about'),
+		details: EXTRA[g.slug],
+	})),
 	{
 		href: '/inventory.html',
 		label: 'Inventory',
@@ -274,7 +281,7 @@ const tree: Item[] = [
 		note: 'A teddy bear in a tie-dye shirt sells sodas and other things for gold (src/lib/shop.js, src/scripts/shop/).',
 		details: [
 			'Ways in: a small store with an arrow ("To Ye Olde Shoppe") on the roll screen (bottom right; the die waits while the pointer or the focus is on it) and below the inventory (its own page and the Critical Hit page). Both only show once a visitor has had gold. Without any, the page itself says it is closed.',
-			'Gold (src/lib/purse.js, localStorage "secrets.purse"): every game pays at its end. Won: easy 10, medium 20, hard and impossible 30. Not won: half, after at least 20 s. The games without an end count as won after a minute. The dragon\'s "Riches" put 99,999 in, once. It is not the gold of the adventure.',
+			'Gold (src/lib/purse.js, localStorage "secrets.purse"): every game pays at its end. Won: easy 10, medium 20, hard and impossible 30. Not won: half, after at least 20 s. The games without an end count as won after a minute. The dragon\'s "Riches" put 99,999 in, once, and the money codes 999, once. It is not the gold of the adventure.',
 			`Six four-packs a day, the same for everybody (days change at midnight UTC); all ${SODAS.length} come by in 8 days. Plus Olde Cola, the house brand: the bear warns once, the second press buys it.`,
 			`Also for sale: ${GOODS.map((x) => `${x.name} (${x.price.toLocaleString('en-US')})`).join(', ')}. Golden tokens: ${TOKENS_A_DAY} a day per visitor. Hint and cheat code: only what this visitor doesn't know yet; both stay on the page under "What the bear told you".`,
 			'Sale: 15% off everything on the big US holidays (src/lib/holidays.js: New Year\'s Eve and Day, MLK Day, Presidents\' Day, Memorial Day, Juneteenth, July 4, Labor Day, Halloween, Veterans Day, Thanksgiving, Black Friday, Christmas Eve and Day), by the visitor\'s own calendar. Test: /ye-olde-shoppe.html?holiday=2027-07-04.',
@@ -316,7 +323,7 @@ const CHEATS: [string, string][] = [
 	['iddqd', 'It rains fire for 8 s.'],
 	['idclip', 'Clipford the paperclip on / off.'],
 	['thereisnocowlevel', '"There is no cow level." … "...but there is a goat." (a goat trots by and bleats)'],
-	['motherlode / showmethemoney', 'A shower of franc coins (both count as one cheat for the badge).'],
+	['motherlode / showmethemoney', 'A shower of franc coins (both count as one cheat for the badge). The first time also 999 gold for Ye Olde Shoppe, once for both codes together, until the secrets are reset or the site forgets the visitor.'],
 	['xyzzy', '"Nothing happens." then the page flips upside down.'],
 	['hesoyam', '+HEALTH +ARMOR +$250,000 and hearts.'],
 	['goat', 'Summons the Goat.'],

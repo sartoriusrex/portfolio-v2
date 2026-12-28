@@ -87,7 +87,8 @@ src/
     LevelPicker.astro   easy / medium / hard / impossible above the 7 games, and the prize box
     Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
   lib/              shared state, no DOM effects
-    rolls.js          the 20 Roll slots (n, slug, title) + bySlug
+    games.js          every game that keeps scores (slug, title), on the die or not, and which computer it is also on
+    rolls.js          the 20 Roll slots (n, slug, title) + bySlug, offDie (games without a slot)
     vault.js          signed storage: catches changes made by hand (see Storage)
     clock.js          now(): the time, but it never goes back
     testing.js        test addresses, only in development
@@ -235,8 +236,9 @@ Game pages also render `<DesktopNote accent="…" />` above the game.
 
 ### Adding or replacing a Roll page
 
-There are always exactly 20 (it's a d20; "of 20" is written in several places). To
-replace one:
+There are always exactly 20 (it's a d20; "of 20" is written in several places). A game can have
+a slot, be reached from another page, or both: without a slot it only stays in `lib/games.js`,
+keeps its page, and stays found. To replace one:
 
 1. `src/lib/rolls.js`: keep the `n`, give it a new slug and title.
 2. `src/pages/<slug>.astro` using `<Roll slug description about>`. Write `description`
@@ -270,7 +272,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `sound` | `'off'` / `'on'` ("Turn off sound") | `AudioUnlock.astro` |
 | `theme` | `'light'` / `'dark'`, once the visitor chose | `Theme.astro` |
 | `theme.tonight` | ms until which light mode stays on tonight (`0`: off) | `Theme.astro` |
-| `roll.progress` | `{rolls, seen: [slugs], first, nat20}` | `lib/roll-progress.js`, `pages/roll.astro` |
+| `roll.progress` | `{rolls, seen: [slugs], games: [slugs], first, nat20}` (`games`: found games, on the die or not) | `lib/roll-progress.js`, `pages/roll.astro` |
 | `<slug>.scores` | `[{score, at, level?, deus?, slow?}]` (Solitaire adds `draw`, Paddle Fury `games` and `won`) for the 7 games | each game script |
 | `<slug>.level` | the level picked last, for the 7 games | `roll/levels.js` |
 | `secrets.prize` | `{at, given}`: last prize (cooldown) | `roll/prize.js` |
@@ -288,7 +290,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
 | `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`, `ball1`–`ball7`, `paddle`, `riches`) | `lib/inventory.js` |
 | `secrets.wish` | `{kind: 'safe'\|'paddle'\|'riches', paid?}` what the dragon granted | `lib/balls.js` |
-| `secrets.purse` | `{gold, ever, riches?}` gold for Ye Olde Shoppe (not the adventure's) | `lib/purse.js` |
+| `secrets.purse` | `{gold, ever, riches?, coins?}` gold for Ye Olde Shoppe (not the adventure's) | `lib/purse.js` |
 | `secrets.shop` | `{cans, day, tokens, told, walkOff?}` what was bought there | `lib/shop.js` |
 | `secrets.soda` | `{name, buff, left}` the open can; `left` only runs during a game | `lib/soda.js` |
 | `secrets.goatPal` | `{rage, kept, given, favorite, friend?}` | `lib/goat-pal.js` |
@@ -356,7 +358,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `iddqd` | rain of fire | `cheats.js` |
 | `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
-| `motherlode` / `showmethemoney` | shower of franc coins (one badge slot: `money`) | `cheats.js` |
+| `motherlode` / `showmethemoney` | shower of franc coins, and 999 gold for the shop, once for both codes together (`claimCoins` in `lib/purse.js`; one badge slot: `money`) | `cheats.js` |
 | `xyzzy` | "Nothing happens." then the page flips | `cheats.js` |
 | `hesoyam` | +HEALTH +ARMOR +$250,000 and hearts | `cheats.js` |
 | `goat` | the Goat | `cheats.js` → `goat.js` |
@@ -616,7 +618,8 @@ the Goat (`summonHead()` in `goat.js`; his layer is a `.goat-layer` too, so ever
 that waits for the Goat waits for him), but he chirps and isn't counted in `secrets.goat`.
 
 **The System alert desktop** (`enormous-butter-seal`): the alerts start when somebody
-presses Start. The d20 and the T are desktop icons there (roll.exe, say.exe, and smart_roll.exe for the golden d20; the corner
+presses Start. The Games folder and `DIR` on the terminal page list the games that `lib/games.js` puts on
+that computer (`on`, `file`, `size`; a new one on the desktop needs an icon in `GAME_ICONS`, `desktop-junk.js`). The d20 and the T are desktop icons there (roll.exe, say.exe, and smart_roll.exe for the golden d20; the corner
 ones are hidden until the crash). `cheats.txt` and `secrets.txt` show an error until
 `filesUnlocked()` (`src/lib/desktop-files.js`): Deus Mode is on, or `blacksheepwall` or
 `iddt` was used at some point. Then they list every code and every page secret, ticked
@@ -979,7 +982,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | When you… | …also update |
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
-| add a **game** | `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a **game** | `lib/games.js` (this also signs its scores); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |

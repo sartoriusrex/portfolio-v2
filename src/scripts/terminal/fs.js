@@ -5,6 +5,7 @@
 // Node: { dir: true, kids } or { read?: () => Promise<Doc>, run?: program }.
 // (There is a page that is deliberately not in here. Leave it out.)
 
+import { gameBySlug } from '../../lib/games.js';
 import { rolls } from '../../lib/rolls.js';
 import { noteSecret } from '../../lib/achievements.js';
 import * as P from './programs.js';
@@ -40,16 +41,6 @@ const SCENE = {
 };
 const PILE = { 'p-dk': '#a8683a', 'p-md': '#b0702f', 'p-lt': '#e0a560', 'p-wh': '#fefefe', 'p-ey': '#7a8cff', 'p-mo': '#fe53bb' };
 
-const GAMES = new Set([
-	'queen-spade-heartbreak',
-	'banana-raptor-sprint',
-	'paddle-fury-twentyone',
-	'nebula-swarm-gauntlet',
-	'goat-chased-slalom',
-	'velvet-deck-patience',
-	'labyrinth-noodle-crawl',
-]);
-
 /** What is in each room besides its readme.txt. @type {Record<string, Record<string, Node>>} */
 const ROOMS = {
 	'steaming-brown-almanac': {
@@ -75,7 +66,7 @@ const ROOMS = {
 export const roomName = (r) => `${String(r.n).padStart(2, '0')}-${r.slug}`;
 
 function room(r) {
-	const game = GAMES.has(r.slug);
+	const game = r.slug in gameBySlug;
 	return dir({
 		'readme.txt': {
 			read: async () => ({

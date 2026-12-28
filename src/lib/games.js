@@ -1,0 +1,22 @@
+// Every game on the site that keeps scores, with or without a side of the die. A game can have
+// its own Roll page (src/lib/rolls.js), be reached from another page, or both. The slug is
+// the address and the storage key, so it never changes.
+// on: the computer it is also on (a Roll page), file and size: what it is called there.
+export const games = [
+	{ slug: 'queen-spade-heartbreak', title: 'Hearts', on: 'enormous-butter-seal', file: 'HEARTS.EXE', size: '105 KB' },
+	{ slug: 'banana-raptor-sprint', title: 'Banana Raptor Sprint' },
+	{ slug: 'paddle-fury-twentyone', title: 'Paddle Fury' },
+	{ slug: 'nebula-swarm-gauntlet', title: 'Nebula Swarm' },
+	{ slug: 'goat-chased-slalom', title: 'Goat Slalom', on: 'enormous-butter-seal', file: 'GOATSKI.EXE', size: '91 KB' },
+	{ slug: 'velvet-deck-patience', title: 'Solitaire', on: 'enormous-butter-seal', file: 'SOL.EXE', size: '52 KB' },
+	{ slug: 'labyrinth-noodle-crawl', title: 'Noodle Maze', on: 'green-glass-terminal', file: 'NOODLE.EXE', size: '24,576' },
+];
+
+export const gameBySlug = Object.fromEntries(games.map((g) => [g.slug, g]));
+
+/**
+ * The games on one computer.
+ * @param {string} slug the computer's page
+ * @returns {{ slug: string, title: string, file: string, size: string }[]}
+ */
+export const gamesOn = (slug) => games.flatMap((g) => (g.on === slug ? [{ slug: g.slug, title: g.title, file: g.file, size: g.size }] : []));
