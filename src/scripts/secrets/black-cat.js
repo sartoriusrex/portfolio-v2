@@ -5,6 +5,7 @@
 // One page load in five, about 12 s in, once per page and visit (sessionStorage),
 // and never while something else has the screen. Test with ?cat.
 
+import { testing } from '../../lib/testing.js';
 import { effects, flipped, loop, motionOff, screenBusy, sprite } from './fx.js';
 
 const CHANCE = 1 / 5;
@@ -41,7 +42,7 @@ const FRAMES = [
 	],
 ];
 
-const force = new URLSearchParams(location.search).has('cat');
+const force = testing('cat') !== null;
 const key = `secrets.cat:${location.pathname}`;
 const seen = () => {
 	try {

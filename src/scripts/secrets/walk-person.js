@@ -3,6 +3,7 @@
 // for whatever is going on: cheat effects, the Goat, Zeus, the dragon, and announcements. When
 // one of them starts while it plays, it stops.
 // Off: the button in the inventory, or the site's sound switch. ?walk in the address: after 2 s.
+import { testing } from '../../lib/testing.js';
 import { carries } from '../../lib/inventory.js';
 import { walkOff } from '../../lib/shop.js';
 import { siteSoundOff } from '../site-sound.js';
@@ -46,5 +47,5 @@ async function play() {
 /** Every 2 to 6 minutes; when it can't play, it tries again in 5 seconds. */
 export function walkPerson() {
 	const next = (ms) => setTimeout(async () => next((await play()) ? (2 + Math.random() * 4) * MIN : 5000), ms);
-	next(new URLSearchParams(location.search).has('walk') ? 2000 : (0.5 + Math.random() * 3) * MIN);
+	next(testing('walk') !== null ? 2000 : (0.5 + Math.random() * 3) * MIN);
 }

@@ -501,6 +501,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 
 <script>
 	import { noteSecret } from '../lib/achievements.js';
+	import { testing } from '../lib/testing.js';
 	import { carries, pickUp, useUp } from '../lib/inventory.js';
 	import { wavingFlag } from '../scripts/secrets/flags.js';
 	import { gotLost, motionOff, screenTaken, toast } from '../scripts/secrets/fx.js';
@@ -614,7 +615,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			}, wait);
 		}
 		// ?needle: right away, also for somebody who has one (for testing).
-		if (new URLSearchParams(location.search).has('needle')) {
+		if (testing('needle') !== null) {
 			useUp('needle');
 			layNeedle(600);
 		} else layNeedle();

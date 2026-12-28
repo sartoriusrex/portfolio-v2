@@ -17,6 +17,8 @@
 // no game running). If the visitor leaves first, Zeus comes on the next page.
 // Cheat codes don't count as secrets.
 
+import { vault } from './vault.js';
+
 const KEY = 'secrets.olympus';
 const TERMINAL_KEY = 'green-glass-terminal.progress';
 export const UNLOCK_EVENT = 'olympusunlock';
@@ -109,7 +111,7 @@ const SOLITAIRE = 'velvet-deck-patience';
 function load() {
 	const s = { secrets: [], played: [], won: [], terminal: false, unlocked: 0, zeusPending: false };
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
 		if (v && typeof v === 'object') {
 			const strings = (a) => (Array.isArray(a) ? [...new Set(a.filter((x) => typeof x === 'string'))] : []);
 			s.secrets = strings(v.secrets).filter((id) => SECRETS.includes(id));
@@ -125,14 +127,14 @@ function load() {
 
 function save(s) {
 	try {
-		localStorage.setItem(KEY, JSON.stringify(s));
+		vault.setItem(KEY, JSON.stringify(s));
 	} catch {}
 }
 
 /** When the terminal page recorded Deus Mode as earned (the old rule, or a new unlock), if it did. */
 function terminalDeus() {
 	try {
-		const v = JSON.parse(localStorage.getItem(TERMINAL_KEY) || 'null');
+		const v = JSON.parse(vault.getItem(TERMINAL_KEY) || 'null');
 		return v && typeof v.deus === 'number' ? v.deus : 0;
 	} catch {
 		return 0;

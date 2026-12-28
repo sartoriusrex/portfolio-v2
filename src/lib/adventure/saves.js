@@ -9,6 +9,7 @@
 // A game can be saved to a file and loaded somewhere else (another browser, a
 // phone), because Safari may empty a site's storage after a week.
 
+import { ADVENTURE_UNTIL, catchCheater, signature, vault } from '../vault.js';
 import { names, SCENES, VERSION, view } from './game.js';
 import { allStones } from './graves.js';
 import { CLASSES } from './rules.js';
@@ -17,6 +18,7 @@ import { AT, cleanWins, KEEP_DAYS, KEY, stored } from './wins.js';
 export { KEEP_DAYS };
 export const SLOTS = 3;
 const KIND = 'dennismai.dev adventure';
+const NOT_OURS = 'This file isn’t a saved adventure, or it’s from a different version.';
 
 /** @typedef {{ v: number, slots: (any|null)[], wins: Record<string, number>, graves: any[], sound: boolean }} Saves */
 
@@ -54,8 +56,8 @@ export function writeSaves(s, slot) {
 		s.graves = allStones(now.graves ?? [], s.graves);
 	}
 	try {
-		localStorage.setItem(KEY, JSON.stringify(s));
-		localStorage.setItem(AT, String(Date.now()));
+		vault.setItem(KEY, JSON.stringify(s));
+		vault.setItem(AT, String(Date.now()));
 		return true;
 	} catch {
 		return false;
@@ -80,15 +82,28 @@ export function unlocked(wins) {
 	return Object.keys(CLASSES).filter((c) => (c === 'bard' ? won.length > 0 : c === 'ventriloquist' ? won.includes('bard') : true));
 }
 
-export const toFile = (g, wins) => JSON.stringify({ kind: KIND, saved: new Date().toISOString(), wins, game: g });
+const fileSeal = (f) => signature('adventure file', JSON.stringify([f.saved, f.wins, f.game]));
+/** Signed without the browser's id, because it's meant for another browser. */
+export function toFile(g, wins) {
+	const f = JSON.parse(JSON.stringify({ kind: KIND, saved: new Date().toISOString(), wins, game: g }));
+	return JSON.stringify({ ...f, seal: fileSeal(f) });
+}
 export const fileName = (g) => `adventure-${names(g).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero'}-day-${g.day}.json`;
-/** @returns {{ game: any, wins: Record<string, number> } | null} null if it is not one of ours */
+/** @returns {{ game: any, wins: Record<string, number> } | { no: string }} no: why not */
 export function fromFile(text) {
 	try {
 		const f = JSON.parse(text);
-		if (f?.kind !== KIND || !works(f.game)) return null;
+		if (f?.kind !== KIND) return { no: NOT_OURS };
+		if (f.seal === undefined) {
+			// From before the signatures.
+			if (Date.now() > ADVENTURE_UNTIL) return { no: 'This file is from an older version of the site, and too long ago to load. Sorry! Your hero had a good run.' };
+		} else if (f.seal !== fileSeal(f)) {
+			catchCheater();
+			return { no: 'Somebody has been writing in this file. The dragon noticed, and so did the Goat.' };
+		}
+		if (!works(f.game)) return { no: NOT_OURS };
 		return { game: f.game, wins: cleanWins(f.wins) };
 	} catch {
-		return null;
+		return { no: NOT_OURS };
 	}
 }

@@ -6,7 +6,7 @@ const PARTS = {
 	scores: [/\.scores$/],
 	// Deus Mode comes from the secrets, so it goes with them.
 	secrets: ['secrets.olympus', 'secrets.deus', 'secrets.deusCheat', 'secrets.creatures', 'secrets.prize', 'secrets.inventory', 'secrets.wish', 'secrets.shield', 'secrets.purse', 'secrets.shop', 'secrets.soda', 'secrets.goatPal', 'green-glass-terminal.progress'],
-	cheats: ['secrets.cheats'],
+	cheats: ['secrets.cheats', 'secrets.caught'],
 	knot: ['knot.tokens', 'knot.out'],
 };
 

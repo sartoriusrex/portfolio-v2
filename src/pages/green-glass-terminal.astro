@@ -197,6 +197,7 @@ import Roll from '../layouts/Roll.astro';
 	import { sayCheat } from '../scripts/secrets/cheats.js';
 	import { isTerminalCode } from '../scripts/secrets/terminal-mode.js';
 	import { startDeus, deusActive } from '../lib/deus.js';
+	import { vault } from '../lib/vault.js';
 	import {
 		checkOlympus,
 		noteSecret,
@@ -246,7 +247,7 @@ import Roll from '../layouts/Roll.astro';
 	function loadProgress(): Progress {
 		const p = emptyProgress();
 		try {
-			const v = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
+			const v = JSON.parse(vault.getItem(PROGRESS_KEY) || 'null');
 			if (v && typeof v === 'object') {
 				for (const k of ['r', 'q', 'j'] as Kind[]) {
 					const ids = new Set(LISTS[k].map((x) => x.id));
@@ -261,7 +262,7 @@ import Roll from '../layouts/Roll.astro';
 	let progress = loadProgress();
 	function saveProgress() {
 		try {
-			localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+			vault.setItem(PROGRESS_KEY, JSON.stringify(progress));
 		} catch {}
 	}
 	function mark(kind: Kind, id: string, done: boolean) {

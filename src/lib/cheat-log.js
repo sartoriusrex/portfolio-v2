@@ -2,6 +2,8 @@
 // (localStorage "secrets.cheats"). The Critical Hit certificate shows a combo
 // badge once every one of them has been used.
 
+import { vault } from './vault.js';
+
 const KEY = 'secrets.cheats';
 
 /** Every cheat, as counted for the badge (the two money codes count once, and so do other pairs that do the same). */
@@ -40,7 +42,7 @@ export const ALL_CHEATS = [
 
 export function usedCheats() {
 	try {
-		const list = JSON.parse(localStorage.getItem(KEY) || '[]');
+		const list = JSON.parse(vault.getItem(KEY) || '[]');
 		return Array.isArray(list) ? ALL_CHEATS.filter((c) => list.includes(c)) : [];
 	} catch {
 		return [];
@@ -52,6 +54,6 @@ export function noteCheat(name) {
 	const used = usedCheats();
 	if (used.includes(name)) return;
 	try {
-		localStorage.setItem(KEY, JSON.stringify([...used, name]));
+		vault.setItem(KEY, JSON.stringify([...used, name]));
 	} catch {}
 }

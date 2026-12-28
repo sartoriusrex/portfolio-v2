@@ -1,3 +1,4 @@
+import { vault } from '../../lib/vault.js';
 import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
@@ -1225,7 +1226,7 @@ function loadScores() {
 	let list = [];
 	let raw = null;
 	try {
-		raw = localStorage.getItem(SCORE_KEY);
+		raw = vault.getItem(SCORE_KEY);
 		const parsed = raw ? JSON.parse(raw) : [];
 		if (Array.isArray(parsed)) list = parsed;
 	} catch {
@@ -1244,8 +1245,8 @@ function loadScores() {
 
 function save(list) {
 	try {
-		if (list.length) localStorage.setItem(SCORE_KEY, JSON.stringify(list));
-		else localStorage.removeItem(SCORE_KEY);
+		if (list.length) vault.setItem(SCORE_KEY, JSON.stringify(list));
+		else vault.removeItem(SCORE_KEY);
 	} catch {
 		// storage blocked: scores just won't stick around
 	}
@@ -1308,7 +1309,7 @@ renderScores();
 render();
 updateText(true);
 
-if (new URLSearchParams(location.search).has('debug')) {
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
 	// Test hook, only with ?debug in the URL.
 	window.nsgDebug = {
 		get state() {

@@ -5,6 +5,7 @@
 //   ever: has had gold at some point: from then on the store can be found
 //   riches: the dragon's 99,999 are in it
 
+import { vault } from './vault.js';
 import { wish } from './balls.js';
 
 const KEY = 'secrets.purse';
@@ -15,7 +16,7 @@ let here = { gold: 0, ever: false };
 function read() {
 	let p = here;
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
 		p = { gold: Number.isInteger(v?.gold) && v.gold > 0 ? v.gold : 0, ever: v?.ever === true, ...(v?.riches === true && { riches: true }) };
 	} catch {}
 	return wish() === 'riches' && !p.riches ? write({ gold: p.gold + RICHES, ever: true, riches: true }) : p;
@@ -23,7 +24,7 @@ function read() {
 function write(p) {
 	here = p;
 	try {
-		localStorage.setItem(KEY, JSON.stringify(p));
+		vault.setItem(KEY, JSON.stringify(p));
 	} catch {}
 	return p;
 }

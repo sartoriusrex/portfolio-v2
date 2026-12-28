@@ -433,7 +433,7 @@ const SITEWIDE = [
 	'Wish 3, riches: coins rain, "riches: a fat pile of gold" goes into the inventory, and the hero in front of the next adventure that is opened or started gets 99,999 gold, once.',
 	'Levels (src/scripts/roll/levels.js, picker: src/components/LevelPicker.astro): all 7 games have easy, medium (the game as it was), hard and impossible, picked before a game and remembered per game (localStorage "<page>.level"). Picking another level halfway pauses the game and asks; yes starts a new game. Every pause screen has Restart, too (Solitaire: New game; Hearts has a Pause button and Esc). A dropped run keeps its score, except in Paddle Fury. Impossible: one mistake ends it, nobody lasts much more than 60 s, and Deus Mode, Bullet Time, spare lives and invulnerability do nothing. Scores carry a [Hard] tag; older scores count as medium. The best run of each level is always in the list. Any level counts for Olympus.',
 	'Prize (src/scripts/roll/prize.js): more than 5 minutes on hard in one game (runs add up while the page is open; pauses don\'t count) → when the run ends, a yellow box tells one cheat code or page secret this visitor has not found yet. Once per run, then 30 minutes of rest (localStorage "secrets.prize"). Nothing left: a friendly line instead.',
-	'Lives (src/lib/lives.js, localStorage "secrets.lives"): one number from -1 to +1. The green mushroom and the Turtles code add one, the alien Hunter, the burning eye and the VX gas (without the needle) take one; they cancel out and never add up. A lost life comes back after an hour (nothing shows the time). One life down: Raptor starts with 1 health, Paddle Fury with the first game lost, Nebula Swarm with one ship less, Slalom with one crash used. A spare life is used the moment a run would end ("Extra life! The mushroom saves you."). No effect in Noodle Maze, Hearts and Solitaire, nor on impossible. While invulnerable, the monsters take nothing.',
+	'Lives (src/lib/lives.js, localStorage "secrets.lives"): one number from -1 to +1. The green mushroom and the Turtles code add one, the alien Hunter, the burning eye and the VX gas (without the needle) take one; they cancel out and never add up. A lost life comes back after an hour, for cheaters after up to 24 (nothing shows the time). One life down: Raptor starts with 1 health, Paddle Fury with the first game lost, Nebula Swarm with one ship less, Slalom with one crash used. A spare life is used the moment a run would end ("Extra life! The mushroom saves you."). No effect in Noodle Maze, Hearts and Solitaire, nor on impossible. While invulnerable, the monsters take nothing.',
 	'Green mushroom (src/scripts/secrets/mushroom.js): one page load in ten, 4 to 20 s in, rolls left to right a little faster than the black cat; never while a spare life is waiting. Click → bling, "Yummy!", a spare life. ?oneup in the address always brings it (?mushroom too). Not a page secret (it is luck).',
 	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
@@ -446,6 +446,9 @@ const SITEWIDE = [
 	'Light mode: by day it follows the visitor\'s choice (localStorage "theme"), or else their system. From 10 pm to 6 am by their own clock it is always dark, also when the page was already open. Switching to light then still works, until 6 am (localStorage "theme.tonight"), with the message "It\'s past 10. Your eyes, your rules. (Until 6 am.)".',
 	'"Pause animations" is remembered in localStorage "motion"; the system reduced-motion setting is respected too.',
 	'"Turn off sound" silences the whole site, sounds already playing too, and is remembered in localStorage "sound" (never wiped). The sound buttons in the games and the adventure start as "off" then; switching one on lets just that page be heard.',
+	'Cheaters (src/lib/vault.js, src/scripts/secrets/caught.js, #98): progress is stored with a signature. Whoever changes it by hand, or edits a saved adventure file, loses the changed value and gets the Goat at full rage ("I saw what you did. NOBODY TOUCHES THE SAVED PROGRESS."), one life down (1 hour, the second time 3, then 24) and a badge of shame on the Critical Hit page: Cheater, Repeat cheater, Professional cheater. A Goat who is a friend is only very disappointed. Several changes at once count as one. Deleting is fine, so are the real settings. "Cheat codes used" in the reset takes the badge away. The buttons on this page are fine, too.',
+	'The clock (src/lib/clock.js): cooldowns and timers never go back, also when the computer\'s clock does.',
+	'Test addresses (?debug, ?dragon, ?token, ?alien and so on) only work in development, not on the live site. ?peek works in a tab that has opened an admin page.',
 	'Memory: everything stored (scores, Roll progress, the drawing, secrets, Deus Mode, Goat count…) is kept until 30 days after the visitor\'s LAST visit; any page load counts. After 30 days away it is all wiped, except the choices for animations, sound and light mode. localStorage "site.lastVisit"; see src/components/Keep.astro.',
 	'Nothing is sent anywhere; everything stored stays in the visitor\'s browser.',
 ];
@@ -991,10 +994,14 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 			import { allBalls, ballsCarried, dragonWaits, forgetBalls, wish } from '../lib/balls.js';
 			import { earn, emptyPurse, gold, goldText, storeOpen } from '../lib/purse.js';
 			import { goatDrinks, goatFriend } from '../lib/goat-pal.js';
+	import { allowPeeking } from '../lib/testing.js';
 			import { addCans, sodaById } from '../lib/shop.js';
 			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
 
-			// A link to a folded part opens it, and everything around it.
+			// "See it anyway" links (?peek) work from here on.
+	allowPeeking();
+
+	// A link to a folded part opens it, and everything around it.
 			const all = [...document.querySelectorAll('details')];
 			const reveal = () => {
 				const target = document.getElementById(location.hash.slice(1));

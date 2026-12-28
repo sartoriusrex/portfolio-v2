@@ -3,10 +3,11 @@
 // few seconds and rolls away on its edge. Clicking it picks it up. At most once each time a
 // page is opened. Clicking "Insert coin" calls it off (cancelToken).
 // With ?token it falls right after that first click, key or scroll.
+import { testing } from '../../lib/testing.js';
 import { addToken, tokens } from '../../lib/knot/token.js';
 import { effects, motionOff, screenBusy, toast, tone } from '../secrets/fx.js';
 
-const WAIT_MS = new URLSearchParams(location.search).has('token') ? 150 : 6000;
+const WAIT_MS = testing('token') !== null ? 150 : 6000;
 const STAY_MS = 7000;
 const STAY_KEYS_MS = 20000; // somebody who uses the keyboard needs time to get there
 const SPIN = 7; // radians per second

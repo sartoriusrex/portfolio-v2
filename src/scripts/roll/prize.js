@@ -5,6 +5,8 @@
 // (a run down the slalom never takes 5 minutes); pauses don't count. At most one
 // prize per run, then none for 30 minutes: localStorage "secrets.prize" =
 // { at: <ms>, given: [ids] }.
+import { now as clock } from '../../lib/clock.js';
+import { vault } from '../../lib/vault.js';
 import { ALL_CHEATS, usedCheats } from '../../lib/cheat-log.js';
 import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { SECRETS, foundSecrets } from '../../lib/achievements.js';
@@ -21,8 +23,8 @@ export const PRIZE_COOLDOWN_MS = 30 * 60 * 1000;
 
 function read() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
-		return { at: typeof v?.at === 'number' && v.at <= Date.now() ? v.at : 0, given: Array.isArray(v?.given) ? v.given : [] };
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
+		return { at: typeof v?.at === 'number' && v.at <= clock() ? v.at : 0, given: Array.isArray(v?.given) ? v.given : [] };
 	} catch {
 		return { at: 0, given: [] };
 	}
@@ -102,7 +104,7 @@ export function runEnded(level, playedMs, won) {
 	if (!longGame(ms)) return;
 	ms = 0;
 	const { at, given } = read();
-	const wait = at + PRIZE_COOLDOWN_MS - Date.now();
+	const wait = at + PRIZE_COOLDOWN_MS - clock();
 	if (wait > 0) {
 		show(el('b', 'No prize this time. '), `More than 5 minutes on hard earns one, but only every 30 minutes. The next can come in ${Math.ceil(wait / 60000)} min.`);
 		return;
@@ -114,7 +116,7 @@ export function runEnded(level, playedMs, won) {
 	}
 	const x = pool[Math.floor(Math.random() * pool.length)];
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), given: [...new Set([...given, x.id])] }));
+		vault.setItem(KEY, JSON.stringify({ at: clock(), given: [...new Set([...given, x.id])] }));
 	} catch {}
 	const why = 'For more than 5 minutes on hard, ';
 	if (x.kind === 'cheat') {

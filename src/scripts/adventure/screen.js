@@ -199,8 +199,8 @@ export function openAdventure({ onClose } = {}) {
 		const input = /** @type {HTMLInputElement} */ (el('input', { type: 'file', accept: '.json,application/json' }));
 		input.addEventListener('change', async () => {
 			const file = input.files?.[0];
-			const f = file && file.size < 2e6 ? fromFile(await file.text()) : null;
-			if (!f) return show({ esc: () => show(titlePage), draw: () => [heading('That didn’t work'), el('p', {}, 'This file isn’t a saved adventure, or it’s from a different version.'), choices([{ t: 'Back', go: () => show(titlePage) }])] });
+			const f = file && file.size < 2e6 ? fromFile(await file.text()) : { no: 'This file isn’t a saved adventure.' };
+			if ('no' in f) return show({ esc: () => show(titlePage), draw: () => [heading('That didn’t work'), el('p', {}, f.no), choices([{ t: 'Back', go: () => show(titlePage) }])] });
 			for (const [c, n] of Object.entries(f.wins)) saves.wins[c] = Math.max(saves.wins[c] ?? 0, n);
 			saves.slots[into] = f.game;
 			writeSaves(saves, into);
