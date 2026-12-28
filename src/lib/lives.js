@@ -9,7 +9,7 @@
 // A mushroom adds one and a monster takes one, so they cancel each other out,
 // and two monsters (or two mushrooms) in a row don't add up.
 //
-// Raptor, Paddle Fury, Nebula Swarm, Slalom, Midnight Crumbs and Dust Bunnies use it: lifeLost() when a run
+// Raptor, Paddle Fury, Nebula Swarm, Slalom, Midnight Crumbs, Dust Bunnies and Moth Season use it: lifeLost() when a run
 // starts, takeExtraLife() at the moment a run would end. Noodle Maze, Hearts
 // and Solitaire have no lives. For the D&D adventure (issue #48): only
 // takeExtraLife(), lost lives don't count there.

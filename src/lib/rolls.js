@@ -21,7 +21,7 @@ export const rolls = [
 	{ n: 16, ...gameBySlug['goat-chased-slalom'] },
 	{ n: 17, slug: 'split-ortho-clackers', title: 'Nyquist' },
 	{ n: 18, ...gameBySlug['velvet-deck-patience'] },
-	{ n: 19, ...gameBySlug['labyrinth-noodle-crawl'] },
+	{ n: 19, slug: 'dusty-cartridge-breath', title: 'Blow on it' },
 	{ n: 20, slug: 'enormous-butter-seal', title: 'System alert' },
 ];
 

@@ -53,7 +53,7 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 						<path d="M103 78q8 -4 17 -4" fill="none" stroke="#6b6058" stroke-width="2" />
 					</svg>
 					<div class="tv__glass">
-						<canvas id="den-screen" width="128" height="96" role="img" aria-label="The TV shows what is on the cartridge"></canvas>
+						<canvas id="tv-screen" width="128" height="96" role="img" aria-label="The TV shows what is on the cartridge"></canvas>
 					</div>
 					<div class="tv__side" aria-hidden="true">
 						<span class="tv__dial"><b>3</b></span>
@@ -81,10 +81,10 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 		<div class="box">
 			<div class="box__top" aria-hidden="true"><i></i></div>
 			<a class="cart" href={first.href} data-show={first.id} style={colors(first.label)}><span class="cart__label">{first.title}</span></a>
-			<button type="button" class="switch switch--power" id="den-power" aria-pressed="true">Power</button>
-			<button type="button" class="switch switch--color" id="den-color" aria-pressed="true" aria-label="TV type: color">TV Type</button>
+			<button type="button" class="switch switch--power" id="tv-power" aria-pressed="true">Power</button>
+			<button type="button" class="switch switch--color" id="tv-color" aria-pressed="true" aria-label="TV type: color">TV Type</button>
 		</div>
-		<p class="den__say" id="den-say" role="status">Pick a cartridge.</p>
+		<p class="den__say" id="tv-say" role="status">Pick a cartridge.</p>
 	</main>
 </Roll>
 

@@ -205,7 +205,7 @@ The slots are `src/lib/rolls.js`:
 | 16 | goat-chased-slalom | Goat Slalom | **game** |
 | 17 | split-ortho-clackers | Nyquist | split keyboard |
 | 18 | velvet-deck-patience | Solitaire | **game** (win counts for Olympus) |
-| 19 | labyrinth-noodle-crawl | Noodle Maze | **game** |
+| 19 | dusty-cartridge-breath | Blow on it | a gray console on a kid's desk: Moth Season |
 | 20 | enormous-butter-seal | System alert | fake virus prank |
 
 **Slugs** are three or four random-ish words that don't give the page away
@@ -505,6 +505,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Noodle Maze | 100 snacks | the noodle never stops growing |
 | Midnight Crumbs | clear maze 5 | cats almost twice as fast as you |
 | Dust Bunnies | clear room 5 | every bunny flies at you |
+| Moth Season | get through night 5 | six moths at a time dive at once |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -558,6 +559,7 @@ the visitor has found):
 | Noodle Maze | pass through walls |
 | Midnight Crumbs | always huge, no lost lives |
 | Dust Bunnies | faster shots that go through, no lost lives |
+| Moth Season | endless slippers that hit everything nearby, no holes |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -751,6 +753,8 @@ our own.
 | Pong, Galaga-style shooters, Snake, Klondike, Hearts | the games |
 | Pac-Man (dots, a chase, tables turned) | Midnight Crumbs: our own mouse, cats and mazes |
 | Asteroids (what you hit falls apart) | Dust Bunnies: our own vacuum cleaner, fluff and sock |
+| Duck Hunt (aim at what flutters) | Moth Season: our own moths, slippers and Grandma |
+| Blowing on cartridges | the gray box |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
 | Speed (the bus that must stay above 50) | the bomb on the 2003 links page |
@@ -994,7 +998,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | When you… | …also update |
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
-| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade and on the console it also needs a show and colors (`roll/sticky-carpet-tokens.js`, `roll/woodgrain-channel-three.js`, and their pages), on the desktop an icon); a retro game gets most of the rest of this row from `<RetroGame>` and `retroGame()` (`roll/retro-game.js`), keeps its rules in a file without a page (`retro-rules.js`) and has a bot in `scripts/` (`check:games`); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; only if it counts towards Deus Mode (new ones don't): `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade and on the consoles it also needs a show and colors (`roll/sticky-carpet-tokens.js`, `roll/woodgrain-channel-three.js`, `roll/dusty-cartridge-breath.js`, and their pages; the consoles share `roll/tv-set.js`), on the desktop an icon); a retro game gets most of the rest of this row from `<RetroGame>` and `retroGame()` (`roll/retro-game.js`), keeps its rules in a file without a page (`retro-rules.js`) and has a bot in `scripts/` (`check:games`); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; only if it counts towards Deus Mode (new ones don't): `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
