@@ -9,74 +9,82 @@ const LABELS: Record<string, [string, string]> = {
 	'paddle-fury-twentyone': ['#1f8fa8', '#7df0ff'],
 	'cosmic-dustbunny-roundup': ['#b04a8c', '#ffc4e6'],
 };
-const games = gamesOn('woodgrain-channel-three').map((g) => ({ ...g, label: LABELS[g.slug] ?? ['#666666', '#dddddd'] }));
+const games = gamesOn('woodgrain-channel-three').map((g) => ({ id: g.slug, title: g.title, href: `/${g.slug}.html`, label: LABELS[g.slug] ?? ['#666666', '#dddddd'] }));
 const duds = [
-	{ id: 'cousin', title: 'Space Cousin', label: ['#4f7a34', '#c4e89a'] },
-	{ id: 'taxes', title: 'Tax Return ’79', label: ['#8a7a3c', '#eee0a4'] },
+	{ id: 'cousin', title: 'Space Cousin', href: '', label: ['#4f7a34', '#c4e89a'] },
+	{ id: 'taxes', title: 'Tax Return ’79', href: '', label: ['#8a7a3c', '#eee0a4'] },
 ];
+// The first one is in the console, the others lie next to the TV.
+const [first, ...pile] = [...games, ...duds];
+/** Video tapes, the small kind that lost. What is on them, and whether that is still true. */
+const tapes = [
+	{ title: 'Aerobics', old: false },
+	{ title: 'Moon landing', old: true },
+	{ title: 'Do not erase', old: false },
+	{ title: 'Our wedding', old: true },
+	{ title: 'Bowling ’80', old: false },
+];
+const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 ---
 
 <Roll
 	slug="woodgrain-channel-three"
 	description="Channel 3: a living room from 1981, a TV with a belly, and a game console made of wood. More or less."
-	about="Channel 3: a game console from the time when electronics had to look like furniture. The TV shows what is on each cartridge; point at one (or Tab to it) to see its game, click it (or press Enter) to play. Two of the cartridges are not worth it. The two switches on the console are real: Power turns the TV off and on, and TV Type is for people whose TV has no color yet. Your best scores are on the labels."
+	about="Channel 3: a game console from the time when electronics had to look like furniture. One cartridge is in it, the others are stacked next to the TV, across from the video tapes. Point at one and the TV shows what is on it; pick it and you play. Two of them are not worth it. The two big switches on the console are real: Power turns the TV off and on, and TV Type is for people whose TV has no color yet."
 	background="#2a1a10"
 >
 	<style set:html={fontFace}></style>
 	<main class="den">
 		<h1 class="roll-sr-only">Channel 3</h1>
 		<div class="set">
-			<div class="room" aria-hidden="true"><i class="room__back"></i><i class="room__side"></i><i class="room__side room__side--right"></i><i class="room__floor"></i></div>
-			<svg class="antenna" viewBox="0 0 240 88" aria-hidden="true">
-				<path class="antenna__rod" d="M112 76L34 10M128 76L196 6" />
-				<path class="antenna__shine" d="M111 74L34 9M129 74L196 5" />
-				<circle cx="34" cy="10" r="4" fill="#d8d4cc" />
-				<path d="M186 4l8 -4l10 5l3 9l-8 8l-11 3l-7 -9z" fill="#c9ced4" />
-				<path d="M190 6l6 3l-5 5l9 -2l-3 8M199 5l4 6" fill="none" stroke="#7f8890" stroke-width="1.5" />
-				<path d="M92 88q2 -17 28 -17t28 17z" fill="#1d1815" stroke="#0c0908" stroke-width="2" />
-				<path d="M103 78q8 -4 17 -4" fill="none" stroke="#6b6058" stroke-width="2" />
-			</svg>
-			<div class="tv">
-			<div class="tv__glass"><canvas id="den-screen" width="128" height="96" role="img" aria-label="A TV that shows a bit of every game"></canvas></div>
-			<div class="tv__side" aria-hidden="true">
-				<span class="tv__dial"><b>3</b></span>
-				<span class="tv__dial tv__dial--small"></span>
-				<span class="tv__holes"></span>
-			</div>
+			<div class="room" aria-hidden="true"><i class="room__back"></i><i class="room__floor"></i></div>
+			<div class="top">
+				<ul class="tapes" aria-label="Video tapes">
+					{tapes.map((v) => <li><span>{v.old ? <s>{v.title}</s> : v.title}</span></li>)}
+				</ul>
+				<div class="tv">
+					<svg class="antenna" viewBox="0 0 240 88" aria-hidden="true">
+						<path class="antenna__rod" d="M112 76L34 10M128 76L196 6" />
+						<path class="antenna__shine" d="M111 74L34 9M129 74L196 5" />
+						<circle cx="34" cy="10" r="4" fill="#d8d4cc" />
+						<path d="M186 4l8 -4l10 5l3 9l-8 8l-11 3l-7 -9z" fill="#c9ced4" />
+						<path d="M190 6l6 3l-5 5l9 -2l-3 8M199 5l4 6" fill="none" stroke="#7f8890" stroke-width="1.5" />
+						<path d="M92 88q2 -17 28 -17t28 17z" fill="#1d1815" stroke="#0c0908" stroke-width="2" />
+						<path d="M103 78q8 -4 17 -4" fill="none" stroke="#6b6058" stroke-width="2" />
+					</svg>
+					<div class="tv__glass">
+						<canvas id="den-screen" width="128" height="96" role="img" aria-label="The TV shows what is on the cartridge"></canvas>
+					</div>
+					<div class="tv__side" aria-hidden="true">
+						<span class="tv__dial"><b>3</b></span>
+						<span class="tv__dial tv__dial--small"></span>
+						<span class="tv__holes"></span>
+					</div>
+				</div>
+				<ul class="pile" aria-label="Cartridges">
+					{
+						pile.map((c) => (
+							<li>
+								{c.href ? (
+									<a class="spine" href={c.href} data-show={c.id} style={colors(c.label)}><span>{c.title}</span></a>
+								) : (
+									<button type="button" class="spine" data-show={c.id} data-dud style={colors(c.label)}><span>{c.title}</span></button>
+								)}
+							</li>
+						))
+					}
+				</ul>
 			</div>
 			<div class="stand" aria-hidden="true"></div>
 		</div>
-		<svg class="cable" viewBox="0 0 60 50" aria-hidden="true"><path d="M42 0C46 22 8 14 16 34S30 44 30 50" /></svg>
+		<svg class="cable" viewBox="0 0 60 50" preserveAspectRatio="none" aria-hidden="true"><path d="M42 0C46 22 8 14 16 34S30 44 30 50"></path></svg>
 		<div class="box">
-			<div class="box__top">
-			<button type="button" class="box__switch" id="den-power" aria-pressed="true">Power</button>
-			<span class="box__slot" aria-hidden="true"><i id="den-in-slot"></i></span>
-			<button type="button" class="box__switch" id="den-color" aria-pressed="true" aria-label="TV type: color">TV Type</button>
-			</div>
+			<div class="box__top" aria-hidden="true"><i></i></div>
+			<a class="cart" href={first.href} data-show={first.id} style={colors(first.label)}><span class="cart__label">{first.title}</span></a>
+			<button type="button" class="switch switch--power" id="den-power" aria-pressed="true">Power</button>
+			<button type="button" class="switch switch--color" id="den-color" aria-pressed="true" aria-label="TV type: color">TV Type</button>
 		</div>
 		<p class="den__say" id="den-say" role="status">Pick a cartridge.</p>
-		<ul class="shelf">
-			{
-				games.map((g) => (
-					<li>
-						<a class="cart" href={`/${g.slug}.html`} data-show={g.slug} style={`--label:${g.label[0]};--stripe:${g.label[1]}`} aria-label={`Play ${g.title}`}>
-							<span class="cart__label">{g.title}</span>
-							<span class="cart__best" data-best={g.slug}>1 player</span>
-						</a>
-					</li>
-				))
-			}
-			{
-				duds.map((g) => (
-					<li>
-						<button type="button" class="cart" data-show={g.id} data-dud style={`--label:${g.label[0]};--stripe:${g.label[1]}`}>
-							<span class="cart__label">{g.title}</span>
-							<span class="cart__best">0 players</span>
-						</button>
-					</li>
-				))
-			}
-		</ul>
 	</main>
 </Roll>
 
@@ -85,8 +93,15 @@ const duds = [
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		min-height: 100svh;
-		padding: 18px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+		/* The TV takes the height that is left, so the console is in the picture without scrolling. */
+		--zoom: 1;
+		--high: calc(100svh / var(--zoom));
+		--side: 218px;
+		--tv: clamp(220px, min((var(--high) - 383px) * 1.5, 100vw / var(--zoom) - 2 * var(--side) - 84px), 640px);
+		zoom: var(--zoom);
+		box-sizing: border-box;
+		min-height: var(--high);
+		padding: 34px 16px calc(40px + env(safe-area-inset-bottom, 0px));
 		overflow: hidden;
 		color: #fbeed3;
 		font: 1.35rem/1.2 'VT323', monospace;
@@ -104,10 +119,24 @@ const duds = [
 		width: 100%;
 	}
 
-	/* Rabbit ears. The tinfoil helps. */
+	.top {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		grid-template-columns: var(--side) var(--tv) var(--side);
+		align-items: end;
+		justify-content: center;
+		gap: 26px;
+		width: 100%;
+	}
+
+	/* Rabbit ears, mostly out of the picture. The tinfoil helps. */
 	.antenna {
-		width: min(62%, 240px);
-		margin-bottom: -4px;
+		position: absolute;
+		bottom: calc(100% - 2px);
+		left: 50%;
+		width: 330px;
+		transform: translateX(-50%);
 	}
 
 	.antenna__rod,
@@ -123,10 +152,10 @@ const duds = [
 		stroke-width: 1.5;
 	}
 
-	/* A box, seen from inside. Its bottom edge is where the back wall meets the floor. */
+	/* The wall and the floor in front of it, wider than the screen. Its bottom edge is where they meet. */
 	.room {
-		--back: min(1040px, 86vw);
-		--deep: 850px;
+		--back: calc(104vw / var(--zoom));
+		--deep: 640px;
 		position: absolute;
 		z-index: -1;
 		bottom: 34px;
@@ -134,8 +163,8 @@ const duds = [
 		width: var(--back);
 		height: 1000px;
 		margin-left: calc(var(--back) / -2);
-		perspective: 900px;
-		perspective-origin: 50% calc(100% - 250px);
+		perspective: 700px;
+		perspective-origin: 50% calc(100% - 300px);
 	}
 
 	.room i {
@@ -144,42 +173,16 @@ const duds = [
 		image-rendering: pixelated;
 	}
 
-	.room__back,
-	.room__side {
+	.room__back {
+		inset: 0;
 		border-bottom: 16px solid #3b2a1c;
 		background:
 			linear-gradient(transparent 60%, rgb(12 7 3 / 0.5)),
 			/* A picture hung here for years. And the roof leaked once. */
-			linear-gradient(rgb(222 196 150 / 0.17), rgb(222 196 150 / 0.17)) calc(50% + 385px) calc(100% - 170px) / 116px 150px no-repeat,
-			url('../images/den-leak.png') calc(50% - 390px) calc(100% - 215px) / 240px no-repeat,
-			url('../images/den-wallpaper.png') 50% 100% / 288px;
-	}
-
-	.room__back {
-		inset: 0;
-		box-shadow: inset 0 0 160px rgb(12 7 3 / 0.65);
-	}
-
-	.room__side {
-		top: 0;
-		bottom: 0;
-		left: 0;
-		width: var(--deep);
-		background:
-			linear-gradient(90deg, rgb(12 7 3 / 0.62), rgb(12 7 3 / 0.3) 40%),
-			url('../images/den-wallpaper.png') 0 100% / 288px;
-		transform: rotateY(-90deg);
-		transform-origin: 0 50%;
-	}
-
-	.room__side--right {
-		right: 0;
-		left: auto;
-		transform: rotateY(90deg);
-		transform-origin: 100% 50%;
-		background:
-			linear-gradient(270deg, rgb(12 7 3 / 0.62), rgb(12 7 3 / 0.3) 40%),
-			url('../images/den-wallpaper.png') 100% 100% / 288px;
+			linear-gradient(rgb(222 196 150 / 0.17), rgb(222 196 150 / 0.17)) calc(50% + 540px) calc(100% - 260px) / 150px 200px no-repeat,
+			url('../images/den-leak.png') calc(50% - 480px) calc(100% - 290px) / 320px no-repeat,
+			url('../images/den-wallpaper.png') 50% 100% / 384px;
+		box-shadow: inset 0 0 160px rgb(12 7 3 / 0.6);
 	}
 
 	/* Twice as wide and half as big, so the pile stays sharp up close. Its height is real depth. */
@@ -191,21 +194,18 @@ const duds = [
 		background:
 			radial-gradient(ellipse 34% 40% at 50% 14%, rgb(150 200 220 / 0.18), transparent),
 			linear-gradient(rgb(8 8 14 / 0.55), rgb(8 8 14 / 0.1) 70%),
-			url('../images/den-stain.png') calc(50% + 440px) 375px / 230px no-repeat,
+			url('../images/den-stain.png') calc(50% + 640px) 215px / 300px no-repeat,
 			/* Where everybody sits. */
-			radial-gradient(ellipse 480px 170px at 50% 430px, rgb(140 136 126 / 0.3), transparent),
-			url('../images/den-carpet.png') 50% 0 / 768px;
+			radial-gradient(ellipse 560px 150px at 50% 300px, rgb(140 136 126 / 0.3), transparent),
+			url('../images/den-carpet.png') 50% 0 / 1024px;
 		transform: scale(0.5) rotateX(90deg);
 		transform-origin: 0 0;
 		will-change: transform;
 	}
 
-	.antenna,
-	.tv,
 	.cable,
 	.box,
-	.den__say,
-	.shelf {
+	.den__say {
 		position: relative;
 		z-index: 1;
 	}
@@ -213,15 +213,18 @@ const duds = [
 	/* A low cabinet: the top, two doors, short legs. */
 	.stand {
 		position: relative;
-		width: min(100%, 600px);
-		height: 62px;
+		width: min(100% + 24px, var(--tv) + 2 * var(--side) + 120px);
+		height: 70px;
 		border-top: 9px solid #b9824a;
 		background:
-			linear-gradient(90deg, transparent calc(50% - 2px), #24120a 0 calc(50% + 2px), transparent 0),
-			radial-gradient(circle 4px at calc(50% - 16px) 50%, #e0bd72 90%, transparent),
-			radial-gradient(circle 4px at calc(50% + 16px) 50%, #e0bd72 90%, transparent),
-			repeating-linear-gradient(2deg, rgb(0 0 0 / 0.14) 0 2px, transparent 2px 8px),
-			linear-gradient(#7d4f29, #5b361a);
+			radial-gradient(circle 4px at calc(25% - 16px) 55%, #d9b060 90%, transparent),
+			radial-gradient(circle 4px at calc(25% + 16px) 55%, #d9b060 90%, transparent),
+			radial-gradient(circle 4px at calc(75% - 16px) 55%, #d9b060 90%, transparent),
+			radial-gradient(circle 4px at calc(75% + 16px) 55%, #d9b060 90%, transparent),
+			linear-gradient(90deg, transparent calc(25% - 2px), #24120a 0 calc(25% + 2px), transparent 0 calc(50% - 2px), #24120a 0 calc(50% + 2px), transparent 0 calc(75% - 2px), #24120a 0 calc(75% + 2px), transparent 0) 0 9px no-repeat,
+			linear-gradient(#b8783f 9px, transparent 9px),
+			repeating-linear-gradient(1deg, rgb(0 0 0 / 0.14) 0 2px, transparent 2px 9px),
+			linear-gradient(#7d4a24, #59321a);
 		box-shadow: 0 0 0 2px #24120a;
 	}
 
@@ -250,17 +253,20 @@ const duds = [
 
 	.cable {
 		width: 60px;
-		height: 50px;
-		margin: 6px 0 -26px;
+		translate: 130px;
+		height: 48px;
+		margin: 0 0 -18px;
 		fill: none;
 		stroke: #0b0908;
 		stroke-width: 4;
 	}
 
 	.tv {
+		position: relative;
 		display: flex;
 		gap: 14px;
-		width: min(100%, 520px);
+		min-width: 0;
+		box-sizing: border-box;
 		padding: 16px;
 		border: 4px solid #24120a;
 		border-radius: 14px;
@@ -273,6 +279,7 @@ const duds = [
 	}
 
 	.tv__glass {
+		position: relative;
 		flex: 1;
 		min-width: 0;
 		padding: 12px;
@@ -330,157 +337,289 @@ const duds = [
 		background: repeating-linear-gradient(#0d0a08 0 3px, transparent 3px 8px);
 	}
 
-	/* The console, on the carpet: the top leans away, the front is the wood. */
-	.box {
+	/* Smaller than a cartridge box, with paper labels. */
+	.tapes {
+		justify-self: end;
+		width: 184px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.55));
+	}
+
+	.tapes li {
+		box-sizing: border-box;
+		height: 33px;
+		margin-top: 1px;
+		padding: 5px 26px 6px 12px;
+		border-top: 3px solid #3d3a3c;
+		border-radius: 2px;
+		background: linear-gradient(90deg, transparent 88%, #0a090a 88% 90%, #2b282a 90%), #1b191b;
+	}
+
+	.tapes li:nth-child(odd) {
+		translate: 6px;
+	}
+
+	.tapes li:nth-child(3) {
+		translate: -9px;
+	}
+
+	.tapes li:nth-child(5) {
+		translate: 1px;
+	}
+
+	.tapes span {
+		display: block;
+		height: 100%;
+		border-top: 2px solid #b8483a;
+		background: #e6dcc2;
+		color: #28304e;
+		font-size: 1.15rem;
+		line-height: 1;
+		white-space: nowrap;
+	}
+
+	.tapes li:nth-child(even) span {
+		border-color: #3f7f8c;
+		background: #d8cba8;
+	}
+
+	/* The others lie next to the TV, on their backs. */
+	.pile {
 		position: relative;
-		width: min(94%, 460px);
-		filter: drop-shadow(0 16px 12px rgb(0 0 0 / 0.7));
-		perspective: 620px;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.55));
+	}
+
+	.pile li:nth-child(4n + 1) {
+		translate: -7px;
+	}
+
+	.pile li:nth-child(4n + 2) {
+		translate: 8px;
+	}
+
+	.pile li:nth-child(4n + 3) {
+		translate: -3px;
+		rotate: -0.6deg;
+	}
+
+	.spine {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		height: 50px;
+		padding: 7px 9px 8px;
+		border: 0;
+		border-top: 5px solid #453b35;
+		border-radius: 4px;
+		background: repeating-linear-gradient(90deg, #15110f 0 3px, #26201c 3px 6px) 0 0 / 9px 100% no-repeat #1c1714;
+		color: #fff;
+		font: inherit;
+		font-size: 1.4rem;
+		line-height: 1;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.spine span {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		border-left: 9px solid var(--stripe);
+		background: var(--label);
+		text-shadow: 1px 1px 0 rgb(0 0 0 / 0.7);
+		white-space: nowrap;
+	}
+
+	.spine:hover span,
+	.cart:hover .cart__label {
+		filter: brightness(1.25);
+	}
+
+	.spine:focus-visible,
+	.cart:focus-visible,
+	.switch:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 3px;
+	}
+
+	/* The console, on the carpet: the top leans away, the front is the wood. What sticks out of
+	   the top (cartridge, switches) stands upright, so it is placed over it, not in it. */
+	.box {
+		--front: 38px;
+		width: min(100%, 640px);
+		margin-top: -10px; /* the cartridge covers a bit of the cabinet */
+		filter: drop-shadow(0 18px 12px rgb(0 0 0 / 0.7));
+		perspective: 760px;
 	}
 
 	.box__top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		padding: 18px 18px 22px;
-		border-radius: 10px 10px 0 0;
+		height: 158px;
+		margin-top: -34px;
+		border-radius: 12px 12px 0 0;
 		background:
-			linear-gradient(rgb(0 0 0 / 0.35), transparent),
-			repeating-linear-gradient(#1f1b18 0 5px, #322c27 5px 8px);
-		transform: rotateX(32deg);
+			linear-gradient(rgb(0 0 0 / 0.4), transparent),
+			repeating-linear-gradient(#1f1b18 0 6px, #342d28 6px 10px);
+		transform: rotateX(42deg);
 		transform-origin: 50% 100%;
+	}
+
+	/* The slot. */
+	.box__top i {
+		position: absolute;
+		top: 34px;
+		left: 50%;
+		width: 212px;
+		height: 34px;
+		margin-left: -106px;
+		border-radius: 4px;
+		background: #040303;
+		box-shadow: 0 2px 0 #4a413a;
 	}
 
 	.box::after {
 		content: '';
 		display: block;
-		height: 30px;
+		height: var(--front);
 		border-top: 3px solid #d39a5a;
-		border-radius: 0 0 5px 5px;
+		border-radius: 0 0 6px 6px;
 		background:
 			repeating-linear-gradient(91deg, rgb(0 0 0 / 0.2) 0 2px, transparent 2px 11px),
 			linear-gradient(#a8703a, #764a22);
 	}
 
-	.box__switch {
-		min-width: 84px;
-		min-height: 44px;
-		padding: 4px 8px 8px;
-		border: 2px solid #0c0a08;
-		border-radius: 4px;
-		background: linear-gradient(#e8e2d4 0 6px, #8d8478 6px 9px, #1f1b18 9px);
-		color: #ffb65a;
+	/* The one that is in, standing. */
+	.cart {
+		position: absolute;
+		bottom: calc(var(--front) + 74px);
+		left: 50%;
+		box-sizing: border-box;
+		width: 176px;
+		height: 118px;
+		margin-left: -88px;
+		padding: 12px 11px 16px;
+		border: 0;
+		border-top: 7px solid #4a4039;
+		border-radius: 7px 7px 0 0;
+		background: linear-gradient(transparent 82%, rgb(0 0 0 / 0.75)), linear-gradient(90deg, #2c2520, #1c1714 12% 88%, #0f0c0a);
+		color: #fff;
 		font: inherit;
-		font-size: 1.15rem;
+		text-decoration: none;
+	}
+
+	.cart__label {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		border-top: 9px solid var(--stripe);
+		background: var(--label);
+		font-size: 1.5rem;
+		line-height: 1;
+		text-shadow: 1px 1px 0 rgb(0 0 0 / 0.7);
+	}
+
+	/* Thick: the shadow is their side. Pressed ones sit deeper. */
+	.switch {
+		position: absolute;
+		bottom: calc(var(--front) + 36px);
+		width: 122px;
+		height: 48px;
+		padding: 0;
+		border: 2px solid #100d0b;
+		border-radius: 7px;
+		background: linear-gradient(#f4eee0, #cfc6b4);
+		box-shadow:
+			0 5px 0 #a0978a,
+			0 10px 0 #8d8478,
+			0 16px 0 #6b6359,
+			0 19px 0 2px #0b0908;
+		color: #1c1510;
+		font: inherit;
+		font-size: 1.35rem;
 		cursor: pointer;
 	}
 
-	.box__switch[aria-pressed='false'] {
-		padding: 10px 8px 2px;
-		background: linear-gradient(#1f1b18 calc(100% - 9px), #8d8478 0 calc(100% - 6px), #e8e2d4 0);
+	.switch--power {
+		left: 34px;
 	}
 
-	.box__slot {
-		position: relative;
-		flex: 1;
-		max-width: 130px;
-		height: 14px;
-		border-radius: 3px;
-		background: #050403;
+	.switch--color {
+		right: 34px;
 	}
 
-	/* The cartridge that is in. */
-	.box__slot i {
-		position: absolute;
-		right: 12px;
-		bottom: 4px;
-		left: 12px;
-		height: 30px;
-		border: 2px solid #050403;
-		border-bottom: 0;
-		border-radius: 4px 4px 0 0;
-		background: var(--label, #333);
+	.switch[aria-pressed='false'] {
+		background: linear-gradient(#b8ae9c, #a0978a);
+		box-shadow:
+			0 4px 0 #6b6359,
+			0 7px 0 2px #0b0908;
+		translate: 0 12px;
 	}
 
 	.den__say {
 		min-height: 1.4em;
-		margin: 16px 0 12px;
+		margin: 22px 0 0;
 		padding: 0.05em 0.7em;
 		border-radius: 3px;
 		background: rgb(20 10 5 / 0.88);
 		color: #ffd27a;
 	}
 
-	.shelf {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 16px;
-		width: min(100%, 760px);
-		margin: 0;
-		padding: 0 8px;
-		list-style: none;
-	}
-
-	.cart {
-		display: flex;
-		flex-direction: column;
-		box-sizing: border-box;
-		width: 148px;
-		height: 132px;
-		padding: 16px 10px 10px;
-		border: 0;
-		border-radius: 8px 8px 3px 3px;
-		background: repeating-linear-gradient(90deg, #15110f 0 4px, #26201c 4px 7px) 0 0 / 100% 10px no-repeat #1c1714;
-		box-shadow: 0 6px 12px rgb(0 0 0 / 0.6);
-		color: #fff;
-		font: inherit;
-		text-decoration: none;
-		cursor: pointer;
-	}
-
-	.cart:hover,
-	.cart:focus-visible {
-		translate: 0 -6px;
-	}
-
-	.cart:focus-visible,
-	.box__switch:focus-visible {
-		outline: 3px solid #fff;
-		outline-offset: 3px;
-	}
-
-	html:not(.motion-off) .cart {
-		transition: translate 120ms;
-	}
-
-	.cart__label {
-		display: grid;
-		flex: 1;
-		place-items: center;
-		border-top: 8px solid var(--stripe);
-		background: var(--label);
-		font-size: 1.4rem;
-		line-height: 1;
-		text-shadow: 1px 1px 0 rgb(0 0 0 / 0.7);
-	}
-
-	.cart__best {
-		padding: 2px 0;
-		background: #f2e8cf;
-		color: #2a1a10;
-		font-size: 1.1rem;
-	}
-
-	@media (max-width: 500px) {
+	@media (max-width: 1000px) {
 		.den {
-			padding-top: 34px;
+			--side: 170px;
 		}
 
-		.tv {
-			gap: 8px;
-			padding: 10px;
+		.tapes {
+			width: 100%;
+		}
+	}
+
+	/* Phones, sideways. */
+	@media (max-height: 480px) {
+		.den {
+			--zoom: 0.65;
+		}
+
+		.tv__side {
+			display: none;
+		}
+	}
+
+	/* No room for both sides: the tapes are in the cabinet. */
+	@media (max-width: 760px) and (min-height: 481px) {
+		.den {
+			--side: 30vw;
+			--tv: min(66vw - 32px, (var(--high) - 383px) * 1.5);
+		}
+
+		.top {
+			grid-template-columns: var(--tv) minmax(0, var(--side));
+			gap: 12px;
+		}
+
+		.tapes {
+			display: none;
+		}
+
+		.spine {
+			height: auto;
+			min-height: 58px;
+			padding: 6px 5px 7px;
+			font-size: 1.15rem;
+		}
+
+		.spine span {
+			min-height: 40px;
+			border-left-width: 5px;
+			white-space: normal;
 		}
 
 		.tv__side {
@@ -492,14 +631,51 @@ const duds = [
 			width: 40px;
 			height: 40px;
 		}
+	}
 
-		.shelf {
-			gap: 12px;
-			padding: 0;
+	@media (max-width: 500px) {
+		.den {
+			padding-inline: 10px;
+		}
+
+		.tv {
+			padding: 9px;
+		}
+
+		.tv__glass {
+			padding: 8px;
+		}
+
+		.tv__side {
+			display: none;
+		}
+
+		.antenna {
+			width: 230px;
 		}
 
 		.cart {
-			width: min(148px, calc(50vw - 24px));
+			width: 134px;
+			margin-left: -67px;
+			padding-inline: 8px;
+		}
+
+		.box__top i {
+			width: 164px;
+			margin-left: -82px;
+		}
+
+		.switch {
+			width: 92px;
+			font-size: 1.2rem;
+		}
+
+		.switch--power {
+			left: 12px;
+		}
+
+		.switch--color {
+			right: 12px;
 		}
 	}
 </style>

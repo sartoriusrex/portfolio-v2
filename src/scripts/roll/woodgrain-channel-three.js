@@ -1,6 +1,5 @@
-// The old console: what is on the TV, the two switches, the best scores, and two cartridges
-// that aren't worth it. Which games are on the shelf: lib/games.js (on). A new one needs a show
-// below and the colors of its label on the page.
+// The old console: what is on the TV, the two switches, and two cartridges that aren't worth
+// it. The others are plain links. Which games there are: lib/games.js (on). A new one a show below and the colors of its label on the page.
 
 import { vault } from '../../lib/vault.js';
 import { drawNumber } from './moonlit-larder-art.js';
@@ -12,7 +11,8 @@ const [W, H] = [128, 96];
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('den-screen'));
 const g = canvas.getContext('2d');
 const say = document.getElementById('den-say');
-const slot = document.getElementById('den-in-slot');
+const powerButton = document.getElementById('den-power');
+const colorButton = document.getElementById('den-color');
 const still = () => document.documentElement.classList.contains('motion-off');
 /** From 0 to 1 and back, without a jump. */
 const bounce = (/** @type {number} */ t) => Math.abs((((t % 2) + 2) % 2) - 1);
@@ -72,11 +72,9 @@ const SHOWS = {
 	},
 };
 
-const carts = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.cart'))];
-const games = carts.filter((c) => !('dud' in c.dataset));
-let shown = games[0];
-/** A cartridge the visitor points at stays on. */
-let picked = false;
+/** The one in the console: it is on whenever nobody points at another. */
+const home = /** @type {HTMLElement} */ (document.querySelector('.cart'));
+let shown = home;
 let power = true;
 let t = 1;
 let snow = 0;
@@ -90,81 +88,67 @@ function draw() {
 	}
 	SHOWS[shown.dataset.show]?.(t);
 }
-/** @param {HTMLElement} cart */
-function insert(cart) {
-	if (cart === shown) return;
-	shown = cart;
-	snow = still() ? 0 : 0.25;
-	slot.style.setProperty('--label', cart.style.getPropertyValue('--label'));
-	draw();
-}
-slot.style.setProperty('--label', shown.style.getPropertyValue('--label'));
 document.fonts?.load('16px VT323').then(draw, () => {});
 draw();
-
-let since = 0;
 setInterval(() => {
 	if (still() || document.hidden) return;
 	t += 1 / 15;
-	since += 1 / 15;
 	snow = Math.max(0, snow - 1 / 15);
-	if (!picked && since > 7) {
-		since = 0;
-		insert(games[(games.indexOf(shown) + 1) % games.length]);
-	}
 	draw();
 }, 1000 / 15);
+
+const beep = (/** @type {number} */ freq, dur = 0.03, at = 0) => siteSoundOff() || tone({ freq, type: 'square', at, dur, vol: 0.06 });
 
 const DUDS = {
 	cousin: ['They buried this one in the desert. Somebody dug it up. It still isn’t good.', 'You fall into a hole. You climb out. You fall into a hole.', 'The hole wins.'],
 	taxes: ['Fun for the whole accounting department.', 'Page 1 of 340. There is no page 2.', 'It wants to know about 1978, too.'],
 };
 let tries = 0;
-for (const cart of carts) {
-	for (const type of ['pointerenter', 'focus'])
-		cart.addEventListener(type, () => {
-			picked = true;
-			insert(cart);
-		});
-	for (const type of ['pointerleave', 'blur'])
-		cart.addEventListener(type, () => {
-			picked = false;
-			since = 0;
-		});
-	if (!('dud' in cart.dataset)) continue;
-	cart.addEventListener('click', () => {
-		insert(cart);
-		const lines = DUDS[cart.dataset.show];
-		say.textContent = power ? lines[tries++ % lines.length] : 'It is better with the power off.';
-		if (siteSoundOff()) return;
-		tone({ freq: 220, type: 'square', dur: 0.12, vol: 0.07 });
-		tone({ freq: 147, type: 'square', at: 0.14, dur: 0.25, vol: 0.07 });
-	});
+const joke = () => {
+	const lines = DUDS[shown.dataset.show];
+	say.textContent = lines[tries++ % lines.length];
+	beep(220, 0.12);
+	beep(147, 0.25, 0.14);
+};
+/** Puts it on the TV. @param {HTMLElement} cart */
+function show(cart) {
+	if (cart === shown) return;
+	shown = cart;
+	snow = still() ? 0 : 0.25;
+	draw();
 }
+const best = [];
+for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-show]'))) {
+	for (const type of ['pointerenter', 'focus']) el.addEventListener(type, () => show(el));
+	for (const type of ['pointerleave', 'blur']) el.addEventListener(type, () => show(home));
+	if ('dud' in el.dataset) {
+		el.addEventListener('click', () => {
+			show(el);
+			if (power) joke();
+			else say.textContent = 'It is better with the power off.';
+		});
+		continue;
+	}
+	try {
+		const top = Math.max(...JSON.parse(vault.getItem(`${el.dataset.show}.scores`) || '[]').map((/** @type {{ score: number }} */ e) => e.score));
+		if (top > 0) best.push(`${el.textContent.trim()} ${top.toLocaleString('en-US')}`);
+	} catch {}
+}
+if (best.length) say.textContent = `Pick a cartridge. Your best: ${best.join(', ')}.`;
 
-const click = () => siteSoundOff() || tone({ freq: 1500, type: 'square', dur: 0.03, vol: 0.05 });
-const powerButton = document.getElementById('den-power');
 powerButton.addEventListener('click', () => {
 	power = !power;
 	powerButton.setAttribute('aria-pressed', String(power));
 	say.textContent = power ? 'It hums. That is normal.' : 'Now you could go outside. Or not.';
 	if (power && !still()) snow = 0.4;
-	click();
+	beep(1500);
 	draw();
 });
-const colorButton = document.getElementById('den-color');
 colorButton.addEventListener('click', () => {
 	const color = colorButton.getAttribute('aria-pressed') !== 'true';
 	colorButton.setAttribute('aria-pressed', String(color));
 	colorButton.setAttribute('aria-label', `TV type: ${color ? 'color' : 'black and white'}`);
 	canvas.style.filter = color ? '' : 'grayscale(1)';
 	say.textContent = color ? 'Color! All 128 of them.' : 'Black and white. Like Grandpa’s TV.';
-	click();
+	beep(1500);
 });
-
-for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-best]'))) {
-	try {
-		const best = Math.max(...JSON.parse(vault.getItem(`${el.dataset.best}.scores`) || '[]').map((e) => e.score));
-		if (best > 0) el.textContent = `Best: ${best.toLocaleString('en-US')}`;
-	} catch {}
-}
