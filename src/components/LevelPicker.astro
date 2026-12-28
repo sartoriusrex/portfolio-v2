@@ -1,6 +1,7 @@
 ---
 // The four difficulty levels (src/scripts/roll/levels.js), the question whether to
-// drop the current game when somebody picks another one halfway,
+// drop the current game when somebody picks another one halfway, the cooler with the sodas
+// from Ye Olde Shoppe (src/scripts/roll/drinks.js; hidden for whoever has none),
 // and the box where the prize for playing on hard shows up (src/scripts/roll/prize.js).
 interface Props {
 	accent: string;
@@ -27,6 +28,11 @@ const levels = [
 	}
 </fieldset>
 <p class="levels__note" id="roll-level-note" aria-live="polite">{notes.medium}</p>
+<details class="cooler" id="roll-cooler" style={`--accent:${accent}`} hidden>
+	<summary>Your sodas</summary>
+	<p></p>
+	<ul></ul>
+</details>
 <div class="prize" id="roll-prize" role="status" hidden></div>
 <dialog class="switch" id="roll-switch" aria-labelledby="roll-switch-title" aria-describedby="roll-switch-text" style={`--accent:${accent}`}>
 	<form method="dialog">
@@ -157,6 +163,85 @@ const levels = [
 		margin: 0.35em 0 0.9em;
 		min-height: 2.5em;
 		color: #acacac;
+	}
+
+	.cooler {
+		margin: 0 0 0.9em;
+		border: 2px solid var(--accent);
+		background: #05050c;
+		color: #fefefe;
+	}
+
+	.cooler[hidden] {
+		display: none;
+	}
+
+	.cooler summary {
+		padding: 0.55em 0.7em;
+		min-height: 44px;
+		box-sizing: border-box;
+		cursor: pointer;
+	}
+
+	.cooler summary:focus-visible,
+	.cooler :global(button:focus-visible) {
+		outline: 3px solid #fefefe;
+		outline-offset: 2px;
+	}
+
+	.cooler p {
+		margin: 0 0.7em 0.5em;
+		color: #acacac;
+	}
+
+	.cooler ul {
+		max-height: 19em;
+		margin: 0;
+		padding: 0 0.7em 0.5em;
+		overflow-y: auto;
+		list-style: none;
+	}
+
+	.cooler :global(li) {
+		display: grid;
+		grid-template-columns: 30px 1fr auto;
+		align-items: center;
+		gap: 0.7em;
+		padding: 0.4em 0;
+		border-top: 1px solid #333;
+		line-height: 1.15;
+		text-align: left;
+	}
+
+	.cooler :global(svg) {
+		width: 30px;
+		height: 40px;
+	}
+
+	.cooler :global(li b),
+	.cooler :global(li span) {
+		display: block;
+		font-weight: 400;
+	}
+
+	.cooler :global(li span) {
+		color: #8fe3c0;
+	}
+
+	.cooler :global(button) {
+		min-height: 44px;
+		padding: 0 0.9em;
+		border: 2px solid var(--accent);
+		background: #05050c;
+		color: #fefefe;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.cooler :global(button:disabled) {
+		border-color: #555;
+		color: #8a8a8a;
+		cursor: default;
 	}
 
 	.prize {

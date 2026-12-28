@@ -22,7 +22,13 @@
 // (localStorage "secrets.goat"), and each sighting makes him angrier, up to
 // rage 6: bigger flames, a longer scream, more shaking.
 
+// Soda from Ye Olde Shoppe calms him down (goat-cans.js, lib/goat-pal.js). Once he's a friend he
+// doesn't scream anymore: he nods, and hands over the die.
+
 import dice from '../../images/dice.svg?raw';
+import { goatAppears, MAX_RAGE } from '../../lib/goat-pal.js';
+import { goatCans } from './goat-cans.js';
+import { playFile } from '../secrets/fx.js';
 
 // Markers, swapped for colored spans by goatHtml() (the pentagram is an SVG
 // laid over the forehead, see PENTAGRAM):
@@ -81,7 +87,6 @@ const PENTAGRAM = `<svg class="goat-mark" viewBox="-50 -50 100 100" aria-hidden=
 let active = null;
 
 const SIGHTINGS_KEY = 'secrets.goat';
-const MAX_RAGE = 6;
 const TALLY = [
 	'',
 	'Second sighting. He remembers you.',
@@ -92,14 +97,15 @@ const TALLY = [
 	'The Goat has reached maximum rage. Sighting #{n}.',
 ];
 
-/** Count one more sighting; returns { count, rage }. */
+/** Count one more sighting; returns { count, rage, given, friend }. */
 function sighting() {
 	let count = 1;
 	try {
 		count = (Number(localStorage.getItem(SIGHTINGS_KEY)) || 0) + 1;
 		localStorage.setItem(SIGHTINGS_KEY, String(count));
 	} catch {}
-	return { count, rage: Math.min(count - 1, MAX_RAGE) };
+	const { rage, given, friend } = goatAppears(count);
+	return { count, rage, given, friend };
 }
 
 /** How often the Goat has appeared in this browser. */
@@ -172,6 +178,34 @@ function injectStyles() {
   color: #888; font: inherit; font-size: 0.8rem; cursor: pointer; opacity: 0; transition: opacity 400ms 600ms; }
 .goat-layer.spit .goat-stay { opacity: 1; }
 .goat-stay:focus-visible { outline: 2px solid #fff700; outline-offset: 2px; }
+.goat-cans { width: min(34rem, calc(100vw - 24px)); margin-top: 0.5rem; color: #8fe3c0; font-size: 0.9rem; text-align: center;
+  opacity: 0; transition: opacity 400ms 500ms; pointer-events: none; }
+.goat-layer.spit .goat-cans { opacity: 1; pointer-events: auto; }
+.goat-layer.has-cans { place-items: safe center; overflow-y: auto; }
+/* Smaller, so that he, the die, the cans and "stay" all fit. */
+.has-cans .goat-head { font-size: clamp(5px, min(2.2vw, 1.12vh), 14px); }
+.has-cans .goat-die { width: 5rem; height: 5rem; }
+.has-cans .goat-stay { margin-top: 0.4rem; }
+/* The T box sits where the first can is on phones. */
+body:has(> .has-cans) .type-box { visibility: hidden; }
+.goat-cans p { min-height: 2.6em; margin: 0 0 0.3rem; line-height: 1.3; }
+.goat-cans__row { display: flex; gap: 6px; overflow-x: auto; padding: 3px; }
+.goat-cans__row::before, .goat-cans__row::after { content: ''; margin: auto; }
+.goat-cans__row[aria-busy] { opacity: 0.4; }
+.goat-cans button { display: flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 2px 10px 2px 6px; border: 1px solid #8fe3c0;
+  border-radius: 4px; background: #05050c; color: #fefefe; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.goat-cans button:hover { background: #12302a; }
+.goat-cans button:focus-visible { outline: 2px solid #fff700; }
+.goat-cans svg { width: 24px; height: 32px; }
+.goat-sip { position: absolute; left: 32ch; top: 24.5em; width: 5.4em; height: 7.2em; transform: translate(-50%, -0.6em) rotate(160deg); }
+.goat-sip svg { width: 100%; height: 100%; }
+.goat-calm .goat-head .flame { visibility: hidden; }
+.goat-friend .goat-head .flame { visibility: hidden; }
+.goat-friend .goat-head .eye { color: #8fe3c0; text-shadow: 0 0 8px #2fa03c; animation: none; }
+.goat-friend .goat-mark { stroke: #8fe3c0; filter: drop-shadow(0 0 4px #2fa03c); }
+.goat-friend.scream .goat-head { animation: goat-nod 700ms ease-in-out 2; }
+@keyframes goat-nod { 50% { translate: 0 22px; } }
+.goat-layer.still.goat-friend .goat-head { animation: none; }
 .goat-layer.still .goat-head { transform: none; opacity: 0; transition: opacity ${FADE_MS}ms ease-out; }
 .goat-layer.still.on .goat-head { opacity: 1; }
 .goat-layer.still .goat-die { transition: opacity 300ms; }
@@ -278,15 +312,36 @@ export function summonGoat(opts = {}) {
 		return () => {};
 	}
 	if (active) return waitFor(opts.onClose);
-	const { count, rage } = sighting();
+	const { count, rage, given, friend } = sighting();
+	if (friend)
+		return summonHead({
+			...opts,
+			caption: 'The Goat nods at you. He has a die for you.',
+			label: 'A horned goat with calm eyes nods and hands you a twenty-sided die',
+			head: goatHtml() + PENTAGRAM,
+			sound: () => playFile('/sounds/goat.mp3', { rate: 0.8, vol: 0.35 }),
+			className: 'goat-friend',
+		});
+	// Whoever has given him soda isn't a stranger: no more counting out loud.
+	const angry = given ? 'He’s angry again, but he remembers the soda.' : TALLY[rage].replace('{n}', String(count));
 	return summonHead({
 		...opts,
+		below: (layer) =>
+			goatCans(layer, {
+				calm(now, isFriend) {
+					layer.style.setProperty('--rage', String(now));
+					layer.classList.toggle('goat-calm', !now);
+					layer.classList.toggle('goat-friend', isFriend);
+					const tally = layer.querySelector('.goat-tally');
+					if (tally) tally.textContent = now ? `Rage: ${now} of ${MAX_RAGE}` : 'Rage: none';
+				},
+			}),
 		caption: opts.caption ?? 'The Goat has spoken. Roll the die.',
 		label: 'A screaming horned goat with a pentagram on its forehead and flaming eyes spits out a twenty-sided die',
 		head: goatHtml() + PENTAGRAM,
 		sound: () => scream(rage),
 		rage,
-		tally: rage ? TALLY[rage].replace('{n}', String(count)) : '',
+		tally: rage ? angry : '',
 	});
 }
 
@@ -315,7 +370,8 @@ function waitFor(onClose) {
  * The layer is always a .goat-layer, which is what the rest of the site checks
  * for "someone has the screen".
  * @param {{ head: string, label: string, caption: string, sound: () => void, from?: string,
- *   onClose?: () => void, className?: string, rage?: number, tally?: string }} opts
+ *   onClose?: () => void, className?: string, rage?: number, tally?: string,
+ *   below?: (layer: HTMLElement) => HTMLElement | null }} opts  below: something between the caption and "stay"
  *   head and caption are HTML
  * @returns {() => void} a function that sends the head away
  */
@@ -345,6 +401,11 @@ export function summonHead(opts) {
 
 	const die = layer.querySelector('.goat-die');
 	const stay = layer.querySelector('.goat-stay');
+	const more = opts.below?.(layer);
+	if (more) {
+		stay.before(more);
+		layer.classList.add('has-cans');
+	}
 	const timers = [];
 
 	const close = () => {
@@ -366,9 +427,11 @@ export function summonHead(opts) {
 			e.stopPropagation();
 			close();
 		} else if (e.key === 'Tab') {
-			// Keep focus inside: die ↔ stay (only once they're visible).
+			// Keep focus inside: the die, the cans, stay (only once they're visible).
 			e.preventDefault();
-			if (layer.classList.contains('spit')) (document.activeElement === die ? stay : die).focus();
+			if (!layer.classList.contains('spit')) return;
+			const all = /** @type {HTMLElement[]} */ ([...layer.querySelectorAll('.goat-stage a, .goat-stage button')]);
+			all.at((all.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1)) % all.length).focus();
 		}
 	};
 	document.addEventListener('keydown', onKey, true);

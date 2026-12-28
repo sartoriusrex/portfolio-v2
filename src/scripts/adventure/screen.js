@@ -17,7 +17,7 @@ import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { hasArt, picture as artwork } from './art.js';
 import { cardFile, download, party as crew } from './card.js';
-import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -91,6 +91,10 @@ export function openAdventure({ onClose } = {}) {
 			const b = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', 'data-key': key, 'aria-disabled': Boolean(o.off) && 'true', onclick: () => !o.off && o.go() },
 				el('span', { cls: 'tale-key', 'aria-hidden': 'true' }, key), el('span', { cls: 'tale-label' }, o.t, (o.note || o.off) && el('small', {}, ` ${[o.note, o.off].filter(Boolean).join('. ').replace('.. ', '. ')}`))));
 			if (o.on) b.addEventListener('focus', o.on);
+			// One highlight for the keys and the mouse. Browsers also report a mouse at rest when the page changes under it: that doesn't count.
+			b.addEventListener('pointermove', (e) => {
+				if (e.pointerType === 'mouse' && (e.movementX || e.movementY) && document.activeElement !== b) b.focus({ preventScroll: true });
+			});
 			buttons.push(b);
 			return el('li', {}, b);
 		}));
@@ -390,8 +394,9 @@ export function openAdventure({ onClose } = {}) {
 			const items = Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]);
 			return [heading(several(g) ? `${h.name}’s bag` : 'Your bag'), el('p', {}, `${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name}${h.weapon.up ? ` +${h.weapon.up}` : ''}. Armor: ${ARMOR[h.armor.id].name}${h.armor.up ? ` +${h.armor.up}` : ''}.`),
 				h.gear.length > 0 && el('ul', {}, h.gear.map((x) => el('li', {}, `${GEAR[x].name}. ${GEAR[x].note}`))),
+				sodaLine(g) && el('p', { role: 'status' }, sodaLine(g)),
 				el('p', { cls: 'dim' }, items.length ? 'Pick something to use it now. In a fight you use things from the list there.' : 'There’s nothing else in it but sand.'),
-				choices([...back, ...items.map(([i, n]) => ({ t: bagLabel(h, i, n), note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } })), ...(several(g) && !g.battle && gifts(g).length ? [{ t: 'Give something to a partner', go: () => show(givePage()) }] : []), ...others('’s bag')])];
+				choices([...back, ...items.map(([i, n]) => ({ t: bagLabel(h, i, n), note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } })), ...sodas(g, () => (save(), draw())), ...(several(g) && !g.battle && gifts(g).length ? [{ t: 'Give something to a partner', go: () => show(givePage()) }] : []), ...others('’s bag')])];
 		},
 	};
 	/** Giving something away: first what, then to whom. */
@@ -453,17 +458,32 @@ export function openAdventure({ onClose } = {}) {
 	let typing = 0;
 	function press(key) {
 		const b = buttons.find((x) => x.dataset.key === key);
-		if (b) b.click();
+		if (!b) return;
+		b.focus();
+		if (b.getAttribute('aria-disabled')) return;
+		lit = window.setTimeout(() => {
+			lit = 0;
+			if (isOpen && b.isConnected) b.click();
+		}, LIT_MS);
 	}
+	/** Somebody pressed a number: its choice lights up for a moment. */
+	let lit = 0;
 	function onKey(e) {
 		if (!isOpen || e.ctrlKey || e.metaKey || e.altKey) return;
 		const field = e.target instanceof HTMLInputElement;
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();
+			clearTimeout(lit);
+			lit = 0;
 			return page.esc();
 		}
 		if (field) return;
+		// The choice is made, it only shows for a moment longer.
+		if (lit) {
+			e.preventDefault();
+			return e.stopPropagation();
+		}
 		// Nothing typed here reaches the page underneath (the cheat codes check for themselves: screenTaken in secrets/fx.js).
 		if (e.key.length === 1) e.stopPropagation();
 		if (e.repeat && (e.key === 'Enter' || e.key === ' ')) return e.preventDefault();
@@ -472,6 +492,7 @@ export function openAdventure({ onClose } = {}) {
 			clearTimeout(typing);
 			typed += e.key;
 			const now = typed;
+			buttons.find((b) => b.dataset.key === now)?.focus();
 			// "1" may become "12": wait a moment, if there is such a choice.
 			if (buttons.some((b) => b.dataset.key !== now && b.dataset.key?.startsWith(now))) typing = window.setTimeout(() => { typed = ''; press(now); }, 600);
 			else {

@@ -1,0 +1,264 @@
+---
+// Ye Olde Shoppe (issue #95): a bear sells sodas and other things for the gold that the games
+// pay. What it sells: src/lib/shop.js. The gold: src/lib/purse.js. The page: src/scripts/shop/.
+// The ways in show themselves with the first gold: the roll screen and the inventory.
+import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import '../styles/fonts.scss';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<AudioUnlock />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="description" content="Sodas from all over the world, and other things nobody needs." />
+		<meta name="theme-color" content="#432614" />
+		<title>Ye Olde Shoppe // Dennis Mai</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<style is:inline set:html={fontFace}></style>
+		<script is:inline>
+			(function () {
+				var c = null;
+				try { c = localStorage.getItem('motion'); } catch (e) {}
+				if (c === 'off' || (c !== 'on' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+					document.documentElement.classList.add('motion-off');
+				}
+			})();
+		</script>
+	</head>
+	<body>
+		<main>
+			<h1>Ye Olde Shoppe</h1>
+			<div class="front">
+				<canvas id="store" width="320" height="180" role="img" aria-label="A small wooden store. Between shelves full of soda cans stands a teddy bear on two feet, in a tie-dye shirt, sipping on a can of light beer."></canvas>
+				<p class="says" id="says" role="status"></p>
+			</div>
+			<div id="told" class="told" hidden></div>
+
+			<div id="closed" hidden>
+				<p>You don’t have any gold, and you’ve never had any, so there’s nothing to do here yet. Games pay. Go <a href="/roll.html">roll</a> yourself one.</p>
+			</div>
+
+			<div id="open" hidden>
+				<p class="purse"><span id="purse-icon"></span> <span>Your purse: <b id="gold">0</b> gold</span></p>
+
+				<p class="sale" id="sale" hidden></p>
+
+				<h2>Today’s four-packs</h2>
+				<p class="fine">Real sodas from all over the world. New ones every day.</p>
+				<ul class="goods" id="sodas"></ul>
+
+				<h2>Also for sale</h2>
+				<ul class="goods" id="goods"></ul>
+			</div>
+
+			<p class="out"><a href="/inventory.html">Your inventory</a> · <a href="/roll.html">Roll</a> · <a href="/">Home</a></p>
+		</main>
+		<script>
+			import '../scripts/secrets/index.js';
+			import '../scripts/shop/shop.js';
+		</script>
+
+		<style is:global>
+			html {
+				background: #1a0e08;
+			}
+			body {
+				margin: 0;
+				color: #f6e7cf;
+				font: 16px/1.5 'Fira Mono', monospace;
+			}
+			main {
+				max-width: 60rem;
+				margin: 0 auto;
+				padding: 1.5rem 1rem 6rem;
+			}
+			h1 {
+				margin: 0 0 1rem;
+				color: #ffc928;
+				font: 400 clamp(2.4rem, 9vw, 4rem) / 1 'VT323', monospace;
+				text-align: center;
+				text-shadow: 3px 3px 0 #7a2a12;
+			}
+			h2 {
+				margin: 2.5rem 0 0.5rem;
+				color: #ffc928;
+				font: 400 2rem/1.1 'VT323', monospace;
+			}
+			.front {
+				max-width: 44rem;
+				margin: 0 auto;
+			}
+			#store {
+				display: block;
+				box-sizing: border-box;
+				width: 100%;
+				height: auto;
+				border: 4px solid #a8703c;
+				image-rendering: pixelated;
+			}
+			/* What the bear says, with a point up to him. */
+			.says {
+				position: relative;
+				min-height: 4.6em;
+				margin: 14px 3px 0;
+				padding: 0.75rem 1rem;
+				color: #1c0f0a;
+				background: #f6e7cf;
+				border: 3px solid #1c0f0a;
+				outline: 3px solid #a8703c;
+			}
+			.says::before {
+				content: '';
+				position: absolute;
+				left: 45%;
+				top: -14px;
+				border: 7px solid transparent;
+				border-top: 0;
+				border-bottom-color: #f6e7cf;
+			}
+			.told {
+				box-sizing: border-box;
+				max-width: 44rem;
+				margin: 1rem auto 0;
+				padding: 0.75rem 1rem;
+				border: 2px dashed #a8703c;
+			}
+			.told h2 {
+				margin: 0 0 0.25rem;
+				font-size: 1.5rem;
+			}
+			.told ul {
+				margin: 0;
+				padding-left: 1.2rem;
+			}
+			.told code {
+				color: #39ff14;
+				font: inherit;
+				font-weight: 700;
+			}
+			.purse {
+				position: sticky;
+				top: 0;
+				z-index: 2;
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				gap: 0.5rem;
+				margin: 1.25rem 0 0;
+				padding: 0.4rem;
+				background: #1a0e08;
+			}
+			.purse svg {
+				display: block;
+				width: 30px;
+				height: 25px;
+			}
+			.purse b {
+				color: #ffc928;
+			}
+			.sale {
+				box-sizing: border-box;
+				max-width: 44rem;
+				margin: 0.75rem auto 0;
+				padding: 0.35rem 1rem;
+				color: #fff;
+				background: #a81e2c;
+				border: 3px dashed #ffc928;
+				font: 400 1.7rem/1.2 'VT323', monospace;
+				text-align: center;
+			}
+			.goods {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+				gap: 0.75rem;
+				margin: 0.75rem 0 0;
+				padding: 0;
+				list-style: none;
+			}
+			.goods li {
+				display: grid;
+				grid-template-columns: 52px 1fr;
+				grid-template-rows: 1fr auto;
+				gap: 0.5rem 0.75rem;
+				padding: 0.75rem;
+				background: #2c190c;
+				border: 2px solid #6b4022;
+			}
+			.goods svg {
+				width: 48px;
+				height: 60px;
+			}
+			.goods h3 {
+				margin: 0;
+				color: #fff2a0;
+				font-size: 1.05rem;
+				line-height: 1.25;
+			}
+			.goods p {
+				margin: 0.2rem 0 0;
+				font-size: 0.85rem;
+				line-height: 1.4;
+			}
+			.goods .buff {
+				color: #8fe3c0;
+			}
+			.goods button {
+				grid-column: 1 / -1;
+				min-height: 44px;
+				padding: 0.4rem 0.75rem;
+				color: #1c0f0a;
+				background: #ffc928;
+				border: 2px solid #8a5208;
+				border-radius: 0;
+				font: 700 0.95rem/1.2 'Fira Mono', monospace;
+				cursor: pointer;
+			}
+			.goods button s {
+				font-weight: 400;
+			}
+			.goods button:hover {
+				background: #fff2a0;
+			}
+			.goods button[aria-disabled='true'] {
+				color: #d9b48a;
+				background: #432614;
+				border-color: #6b4022;
+				cursor: default;
+			}
+			a {
+				color: #ffc928;
+			}
+			a:focus-visible,
+			button:focus-visible {
+				outline: 3px solid #08f7fe;
+				outline-offset: 2px;
+			}
+			.fine {
+				margin: 0;
+				color: #d9b48a;
+				font-size: 0.85rem;
+			}
+			.out {
+				margin: 3rem 0 0;
+				text-align: center;
+			}
+			#closed {
+				margin: 1.5rem auto 0;
+				max-width: 44rem;
+			}
+			html.motion-off *,
+			html.motion-off *::before {
+				animation: none !important;
+				transition: none !important;
+			}
+		</style>
+	</body>
+</html>

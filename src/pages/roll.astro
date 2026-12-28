@@ -1,8 +1,11 @@
 ---
 import { rolls } from '../lib/rolls.js';
 import dice from '../images/dice.svg?raw';
+import { goodSvg } from '../scripts/shop/goods-art.js';
 
 const pages = rolls.map((r) => ({ n: r.n, slug: r.slug }));
+// Shown to whoever has had gold (see the script).
+const sign = goodSvg('sign');
 const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
@@ -33,6 +36,11 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			.crit { color: #f5d300; font-size: 2rem; text-shadow: 0 0 10px #fe53bb; }
 			.stats { color: #acacac; font-size: 1rem; }
 			.stats span { color: #fefefe; }
+			.shoppe { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2; display: grid; place-items: center; width: 64px; height: 48px; }
+			.shoppe[hidden] { display: none; }
+			.shoppe svg { width: 56px; height: 35px; }
+			.shoppe:hover svg { filter: drop-shadow(0 0 6px #ffc928); }
+			.shoppe:focus-visible { outline: 2px solid #f5d300; }
 		</style>
 	</head>
 	<body>
@@ -41,6 +49,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			<div class="table" aria-hidden="true"><div class="shadow" id="shadow"></div></div>
 			<p id="label">Rolling the d20…</p>
 			<p class="stats" id="stats" hidden></p>
+			<a class="shoppe" id="shoppe" href="/ye-olde-shoppe.html" title="To Ye Olde Shoppe" aria-label="To Ye Olde Shoppe" hidden set:html={sign} />
 			<noscript>
 				<p>Rolling needs JavaScript. Pick a number instead:</p>
 				<ol>{rolls.map((r) => <li><a href={`/${r.slug}.html`}>{r.title}</a></li>)}</ol>
@@ -51,6 +60,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 		</script>
 		<script>
 			import { readProgress, writeProgress } from '../lib/roll-progress.js';
+			import { storeOpen } from '../lib/purse.js';
 
 			type Page = { n: number; slug: string };
 			const pages: Page[] = (window as unknown as { __ROLL_PAGES__: Page[] }).__ROLL_PAGES__;
@@ -77,6 +87,26 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			stats.innerHTML = `Roll <span>#${p.rolls}</span> · <span>${found}</span> of 20 pages found`;
 			stats.hidden = false;
 
+			// The die waits while somebody is on their way to the store: the pointer or the focus is on
+			// the sign, or it has been clicked.
+			const sign = document.getElementById('shoppe') as HTMLAnchorElement;
+			sign.hidden = !storeOpen();
+			let leaving = false;
+			let due = false;
+			const held = () => leaving || sign.matches(':hover, :focus-visible');
+			const go = () => {
+				due = true;
+				if (!held()) location.replace(target);
+			};
+			// Back from the store, out of the browser's memory: roll on.
+			addEventListener('pageshow', (e) => {
+				if (!e.persisted) return;
+				leaving = false;
+				if (due) go();
+			});
+			sign.addEventListener('click', (e) => (leaving = !(e.ctrlKey || e.metaKey || e.shiftKey)));
+			for (const type of ['pointerleave', 'blur']) sign.addEventListener(type, () => due && setTimeout(go, 300));
+
 			const motionOff = document.documentElement.classList.contains('motion-off') ||
 				(() => {
 					try {
@@ -100,7 +130,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 
 			if (motionOff) {
 				land();
-				setTimeout(() => location.replace(target), crit ? 2400 : 1350);
+				setTimeout(go, crit ? 2400 : 1350);
 			} else {
 				// Thrown from a random direction in the top half: 0° = from the left,
 				// 90° = from the far side of the table (top of the screen), 180° = from
@@ -184,7 +214,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				};
 				requestAnimationFrame(frame);
 				setTimeout(land, DUR * 0.93);
-				setTimeout(() => location.replace(target), crit ? 3800 : 2750);
+				setTimeout(go, crit ? 3800 : 2750);
 			}
 		</script>
 	</body>

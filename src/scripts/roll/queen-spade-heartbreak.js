@@ -10,15 +10,18 @@ import {
   toShow,
 } from "./levels.js";
 import { hidePrize, runDropped, runEnded } from "./prize.js";
-import { holdQuiet, releaseQuiet } from "../secrets/fx.js";
+import { canMark } from "./drinks.js";
+import { toast, holdQuiet, releaseQuiet } from "../secrets/fx.js";
+import { COLA_BUFF } from "../../lib/soda.js";
 import { shareScore } from "./share.js";
 import { noteGameWon } from "../../lib/achievements.js";
 import { hearThisPage, siteSoundOff } from "../site-sound.js";
 
 let level = "medium";
 // Every kind of help, but never on impossible.
-const { deusActive, onDeusChange, invulnerable, shieldActive, goldenPaddle } = helpFor(
+const { deusActive, onDeusChange, invulnerable, shieldActive, goldenPaddle, soda } = helpFor(
   () => level,
+  "queen-spade-heartbreak",
 );
 
 /*
@@ -423,6 +426,10 @@ function togetherPlay(seat, hh) {
 
 function computerPlay(seat, hh) {
   const { play } = LEVEL[level];
+  if (soda.is("Sour Face") && Math.random() < 0.25) {
+    const legal = legalCards(hh.hands[seat], hh);
+    return legal[Math.floor(Math.random() * legal.length)];
+  }
   if (play === "sharp") return sharpPlay(seat, hh);
   if (play === "together") return togetherPlay(seat, hh);
   if (play === "careless" && Math.random() < 0.35) {
@@ -679,9 +686,17 @@ const picker = levelPicker(
   (l) => {
     if (state === "idle") level = l;
   },
-  { playing, pause, restart, resumeButton: resumeBtn },
+  { playing, pause, restart, resumeButton: resumeBtn, drank: () => state === "playing" && sharpEyes() },
 );
 level = picker.level;
+
+/** Says who has the Queen of spades, with the right soda. */
+function sharpEyes() {
+  if (!soda.is("Sharp Eyes")) return;
+  const queen = h.hands.findIndex((x) => x.includes(QS));
+  const who = queen < 0 ? "the Queen of spades is already out." : queen ? `${PLAYERS[queen].name} has the Queen of spades.` : "you have the Queen of spades. You knew that.";
+  toast(`Sharp Eyes: ${who}`, 4500, "#8fe3c0");
+}
 
 function busy(on) {
   clearInterval(doomTimer);
@@ -690,6 +705,7 @@ function busy(on) {
       if (clock.ms() >= DOOM_AT * 1000) doom();
     }, 250);
   clock.run(on);
+  soda.run(on);
   if (on) holdQuiet("queen-spade-heartbreak");
   else releaseQuiet("queen-spade-heartbreak");
 }
@@ -759,6 +775,7 @@ function start() {
   document.getElementById("qh").classList.toggle("is-golden", goldenPaddle());
   youWon = false;
   clock.reset();
+  soda.newRun();
   busy(true);
   show(null);
   renderBoard();
@@ -820,6 +837,15 @@ async function runGame(token) {
 
 async function playHand(token) {
   h = newHand(g.handNo, Math.random);
+  if (soda.is("Luck") && h.hands[0].includes(QS)) {
+    // Lucky: somebody else was dealt the Queen.
+    const seat = 1 + Math.floor(Math.random() * 3);
+    const i = Math.floor(Math.random() * 13);
+    h.hands[0][h.hands[0].indexOf(QS)] = h.hands[seat][i];
+    h.hands[seat][i] = QS;
+    for (const s of [0, seat]) h.hands[s].sort((a, b) => a - b);
+  }
+  const sips = new Set(); // the sodas that worked during this hand
   selected = new Set();
   received = [];
   focusIdx = 0;
@@ -857,8 +883,10 @@ async function playHand(token) {
 
   state = "playing";
   h.turn = h.hands.findIndex((x) => x.includes(TWO_CLUBS));
+  sharpEyes();
   while (h.trickNo < 13) {
     const seat = h.turn;
+    sips.add(soda.buff());
     render();
     let card;
     let fromRect = null;
@@ -901,6 +929,14 @@ async function playHand(token) {
       if (cards.includes(QS)) {
         sfx.queen();
         if (winner > 0) quip(winner, PLAYERS[winner].queen);
+        else if (handPts(h.taken[0]) < 21 && soda.once("Big Burp", "The Queen of spades flies across the table.")) {
+          // To whoever has no chance of getting all 26 with her, if there is one.
+          const others = [1, 2, 3];
+          const to = others.find((s) => h.taken.some((t, i) => i !== s && t.some((c) => suitOf(c) === HEARTS))) ?? 1;
+          h.taken[0].splice(h.taken[0].indexOf(QS), 1);
+          h.taken[to].push(QS);
+          quip(to, PLAYERS[to].queen);
+        }
       }
       await collect(winner);
       await sleep(0, token); // also waits out a pause
@@ -916,6 +952,11 @@ async function playHand(token) {
   }
 
   const r = scoreHand(h.taken, deusActive(), LEVEL[level]);
+  if (r.moon < 0 && r.pts[0] > 0) {
+    if (sips.has("Toughness")) r.pts[0] = Math.max(0, r.pts[0] - 5);
+    if (sips.has("Refresh")) r.pts[0] = Math.floor(r.pts[0] * 0.9);
+    if (sips.has(COLA_BUFF)) r.pts[0] = Math.ceil(r.pts[0] * 1.1);
+  }
   // The shield: no points against you, whatever you took.
   if (shieldActive()) r.pts[0] = 0;
   // Any hand played under Zeus marks the whole game (⚡ in the best list).
@@ -1008,7 +1049,7 @@ function gameOver() {
     noteGameWon("queen-spade-heartbreak", { zeusAfter: 5500 });
   }
   if (!youWon) recordScore(you, { deus: Boolean(g.deus), lost: true });
-  runEnded(level, clock.ms());
+  runEnded(level, clock.ms(), youWon);
   const title = $("qh-over-title");
   const result = $("qh-result");
   if (youWon) {
@@ -1467,6 +1508,7 @@ function recordScore(score, { deus = false, lost = false, quit = false } = {}) {
   const e = { score, at: Date.now(), id: g.id, level };
   if (g.caught) e.tricks = g.tricks;
   if (deus) e.deus = true;
+  Object.assign(e, soda.mark());
   if (lost) e.lost = true;
   if (quit) e.quit = true;
   scores.push(e);
@@ -1507,6 +1549,7 @@ function renderScores() {
         mark.setAttribute("aria-hidden", "true");
         li.append(mark, sr);
       }
+      if (e.can) li.append(canMark());
       return li;
     }),
   );

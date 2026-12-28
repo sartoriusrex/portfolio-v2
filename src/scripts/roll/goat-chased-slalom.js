@@ -2,6 +2,7 @@ import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
+import { canMark } from './drinks.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -9,12 +10,13 @@ import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
+import { COLA_BUFF } from '../../lib/soda.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle, soda } = helpFor(() => level, 'goat-chased-slalom');
 
 /*
 	Goat Slalom: a top-down downhill ski game on a 240x320 canvas that CSS scales up
@@ -466,6 +468,7 @@ function newRun() {
 		safe: 0,
 		crashes: 0,
 		style: 0,
+		extra: 0, // points a soda adds, or takes
 		objects: [],
 		tracks: [],
 		popups: [],
@@ -486,7 +489,7 @@ function newRun() {
 }
 
 const meters = () => Math.floor(s.y / PX_PER_M);
-const score = () => meters() + s.style;
+const score = () => Math.round(meters() + s.style + s.extra);
 
 // ---------- input ----------
 
@@ -664,6 +667,7 @@ let acc = 0;
 const clock = playClock();
 function setQuiet(on) {
 	clock.run(on);
+	soda.run(on);
 	if (on) holdQuiet('goat-chased-slalom');
 	else releaseQuiet('goat-chased-slalom');
 }
@@ -681,6 +685,7 @@ function start() {
 	level = picker.level;
 	s = newRun();
 	clock.reset();
+	soda.newRun();
 	releaseAll();
 	state = 'running';
 	setQuiet(true);
@@ -750,12 +755,12 @@ function gameOver() {
 	scores = loadScores();
 	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(pts, s.deus, s.slow);
-	runEnded(level, clock.ms());
+	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
 	const best = bestOn(scores, level).score;
 	const isBest = pts >= best && pts > prevBest;
 	overTitle.textContent = s.won ? 'You win!' : s.capped ? 'Too good' : s.caught ? 'The Goat got you' : 'Wipeout';
 	resultEl.textContent =
-		`${fmt(pts)} points (${fmt(lastDist)} m + ${fmt(s.style)} style). ` + (isBest ? 'New best!' : `Best: ${fmt(best)}`);
+		`${fmt(pts)} points (${fmt(lastDist)} m + ${fmt(s.style)} style${Math.round(s.extra) ? ` ${s.extra > 0 ? '+' : '−'} ${fmt(Math.abs(s.extra))} soda` : ''}). ` + (isBest ? 'New best!' : `Best: ${fmt(best)}`);
 	show(overOverlay);
 	againButton.focus({ preventScroll: true });
 	updateText(true);
@@ -821,7 +826,7 @@ function spawnRow() {
 	const m = s.y / PX_PER_M;
 	const roll = Math.random();
 	const y = s.nextSpawn;
-	if (roll < 0.06 && m > 80) {
+	if (roll < (soda.is('Luck') ? 0.13 : 0.06) && m > 80) {
 		// a slalom gate: two flags, ride between them for style
 		const gap = clamp(46 - m / 100, 26, 46);
 		const cx = rand(20 + gap / 2, W - 20 - gap / 2);
@@ -833,7 +838,7 @@ function spawnRow() {
 		['rock', 14],
 		['stump', 9],
 		['mogul', 12 * LEVEL[level].moguls],
-		['ramp', m > 150 ? 5 : 0],
+		['ramp', m > 150 ? (soda.is('Luck') ? 12 : 5) : 0],
 		['skier', m > 250 ? 6 : 0],
 		['boarder', m > 500 ? 5 : 0],
 	];
@@ -888,7 +893,17 @@ function crash(why) {
 		updateText(true);
 		return;
 	}
+	if (soda.once('Toughness', 'You went right through it.')) {
+		s.safe = 1;
+		return;
+	}
+	if (soda.once('Big Burp', 'The slope is yours.')) {
+		s.safe = 1;
+		s.objects = s.objects.filter((o) => Math.hypot(o.x - s.x, o.y - s.y) > 80);
+		return;
+	}
 	s.crashes++;
+	if (s.crashes >= crashesAllowed() && soda.once('Good Health', 'That crash is forgiven.')) s.crashes = crashesAllowed() - 1;
 	if (s.crashes >= crashesAllowed() && takeExtraLife()) {
 		s.crashes = crashesAllowed() - 1;
 		toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
@@ -911,6 +926,7 @@ function crash(why) {
 
 function addStyle(n, label) {
 	s.style += n;
+	s.extra += n * (soda.score() - 1);
 	s.popups.push({ str: `${label} +${n}`, x: s.x, y: s.y - 24, until: s.t + 1, color: C.indigo });
 	if (score() >= SCORE_CAP && !s.capped) {
 		s.capped = true;
@@ -939,10 +955,10 @@ function update(dt) {
 	s.tucking = keys.down && straightish && s.down <= 0;
 	if (s.down > 0) {
 		s.down -= dt;
-		if (s.down <= 0) s.safe = SAFE_TIME;
+		if (s.down <= 0) s.safe = SAFE_TIME + (soda.is('Second Wind') ? 2 : 0);
 	} else {
 		s.safe = Math.max(0, s.safe - dt);
-		const target = BASE_SPEED * slope * HEADING_SPEED[s.heading] * (s.tucking ? TUCK_BOOST : 1);
+		const target = BASE_SPEED * slope * HEADING_SPEED[s.heading] * (s.tucking ? TUCK_BOOST : 1) * soda.speed();
 		if (keys.up && s.air <= 0) s.speed = Math.max(0, s.speed - BRAKE * dt);
 		else if (s.speed < target) s.speed = Math.min(target, s.speed + ACCEL * dt);
 		else s.speed = Math.max(target, s.speed - ACCEL * 1.6 * dt);
@@ -951,6 +967,7 @@ function update(dt) {
 	const vy = s.speed * Math.cos(a);
 	const vx = s.speed * Math.sin(a) * 1.1;
 	s.y += vy * dt;
+	s.extra += ((vy * dt) / PX_PER_M) * (soda.score() - 1);
 	s.x = clamp(s.x + vx * dt, 6, W - 6);
 
 	// air time
@@ -974,7 +991,7 @@ function update(dt) {
 	while (s.tracks.length && s.tracks[0].y < s.y - SKIER_Y - 10) s.tracks.shift();
 
 	// spawn ahead (below the screen)
-	while (s.nextSpawn < s.y + H - SKIER_Y + 30) {
+	while (s.nextSpawn < s.y + H - SKIER_Y + (soda.is('Sharp Eyes') ? 80 : 30)) {
 		spawnRow();
 		s.nextSpawn += spawnGap();
 	}
@@ -982,7 +999,7 @@ function update(dt) {
 	// move the moving things (sideways in slow motion during Bullet Time)
 	const slow = bulletTimeActive();
 	if (slow) s.slow = true;
-	const ndt = slow ? dt * NPC_SLOW : dt;
+	const ndt = dt * (slow ? NPC_SLOW : 1) * soda.world();
 	for (const o of s.objects) {
 		if (o.kind === 'skier') {
 			o.zt += ndt;
@@ -1003,11 +1020,13 @@ function update(dt) {
 
 	// collisions
 	if (s.down <= 0) {
+		const wide = soda.is('Big Gulp') ? 9 : -1;
+		const fat = soda.is(COLA_BUFF) ? 2 : 0;
 		for (const o of s.objects) {
 			if (o.kind === 'gate') {
 				if (!o.done && s.y >= o.y) {
 					o.done = true;
-					if (Math.abs(s.x - o.x) < o.gap / 2 - 1) {
+					if (Math.abs(s.x - o.x) < o.gap / 2 + wide) {
 						addStyle(50, 'GATE');
 						sfx.gate();
 					}
@@ -1016,7 +1035,7 @@ function update(dt) {
 			}
 			if (o.hit) continue;
 			const k = KINDS[o.kind];
-			if (Math.abs(o.x - s.x) > k.hit.w / 2 + 2 || s.y < o.y - k.hit.h || s.y > o.y + 1) continue;
+			if (Math.abs(o.x - s.x) > k.hit.w / 2 + 2 + fat || s.y < o.y - k.hit.h || s.y > o.y + 1) continue;
 			const overTree = o.kind === 'tree' && s.air > 0 && s.deusJump && deusActive();
 			if ((s.air > 0 && k.jumpable) || overTree) {
 				if (!o.jumped) {
@@ -1063,10 +1082,10 @@ function update(dt) {
 	}
 	if (s.goat && !s.caught) {
 		const g = s.goat;
-		const gdt = slow ? dt * GOAT_SLOW : dt; // the Goat's own clock
+		const gdt = dt * (slow ? GOAT_SLOW : 1) * soda.world(); // the Goat's own clock
 		g.speed = doom ? Math.max(420, g.speed) : g.speed + goatGain * gdt;
 		g.y += g.speed * gdt;
-		const swerve = doom ? 500 : 70;
+		const swerve = doom ? 500 : soda.is('Sour Face') ? 30 : 70;
 		g.x += clamp(s.x - g.x, -swerve * gdt, swerve * gdt);
 		const gap = s.y - g.y;
 		if (!s.goatWarned && gap < SKIER_Y) {
@@ -1082,7 +1101,7 @@ function update(dt) {
 			bleat(0.45);
 			s.popups.push({ str: 'SWAT', x: s.x, y: s.y - 30, until: s.t + 1.4, color: PADDLE_GOLD });
 			announce('You swatted the Goat away with the Golden Paddle. It will not work twice.');
-		} else if (gap <= 4 && Math.abs(g.x - s.x) < 12 && (invulnerable() || savedByMushroom())) {
+		} else if (gap <= 4 && Math.abs(g.x - s.x) < 12 && (invulnerable() || soda.once('Big Burp', 'Even the Goat steps back.') || savedByMushroom())) {
 			// Protected: he bounces off you, stunned, and has to start over from further back.
 			g.y = s.y - 120;
 			g.speed = Math.max(goatSpeed, g.speed * 0.75);
@@ -1347,6 +1366,13 @@ function render() {
 		if (s.goat) drawEyes(s.goat);
 	}
 	for (const p of s.popups) text(p.str, clamp(p.x - textWidth(p.str) / 2, 2, W - 2 - textWidth(p.str)), sy(p.y) - 8, p.color, 1, C.white);
+	if (soda.is('Sharp Eyes'))
+		for (const o of s.objects) {
+			// What comes up from below the edge: an arrow where it is.
+			const kind = KINDS[o.kind];
+			if (sy(o.y) < H || sy(o.y) > H + 55) continue;
+			for (let i = 0; i < 3; i++) rect(o.x - i, H - 15 + i, 1 + 2 * i, 1, kind && o.kind !== 'ramp' ? C.red : C.indigo);
+		}
 	drawHud();
 	if (s.banner && s.t < s.banner.until) {
 		rect(0, H / 2 - 6, W, 18, C.black);
@@ -1427,7 +1453,7 @@ function save(list) {
 
 function recordScore(pts, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score: pts, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }) });
+	scores.push({ score: pts, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }), ...soda.mark() });
 	scores.sort((a, b) => b.score - a.score);
 	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
@@ -1450,6 +1476,7 @@ function renderScores() {
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
 			if (e.gold) li.append(paddleMark());
+			if (e.can) li.append(canMark());
 			return li;
 		}),
 	);

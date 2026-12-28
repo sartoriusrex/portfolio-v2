@@ -92,6 +92,25 @@ export const ITEMS = {
 	paddle: { name: 'Golden Paddle of Shenron', price: 0, wield: true, note: 'Blows and spells twice as strong, for whoever wields it.' },
 };
 
+/** What a soda from Ye Olde Shoppe does here, in the next fight (Luck: until that one is over). It belongs to whoever drank it. */
+export const SODA_FIGHT = {
+	Reflexes: 'you go first',
+	Toughness: '15% less damage for you',
+	Pep: '+2 to hit',
+	'Big Gulp': 'your blows and spells do 15% more damage',
+	Refresh: '30% of your magic comes back when it starts',
+	'Good Health': '30% of your health comes back when it starts',
+	Luck: '+1 on every roll outside of a fight, until the next one is over',
+	'Sweet Tooth': '25% more gold from it',
+	'Big Burp': 'the weakest enemy loses its first turn',
+	'Second Wind': 'the first time you drop below a quarter of your health, you get a quarter back',
+	'Sharp Eyes': 'nobody can surprise you, and your blows in the first round land more easily',
+	'Sour Face': 'enemies hit 10% less often',
+	'Olde Cola': '-2 to hit, you go last, 15% less damage from you, and your stomach hurts for three rounds',
+};
+/** The brick phone from Ye Olde Shoppe: thrown once a fight, and it always comes back. */
+export const PHONE = { name: 'Brick phone', dice: [4, 8] };
+
 /** Skills and spells. mana, and once: only once a fight. */
 export const SPELLS = {
 	backstab: { name: 'Backstab', mana: 6, note: 'A hit with 3d8 extra.' },

@@ -15,6 +15,7 @@ import {
 	onBulletTimeChange,
 } from '../../lib/bullet-time.js';
 import { onShieldChange, shieldActive, shieldRemainingMs } from '../../lib/shield.js';
+import { effectIn, onSodaChange, sodaLeft, sodaNow } from '../../lib/soda.js';
 
 let styled = false;
 function injectStyles() {
@@ -57,6 +58,10 @@ html:not(.motion-off) .deus-hud__item--bullet .deus-hud__btn { animation-name: b
 .deus-hud__item--shield .deus-hud__btn { color: #ff9be8; border-color: #ff3cf0;
 	box-shadow: 0 0 8px rgba(255, 60, 240, 0.5), inset 0 0 6px rgba(255, 60, 240, 0.2); text-shadow: none; }
 html:not(.motion-off) .deus-hud__item--shield .deus-hud__btn { animation: none; }
+.deus-hud__item--soda .deus-hud__btn { color: #8fe3c0; border-color: #8fe3c0; box-shadow: none; text-shadow: none; }
+html:not(.motion-off) .deus-hud__item--soda .deus-hud__btn { animation: none; }
+.deus-hud__pop--soda { border-color: #8fe3c0; box-shadow: none; }
+.deus-hud__pop--soda .head { color: #8fe3c0; }
 .deus-hud__pop--shield { border-color: #ff3cf0; box-shadow: 0 0 14px rgba(255, 60, 240, 0.4); }
 .deus-hud__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .deus-hud__pop { position: absolute; z-index: 1; width: max-content; max-width: calc(100vw - 32px);
@@ -126,6 +131,20 @@ const BADGES = [
 		active: shieldActive,
 		left: shieldRemainingMs,
 		pop: () => '<li class="head">Nothing can hurt you</li><li>No lives lost and no points against you, in any game.</li>',
+	},
+	{
+		id: 'soda',
+		icon: '🥤',
+		name: 'SODA',
+		sr: ', time left:',
+		label: 'Soda time left',
+		active: () => sodaNow() !== null,
+		left: sodaLeft,
+		pop() {
+			const { name, buff } = sodaNow();
+			const here = effectIn(location.pathname.replace(/^\/|\.html$/g, ''), buff);
+			return `<li class="head">${name}${name === buff ? '' : `: ${buff}`}</li><li>${here ? `Here: ${here}.` : 'Does nothing on this page.'}</li><li>The time only runs while you play. Not on impossible.</li>`;
+		},
 	},
 ];
 
@@ -296,6 +315,7 @@ function sync() {
 onDeusChange(sync);
 onBulletTimeChange(sync);
 onShieldChange(sync);
+onSodaChange(sync);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync, { once: true });
 else sync();
 // Pages settle after load (fonts, games): look again then.

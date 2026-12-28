@@ -86,11 +86,10 @@
 	width: 100%;
 	padding: 0.2em 0.4em;
 }
-.tale-options button:hover,
+/* No :hover: a mouse at rest would light a second choice. Moving it moves the focus (screen.js). */
 .tale-options button:focus {
 	background: #0000aa;
 }
-.tale-options button:hover small,
 .tale-options button:focus small {
 	color: #d8d8d8;
 }

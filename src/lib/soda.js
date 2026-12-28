@@ -1,0 +1,228 @@
+// The can somebody is drinking (Ye Olde Shoppe, issue #95), and what it does in the games.
+// One can at a time, for 3 minutes of play: the time only runs while a game runs. None of it
+// works on impossible (helpFor() in scripts/roll/levels.js).
+//
+// localStorage "secrets.soda" = { name, buff, left: <ms> }
+//   buff: one of BUFFS in shop.js, or "Olde Cola"
+
+const KEY = 'secrets.soda';
+export const SODA_MS = 3 * 60 * 1000;
+const EVENT = 'sodachange';
+export const COLA_BUFF = 'Olde Cola';
+
+const NEBULA = 'nebula-swarm-gauntlet';
+const RAPTOR = 'banana-raptor-sprint';
+const PADDLE = 'paddle-fury-twentyone';
+const SLALOM = 'goat-chased-slalom';
+const NOODLE = 'labyrinth-noodle-crawl';
+const HEARTS = 'queen-spade-heartbreak';
+const SOLITAIRE = 'velvet-deck-patience';
+
+/** What each buff does in each game. No entry: nothing. @type {Record<string, Record<string, string>>} */
+export const SODA_EFFECTS = {
+	Reflexes: {
+		[NEBULA]: 'aliens and their bullets 12% slower',
+		[RAPTOR]: 'everything comes at you 12% slower',
+		[PADDLE]: 'the ball and the computer 12% slower',
+		[SLALOM]: 'the Goat and the other skiers 12% slower',
+		[NOODLE]: 'the noodle crawls 12% slower',
+		[SOLITAIRE]: 'the clock runs 12% slower',
+	},
+	Toughness: {
+		[NEBULA]: 'the first hit bounces off your ship',
+		[RAPTOR]: 'the first hit doesn’t hurt',
+		[PADDLE]: 'your first miss doesn’t count',
+		[SLALOM]: 'you ski right through the first thing you hit',
+		[NOODLE]: 'the first bonk only stops you for a second',
+		[HEARTS]: 'up to 5 points off every hand you sip through',
+	},
+	Pep: {
+		[NEBULA]: 'your ship is 10% faster',
+		[RAPTOR]: 'you jump a little higher',
+		[PADDLE]: 'your paddle is 10% faster',
+		[SLALOM]: 'you ski 10% faster',
+		[NOODLE]: 'the noodle is 10% faster. Good luck',
+	},
+	'Big Gulp': {
+		[NEBULA]: 'the aliens are easier to hit',
+		[RAPTOR]: 'you grab fruit from further away',
+		[PADDLE]: 'your paddle is 15% taller',
+		[SLALOM]: 'gates count from further away',
+		[NOODLE]: 'you eat snacks from one step away',
+	},
+	Refresh: {
+		[NEBULA]: '10% more points',
+		[RAPTOR]: 'every second counts 10% more',
+		[PADDLE]: 'your points count 10% more',
+		[SLALOM]: '10% more points',
+		[NOODLE]: 'snacks count 10% more',
+		[HEARTS]: '10% fewer points for you',
+		[SOLITAIRE]: 'your time counts 10% less',
+	},
+	'Good Health': {
+		[NEBULA]: 'one lost ship is free',
+		[RAPTOR]: 'the hit that would end your run doesn’t',
+		[PADDLE]: 'the miss that would lose you a game doesn’t count',
+		[SLALOM]: 'your last crash is forgiven',
+		[NOODLE]: 'one bonk is forgiven',
+		[SOLITAIRE]: 'on hard: one more time through the stock',
+	},
+	Luck: {
+		[NEBULA]: 'some aliens are worth double',
+		[RAPTOR]: 'more fruit trees',
+		[SLALOM]: 'more gates and ramps',
+		[NOODLE]: 'some snacks count double',
+		[HEARTS]: 'you’re never dealt the Queen of spades',
+		[SOLITAIRE]: 'your next deal is a kind one',
+	},
+	'Big Burp': {
+		[NEBULA]: 'the first hit gets burped away, with everything near you',
+		[RAPTOR]: 'the first hit gets burped away, with everything near you',
+		[PADDLE]: 'you burp the first ball you miss back over the net',
+		[SLALOM]: 'you burp the first thing you hit off the slope, or the Goat',
+		[NOODLE]: 'you burp a hole into the first wall you hit, or your tail off',
+		[HEARTS]: 'when you take the Queen of spades, you burp her at somebody else',
+		[SOLITAIRE]: 'one burp turns a card over in every pile',
+	},
+	'Second Wind': {
+		[NEBULA]: 'a new ship is safe for 2 seconds longer',
+		[RAPTOR]: 'nothing hurts for 2 seconds after a hit',
+		[PADDLE]: 'after a lost point, the ball starts slowly',
+		[SLALOM]: 'you’re safe for 2 seconds longer after a crash',
+	},
+	'Sharp Eyes': {
+		[NEBULA]: 'you see where the bullets will come down',
+		[RAPTOR]: 'you run further back and see more',
+		[PADDLE]: 'you see where the ball will reach you',
+		[SLALOM]: 'you see what’s below the edge',
+		[NOODLE]: 'you see where the noodle is headed',
+		[HEARTS]: 'you see who has the Queen of spades',
+		[SOLITAIRE]: 'you see the next card in the stock',
+	},
+	'Sour Face': {
+		[NEBULA]: 'every third alien forgets to shoot',
+		[RAPTOR]: 'whatever flies misses you more often',
+		[PADDLE]: 'the computer misreads the ball more',
+		[SLALOM]: 'the Goat is bad at steering',
+		[HEARTS]: 'the others play a random card now and then',
+	},
+	[COLA_BUFF]: {
+		[NEBULA]: 'a slower ship that’s easier to hit, 10% fewer points, and hiccups',
+		[RAPTOR]: 'lower jumps, easier to hit, 10% less for every second, and hiccups',
+		[PADDLE]: 'a slower, smaller paddle, 10% less for your points, and hiccups',
+		[SLALOM]: 'slower, easier to hit, 10% fewer points, and hiccups',
+		[NOODLE]: 'a jittery noodle, 10% less for every snack, and hiccups',
+		[HEARTS]: '10% more points for you, and hiccups',
+		[SOLITAIRE]: 'your time counts 10% more, and hiccups',
+	},
+};
+/** What a buff does in one game, or '' for nothing. */
+export const effectIn = (slug, buff) => (buff === 'Sweet Tooth' ? '25% more gold at the end' : (SODA_EFFECTS[buff]?.[slug] ?? ''));
+
+/** @typedef {{ name: string, buff: string, left: number }} Drink */
+/** @returns {Drink | null} */
+function read() {
+	try {
+		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		if (typeof v?.name !== 'string' || typeof v.buff !== 'string' || !(v.left > 0)) return null;
+		return { name: v.name, buff: v.buff, left: Math.min(v.left, SODA_MS) };
+	} catch {
+		return now;
+	}
+}
+/** @type {Drink | null} */
+let now = null;
+now = read();
+function save() {
+	try {
+		if (now) localStorage.setItem(KEY, JSON.stringify(now));
+		else localStorage.removeItem(KEY);
+	} catch {}
+}
+const notify = () => dispatchEvent(new CustomEvent(EVENT));
+/** @param {() => void} cb */
+export const onSodaChange = (cb) => addEventListener(EVENT, cb);
+// (The admin page reads the list above while the site is built: no browser there.)
+globalThis.addEventListener?.('storage', (e) => {
+	if (e.key !== KEY && e.key !== null) return;
+	now = read();
+	notify();
+});
+
+export const sodaNow = () => now;
+export const sodaLeft = () => now?.left ?? 0;
+/** Opens a can; it replaces the one before. @param {{ name: string, buff: string }} soda */
+export function drink({ name, buff }) {
+	now = { name, buff, left: SODA_MS };
+	save();
+	notify();
+}
+export function finishSoda() {
+	now = null;
+	save();
+	notify();
+}
+
+// ---------- one game ----------
+
+/** The buffs that worked at some point in this run. */
+const tasted = new Set();
+export const hasTasted = (/** @type {string} */ buff) => tasted.has(buff);
+
+/**
+ * What a game asks. Everything is live, so a can that runs out halfway stops working at once.
+ * @param {() => boolean} ok false on impossible
+ * @param {(buff: string, text: string) => void} usedUp tells the player
+ * @param {string} slug the game: a can that does nothing in it keeps its time
+ */
+export function sodaHelp(ok, usedUp, slug) {
+	let last = 0;
+	let timer = 0;
+	let saved = 0;
+	const is = (/** @type {string} */ buff) => now !== null && now.buff === buff && ok();
+	const tick = () => {
+		const t = performance.now();
+		const dt = Math.min(1000, t - last);
+		last = t;
+		if (!now || !ok() || !effectIn(slug, now.buff)) return;
+		tasted.add(now.buff);
+		now.left -= dt;
+		if (now.left <= 0) return finishSoda();
+		if (t - saved > 1000) {
+			saved = t;
+			save();
+		}
+	};
+	return {
+		is,
+		/** The buff that works right now, or ''. */
+		buff: () => (now && ok() ? now.buff : ''),
+		/** For what works a single time: true once, and the can is empty. */
+		once(/** @type {string} */ buff, /** @type {string} */ text) {
+			if (!is(buff)) return false;
+			tasted.add(buff);
+			finishSoda();
+			usedUp(buff, text);
+			return true;
+		},
+		/** How fast the world runs, how fast you are, what a point is worth. */
+		world: () => (is('Reflexes') ? 0.88 : 1),
+		speed: () => (is('Pep') ? 1.1 : is(COLA_BUFF) ? 0.9 : 1),
+		score: () => (is('Refresh') ? 1.1 : is(COLA_BUFF) ? 0.9 : 1),
+		/** A new run; then run(true / false) as play goes on or stops. */
+		newRun: () => tasted.clear(),
+		run(/** @type {boolean} */ on) {
+			clearInterval(timer);
+			if (timer) tick();
+			timer = 0;
+			save();
+			if (!on) return;
+			last = performance.now();
+			tick();
+			timer = window.setInterval(tick, 250);
+		},
+		playing: () => timer !== 0,
+		/** For a score: { can: true } if a can had a hand in it. */
+		mark: () => (tasted.size ? { can: true } : {}),
+	};
+}

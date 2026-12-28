@@ -2,6 +2,7 @@ import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
+import { canMark } from './drinks.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
@@ -9,12 +10,13 @@ import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, paddleMark } from './golden-paddle.js';
+import { COLA_BUFF } from '../../lib/soda.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle, soda } = helpFor(() => level, 'nebula-swarm-gauntlet');
 
 /*
 	Nebula Swarm: a fixed shooter on a 240x320 canvas that CSS scales up with chunky
@@ -648,6 +650,7 @@ let acc = 0;
 const clock = playClock();
 function setQuiet(on) {
 	clock.run(on);
+	soda.run(on);
 	if (on) holdQuiet('nebula-swarm-gauntlet');
 	else releaseQuiet('nebula-swarm-gauntlet');
 }
@@ -665,6 +668,7 @@ function start() {
 	level = picker.level;
 	s = newRun();
 	clock.reset();
+	soda.newRun();
 	keys.left = keys.right = keys.fire = false;
 	pointer.active = false;
 	state = 'running';
@@ -733,7 +737,7 @@ function gameOver() {
 	scores = loadScores();
 	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(score, s.deus, s.slow);
-	runEnded(level, clock.ms());
+	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
 	const best = bestOn(scores, level).score;
 	const isBest = score >= best && score > prevBest;
 	overTitle.textContent = s.won ? 'You win!' : s.capped ? 'Too good' : 'Game over';
@@ -785,6 +789,7 @@ function frame(now) {
 // ---------- simulation ----------
 
 function addScore(n, x, y) {
+	n = Math.round(n * soda.score());
 	s.score += n;
 	if (x !== undefined && n >= 100) s.popups.push({ str: String(n), x, y, until: s.t + 0.8 });
 	while (level !== 'impossible' && s.extraIdx < EXTRA_LIVES_AT.length && s.score >= EXTRA_LIVES_AT[s.extraIdx]) {
@@ -819,6 +824,7 @@ function burst(x, y, colors, n, speed = 60, life = 0.5) {
 }
 
 function enemyShot(a, aimed = true) {
+	if (soda.is('Sour Face') && Math.random() < 1 / 3) return;
 	const sp = s.p.bulletSpeed;
 	const pl = s.player;
 	let vx = 0;
@@ -860,8 +866,24 @@ function launchDives() {
 function killPlayer() {
 	const pl = s.player;
 	if (!pl.alive || pl.invuln > 0) return;
+	if (!invulnerable()) {
+		if (soda.once('Toughness', 'It bounced right off your ship.')) {
+			pl.invuln = 1.5;
+			return;
+		}
+		if (soda.once('Big Burp', 'Everything near you is gone.')) {
+			pl.invuln = 1.5;
+			s.bullets = s.bullets.filter((b) => Math.hypot(b.x - pl.x, b.y - PLAYER_Y) > 90);
+			for (const a of s.aliens) {
+				if (a.dead || a.state !== 'dive' || Math.hypot(a.x - pl.x, a.y - PLAYER_Y) > 90) continue;
+				a.hp = 1;
+				hitAlien(a);
+			}
+			return;
+		}
+	}
 	pl.alive = false;
-	const free = invulnerable();
+	const free = invulnerable() || soda.once('Good Health', 'That ship was on the house.');
 	if (!free) s.lives -= 1;
 	if (!free && s.lives <= 0 && takeExtraLife()) {
 		s.lives = 1;
@@ -892,7 +914,7 @@ function hitAlien(a) {
 		return;
 	}
 	a.dead = true;
-	const pts = a.state === 'formation' ? T.pts : T.divePts;
+	const pts = (a.state === 'formation' ? T.pts : T.divePts) * (soda.is('Luck') && Math.random() < 0.25 ? 2 : 1);
 	addScore(pts, a.x, a.y);
 	const colors = a.type === 'drone' ? [C.green, C.teal, C.white] : a.type === 'stinger' ? [C.pink, C.yellow, C.white] : a.type === 'phantom' ? [C.cyan, C.periwinkle, C.white] : a.type === 'dart' ? [C.red, C.yellow, C.white] : [C.indigo, C.orange, C.white];
 	burst(a.x, a.y, colors, 14, 70, 0.55);
@@ -902,8 +924,9 @@ function hitAlien(a) {
 function update(dt) {
 	s.t += dt;
 	if (invulnerable()) s.deus = true; // the shield counts as divine help too
-	const k = bulletTimeActive() ? SLOW : 1;
-	if (k !== 1) s.slow = true;
+	const slow = bulletTimeActive();
+	const k = (slow ? SLOW : 1) * soda.world();
+	if (slow) s.slow = true;
 	const edt = dt * k; // the swarm's step
 	s.et += edt;
 	const pl = s.player;
@@ -922,17 +945,18 @@ function update(dt) {
 	if (pl.alive) {
 		if (pointer.active) {
 			const d = pointer.x - pl.x;
-			pl.x += clamp(d, -DRAG_SPEED * dt, DRAG_SPEED * dt);
+			const most = DRAG_SPEED * soda.speed() * dt;
+			pl.x += clamp(d, -most, most);
 		} else {
 			const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-			pl.x += dir * PLAYER_SPEED * dt;
+			pl.x += dir * PLAYER_SPEED * soda.speed() * dt;
 		}
 		pl.x = clamp(pl.x, 8, W - 8);
 		if (keys.fire || pointer.active) tryFire();
 	} else if (s.lives > 0 && s.respawnAt && s.t >= s.respawnAt) {
 		pl.alive = true;
 		pl.x = W / 2;
-		pl.invuln = INVULNERABLE;
+		pl.invuln = INVULNERABLE + (soda.is('Second Wind') ? 2 : 0);
 		s.respawnAt = 0;
 	}
 
@@ -1033,11 +1057,12 @@ function update(dt) {
 	s.bullets = s.bullets.filter((b) => b.y < H + 6 && b.x > -4 && b.x < W + 4 && !b.used);
 
 	// collisions: shots vs aliens
+	const gulp = soda.is('Big Gulp') ? 3 : 0;
 	for (const sh of s.shots) {
 		for (const a of s.aliens) {
 			if (a.dead || sh.used || (a.state === 'entry' && s.et < a.enterAt)) continue;
 			const T = TYPES[a.type];
-			if (Math.abs(sh.x - a.x) <= T.w / 2 && sh.y <= a.y + T.h / 2 && sh.y + 5 >= a.y - T.h / 2) {
+			if (Math.abs(sh.x - a.x) <= T.w / 2 + gulp && sh.y <= a.y + T.h / 2 && sh.y + 5 >= a.y - T.h / 2) {
 				sh.used = true;
 				hitAlien(a);
 			}
@@ -1046,8 +1071,9 @@ function update(dt) {
 
 	// bullets / divers vs player
 	if (pl.alive && pl.invuln <= 0) {
+		const fat = soda.is(COLA_BUFF) ? 2 : 0;
 		for (const b of s.bullets) {
-			if (Math.abs(b.x - pl.x) <= 5 && b.y + 4 >= PLAYER_Y + 1 && b.y <= PLAYER_Y + 9) {
+			if (Math.abs(b.x - pl.x) <= 5 + fat && b.y + 4 >= PLAYER_Y + 1 && b.y <= PLAYER_Y + 9) {
 				b.used = true;
 				killPlayer();
 				break;
@@ -1055,7 +1081,7 @@ function update(dt) {
 		}
 		for (const a of s.aliens) {
 			if (a.dead || a.state !== 'dive' || !pl.alive) continue;
-			if (Math.abs(a.x - pl.x) <= 3.5 + TYPES[a.type].w / 2 && Math.abs(a.y - (PLAYER_Y + 5)) <= 3.5 + TYPES[a.type].h / 2) {
+			if (Math.abs(a.x - pl.x) <= 3.5 + fat + TYPES[a.type].w / 2 && Math.abs(a.y - (PLAYER_Y + 5)) <= 3.5 + TYPES[a.type].h / 2) {
 				hitAlien(a);
 				if (!a.dead) {
 					a.dead = true;
@@ -1124,6 +1150,8 @@ function render() {
 	}
 
 	const pl = s.player;
+	// Sharp Eyes: where each bullet will come down.
+	if (soda.is('Sharp Eyes')) for (const b of s.bullets) if (b.y < PLAYER_Y) rect(b.x + (b.vx * (PLAYER_Y - b.y)) / b.vy - 2, PLAYER_Y + 5, 5, 1, C.red);
 	if (pl.alive) {
 		// Invulnerable: a steady soft pulse (no strobing).
 		ctx.globalAlpha = pl.invuln > 0 ? 0.45 + 0.35 * Math.sin(s.t * 6) : 1;
@@ -1225,7 +1253,7 @@ function save(list) {
 
 function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }) });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }), ...soda.mark() });
 	scores.sort((a, b) => b.score - a.score);
 	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
@@ -1248,6 +1276,7 @@ function renderScores() {
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
 			if (e.gold) li.append(paddleMark());
+			if (e.can) li.append(canMark());
 			return li;
 		}),
 	);

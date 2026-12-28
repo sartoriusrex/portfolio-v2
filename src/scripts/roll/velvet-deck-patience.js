@@ -2,6 +2,8 @@ import { summonGoat } from './goat.js';
 import { goatComes } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelOf, levelPicker, toShow } from './levels.js';
 import { hidePrize, runEnded } from './prize.js';
+import { canMark } from './drinks.js';
+import { COLA_BUFF } from '../../lib/soda.js';
 import { dismissOn, holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { noteGameWon } from '../../lib/achievements.js';
@@ -9,7 +11,7 @@ import { FACE_URLS, BACK_URL, GOLD_BACK_URL, cardName, isRed, rankOf, suitOf } f
 
 let level = 'medium';
 // Deus Mode, but never on impossible.
-const { deusActive, onDeusChange, goldenPaddle } = helpFor(() => level);
+const { deusActive, onDeusChange, goldenPaddle, soda } = helpFor(() => level, 'velvet-deck-patience');
 
 /*
 	The levels. open: every card is dealt face up. draw: this many, no choice.
@@ -88,6 +90,8 @@ let paused = false;
 let autoRunning = false;
 let elapsed = 0;
 let runningSince = 0;
+let saved = 0; // ms a soda takes off the time (or adds: less than 0)
+let moreRounds = 0; // Good Health: one more time through the stock
 /** @type {{key: string, i: number} | null} */
 let held = null;
 let ticker = 0;
@@ -154,7 +158,8 @@ function resetRun() {
 	hinted = false;
 	history = [];
 	started = won = lost = paused = autoRunning = false;
-	elapsed = runningSince = 0;
+	elapsed = runningSince = saved = moreRounds = 0;
+	soda.newRun();
 	held = null;
 	clearInterval(ticker);
 	clearTimeout(autoTimer);
@@ -225,7 +230,10 @@ function move(from, idx, to) {
 }
 
 /** Is there anything left to draw, or to turn over? */
-const canDraw = (st = g) => st.piles.stock.length > 0 || (st.piles.waste.length > 0 && st.turns + 1 < LEVEL[level].rounds);
+const canDraw = (st = g) => st.piles.stock.length > 0 || (st.piles.waste.length > 0 && st.turns + 1 < LEVEL[level].rounds + moreRounds);
+
+/** Good Health: one more turn, although there is none left. */
+const forgiven = () => g.piles.waste.length > 0 && soda.is('Good Health');
 
 function drawStock(st = g) {
 	const s = st.piles.stock;
@@ -296,7 +304,7 @@ function findHint() {
 		const run = runFrom(k, 0);
 		for (const t of TABLEAU) if (g.piles[t].length && canDrop(run, t, k)) return { from: k, i: 0, to: t };
 	}
-	if (canDraw()) return { draw: true };
+	if (canDraw() || forgiven()) return { draw: true };
 	return null;
 }
 
@@ -417,8 +425,8 @@ function slotLabel(key) {
 	const n = g.piles[key].length;
 	if (key === 'stock') {
 		const w = g.piles.waste.length;
-		if (n) return `Stock, ${n} card${n === 1 ? '' : 's'} left. Draw ${Math.min(g.draw, n)}`;
-		if (w && !canDraw()) return 'Stock empty, and no turns left';
+		if (n) return `Stock, ${n} card${n === 1 ? '' : 's'} left. Draw ${Math.min(g.draw, n)}${soda.is('Sharp Eyes') ? `. Next: ${cardName(top('stock'))}` : ''}`;
+		if (w && !canDraw() && !forgiven()) return 'Stock empty, and no turns left';
 		if (w) return `Stock empty. Turn the waste over (${w} card${w === 1 ? '' : 's'})`;
 		return 'Stock and waste empty';
 	}
@@ -491,7 +499,7 @@ function render({ animate = true, focus = null } = {}) {
 			el.dataset.i = String(i);
 			el.style.zIndex = String(i + 1);
 			el.style.transform = '';
-			el.style.backgroundImage = `url("${g.up[id] ? FACE_URLS[id] : back}")`;
+			el.style.backgroundImage = `url("${g.up[id] || (key === 'stock' && i === ids.length - 1 && soda.is('Sharp Eyes')) ? FACE_URLS[id] : back}")`;
 			el.classList.toggle('sol-up', g.up[id]);
 			el.inert = key === 'stock';
 			el.classList.toggle('sol-held', !!held && held.key === key && i >= held.i);
@@ -500,7 +508,7 @@ function render({ animate = true, focus = null } = {}) {
 		const slot = slotEls[key];
 		slot.hidden = key !== 'stock' && ids.length > 0;
 		slot.classList.toggle('sol-slot-cover', key === 'stock' && ids.length > 0);
-		slot.classList.toggle('sol-slot-recycle', key === 'stock' && !ids.length && canDraw());
+		slot.classList.toggle('sol-slot-recycle', key === 'stock' && !ids.length && (canDraw() || forgiven()));
 		slot.setAttribute('aria-label', slotLabel(key));
 		if (key[0] === 't' && ids.length) height = Math.max(height, M.topY + offsetIn(key, ids.length - 1).y + M.ch);
 	}
@@ -565,6 +573,7 @@ function announce(msg) {
 }
 
 function busy(on) {
+	soda.run(on);
 	if (on) holdQuiet('velvet-deck-patience');
 	else releaseQuiet('velvet-deck-patience');
 }
@@ -581,6 +590,7 @@ function doMove(from, i, to, { focus = null } = {}) {
 }
 
 function doDraw() {
+	if (!canDraw() && g.piles.waste.length && soda.once('Good Health', 'Go on, one more time through the stock.')) moreRounds++;
 	if (!canDraw()) {
 		nudge(slotEls.stock);
 		announce('Nothing left to draw.');
@@ -601,6 +611,7 @@ function afterAction(focus) {
 		tStart();
 		startTicker();
 	}
+	burpCards();
 	held = null;
 	clearHint();
 	render({ focus });
@@ -608,6 +619,31 @@ function afterAction(focus) {
 	if (isWon()) return win();
 	const plan = autoPlan();
 	if (plan) runAuto(plan);
+}
+
+/** Big Burp: turns over the last face-down card of every pile. Undo doesn't turn them back. */
+function burpCards() {
+	const down = TABLEAU.map((k) => g.piles[k].findLast((id) => !g.up[id])).filter((id) => id !== undefined);
+	if (!down.length || !soda.once('Big Burp', 'The cards didn’t see that coming.')) return;
+	for (const st of [g, ...history]) for (const id of down) st.up[id] = true;
+}
+
+/** Luck was opened in the middle of a game: the next deal is a kind one, even if the can is empty by then. */
+let owed = false;
+/** This deal was one. */
+let kind = false;
+const lucky = () => soda.is('Luck') || (owed && level !== 'impossible');
+
+/** Luck: of 12 deals, the one with the aces and twos closest to the top. */
+function kindSeed() {
+	let best = { seed: 0, cost: Infinity };
+	for (let n = 0; n < 12; n++) {
+		const seed = randomSeed();
+		deal(seed);
+		const cost = TABLEAU.reduce((sum, k) => sum + g.piles[k].reduce((c, id, i, p) => c + (rankOf(id) <= 2 ? p.length - 1 - i : 0), 0), 0);
+		if (cost < best.cost) best = { seed, cost };
+	}
+	return best.seed;
 }
 
 function runAuto(steps) {
@@ -927,7 +963,7 @@ function tStop() {
 		runningSince = 0;
 	}
 }
-const clockText = () => fmt(Math.floor(elapsedNow() / 1000)) + (level === 'impossible' ? ` / ${fmt(DOOM_AT)}` : '');
+const clockText = () => fmt(Math.max(0, Math.floor((elapsedNow() - saved) / 1000))) + (level === 'impossible' ? ` / ${fmt(DOOM_AT)}` : '');
 const elapsedNow = () => elapsed + (runningSince ? performance.now() - runningSince : 0);
 
 function fmt(secs) {
@@ -940,7 +976,11 @@ function fmt(secs) {
 
 function startTicker() {
 	clearInterval(ticker);
+	let last = performance.now();
 	ticker = setInterval(() => {
+		const now = performance.now();
+		if (runningSince) saved += Math.min(1000, now - last) * (soda.is('Reflexes') ? 0.12 : soda.is('Refresh') ? 0.1 : soda.is(COLA_BUFF) ? -0.1 : 0);
+		last = now;
 		timeEl.textContent = clockText();
 		if (level === 'impossible' && inProgress() && elapsedNow() >= DOOM_AT * 1000) lose('A minute is up. The house wins.');
 	}, 250);
@@ -955,7 +995,7 @@ function updateStatus() {
 	pauseBtn.textContent = paused ? 'Resume' : 'Pause';
 	pauseBtn.setAttribute('aria-pressed', String(paused));
 	drawBtn.disabled = Boolean(draw);
-	const left = rounds - 1 - g.turns;
+	const left = rounds + moreRounds - 1 - g.turns;
 	if (draw) drawBtn.textContent = `Draw: ${draw} cards, ${left > 0 ? `${left} turn${left === 1 ? '' : 's'} left` : 'last round'}`;
 	else drawBtn.textContent = `Draw: ${drawMode} card${drawMode === 1 ? '' : 's'}${drawMode !== g.draw ? ' (next game)' : ''}`;
 }
@@ -1057,7 +1097,7 @@ function win() {
 	tStop();
 	busy(false);
 	clearInterval(ticker);
-	const secs = Math.max(1, Math.round(elapsed / 1000));
+	const secs = Math.max(1, Math.round((elapsed - saved) / 1000));
 	lastWin = { secs, moves: g.moves };
 	const before = loadScores();
 	const prevBest = bestOn(
@@ -1065,7 +1105,7 @@ function win() {
 		level,
 	)?.score ?? Infinity;
 	recordScore(secs);
-	runEnded(level, elapsed);
+	runEnded(level, elapsed, true);
 	// The Goat may come 6.5 s later; Zeus (if this unlocks him) waits for it.
 	noteGameWon(SLUG, { zeusAfter: 7500 });
 	const isBest = secs < prevBest;
@@ -1131,9 +1171,11 @@ function newGame(s) {
 	clearHint();
 	stopCascade(true);
 	recordUnfinished();
-	if (started && !won && !lost) runEnded(level, elapsedNow());
+	if (started && !won && !lost) runEnded(level, elapsedNow(), false);
 	level = picker.level;
-	deal(s);
+	kind = s === undefined && lucky();
+	deal(kind ? kindSeed() : s);
+	if (kind) owed = false;
 	syncDeus();
 	busy(false);
 	winEl.hidden = true;
@@ -1266,6 +1308,7 @@ function recordScore(score, cards = null) {
 	scores = loadScores().filter((e) => e.id !== runId);
 	const e = { score, at: Date.now(), draw: g.draw, id: runId, level };
 	if (hinted) e.deus = true;
+	Object.assign(e, kind ? { can: true } : soda.mark());
 	if (cards !== null) Object.assign(e, { lost: true, cards });
 	scores.push(e);
 	scores.sort(byRank);
@@ -1278,7 +1321,7 @@ function recordScore(score, cards = null) {
 function recordUnfinished() {
 	if (!started || won || lost) return;
 	const cards = PILES.filter((k) => k[0] === 'f').reduce((n, k) => n + g.piles[k].length, 0);
-	recordScore(Math.max(1, Math.round(elapsedNow() / 1000)), cards);
+	recordScore(Math.max(1, Math.round((elapsedNow() - saved) / 1000)), cards);
 }
 addEventListener('pagehide', recordUnfinished);
 
@@ -1305,6 +1348,7 @@ function renderScores() {
 				sr.textContent = ' (Deus Mode)';
 				li.append(mark, sr);
 			}
+			if (e.can) li.append(canMark());
 			return li;
 		}),
 	);
@@ -1320,12 +1364,17 @@ const picker = levelPicker(
 		if (!started) newGame();
 		else stopCascade();
 	},
-	{ playing: () => started && !won && !lost, pause, restart, resumeButton: resumeBtn },
+	{ playing: () => started && !won && !lost, pause, restart, resumeButton: resumeBtn, drank: (buff) => {
+		if (buff === 'Luck' && !started) return newGame();
+		owed ||= buff === 'Luck';
+		render({ animate: false });
+	} },
 );
 level = picker.level;
 
 measure();
-deal();
+kind = lucky();
+deal(kind ? kindSeed() : undefined);
 render({ animate: false });
 updateStatus();
 renderScores();

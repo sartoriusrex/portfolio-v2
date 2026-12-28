@@ -358,9 +358,9 @@ Then you hear something outside. It isn’t crying. It’s much worse than cryin
 	options: [{ t: 'Look out of the window', to: 'miri.goat' }],
 });
 const goatAngry = (g) => void Object.assign(g.flags, { goat: g.flags.miri === 'killed' ? 2 : 1 });
-scene('miri.goat', { title: 'The Goat', text: (g) => `He’s red all over, and there’s steam coming off of him. He looks at you, and you understand every word, even though he isn’t using any.
+scene('miri.goat', { title: 'The Goat', text: (g) => `He’s red all over, and there’s steam coming off of him. He looks at you, and you understand every word, even though he isn’t using any.${g.pal ? '\n\nThen he sees who’s standing next to you. It’s another goat, YOUR Goat, chewing on something that used to be a curtain, and for a moment nobody on that hill or below it moves at all. You can feel how personally he’s taking this.' : ''}
 
-He’s going to kill you. After that he’s going to find your parents, and your children, and the children that you haven’t even had yet, and the man who sold you your boots. He’s already started a list.${g.flags.greedy ? ' The mushrooms get their own page.' : ''}
+He’s going to kill you. After that he’s going to find your parents, and your children, and the children that you haven’t even had yet, and the man who sold you your boots. He’s already started a list.${g.flags.greedy ? ' The mushrooms get their own page.' : ''}${g.pal ? ' Your Goat gets one, too. You didn’t think a goat could look hurt, but yours does, and he stops chewing.' : ''}
 
 Then he walks away, backwards, without ever taking his eyes off you, until he’s only a small red dot.`, options: back });
 

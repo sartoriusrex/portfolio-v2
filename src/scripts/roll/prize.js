@@ -11,6 +11,10 @@ import { SECRETS, foundSecrets } from '../../lib/achievements.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
 import { longGame } from './goat-time.js';
 import { codeButton } from '../secrets/copy-code.js';
+import { toast } from '../secrets/fx.js';
+import { hasTasted } from '../../lib/soda.js';
+import { told } from '../../lib/shop.js';
+import { earn, pay, storeOpen } from '../../lib/purse.js';
 
 const KEY = 'secrets.prize';
 export const PRIZE_COOLDOWN_MS = 30 * 60 * 1000;
@@ -24,17 +28,29 @@ function read() {
 	}
 }
 
-/** Everything not found yet; what a prize already gave away only when nothing else is left. */
-export function unfound() {
+/** Every cheat code and secret not found yet. @returns {{ kind: 'cheat' | 'secret', id: string }[]} */
+function hidden() {
 	const used = usedCheats();
 	const found = foundSecrets();
-	const all = [
-		...ALL_CHEATS.filter((c) => !used.includes(c) && CHEAT_INFO[c]).map((id) => ({ kind: 'cheat', id })),
-		...SECRETS.filter((x) => !found.includes(x) && SECRET_INFO[x]).map((id) => ({ kind: 'secret', id })),
+	return [
+		...ALL_CHEATS.filter((c) => !used.includes(c) && CHEAT_INFO[c]).map((id) => ({ kind: /** @type {const} */ ('cheat'), id })),
+		...SECRETS.filter((x) => !found.includes(x) && SECRET_INFO[x]).map((id) => ({ kind: /** @type {const} */ ('secret'), id })),
 	];
+}
+/** Everything not found yet; what a prize or the bear already gave away only when nothing else is left. */
+export function unfound() {
+	const all = hidden();
 	const { given } = read();
-	const fresh = all.filter((x) => !given.includes(x.id));
+	const sold = told();
+	const fresh = all.filter((x) => !given.includes(x.id) && !sold.includes(x.id));
 	return fresh.length ? fresh : all;
+}
+
+/** For the store: one of a kind that nobody has given away yet, or null. @param {'cheat' | 'secret'} kind @param {string[]} told */
+export function newOne(kind, told) {
+	const { given } = read();
+	const pool = hidden().filter((x) => x.kind === kind && !given.includes(x.id) && !told.includes(x.id));
+	return pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null;
 }
 
 function show(...parts) {
@@ -70,10 +86,17 @@ export function runDropped(level, playedMs) {
 }
 
 /**
- * A run just ended.
+ * A run just ended: it pays gold, and on hard maybe a prize.
  * @param {string} level @param {number} playedMs time played in it, pauses left out
+ * @param {boolean} won a game without an end counts as won after a minute
  */
-export function runEnded(level, playedMs) {
+export function runEnded(level, playedMs, won) {
+	const coins = Math.round(pay(level, playedMs, won) * (hasTasted('Sweet Tooth') ? 1.25 : 1));
+	if (coins) {
+		const first = !storeOpen();
+		earn(coins);
+		toast(first ? `+${coins} gold, your first! There’s supposed to be an olde shoppe around here that takes it.` : `+${coins} gold`, first ? 6000 : 2400, '#ffc928');
+	}
 	if (level !== 'hard') return;
 	ms += playedMs;
 	if (!longGame(ms)) return;

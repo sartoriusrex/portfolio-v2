@@ -406,7 +406,7 @@ function options(g) {
 }
 /** The chance to make a roll, for the label. */
 export function check(g, [stat, dc]) {
-	const plus = bonus(figures(g.hero).stats[stat]) + (g.flags.spirits ? 1 : 0) + (g.flags.luck ?? 0);
+	const plus = bonus(figures(g.hero).stats[stat]) + (g.flags.spirits ? 1 : 0) + (g.flags.luck ?? 0) + (g.hero.soda?.buff === 'Luck' ? 1 : 0);
 	if (stat === 'charm' && g.hero.gear.includes('lipstick')) return { plus, dc, sure: true };
 	return { plus, dc, sure: false };
 }
@@ -525,6 +525,9 @@ function begun(g, fight, edge, won, ran) {
 	if (g.flags.spirits) delete g.flags.spirits;
 	// The dragon's wishes: a day in which nothing can finish you (the last dragon breaks it), and the Golden Paddle in a companion's hands.
 	if (g.safe && !unbeatable(fight) && !(fight === 'dragon' && g.flags.wishBroke)) luck.immortal = fight === 'dragon' ? 'once' : true;
+	// The Goat and the phone, from the rest of the site (scripts/adventure/shared.js).
+	if (g.pal) luck.goat = true;
+	if (g.phone) luck.phone = true;
 	const mates = !several(g) && g.flags.paddleMate ? matesOf(g.hero.cls, g.hero.level).map((m) => (m.cls === g.flags.paddleMate ? { ...m, paddle: true } : m)) : undefined;
 	g.battle = startBattle({ hero: g.hero, others: g.others, mates, fight, quests: done(g), deeds: deeds(g), seed: Math.floor(random(g) * 2 ** 31), edge: luck });
 	g.news.push(...g.battle.news);
@@ -548,6 +551,10 @@ function fightOn(g, n, more) {
 	if (!several(g)) g.hero.items = b.items;
 	if (b.broke) g.flags.wishBroke = true;
 	g.battle = null;
+	// Whoever sat this one out still has theirs for the next fight.
+	const drinkers = party(g).filter((h) => h.soda && b.us.some((x) => x.id === (h === g.hero ? 'you' : `you${h.seat}`)));
+	const sweet = drinkers.some((h) => h.soda.buff === 'Sweet Tooth') ? 1.25 : 1;
+	for (const h of drinkers) delete h.soda;
 	const { won, ran, fight } = g.after;
 	g.after = null;
 	if (b.over === 'lost') return void died(g, fight);
@@ -560,7 +567,7 @@ function fightOn(g, n, more) {
 		if (bard(g)) give(g, 'corn');
 	} else if (fight !== 'dragon') {
 		const f = FIGHTS[fight] ?? AMBUSHES.find((x) => x.id === fight);
-		gold(g, Math.round((14 + g.hero.level * 4) * (f.risk ?? 0.2) * 5 * (0.7 + random(g) * 0.6) * size(g)));
+		gold(g, Math.round((14 + g.hero.level * 4) * (f.risk ?? 0.2) * 5 * (0.7 + random(g) * 0.6) * size(g) * sweet));
 	}
 	go(g, won);
 }

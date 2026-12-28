@@ -30,7 +30,9 @@ if (on('dragon')) {
 		['cloak, lipstick, vial', 3, { gear: ['cloak', 'lipstick'], items: { vial: 1 } }],
 		['Mango', 3, { gear: ['mango'] }],
 		['Donut', 3, { edge: { donut: true } }],
-		['Golden Paddle', 3, { paddle: true }], // the dragon aims for 10% less than the goal
+		['Golden Paddle', 3, { paddle: true }], // 10% less
+		['Goat', 3, { edge: { goat: true } }], // 10% less, too
+		['Goat and Paddle', 3, { paddle: true, edge: { goat: true } }], // 15% less
 		['all of it', 10, { over: true, gear: ['cloak', 'mango', 'laser'], items: { vial: 1, delta: 1, elixir: 1 }, edge: { donut: true } }],
 		...[['egg back (gentler fire)', { gentle: 9 }], ['hoard back (she lands)', { grounded: true }], ['tunnel closed (tired)', { tired: true }], ['surprise', { first: true }]].flatMap(([t, plus]) => [
 			[`2 quests, ${t}`, 2, { plus }],
@@ -38,7 +40,7 @@ if (on('dragon')) {
 		]),
 	];
 	for (const [name, deeds, more] of steps) {
-		for (const [fight, goal] of [['dragon', dragonRisk(deeds)], ['xenomorph', 0.4], ['bandits', 0.2]].slice(0, more.plus ? 1 : 3)) {
+		for (const [fight, goal] of [['dragon', dragonRisk(deeds) - (more.edge?.goat && more.paddle ? 0.15 : more.edge?.goat || more.paddle ? 0.1 : 0)], ['xenomorph', more.edge?.goat ? 0.3 : 0.4], ['bandits', 0.2]].slice(0, more.plus ? 1 : 3)) {
 			line(`${name}: ${fight}`, goal, (c) => {
 				const last = fight === 'dragon';
 				const hero = yardstick(c, 5, last ? 2 : 0);
@@ -46,7 +48,7 @@ if (on('dragon')) {
 				hero.gear = more.gear ?? [];
 				if (more.paddle) hero.paddle = true;
 				if (more.over) hero.weapon = { id: Object.keys(WEAPONS).find((w) => WEAPONS[w].over && WEAPONS[w].for.includes(c)) ?? 'buster', up: 2 };
-				const edge = last ? more.edge ?? {} : {};
+				const edge = last ? more.edge ?? {} : more.edge?.goat ? { goat: true } : {};
 				const k = tune(hero, fight, 2, { edge, deeds });
 				return pc(risk({ hero, fight, k, n, seed: 5, spend: last, edge: { ...edge, ...(last ? more.plus : {}) } }));
 			});

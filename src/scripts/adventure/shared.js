@@ -1,7 +1,7 @@
 // What the two screens of the adventure share: the terminal page (screen.js)
 // and terminal mode (text.js).
 import { choose, front, names, note, party, several, view } from '../../lib/adventure/game.js';
-import { CLASSES, GEAR, ITEMS } from '../../lib/adventure/rules.js';
+import { CLASSES, GEAR, ITEMS, SODA_FIGHT } from '../../lib/adventure/rules.js';
 import { figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { allStones, epitaph } from '../../lib/adventure/graves.js';
@@ -13,6 +13,9 @@ import { foundSecrets } from '../../lib/achievements.js';
 import { usedCheats } from '../../lib/cheat-log.js';
 import { rolls } from '../../lib/rolls.js';
 import { hasPaddle, takeRiches } from '../../lib/balls.js';
+import { carries } from '../../lib/inventory.js';
+import { goatFriend } from '../../lib/goat-pal.js';
+import { cans, sodaById, takeCan } from '../../lib/shop.js';
 import { dayShield } from '../../lib/shield.js';
 import { pauseBulletTime, resumeBulletTime } from '../../lib/bullet-time.js';
 import { pauseDeus, resumeDeus, startDeusForever } from '../../lib/deus.js';
@@ -47,6 +50,13 @@ export function tellGame(g, saves) {
 		for (const h of party(g)) delete h.paddle, delete h.items.paddle;
 		delete g.flags.paddle;
 		delete g.flags.paddleMate;
+	}
+	// Ye Olde Shoppe: the brick phone, the rocks, and the Goat, once he is a friend.
+	for (const [k, v] of Object.entries({ phone: carries('brick'), rocks: carries('rocks') })) v ? (g[k] = true) : delete g[k];
+	if (!goatFriend()) delete g.pal;
+	else if (!g.pal) {
+		g.pal = true;
+		note(g, 'Something behind you is chewing. It’s the Goat. YOUR Goat. He nods, spits out a button, and starts walking next to you, as if this had been the plan all along.', 'big');
 	}
 	const riches = takeRiches();
 	if (riches) {
@@ -142,11 +152,34 @@ export function useNow(g, item) {
 	g.hero.mp = Math.min(f.maxMp, g.hero.mp + (ITEMS[item].mana ?? 0));
 }
 
+/**
+ * The cans from Ye Olde Shoppe, for the bag: one of them for the next fight.
+ * @param {any} g @param {() => void} then @returns {{ t: string, note: string, off: string, go: () => void }[]}
+ */
+export const sodas = (g, then) =>
+	Object.entries(cans()).map(([id, n]) => {
+		const { name, buff } = id === 'olde-cola' ? { name: sodaById[id].name, buff: 'Olde Cola' } : sodaById[id];
+		return {
+			t: `Drink: ${name} (${n})`,
+			note: `${buff === name ? '' : `${buff}. `}Next fight: ${SODA_FIGHT[buff]}`,
+			off: g.battle ? 'not in the middle of a fight' : '',
+			go: () => {
+				if (!g.battle && takeCan(id)) g.hero.soda = { name, buff };
+				then();
+			},
+		};
+	});
+/** What the hero in front drank, or ''. */
+export const sodaLine = (g) => (g.hero.soda ? `${several(g) ? `${g.hero.name} has` : 'You’ve'} had ${/^[AEIOU]/.test(g.hero.soda.name) ? 'an' : 'a'} ${g.hero.soda.name}. Next fight: ${SODA_FIGHT[g.hero.soda.buff]}. Another can would replace it.` : '');
+
 /** An item in the bag of hero h, for the list. */
 export const bagLabel = (h, i, n) => (ITEMS[i].wield ? `${ITEMS[i].name}: ${h.paddle ? 'put it away' : 'wield it'}` : `${ITEMS[i].name} (${n})`);
 
 /** The kinds of a spell or item that need no enemy picked. */
 export const NO_AIM = ['drink', 'wall', 'snow', 'freeze'];
+
+/** How long a choice lights up when its number was pressed, before it happens. */
+export const LIT_MS = 180;
 
 export const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 /** The nearest place in the direction of an arrow key. @param {string[]} ids */

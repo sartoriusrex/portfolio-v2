@@ -93,6 +93,10 @@ src/
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
     inventory.js      things the visitor carries (the giant needle, the golden d20, the dragon balls and what they bring)
     balls.js          the seven dragon balls: where they are, and the wish
+    purse.js          the visitor's gold, and what the games pay
+    shop.js           Ye Olde Shoppe: the sodas, the shelf of the day, everything else, what was bought
+    soda.js           the can somebody is drinking, and what each buff does in each game
+    goat-pal.js       the Goat's rage, his favorite soda, and the friendship
     d20.js            the golden d20 and its free cheat code
     gas.js            what the VX gas on the Nyquist page does to you
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
@@ -275,6 +279,10 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
 | `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`, `ball1`–`ball7`, `paddle`, `riches`) | `lib/inventory.js` |
 | `secrets.wish` | `{kind: 'safe'\|'paddle'\|'riches', paid?}` what the dragon granted | `lib/balls.js` |
+| `secrets.purse` | `{gold, ever, riches?}` gold for Ye Olde Shoppe (not the adventure's) | `lib/purse.js` |
+| `secrets.shop` | `{cans, day, tokens, told, walkOff?}` what was bought there | `lib/shop.js` |
+| `secrets.soda` | `{name, buff, left}` the open can; `left` only runs during a game | `lib/soda.js` |
+| `secrets.goatPal` | `{rage, kept, given, favorite, friend?}` | `lib/goat-pal.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
@@ -603,6 +611,18 @@ game (`helpFor().goldenPaddle()`; scores get `gold: true` and a 🏓) and waits 
 `secrets.txt` says where the balls are. `?dragon` on any page with cheat codes brings
 the dragon right away and forgets an earlier wish. The admin page has buttons for the same.
 
+**Ye Olde Shoppe** (`/ye-olde-shoppe.html`, issue #95): a bear sells sodas and other things for gold. Every
+game pays at its end, through `runEnded()` in `roll/prize.js` (`pay()` in `lib/purse.js`). The ways in, on the
+roll screen and below the inventory, show themselves with the first gold. The inventory
+(`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` and on the Critical Hit page. The page's script is
+`scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
+never its logo). On the big US holidays (`lib/holidays.js`) everything is 15% off; `?holiday=2027-07-04`
+tests it. The sodas work in all 7 games: each game asks
+`soda.is('Pep')`, `soda.speed()` and so on (`helpFor()` in `roll/levels.js`), and `SODA_EFFECTS` in `lib/soda.js`
+says what each one does; change both together. The Goat drinks them, too (`roll/goat-cans.js`).
+The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
+(`walk-person-tunes.js`): keep it that way. `?walk` plays one after 2 s for whoever has it.
+
 **Main-site extras:** the home arcade's night mode (midnight to 4 a.m. local;
 `/?night=1` or `?night=0` forces it), the arcade's Roll hint card,
 the About page's red eyes (Roll hint), the Cat Facts box.
@@ -724,6 +744,10 @@ and `./adventure` in room 7 of terminal mode. Same game and same saves everywher
 
 A new side quest needs an entry in `QUESTS` (`game.js`), a rumor in `GOSSIP` (`towns.js`), a card for the
 ending in `CARDS` (`bosses.js`), and its place in the computer player's goals (`scripts/adventure-play.mjs`).
+
+From Ye Olde Shoppe (#95): `tellGame()` in `shared.js` sets `g.pal` (the Goat is a friend), `g.phone` and
+`g.rocks` when a game is opened. A can drunk from the bag is `hero.soda`, for the next fight (`SODA_FIGHT` in
+`rules.js`). The Goat's tricks are `PRANKS` in `combat.js`; `tune()` counts him, but not sodas and the phone.
 
 ### The adventure's admin pages
 
@@ -880,7 +904,7 @@ each script's end for what it offers):
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
 `?ambient=starship|chomper|scare` (Roll pages), `/?night=1|0` (home),
-`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, `/?d20`, `/?dragon`, and the admin page's Deus Mode switch.
+`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, `/?d20`, `/?dragon`, `?walk`, and the admin page's Deus Mode switch and gold.
 
 ## Copy and content conventions
 

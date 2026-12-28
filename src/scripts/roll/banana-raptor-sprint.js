@@ -2,17 +2,19 @@ import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
+import { canMark } from './drinks.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
+import { COLA_BUFF } from '../../lib/soda.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle, soda } = helpFor(() => level, 'banana-raptor-sprint');
 
 let goatTimer = 0;
 /*
@@ -580,6 +582,7 @@ let state = 'idle'; // idle | running | paused | over
 const clock = playClock(); // time played in this run
 function quiet() {
 	clock.run(state === 'running');
+	soda.run(state === 'running');
 	if (state === 'running') holdQuiet('banana-raptor-sprint');
 	else releaseQuiet('banana-raptor-sprint');
 }
@@ -603,6 +606,8 @@ level = picker.level;
 function newRun() {
 	return {
 		t: 0,
+		extra: 0, // seconds a soda adds to the score, or takes
+		safe: 0, // seconds left in which nothing hurts (Second Wind)
 		wt: 0, // the world's clock: runs at k in Bullet Time (velociraptors, the quiet around them)
 		speed: LEVEL[level].speed[0],
 		dist: 0,
@@ -637,6 +642,8 @@ function newRun() {
 }
 
 s = newRun();
+/** The score: the seconds, and what a soda does to them. */
+const lasted = () => s.t + s.extra;
 
 function inRaptorQuiet(t) {
 	if (t < s.quietUntil) return true;
@@ -657,7 +664,7 @@ function spawnObstacle(type) {
 		// Every flyer picks its own cruise height, dive point and target height:
 		// knee height (jump it), head height (stay down), or none (just passing by).
 		o.high = rand(28, 80);
-		o.low = Math.random() < 0.2 ? o.high : pick([GROUND - def.h, GROUND - def.h - 3, GROUND - 24]);
+		o.low = Math.random() < (soda.is('Sour Face') ? 0.5 : 0.2) ? o.high : pick([GROUND - def.h, GROUND - def.h - 3, GROUND - 24]);
 		o.diveAt = type === 'falcon' ? rand(150, 230) : rand(90, 170);
 		o.diveLen = type === 'falcon' ? rand(70, 110) : rand(90, 130);
 		o.y = o.high;
@@ -689,7 +696,7 @@ function jump() {
 	if (state !== 'running') return;
 	const r = s.runner;
 	if (r.onGround) {
-		r.vy = JUMP_V;
+		r.vy = JUMP_V * (soda.is('Pep') ? 1.06 : soda.is(COLA_BUFF) ? 0.95 : 1);
 		r.onGround = false;
 		r.jumps = 1;
 		r.lastJumpAt = s.t;
@@ -814,6 +821,7 @@ function start() {
 	level = picker.level;
 	s = newRun();
 	clock.reset();
+	soda.newRun();
 	state = 'running';
 	quiet();
 	show(null);
@@ -853,7 +861,7 @@ function restart() {
 	// What was reached so far still counts.
 	if (s.t >= 1) {
 		scores = loadScores();
-		recordScore(Math.round(s.t * 10) / 10, s.deus, s.slow);
+		recordScore(Math.round(lasted() * 10) / 10, s.deus, s.slow);
 	}
 	runDropped(level, clock.ms());
 	start();
@@ -872,12 +880,12 @@ function gameOver() {
 	state = 'over';
 	quiet();
 	cancelAnimationFrame(raf);
-	const score = Math.round(s.t * 10) / 10;
+	const score = Math.round(lasted() * 10) / 10;
 	lastScore = score;
 	scores = loadScores(); // another tab may have changed them
 	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(score, s.deus, s.slow);
-	runEnded(level, clock.ms());
+	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
 	const best = bestOn(scores, level).score;
 	const isBest = score >= best && score > prevBest;
 	overTitle.textContent = s.won ? 'You win!' : 'Game over';
@@ -926,14 +934,18 @@ function overlaps(a, b) {
 
 function runnerBox() {
 	const r = s.runner;
-	return { x: r.x + 2, y: r.y - 13, w: 6, h: 13 };
+	const fat = soda.is(COLA_BUFF) ? 1 : 0;
+	return { x: r.x + 2 - fat, y: r.y - 13 - fat, w: 6 + 2 * fat, h: 13 + fat };
 }
 
 function update(dt) {
 	s.t += dt;
 	if (invulnerable()) s.deus = true; // the shield counts as divine help too
-	const k = bulletTimeActive() ? SLOW : 1;
-	if (k !== 1) s.slow = true;
+	const slow = bulletTimeActive();
+	const k = (slow ? SLOW : 1) * soda.world();
+	if (slow) s.slow = true;
+	s.extra += dt * (soda.score() - 1);
+	s.safe = Math.max(0, s.safe - dt);
 	s.wt += dt * k;
 	const [from, gain, most] = LEVEL[level].speed;
 	s.speed = Math.min(most, from + gain * s.t);
@@ -949,6 +961,8 @@ function update(dt) {
 	// runner
 	const r = s.runner;
 	r.phase += move / k; // legs at full speed
+	// Sharp Eyes: further back, so there is more to see.
+	r.x += ((soda.is('Sharp Eyes') ? 18 : 44) - r.x) * Math.min(1, dt * 2);
 	if (!r.onGround) {
 		r.vy += GRAVITY * dt;
 		r.y += r.vy * dt;
@@ -1017,7 +1031,7 @@ function update(dt) {
 	if (s.sinceTree >= s.nextTreeGap) {
 		spawnTree();
 		s.sinceTree = 0;
-		s.nextTreeGap = rand(480, 900) * LEVEL[level].fruit;
+		s.nextTreeGap = rand(480, 900) * LEVEL[level].fruit * (soda.is('Luck') ? 0.5 : 1);
 	}
 
 	const box = runnerBox();
@@ -1066,11 +1080,26 @@ function update(dt) {
 					o.x = -100;
 					continue;
 				}
+				if (s.safe > 0) continue;
+				if (soda.once('Toughness', 'You barely felt that.')) {
+					popup('-0', r.x, r.y - 22, C.cyan);
+					continue;
+				}
+				if (soda.once('Big Burp', 'Everything near you is gone.')) {
+					for (const p of s.obstacles) {
+						if (p.crouch > 0 || Math.abs(p.x - r.x) > 100) continue;
+						s.swatted.push({ ...p, vx: 260, vy: -170 });
+						p.x = -100;
+					}
+					continue;
+				}
 				const dmg = level === 'impossible' ? 1 : Math.round(def.dmg * LEVEL[level].hurt);
 				s.health = Math.max(0, s.health - dmg);
 				s.hurt = 0.45;
+				if (soda.is('Second Wind')) s.safe = 2;
 				if (def.dmg >= 30) s.shake = 0.3;
 				popup(`-${dmg}`, r.x, r.y - 22, C.red);
+				if (s.health <= 0 && soda.once('Good Health', 'That should have been it. It wasn’t.')) s.health = 25;
 				if (s.health <= 0 && takeExtraLife()) {
 					s.health = MAX_HEALTH;
 					toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
@@ -1095,7 +1124,8 @@ function update(dt) {
 		for (const f of tree.fruits) {
 			if (f.taken) continue;
 			const def = FRUIT[f.kind];
-			const fb = { x: tree.x + f.dx - 1, y: f.y - 1, w: def.w + 2, h: def.h + 2 };
+			const reach = soda.is('Big Gulp') ? 9 : 1;
+			const fb = { x: tree.x + f.dx - reach, y: f.y - reach, w: def.w + 2 * reach, h: def.h + 2 * reach };
 			if (overlaps(box, fb)) {
 				f.taken = true;
 				const before = s.health;
@@ -1256,7 +1286,7 @@ function drawHud() {
 
 	if (bulletTimeActive()) drawSlowBadge(ctx, 6, 15);
 
-	const time = s.t.toFixed(1);
+	const time = lasted().toFixed(1);
 	text(time, W - 6 - textWidth(time, 2), 5, C.yellow, 2);
 
 	// velociraptor warning, blinking at the right edge: 2.5 blinks per real
@@ -1301,7 +1331,7 @@ function updateText(force = false) {
 		healthMaxEl.hidden = deus;
 		healthMaxEl.textContent = ` / ${s.maxHealth}`;
 	}
-	timeEl.textContent = fmt(Math.floor(s.t * 10) / 10);
+	timeEl.textContent = fmt(Math.floor(lasted() * 10) / 10);
 }
 
 function announce(msg) {
@@ -1346,7 +1376,7 @@ function save(list) {
 
 function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }) });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }), ...soda.mark() });
 	scores.sort((a, b) => b.score - a.score);
 	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
@@ -1369,6 +1399,7 @@ function renderScores() {
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
 			if (e.gold) li.append(paddleMark());
+			if (e.can) li.append(canMark());
 			return li;
 		}),
 	);

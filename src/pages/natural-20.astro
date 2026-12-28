@@ -3,6 +3,7 @@
 // is a natural 20 and lands here. Direct visitors who haven't earned it get a
 // polite "no peeking" and their progress so far.
 import { rolls } from '../lib/rolls.js';
+import Inventory from '../components/Inventory.astro';
 import '../styles/fonts.scss';
 
 const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
@@ -81,8 +82,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			<p class="fame-extra" id="fame-extra"></p>
 
 			<h2>Inventory</h2>
-			<ul class="things" id="things"></ul>
-			<p class="fine" id="no-things">Your pockets are empty. Keep your eyes open out there.</p>
+			<Inventory />
 
 			<h2>Your collection</h2>
 			<ol id="list" class="list"></ol>
@@ -137,10 +137,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { CLASSES } from '../lib/adventure/rules.js';
 			import { readWins } from '../lib/adventure/wins.js';
-			import { finished, tokens } from '../lib/knot/token.js';
-			import { inventory, ITEMS } from '../lib/inventory.js';
+			import { finished } from '../lib/knot/token.js';
+			import { goatFriend } from '../lib/goat-pal.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
-			import { d20Svg } from '../scripts/secrets/smart-roll.js';
 
 			type Page = { n: number; slug: string; title: string };
 			const pages: Page[] = (window as unknown as { __ROLL_PAGES__: Page[] }).__ROLL_PAGES__;
@@ -285,40 +284,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			const goats = goatSightings();
 			const bits: string[] = [];
 			if (goats) bits.push(`Goat sightings: ${goats}`);
+			if (goatFriend()) bits.push('The Goat is your friend');
 			if (cheats.length) bits.push(`Cheat codes used: ${cheats.length} of ${ALL_CHEATS.length}`);
 			$('fame-extra').textContent = bits.join(' · ');
-
-			// What the visitor carries: icon, name, how many. The pictures are only fetched for
-			// things that are there; the list doesn't wait for them.
-			const svg = (html: string) => document.createRange().createContextualFragment(html).firstElementChild as Element;
-			const PICTURES: Record<string, () => Promise<Element>> = {
-				needle: async () => (await import('../scripts/secrets/scenes/needle.js')).needlePicture(),
-				d20: async () => svg(d20Svg(true)),
-				paddle: async () => svg((await import('../scripts/secrets/prize-art.js')).paddleSvg()),
-				riches: async () => svg((await import('../scripts/secrets/prize-art.js')).goldSvg()),
-				...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`ball${n}`, async () => svg((await import('../scripts/secrets/ball.js')).ballSvg(n))])),
-				token: async () => {
-					const { drawCoin, N } = await import('../scripts/knot/token-drop.js');
-					const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
-					const g = coin.getContext('2d');
-					if (g) drawCoin(g, 0, 0);
-					return coin;
-				},
-			};
-			const carry = (id: string, name: string, count = 1) => {
-				const li = document.createElement('li');
-				const [icon, what, many] = ['icon', 'name', 'count'].map((c) => Object.assign(document.createElement('span'), { className: `things__${c}` }));
-				icon.setAttribute('aria-hidden', 'true');
-				what.textContent = name;
-				many.textContent = `×${count}`;
-				li.append(icon, what, many);
-				$('things').append(li);
-				PICTURES[id]?.().then((picture) => icon.append(picture), console.error);
-			};
-			for (const id of inventory()) carry(id, ITEMS[id]);
-			// The golden tokens for the labyrinth have their own store.
-			if (tokens()) carry('token', 'Golden token', tokens());
-			$('no-things').hidden = $('things').childElementCount > 0;
 
 			const list = $('list');
 			for (const x of pages) {
@@ -702,54 +670,6 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			button:disabled {
 				opacity: 0.4;
 				cursor: default;
-			}
-			/* One row per thing: icon, name, how many. */
-			.things {
-				margin: 0;
-				padding: 0;
-				list-style: none;
-				text-align: left;
-			}
-			.things li {
-				display: grid;
-				grid-template-columns: 56px 1fr auto;
-				align-items: center;
-				gap: 1rem;
-				padding: 0.5rem;
-				border-bottom: 1px solid #222;
-			}
-			.things__icon {
-				display: grid;
-				place-items: center;
-				height: 56px;
-			}
-			.things__count {
-				color: #f5d300;
-			}
-			/* The needle, at half its size and lying diagonally. */
-			.things canvas {
-				width: 14px;
-				height: 54px;
-				transform: rotate(45deg);
-			}
-			.things svg {
-				width: 46px;
-				height: 46px;
-				stroke: #ffc928;
-				fill: #ffc928;
-				filter: drop-shadow(0 0 4px #ffb300);
-			}
-			.things :is(.pixels, .d-ball__ball) {
-				width: 40px;
-				height: 40px;
-				stroke: none;
-				filter: none;
-			}
-			.things .coin {
-				width: 44px;
-				height: 44px;
-				transform: none;
-				image-rendering: pixelated;
 			}
 			/* The red button keeps its distance; on phones it goes below the links. */
 			.actions {

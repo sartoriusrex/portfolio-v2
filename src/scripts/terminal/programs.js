@@ -9,6 +9,7 @@
 //                             ctrl: ['s'] also sends Ctrl+S, as "^s";
 //                             key(k) reacts to a key, and returns true to quit
 //   redraw(news)              draw the full screen again (news: read out loud)
+//   press(k)                  a key for the full screen, as if somebody had pressed it
 //   leave(path)               close the terminal and go to a page
 // Ctrl+C stops any of them.
 
