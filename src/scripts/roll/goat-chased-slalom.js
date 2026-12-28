@@ -8,12 +8,13 @@ import { shareScore } from './share.js';
 import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
+import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle } = helpFor(() => level);
 
 /*
 	Goat Slalom: a top-down downhill ski game on a 240x320 canvas that CSS scales up
@@ -479,6 +480,8 @@ function newRun() {
 		lastSpeedText: '',
 		deus: false, // Deus Mode was on at some point in this run
 		slow: false, // Bullet Time was on at some point in this run
+		gold: false, // the Golden Paddle of Shenron
+		swatted: false, // ...has swatted the Goat away; it works once
 	};
 }
 
@@ -686,6 +689,7 @@ function start() {
 	game.focus({ preventScroll: true });
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
+	s.gold = goldenPaddle();
 	if (lifeLost()) {
 		s.crashes = 1;
 		toast('You start one life down.', 2600, '#ff8a8a');
@@ -693,7 +697,8 @@ function start() {
 	announce(
 		'Go! Steer with the arrow keys, Space jumps, Down tucks.' +
 			(s.deus ? ' Deus Mode active: crashes do not count, you jump over trees, and the Goat cannot catch you.' : '') +
-			(s.slow ? ' Bullet time: the Goat and the other skiers move in slow motion.' : ''),
+			(s.slow ? ' Bullet time: the Goat and the other skiers move in slow motion.' : '') +
+			(s.gold ? ' You hold the Golden Paddle: it swats the Goat away, once.' : ''),
 	);
 	updateText(true);
 	loop();
@@ -1068,7 +1073,16 @@ function update(dt) {
 			s.goatWarned = true;
 			bleat(0.35);
 		}
-		if (gap <= 4 && Math.abs(g.x - s.x) < 12 && (invulnerable() || savedByMushroom())) {
+		if (gap <= 4 && Math.abs(g.x - s.x) < 12 && s.gold && !s.swatted && !invulnerable()) {
+			// The Golden Paddle of Shenron: all the way back up the hill, once.
+			s.swatted = true;
+			g.y = s.y - 260;
+			g.speed = Math.max(goatSpeed, g.speed * 0.6);
+			s.goatWarned = false;
+			bleat(0.45);
+			s.popups.push({ str: 'SWAT', x: s.x, y: s.y - 30, until: s.t + 1.4, color: PADDLE_GOLD });
+			announce('You swatted the Goat away with the Golden Paddle. It will not work twice.');
+		} else if (gap <= 4 && Math.abs(g.x - s.x) < 12 && (invulnerable() || savedByMushroom())) {
 			// Protected: he bounces off you, stunned, and has to start over from further back.
 			g.y = s.y - 120;
 			g.speed = Math.max(goatSpeed, g.speed * 0.75);
@@ -1288,6 +1302,7 @@ function drawHud() {
 		drawDeusBadge(4, 14);
 	}
 	if (bulletTimeActive()) drawSlowBadge(ctx, W - 3 - slowBadgeWidth(), 14);
+	if (s.gold && !s.swatted) drawPaddle(ctx, 4, 24);
 	for (let i = 0; i < crashesAllowed() && !deusActive(); i++) {
 		const used = i < s.crashes;
 		const cx = W - 8 - i * 8;
@@ -1412,7 +1427,7 @@ function save(list) {
 
 function recordScore(pts, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score: pts, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }) });
+	scores.push({ score: pts, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
@@ -1434,6 +1449,7 @@ function renderScores() {
 			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
+			if (e.gold) li.append(paddleMark());
 			return li;
 		}),
 	);

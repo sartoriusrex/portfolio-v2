@@ -88,6 +88,8 @@ export const ITEMS = {
 	delta: { name: 'Delta Force whistle', price: 0, note: 'Four soldiers fight for you for three rounds, and take the hits. Works once.' },
 	corn: { name: 'Bag of caramel corn', price: 0, note: 'Does nothing.' },
 	grenade: { name: 'Holy Hand Grenade of Palestine', price: 0, note: 'Three shall be the number of the counting. Best against rabbits.' },
+	// The dragon's second wish (src/lib/balls.js). Not used up: hero.paddle says who has it in their hands.
+	paddle: { name: 'Golden Paddle of Shenron', price: 0, wield: true, note: 'Blows and spells twice as strong, for whoever wields it.' },
 };
 
 /** Skills and spells. mana, and once: only once a fight. */

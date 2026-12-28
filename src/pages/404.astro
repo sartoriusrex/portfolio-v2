@@ -18,6 +18,8 @@ import '../styles/404.scss';
 			<Fragment set:html={decorative(zero)} />
 			<Fragment set:html={decorative(four)} />
 		</div>
+		<!-- The three-star ball, inside the zero. -->
+		<span class="in-zero" data-ball="3"></span>
 		<!-- Hangs from the last 4 (and moves with it, see animations.js). -->
 		<button type="button" class="noose" data-secret="the noose" aria-label="A noose hangs from the last 4">
 			<svg viewBox="0 0 15 38" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
@@ -47,6 +49,7 @@ import '../styles/404.scss';
 	import { animate404, fourZeroFour, playNum } from '../scripts/animations';
 	import { noteSecret } from '../lib/achievements.js';
 	import { toast } from '../scripts/secrets/fx.js';
+	import { placeBalls } from '../scripts/secrets/ball.js';
 
 	animate404();
 
@@ -67,6 +70,17 @@ import '../styles/404.scss';
 	const lastFour = fourZeroFour[2] as SVGSVGElement;
 	const hang = () => {
 		if (!noose || !digits) return;
+		// The ball lies in the middle of the zero.
+		const zeroSvg = fourZeroFour[1] as SVGSVGElement;
+		const spun = zeroSvg.style.transform;
+		zeroSvg.style.transform = 'none';
+		const zero = zeroSvg.getBoundingClientRect();
+		zeroSvg.style.transform = spun;
+		const ballSpot = document.querySelector<HTMLElement>('.in-zero');
+		if (ballSpot) {
+			ballSpot.style.left = `${zero.left + zero.width / 2 - digits.getBoundingClientRect().left}px`;
+			ballSpot.style.top = `${zero.top + zero.height / 2 - digits.getBoundingClientRect().top}px`;
+		}
 		const moving = lastFour.style.transform;
 		lastFour.style.transform = 'none';
 		const [, , stem] = [...lastFour.querySelectorAll('path')].map((p) => p.getBoundingClientRect());
@@ -75,6 +89,7 @@ import '../styles/404.scss';
 		noose.style.left = `${stem.left + stem.width / 2 - box.left}px`;
 		noose.style.top = `${stem.bottom - box.top}px`;
 	};
+	placeBalls();
 	hang();
 	if (digits) new ResizeObserver(hang).observe(digits);
 

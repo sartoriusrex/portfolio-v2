@@ -8,12 +8,13 @@ import { shareScore } from './share.js';
 import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
+import { PADDLE_GOLD, paddleMark } from './golden-paddle.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle } = helpFor(() => level);
 
 /*
 	Paddle Fury: a neon paddle duel on a 320x180 canvas that CSS scales up with
@@ -191,9 +192,12 @@ function deusMark() {
 	return span;
 }
 
+let sim = false; // true while the tuning harness runs matches headless
 const deusOn = () => !sim && deusActive();
-const playerW = () => (deusOn() ? DEUS_PAD_W : PAD_W);
-const playerTargetH = () => (deusOn() ? DEUS_PAD_H : s.L.playerH);
+// The Golden Paddle of Shenron: a little thicker and taller (and see drawAim()).
+const GOLD_PAD_W = 6;
+const playerW = () => (deusOn() ? DEUS_PAD_W : s.gold ? GOLD_PAD_W : PAD_W);
+const playerTargetH = () => (deusOn() ? DEUS_PAD_H : s.L.playerH * (s.gold ? 1.25 : 1));
 
 // ---------- Bullet Time (the bullettime cheat, see src/lib/bullet-time.js) ----------
 // The ball and the computer's paddle run at SLOW speed (their own clock, so the
@@ -305,9 +309,10 @@ function newMatch() {
 		won: false,
 		deus: false, // Deus Mode was on at some point in this match
 		slow: false, // Bullet Time was on at some point in this match
+		gold: !sim && goldenPaddle(),
 	};
 	m.L = levelFor(0, 0, 1);
-	m.player.h = m.L.playerH;
+	m.player.h = m.L.playerH * (m.gold ? 1.25 : 1);
 	m.ai.h = m.L.aiH;
 	return m;
 }
@@ -511,7 +516,6 @@ function point(who) {
 	return false;
 }
 
-let sim = false; // true while the tuning harness runs matches headless
 
 function update(dt) {
 	s.t += dt;
@@ -735,7 +739,8 @@ function start() {
 		`Go! Best of ${bestOf()} games to ${gameTo()}. ` +
 			'Move with the mouse, a finger, W and S, or the arrow keys.' +
 			(s.deus ? ' Deus Mode active: a giant paddle, and your misses do not count.' : '') +
-			(s.slow ? ' Bullet time: the ball and the computer move in slow motion.' : ''),
+			(s.slow ? ' Bullet time: the ball and the computer move in slow motion.' : '') +
+			(s.gold ? ' You hold the Golden Paddle: a dotted line shows where the ball will reach you.' : ''),
 	);
 	updateText();
 	loop();
@@ -895,6 +900,29 @@ function digitsWidth(str, scale) {
 	return str.length * 4 * scale - scale;
 }
 
+/** The Golden Paddle knows: a dotted line to where the ball will reach you. */
+function drawAim(ball, pw) {
+	const dt = 1 / 120;
+	let { x, y, vx, vy, curve } = ball;
+	let since = 0;
+	ctx.fillStyle = PADDLE_GOLD;
+	for (let i = 0; i < 1200 && x > PLAYER_X + pw; i++) {
+		vy += curve * dt;
+		x += vx * dt;
+		y += vy * dt;
+		if (y < 0 || y > H - BALL) {
+			y = y < 0 ? -y : 2 * (H - BALL) - y;
+			vy = -vy;
+			curve = -curve;
+		}
+		since += Math.hypot(vx, vy) * dt;
+		if (since < 9) continue;
+		since -= 9;
+		ctx.fillRect(Math.round(x + BALL / 2) - 1, Math.round(y + BALL / 2) - 1, 2, 2);
+	}
+	ctx.fillRect(PLAYER_X + pw + 2, Math.round(y + BALL / 2) - 3, 1, 6);
+}
+
 function render() {
 	ctx.fillStyle = C.screen;
 	ctx.fillRect(0, 0, W, H);
@@ -931,10 +959,12 @@ function render() {
 	const pl = s.player;
 	const ai = s.ai;
 	const deusNow = deusOn();
-	const pw = deusNow ? DEUS_PAD_W : PAD_W;
-	ctx.fillStyle = deusNow ? 'rgba(255, 215, 0, 0.3)' : 'rgba(0, 255, 255, 0.25)';
+	const pw = playerW();
+	const golden = deusNow || s.gold;
+	if (s.gold && s.ball.vx < 0 && !s.over) drawAim(s.ball, pw);
+	ctx.fillStyle = golden ? 'rgba(255, 215, 0, 0.3)' : 'rgba(0, 255, 255, 0.25)';
 	ctx.fillRect(PLAYER_X - 2, Math.round(pl.y) - 2, pw + 4, Math.round(pl.h) + 4);
-	ctx.fillStyle = deusNow ? DEUS_GOLD : C.cyan;
+	ctx.fillStyle = deusNow ? DEUS_GOLD : s.gold ? PADDLE_GOLD : C.cyan;
 	ctx.fillRect(PLAYER_X, Math.round(pl.y), pw, Math.round(pl.h));
 	ctx.fillStyle = 'rgba(255, 60, 240, 0.25)';
 	ctx.fillRect(AI_X - 2, Math.round(ai.y) - 2, PAD_W + 4, Math.round(ai.h) + 4);
@@ -1032,7 +1062,7 @@ function save(list) {
 
 function recordScore(deus = false, slow = false) {
 	scores = loadScores();
-	const e = { score: s.points, at: Date.now(), level, games: [s.gp, s.gc], ...(s.won && { won: true }), ...(deus && { deus: true }), ...(slow && { slow: true }) };
+	const e = { score: s.points, at: Date.now(), level, games: [s.gp, s.gc], ...(s.won && { won: true }), ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }) };
 	scores.push(e);
 	scores.sort(byRank);
 	scores = keepPerLevel(scores, SCORES_KEPT);
@@ -1057,6 +1087,7 @@ function renderScores() {
 			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
+			if (e.gold) li.append(paddleMark());
 			return li;
 		}),
 	);

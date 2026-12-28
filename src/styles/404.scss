@@ -101,3 +101,18 @@ html.light .container--404svg svg path {
     fill: $neon-yellow !important;
     stroke: $neon-yellow !important;
 }
+
+.container--404 .in-zero {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    margin: -22px;
+    line-height: 0;
+
+    // An empty spot must not swallow the clicks on the zero.
+    pointer-events: none;
+
+    * {
+        pointer-events: auto;
+    }
+}

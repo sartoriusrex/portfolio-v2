@@ -30,6 +30,8 @@ const decimals = (step: number) => Math.max(1, String(step).split('.')[1]?.lengt
 			aria-label="A full-screen animation of swirling liquid neon gas that parts and swirls where you drag your pointer or finger through it, and ripples where you click."
 		></canvas>
 
+		<!-- The two-star dragon ball, under the liquid. -->
+		<span id="lava-ball" class="lava-ball"></span>
 		<p id="lava-fallback" class="fallback" hidden>
 			Your browser can't do WebGL, so here's the low-fi version.
 		</p>
@@ -111,6 +113,26 @@ const decimals = (step: number) => Math.max(1, String(step).split('.')[1]?.lengt
 		height: 100%;
 		touch-action: none;
 		cursor: crosshair;
+	}
+
+	/* Only seen when somebody stirs the liquid over it (see the script below). */
+	.lava-ball {
+		position: absolute;
+		left: max(10px, env(safe-area-inset-left));
+		top: max(10px, env(safe-area-inset-top));
+		z-index: 1;
+		line-height: 0;
+		pointer-events: none;
+	}
+	.lava-ball.is-seen:not(.is-down) {
+		pointer-events: auto;
+	}
+	.lava-ball :global(.d-ball__ball) {
+		opacity: 0;
+		transition: opacity 0.25s;
+	}
+	.lava-ball:is(.is-seen, :focus-within) :global(.d-ball__ball) {
+		opacity: 1;
 	}
 
 	.fallback {
@@ -356,4 +378,38 @@ const decimals = (step: number) => Math.max(1, String(step).split('.')[1]?.lengt
 	init();
 	// Keep the knobs tucked away on small screens so the lava gets the room.
 	if (window.innerWidth < 600) document.querySelector('.panel')?.removeAttribute('open');
+</script>
+
+<script>
+	import { ballButton } from '../scripts/secrets/ball.js';
+
+	// Ball 2 lies under the liquid, in the corner. Stirring over it shows it for a moment,
+	// a tap or click there for a second longer; while it shows, it can be clicked.
+	const spot = document.getElementById('lava-ball');
+	const liquid = document.getElementById('lava');
+	const ball = ballButton(2);
+	if (spot && liquid && ball) {
+		spot.append(ball);
+		let timer = 0;
+		let until = 0;
+		const see = (ms: number) => {
+			until = Math.max(until, performance.now() + ms);
+			spot.classList.add('is-seen');
+			clearTimeout(timer);
+			timer = window.setTimeout(() => spot.classList.remove('is-seen'), until - performance.now());
+		};
+		const over = (e: PointerEvent) => {
+			const r = spot.getBoundingClientRect();
+			return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < 38;
+		};
+		liquid.addEventListener('pointermove', (e) => over(e) && see(450));
+		// The tap that shows it must not also pick it up: a finger's click comes after it lifts.
+		liquid.addEventListener('pointerdown', (e) => {
+			if (!over(e)) return;
+			spot.classList.add('is-down');
+			see(1450);
+		});
+		const lift = () => setTimeout(() => spot.classList.remove('is-down'), 60);
+		for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, lift);
+	}
 </script>

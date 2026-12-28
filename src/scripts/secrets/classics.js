@@ -13,7 +13,7 @@
 //   data-secret="short label"      a page secret (green, "secret · label")
 //   data-cheat-hint="…"            a cheat-code hint button (cyan, "hint")
 //   data-reveal="hint"             a hint spot with its own script (the
-//                                  four-star ball, the Contact tape and player)
+//                                  dragon balls, the Contact tape and player)
 //   data-reveal="hidden-text"      a line that hints at a code but is hidden
 //                                  (pink, "hidden text"; shown while revealed)
 //   data-reveal-label="…"          the tag's label (else data-secret's)

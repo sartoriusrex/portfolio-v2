@@ -5,11 +5,11 @@ import { hidePrize, runEnded } from './prize.js';
 import { dismissOn, holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { noteGameWon } from '../../lib/achievements.js';
-import { FACE_URLS, BACK_URL, cardName, isRed, rankOf, suitOf } from './velvet-deck-patience-cards.js';
+import { FACE_URLS, BACK_URL, GOLD_BACK_URL, cardName, isRed, rankOf, suitOf } from './velvet-deck-patience-cards.js';
 
 let level = 'medium';
 // Deus Mode, but never on impossible.
-const { deusActive, onDeusChange } = helpFor(() => level);
+const { deusActive, onDeusChange, goldenPaddle } = helpFor(() => level);
 
 /*
 	The levels. open: every card is dealt face up. draw: this many, no choice.
@@ -490,7 +490,7 @@ function render({ animate = true, focus = null } = {}) {
 			el.dataset.i = String(i);
 			el.style.zIndex = String(i + 1);
 			el.style.transform = '';
-			el.style.backgroundImage = `url("${g.up[id] ? FACE_URLS[id] : BACK_URL}")`;
+			el.style.backgroundImage = `url("${g.up[id] ? FACE_URLS[id] : goldenPaddle() ? GOLD_BACK_URL : BACK_URL}")`;
 			el.classList.toggle('sol-up', g.up[id]);
 			el.inert = key === 'stock';
 			el.classList.toggle('sol-held', !!held && held.key === key && i >= held.i);

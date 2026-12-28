@@ -7,11 +7,12 @@ import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowMark } from './slow-mark.js';
+import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle } = helpFor(() => level);
 
 let goatTimer = 0;
 /*
@@ -628,6 +629,10 @@ function newRun() {
 		off: { cloud: 0, hill: 0, tree: 0, floor: 0 },
 		deus: false, // Deus Mode was on at some point in this run
 		slow: false, // Bullet Time was on at some point in this run
+		gold: false, // the Golden Paddle of Shenron
+		blows: 0, // hits taken with it: it swats away the 1st, 5th, 9th...
+		swing: 0, // seconds left of the swing
+		swatted: [], // what it hit, flying off
 	};
 }
 
@@ -816,6 +821,7 @@ function start() {
 	bringIntoView(game);
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
+	s.gold = goldenPaddle();
 	if (lifeLost()) {
 		s.health = 1;
 		toast('You start one life down.', 2600, '#ff8a8a');
@@ -823,7 +829,8 @@ function start() {
 	announce(
 		'Go! Jump with Space, Arrow Up, a click or a tap.' +
 			(s.deus ? ' Deus Mode active: nothing hurts you, and you can jump three times.' : '') +
-			(s.slow ? ' Bullet time: the obstacles come in slow motion.' : ''),
+			(s.slow ? ' Bullet time: the obstacles come in slow motion.' : '') +
+			(s.gold ? ' You hold the Golden Paddle: it swats away the first hit, and every fourth one after that.' : ''),
 	);
 	updateText(true);
 	loop();
@@ -1051,6 +1058,14 @@ function update(dt) {
 					popup('-0', r.x, r.y - 22, DEUS_GOLD);
 					continue;
 				}
+				if (s.gold && s.blows++ % 4 === 0) {
+					// The Golden Paddle of Shenron: back where it came from.
+					popup('SWAT', r.x, r.y - 26, PADDLE_GOLD);
+					s.swing = 0.35;
+					s.swatted.push({ ...o, vx: 260, vy: -170 });
+					o.x = -100;
+					continue;
+				}
 				const dmg = level === 'impossible' ? 1 : Math.round(def.dmg * LEVEL[level].hurt);
 				s.health = Math.max(0, s.health - dmg);
 				s.hurt = 0.45;
@@ -1068,6 +1083,12 @@ function update(dt) {
 		}
 	}
 	s.obstacles = s.obstacles.filter((o) => o.x > -40);
+	s.swing = Math.max(0, s.swing - dt);
+	for (const o of s.swatted) {
+		o.x += o.vx * dt;
+		o.y += o.vy * dt;
+	}
+	if (s.swatted.length) s.swatted = s.swatted.filter((o) => o.y + o.h > 0 && o.x < W);
 
 	for (const tree of s.trees) {
 		tree.x -= move;
@@ -1256,7 +1277,9 @@ function render() {
 	for (const tree of s.trees) drawFruitTree(tree);
 	drawFloor();
 	for (const o of s.obstacles) drawObstacle(o);
+	for (const o of s.swatted) drawObstacle(o);
 	drawRunner();
+	if (s.gold) drawPaddle(ctx, s.runner.x + (s.swing > 0 ? 12 : 9), s.runner.y - (s.swing > 0 ? 16 : 11));
 	for (const p of s.popups) text(p.str, p.x, p.y, p.color);
 	ctx.restore();
 	drawHud();
@@ -1323,7 +1346,7 @@ function save(list) {
 
 function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }) });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
@@ -1345,6 +1368,7 @@ function renderScores() {
 			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
+			if (e.gold) li.append(paddleMark());
 			return li;
 		}),
 	);

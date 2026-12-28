@@ -1,6 +1,6 @@
 // What the two screens of the adventure share: the terminal page (screen.js)
 // and terminal mode (text.js).
-import { choose, front, names, party, several, view } from '../../lib/adventure/game.js';
+import { choose, front, names, note, party, several, view } from '../../lib/adventure/game.js';
 import { CLASSES, GEAR, ITEMS } from '../../lib/adventure/rules.js';
 import { figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
@@ -12,6 +12,8 @@ import { remember } from '../../lib/adventure/story/echoes.js';
 import { foundSecrets } from '../../lib/achievements.js';
 import { usedCheats } from '../../lib/cheat-log.js';
 import { rolls } from '../../lib/rolls.js';
+import { hasPaddle, takeRiches } from '../../lib/balls.js';
+import { dayShield } from '../../lib/shield.js';
 import { pauseBulletTime, resumeBulletTime } from '../../lib/bullet-time.js';
 import { pauseDeus, resumeDeus, startDeusForever } from '../../lib/deus.js';
 
@@ -38,6 +40,22 @@ export function tellGame(g, saves) {
 	// Where the heroes of the other games have died: they can be met on the road.
 	g.id ??= Math.random().toString(36).slice(2, 10);
 	g.stones = allStones(g.stones ?? [], saves.graves).filter((s) => !s.id.startsWith(`${g.id}.`)).slice(-40);
+	// What the dragon granted: the paddle waits in the next inn, the gold is here already.
+	if (hasPaddle()) g.flags.paddle ??= 'waiting';
+	else if (g.flags.paddle) {
+		// "Reset my progress" takes it back.
+		for (const h of party(g)) delete h.paddle, delete h.items.paddle;
+		delete g.flags.paddle;
+		delete g.flags.paddleMate;
+	}
+	const riches = takeRiches();
+	if (riches) {
+		g.hero.gold += riches;
+		note(g, `${several(g) ? `${g.hero.name}’s` : 'Your'} purse is suddenly so heavy that it falls through the floor. +99,999 gold.`, 'big');
+		// A new game isn't in its slot yet: that one is saved right after this.
+		const slot = saves.slots.indexOf(g);
+		if (slot >= 0) writeSaves(saves, slot);
+	}
 }
 /** Every grave for the map, this hero's own included. */
 export const graves = (g, saves) => allStones(g.stones ?? [], saves.graves, g.falls ?? []);
@@ -90,6 +108,9 @@ export function flewAway(saves, slot) {
 export function pickAndSave(saves, slot, i, more) {
 	const g = saves.slots[slot];
 	const was = hearing(g);
+	// The dragon's other wish: a day in which nothing can finish you.
+	if (dayShield()) g.safe = true;
+	else delete g.safe;
 	choose(g, i, more);
 	if (saves.sound) play(g, was);
 	saves.graves = allStones(saves.graves, g.falls ?? []);
@@ -110,14 +131,19 @@ export function pickAndSave(saves, slot, i, more) {
 /** Can this be used outside a fight now? */
 export function usable(g, item) {
 	const f = figures(g.hero);
+	if (ITEMS[item].wield) return !g.battle;
 	return !g.battle && Boolean((ITEMS[item].heal && g.hero.hp < f.maxHp) || (ITEMS[item].mana && g.hero.mp < f.maxMp));
 }
 export function useNow(g, item) {
+	if (ITEMS[item].wield) return void (g.hero.paddle = !g.hero.paddle);
 	const f = figures(g.hero);
 	g.hero.items[item] -= 1;
 	g.hero.hp = Math.min(f.maxHp, g.hero.hp + (ITEMS[item].heal ?? 0));
 	g.hero.mp = Math.min(f.maxMp, g.hero.mp + (ITEMS[item].mana ?? 0));
 }
+
+/** An item in the bag of hero h, for the list. */
+export const bagLabel = (h, i, n) => (ITEMS[i].wield ? `${ITEMS[i].name}: ${h.paddle ? 'put it away' : 'wield it'}` : `${ITEMS[i].name} (${n})`);
 
 /** The kinds of a spell or item that need no enemy picked. */
 export const NO_AIM = ['drink', 'wall', 'snow', 'freeze'];

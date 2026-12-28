@@ -14,7 +14,7 @@ import { everyScene, fastest } from '../lib/knot/paths.js';
 
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
 const told = new Set(Object.values(SCENES).flatMap((s) => [s.secret, s.also?.secret]));
-const hrefOf = (id: string) => UPSTAIRS.find((u) => u.page === SECRET_PAGES[id])?.href ?? `/${SECRET_PAGES[id]}.html`;
+const hrefOf = (id: string) => UPSTAIRS.find((u) => u.page === SECRET_PAGES[id])?.href ?? (SECRET_PAGES[id] ? `/${SECRET_PAGES[id]}.html` : ''); // '': on many pages
 const secrets = SECRETS.map((id) => {
 	const [where, ...rest] = SECRET_INFO[id].split(': ');
 	return { id, where, what: rest.join(': '), href: hrefOf(id) };
@@ -104,7 +104,7 @@ const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 						secrets.map((s) => (
 							<div>
 								<dt>
-									<a href={s.href}>{s.where}</a>
+									{s.href ? <a href={s.href}>{s.where}</a> : s.where}
 									{!told.has(s.id) && <i title="Only told here">★</i>}
 								</dt>
 								<dd>{s.what}</dd>

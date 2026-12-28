@@ -25,7 +25,7 @@
 //   fight: 'bandits', edge: {} | (g) => {}, ran: 'scene if you run'   (to: the scene if you win)
 
 import { act, actions, die, figures, matesOf, newHero, now, random, startBattle, ODD } from './combat.js';
-import { AMBUSHES, ARMOR, bonus, CLASSES, FIGHTS, GEAR, ITEMS, WEAPONS } from './rules.js';
+import { AMBUSHES, ARMOR, bonus, CLASSES, FIGHTS, FOES, GEAR, ITEMS, WEAPONS } from './rules.js';
 import { bury, stoneNear, whereabouts } from './graves.js';
 import { placeById, PLACES, ROADS } from './world.js';
 
@@ -102,6 +102,7 @@ export function hand(g, thing, seat, n = 1) {
 		const some = Math.min(n, g.hero.items[thing] ?? 0);
 		g.hero.items[thing] = (g.hero.items[thing] ?? 0) - some;
 		to.items[thing] = (to.items[thing] ?? 0) + some;
+		if (thing === 'paddle') delete g.hero.paddle;
 		return;
 	}
 	if (!g.hero.gear.includes(thing)) return;
@@ -510,6 +511,7 @@ export function choose(g, n, more = {}) {
 
 // ---------------------------------------------------------------- fights
 
+const unbeatable = (fight) => Boolean(FOES[(FIGHTS[fight] ?? AMBUSHES.find((a) => a.id === fight)).foes[0]].unbeatable);
 function begun(g, fight, edge, won, ran) {
 	g.after = { won, ran: ran ?? 'road.on', fight };
 	const luck = { ...edge };
@@ -521,7 +523,10 @@ function begun(g, fight, edge, won, ran) {
 		if (ODD[luck.odd].first) luck.first = true;
 	}
 	if (g.flags.spirits) delete g.flags.spirits;
-	g.battle = startBattle({ hero: g.hero, others: g.others, fight, quests: done(g), deeds: deeds(g), seed: Math.floor(random(g) * 2 ** 31), edge: luck });
+	// The dragon's wishes: a day in which nothing can finish you (the last dragon breaks it), and the Golden Paddle in a companion's hands.
+	if (g.safe && !unbeatable(fight) && !(fight === 'dragon' && g.flags.wishBroke)) luck.immortal = fight === 'dragon' ? 'once' : true;
+	const mates = !several(g) && g.flags.paddleMate ? matesOf(g.hero.cls, g.hero.level).map((m) => (m.cls === g.flags.paddleMate ? { ...m, paddle: true } : m)) : undefined;
+	g.battle = startBattle({ hero: g.hero, others: g.others, mates, fight, quests: done(g), deeds: deeds(g), seed: Math.floor(random(g) * 2 ** 31), edge: luck });
 	g.news.push(...g.battle.news);
 	g.battle.news = [];
 }
@@ -541,6 +546,7 @@ function fightOn(g, n, more) {
 		if (x) Object.assign(h, { hp: Math.max(1, x.hp), mp: x.mp }, x.items && { items: x.items });
 	}
 	if (!several(g)) g.hero.items = b.items;
+	if (b.broke) g.flags.wishBroke = true;
 	g.battle = null;
 	const { won, ran, fight } = g.after;
 	g.after = null;

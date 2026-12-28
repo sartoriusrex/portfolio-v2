@@ -8,12 +8,13 @@ import { shareScore } from './share.js';
 import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
+import { PADDLE_GOLD, paddleMark } from './golden-paddle.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle } = helpFor(() => level);
 
 /*
 	Nebula Swarm: a fixed shooter on a 240x320 canvas that CSS scales up with chunky
@@ -453,6 +454,7 @@ function newRun() {
 		capped: false,
 		deus: false, // Deus Mode was on at some point in this run
 		slow: false, // Bullet Time was on at some point in this run
+		gold: false, // the Golden Paddle of Shenron: golden double shots
 	};
 }
 
@@ -673,6 +675,7 @@ function start() {
 	startWave();
 	s.deus = deusActive();
 	s.slow = bulletTimeActive();
+	s.gold = goldenPaddle();
 	if (lifeLost()) {
 		s.lives -= 1;
 		toast('You start one life down.', 2600, '#ff8a8a');
@@ -680,7 +683,8 @@ function start() {
 	announce(
 		'Wave 1. Move with the arrow keys, hold Space to fire.' +
 			(s.deus ? ' Deus Mode active: rapid fire, and you never run out of ships.' : '') +
-			(s.slow ? ' Bullet time: the aliens and their bullets move in slow motion.' : ''),
+			(s.slow ? ' Bullet time: the aliens and their bullets move in slow motion.' : '') +
+			(s.gold ? ' You hold the Golden Paddle: golden double shots.' : ''),
 	);
 	loop();
 }
@@ -799,8 +803,9 @@ function addScore(n, x, y) {
 function tryFire() {
 	const pl = s && s.player;
 	const deus = deusActive();
-	if (!pl || !pl.alive || pl.cooldown > 0 || s.shots.length >= (deus ? DEUS_MAX_SHOTS : MAX_SHOTS)) return;
-	s.shots.push({ x: pl.x, y: PLAYER_Y - 2 });
+	if (!pl || !pl.alive || pl.cooldown > 0 || s.shots.length >= (deus ? DEUS_MAX_SHOTS : MAX_SHOTS) * (s.gold ? 2 : 1)) return;
+	if (s.gold) s.shots.push({ x: pl.x - 3, y: PLAYER_Y - 2 }, { x: pl.x + 3, y: PLAYER_Y - 2 });
+	else s.shots.push({ x: pl.x, y: PLAYER_Y - 2 });
 	pl.cooldown = deus ? DEUS_SHOT_COOLDOWN : SHOT_COOLDOWN;
 	sfx.pew();
 }
@@ -1110,7 +1115,7 @@ function render() {
 	}
 
 	for (const sh of s.shots) {
-		rect(sh.x, sh.y, 1, 5, C.cyan);
+		rect(sh.x, sh.y, 1, 5, s.gold ? PADDLE_GOLD : C.cyan);
 		rect(sh.x, sh.y, 1, 2, C.white);
 	}
 	for (const b of s.bullets) {
@@ -1220,7 +1225,7 @@ function save(list) {
 
 function recordScore(score, deus = false, slow = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }) });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(slow && { slow: true }), ...(s.gold && { gold: true }) });
 	scores.sort((a, b) => b.score - a.score);
 	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
@@ -1242,6 +1247,7 @@ function renderScores() {
 			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.slow) li.append(slowMark());
+			if (e.gold) li.append(paddleMark());
 			return li;
 		}),
 	);

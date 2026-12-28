@@ -1,7 +1,8 @@
 // Invulnerability: the prize for finding all the pocket creatures (the
 // ichooseyou cheat, src/scripts/secrets/creatures.js). For 15 minutes no game
 // takes a life from you or scores a point against you. Unlike Deus Mode it gives
-// no extra powers. localStorage "secrets.shield" = { until: <ms> }.
+// no extra powers. The dragon's wish (balls.js) is the same for a whole day.
+// localStorage "secrets.shield" = { until: <ms>, day?: true }.
 //
 // Games ask invulnerable() (this or Deus Mode) at the moment something would
 // hurt, so a start or an expiry mid-game takes effect right away.
@@ -10,12 +11,13 @@ import { deusActive } from './deus.js';
 
 const KEY = 'secrets.shield';
 export const SHIELD_MS = 15 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 const EVENT = 'shieldchange';
 
 function until() {
 	try {
 		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
-		return typeof v?.until === 'number' ? Math.min(v.until, Date.now() + SHIELD_MS) : 0;
+		return typeof v?.until === 'number' ? Math.min(v.until, Date.now() + (v.day === true ? DAY_MS : SHIELD_MS)) : 0;
 	} catch {
 		return 0;
 	}
@@ -31,6 +33,14 @@ export function shieldActive() {
 export const shieldRemainingMs = () => Math.max(0, until() - Date.now());
 
 /** Nothing can hurt the player: the shield, or Deus Mode. */
+/** The dragon's wish: a whole day, and the only shield that works in the adventure, too. */
+export function dayShield() {
+	try {
+		return shieldActive() && JSON.parse(localStorage.getItem(KEY) || 'null')?.day === true;
+	} catch {
+		return false;
+	}
+}
 export const invulnerable = () => shieldActive() || deusActive();
 
 let timer = 0;
@@ -42,9 +52,11 @@ function notify() {
 	dispatchEvent(new CustomEvent(EVENT, { detail: { on: shieldActive() } }));
 }
 
-export function startShield() {
+/** @param {number} [ms] A shorter one never replaces a longer one. */
+export function startShield(ms = SHIELD_MS) {
+	if (shieldRemainingMs() >= ms) return;
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ until: Date.now() + SHIELD_MS }));
+		localStorage.setItem(KEY, JSON.stringify({ until: Date.now() + ms, ...(ms > SHIELD_MS && { day: true }) }));
 	} catch {}
 	notify();
 }
