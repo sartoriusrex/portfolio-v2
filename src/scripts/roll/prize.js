@@ -13,6 +13,7 @@ import { longGame } from './goat-time.js';
 import { codeButton } from '../secrets/copy-code.js';
 import { toast } from '../secrets/fx.js';
 import { hasTasted } from '../../lib/soda.js';
+import { told } from '../../lib/shop.js';
 import { earn, pay, storeOpen } from '../../lib/purse.js';
 
 const KEY = 'secrets.prize';
@@ -36,11 +37,12 @@ function hidden() {
 		...SECRETS.filter((x) => !found.includes(x) && SECRET_INFO[x]).map((id) => ({ kind: /** @type {const} */ ('secret'), id })),
 	];
 }
-/** Everything not found yet; what a prize already gave away only when nothing else is left. */
+/** Everything not found yet; what a prize or the bear already gave away only when nothing else is left. */
 export function unfound() {
 	const all = hidden();
 	const { given } = read();
-	const fresh = all.filter((x) => !given.includes(x.id));
+	const sold = told();
+	const fresh = all.filter((x) => !given.includes(x.id) && !sold.includes(x.id));
 	return fresh.length ? fresh : all;
 }
 

@@ -1,7 +1,7 @@
 // The Walk-person (Ye Olde Shoppe, issue #95): while somebody carries it, it plays one of its
 // ten tapes for 5 seconds now and then, on every page and in the middle of games, too. It waits
 // for whatever is going on: cheat effects, the Goat, Zeus, the dragon, and announcements. When
-// one of the big ones starts while it plays, it stops.
+// one of them starts while it plays, it stops.
 // Off: the button in the inventory, or the site's sound switch. ?walk in the address: after 2 s.
 import { carries } from '../../lib/inventory.js';
 import { walkOff } from '../../lib/shop.js';
@@ -13,9 +13,12 @@ const MIN = 60000;
 let last = -1;
 
 /** Somebody else's big moment, or the visitor doesn't want it. A running game is fine. */
-const taken = () => document.hidden || siteSoundOff() || walkOff() || !carries('walk') || effects.running || screenTaken() || Boolean(document.querySelector('.goat-layer, .zeus-layer, dialog[open]'));
-/** An announcement is up. */
-const talking = () => Boolean(document.querySelector('.secret-toast.on'));
+const taken = () => document.hidden || siteSoundOff() || walkOff() || !carries('walk') || effects.running || screenTaken() || Boolean(document.querySelector('.goat-layer, .zeus-layer, .dark-layer, dialog[open], .donut.furious'));
+/** An announcement is up, other than our own. @param {string} [own] */
+const talking = (own) => {
+	const t = document.querySelector('.secret-toast.on');
+	return Boolean(t) && t?.textContent !== own;
+};
 
 async function play() {
 	if (taken() || talking()) return false;
@@ -29,9 +32,10 @@ async function play() {
 	const tape = TAPES[i];
 	const stop = playTape(a, a.out, tape, a.currentTime + 0.05, 0.16);
 	// The title would be in the way of a game.
-	if (!screenBusy()) toast(`♫ ${tape.by}: ${tape.title}`, 3000, '#fe53bb');
+	const title = `♫ ${tape.by}: ${tape.title}`;
+	if (!screenBusy()) toast(title, 3000, '#fe53bb');
 	const watch = setInterval(() => {
-		if (!taken()) return;
+		if (!taken() && !talking(title)) return;
 		clearInterval(watch);
 		stop();
 	}, 100);

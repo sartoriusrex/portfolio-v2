@@ -31,6 +31,8 @@ function write(p) {
 export const gold = () => read().gold;
 /** Whoever has had gold can find the store. */
 export const storeOpen = () => read().ever;
+/** For testing (the admin page): no gold, and nobody has heard of the store. Riches that were paid out stay paid. */
+export const emptyPurse = () => void write({ gold: 0, ever: false, ...(wish() === 'riches' && { riches: true }) });
 /** @param {number} n */
 export function earn(n) {
 	const p = read();

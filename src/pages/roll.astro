@@ -98,6 +98,12 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				due = true;
 				if (!held()) location.replace(target);
 			};
+			// Back from the store, out of the browser's memory: roll on.
+			addEventListener('pageshow', (e) => {
+				if (!e.persisted) return;
+				leaving = false;
+				if (due) go();
+			});
 			sign.addEventListener('click', (e) => (leaving = !(e.ctrlKey || e.metaKey || e.shiftKey)));
 			for (const type of ['pointerleave', 'blur']) sign.addEventListener(type, () => due && setTimeout(go, 300));
 

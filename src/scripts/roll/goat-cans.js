@@ -98,6 +98,8 @@ export function goatCans(layer, goat) {
 		busy = true;
 		row.setAttribute('aria-busy', 'true');
 		const cola = id === 'olde-cola';
+		// It counts right away, even if somebody leaves in the middle of the slurp.
+		const now = cola ? null : goatDrinks(id);
 		const seconds = cola ? 0.7 : slurp();
 		if (cola) setTimeout(spit, 350);
 		line.textContent = cola ? 'He takes a sip...' : 'SLUUUUUURP';
@@ -115,9 +117,8 @@ export function goatCans(layer, goat) {
 				busy = false;
 				row.removeAttribute('aria-busy');
 				if (!layer.isConnected) return;
-				if (cola) line.textContent = 'He spits it out. All of it. On you. That one didn’t count.';
+				if (!now) line.textContent = 'He spits it out. All of it. On you. That one didn’t count.';
 				else {
-					const now = goatDrinks(id);
 					goat.calm(now.rage, now.friend);
 					if (now.friend) {
 						line.textContent = 'The Goat is your friend now. He’ll never scream at you again.';

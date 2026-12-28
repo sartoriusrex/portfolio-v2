@@ -282,7 +282,7 @@ const tree: Item[] = [
 			...Object.entries(SODA_EFFECTS).map(([buff, games]) => `${buff}: ${Object.entries(games).map(([slug, text]) => `${GAME_NAMES[slug]}: ${text}`).join('; ')}.`),
 			'Sweet Tooth: 25% more gold in every game. Olde Cola also makes the game hiccup (a jump every 5 to 10 s, only the sound with animations paused).',
 			'Walk-person: 5 seconds of one of ten old melodies as synth pop (src/scripts/secrets/walk-person-tunes.js), every 2 to 6 minutes, on every page and during games. It waits while an effect, the Goat, Zeus, the dragon or an announcement is on, and stops when an effect starts. Off: the button in the inventory, or the site\'s sound switch. ?walk plays one after 2 s, for whoever has it.',
-			'Everything is forgotten with "Secrets found" in the reset.',
+			'Everything is forgotten with "Secrets found" in the reset, except for golden tokens: those have a box of their own.',
 		],
 	},
 	{
@@ -989,7 +989,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 		</main>
 		<script>
 			import { allBalls, ballsCarried, dragonWaits, forgetBalls, wish } from '../lib/balls.js';
-			import { earn, gold, goldText, storeOpen } from '../lib/purse.js';
+			import { earn, emptyPurse, gold, goldText, storeOpen } from '../lib/purse.js';
 			import { goatDrinks, goatFriend } from '../lib/goat-pal.js';
 			import { addCans, sodaById } from '../lib/shop.js';
 			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
@@ -1019,7 +1019,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				for (let i = 0; i < 20 && !goatFriend(); i++) goatDrinks('moxie');
 				document.getElementById('gold-state')!.textContent = 'The Goat is your friend.';
 			});
-			document.getElementById('gold-none')?.addEventListener('click', () => (localStorage.removeItem('secrets.purse'), goldState()));
+			document.getElementById('gold-none')?.addEventListener('click', () => (emptyPurse(), goldState()));
 			goldState();
 			const ballsState = () => (document.getElementById('balls-state')!.textContent = wish() ? `Wished for: ${wish()}.` : `${ballsCarried()} of 7 carried.${dragonWaits() ? ' The dragon comes on the next page with cheat codes.' : ''}`);
 			document.getElementById('balls-all')?.addEventListener('click', () => (allBalls(), ballsState()));
