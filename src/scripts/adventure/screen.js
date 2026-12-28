@@ -91,6 +91,10 @@ export function openAdventure({ onClose } = {}) {
 			const b = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', 'data-key': key, 'aria-disabled': Boolean(o.off) && 'true', onclick: () => !o.off && o.go() },
 				el('span', { cls: 'tale-key', 'aria-hidden': 'true' }, key), el('span', { cls: 'tale-label' }, o.t, (o.note || o.off) && el('small', {}, ` ${[o.note, o.off].filter(Boolean).join('. ').replace('.. ', '. ')}`))));
 			if (o.on) b.addEventListener('focus', o.on);
+			// One highlight for the keys and the mouse. Browsers also report a mouse at rest when the page changes under it: that doesn't count.
+			b.addEventListener('pointermove', (e) => {
+				if (e.pointerType === 'mouse' && (e.movementX || e.movementY) && document.activeElement !== b) b.focus({ preventScroll: true });
+			});
 			buttons.push(b);
 			return el('li', {}, b);
 		}));
