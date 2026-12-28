@@ -6,6 +6,7 @@ import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievem
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
 import { BALLS } from '../lib/balls.js';
+import { GOODS, SODAS, TOKENS_A_DAY } from '../lib/shop.js';
 import { TERMINAL_GUIDE } from '../lib/terminal-guide';
 
 // Roll pages describe themselves (the `description` prop they pass to the
@@ -253,6 +254,19 @@ const tree: Item[] = [
 		})),
 	},
 	{
+		href: '/ye-olde-shoppe.html',
+		label: 'Ye Olde Shoppe',
+		note: 'A teddy bear in a tie-dye shirt sells sodas and other things for gold (src/lib/shop.js, src/scripts/shop/).',
+		details: [
+			'Ways in: a small store with an arrow ("To Ye Olde Shoppe") on the roll screen (bottom right; the die waits while the pointer or the focus is on it) and below the inventory on the Critical Hit page. Both only show once a visitor has had gold. Without any, the page itself says it is closed.',
+			'Gold (src/lib/purse.js, localStorage "secrets.purse"): every game pays at its end. Won: easy 10, medium 20, hard and impossible 30. Not won: half, after at least 20 s. The games without an end count as won after a minute. The dragon\'s "Riches" put 99,999 in, once. It is not the gold of the adventure.',
+			`Six four-packs a day, the same for everybody (days change at midnight UTC); all ${SODAS.length} come by in 8 days. Plus Olde Cola, the house brand: the bear warns once, the second press buys it.`,
+			`Also for sale: ${GOODS.map((x) => `${x.name} (${x.price.toLocaleString('en-US')})`).join(', ')}. Golden tokens: ${TOKENS_A_DAY} a day per visitor. Hint and cheat code: only what this visitor doesn't know yet; both stay on the page under "What the bear told you".`,
+			'Walk-person: 5 seconds of one of five old melodies as synth pop (Beethoven twice, Bach, Mozart, Grieg), every 2 to 6 minutes, on every page and during games. Off: the button in the inventory, or the site\'s sound switch. ?walk plays one after 2 s, for whoever has it.',
+			'Everything is forgotten with "Secrets found" in the reset.',
+		],
+	},
+	{
 		href: '/natural-20.html?peek',
 		label: 'Critical Hit',
 		note: 'The surprise certificate ("Grand Wizard of Excessive Rolling") with confetti, roll stats, the collection and a reset button.',
@@ -261,7 +275,7 @@ const tree: Item[] = [
 			'This link adds ?peek so you can see it anyway.',
 			`Combo badge "Master of Cheats" on the certificate once every cheat was used (${ALL_CHEATS.length} today: the two money codes count once, and so do the two Deus codes and the two terminal ones). Below the Hall of Fame: "Cheat codes used: n of ${ALL_CHEATS.length}" and "Goat sightings: n"`,
 			'Dragon badge "Hero of the Horns" on the certificate after winning the adventure; it names the classes. It goes with the saved games, 3 months after the last play.',
-			'Inventory: a list of everything the visitor carries, with a picture, the name and how many (the giant needle, the golden d20, the dragon balls, the dragon\'s paddle or riches, and the golden tokens), or "Your pockets are empty. Keep your eyes open out there." Shown to everyone.',
+			'Inventory: a list of everything the visitor carries, with a picture, the name and how many (the giant needle, the golden d20, the dragon balls, the dragon\'s paddle or riches, gold, cans and things from Ye Olde Shoppe, and the golden tokens), or "Your pockets are empty. Keep your eyes open out there." Shown to everyone.',
 			'Feedback (the last section): an envelope that folds into a paper plane every 7 s, takes off to the right, does a loop-de-loop halfway up the screen (not on phones), leaves on the right, comes back in on the left and glides down onto the same place (src/scripts/mail-plane.js); on hover and focus it stays and the letter comes out (name and tooltip "Send me feedback"; animations paused: it just lies there, open) opens the visitor\'s email app to dmai.developer@gmail.com, subject "Feedback on the Roll pages" (or "Critical Hit! …" when earned), body pre-filled with pages found, rolls, first roll, Critical Hit date and cheats used. Nothing is sent until they press Send.',
 			'Hall of Fame (shown to everyone): the best run in each of the 7 games (Solitaire and Hearts: lowest wins), read from their score lists; ⚡ marks a run made in Deus Mode, ⏱ one made in Bullet Time, 🏓 one made with the Golden Paddle of Shenron, and [Hard] and so on the level.',
 		],
@@ -764,6 +778,11 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 					<button type="button" id="balls-none">Forget the balls and the wish</button>
 					<span id="balls-state" aria-live="polite"></span>
 				</p>
+				<p>
+					<button type="button" id="gold-more">Give me 1,000 gold</button>
+					<button type="button" id="gold-none">Empty the purse and close the store</button>
+					<span id="gold-state" aria-live="polite"></span>
+				</p>
 				<p class="note">On until you switch it off. Only in this browser; visitors are not affected.</p>
 			</details>
 
@@ -947,6 +966,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 		</main>
 		<script>
 			import { allBalls, ballsCarried, dragonWaits, forgetBalls, wish } from '../lib/balls.js';
+			import { earn, gold, goldText, storeOpen } from '../lib/purse.js';
 			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
 
 			// A link to a folded part opens it, and everything around it.
@@ -964,6 +984,10 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				b.addEventListener('click', () => all.forEach((d) => (d.open = b.dataset.fold === 'open'))),
 			);
 
+			const goldState = () => (document.getElementById('gold-state')!.textContent = `${goldText(gold())} gold.${storeOpen() ? '' : ' The store is hidden.'}`);
+			document.getElementById('gold-more')?.addEventListener('click', () => (earn(1000), goldState()));
+			document.getElementById('gold-none')?.addEventListener('click', () => (localStorage.removeItem('secrets.purse'), goldState()));
+			goldState();
 			const ballsState = () => (document.getElementById('balls-state')!.textContent = wish() ? `Wished for: ${wish()}.` : `${ballsCarried()} of 7 carried.${dragonWaits() ? ' The dragon comes on the next page with cheat codes.' : ''}`);
 			document.getElementById('balls-all')?.addEventListener('click', () => (allBalls(), ballsState()));
 			document.getElementById('balls-none')?.addEventListener('click', () => (forgetBalls(), ballsState()));

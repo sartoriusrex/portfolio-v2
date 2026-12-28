@@ -782,7 +782,7 @@ function gameOver() {
 	scores = loadScores();
 	const prevBest = bestOn(scores, level);
 	const now = recordScore(s.deus, s.slow);
-	runEnded(level, clock.ms());
+	runEnded(level, clock.ms(), s.won);
 	const isBest = !prevBest || byRank(now, prevBest) < 0;
 	const tally = level === 'impossible' ? `${s.points} point${s.points === 1 ? '' : 's'}, ${s.t.toFixed(0)} s.` : `Games ${s.gp}–${s.gc} (${s.games.join(', ')}).`;
 	if (s.won) {

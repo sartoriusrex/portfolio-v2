@@ -259,7 +259,23 @@ export function init() {
 			btn.dataset.key = key;
 			btn.setAttribute('aria-label', `${key}: ${noteName(KEY_MIDI[key])}`);
 			btn.innerHTML = `<span class="pad-key" aria-hidden="true">${key}</span><span class="pad-name" aria-hidden="true">${noteName(KEY_MIDI[key])}</span>`;
-			btn.addEventListener('click', (e) => hit(key, e.shiftKey || sharpLatched));
+			// Every finger plays, also several at once: phones send no click for those.
+			// A click without a finger or mouse before it comes from Enter, Space or a screen reader.
+			let lifted = -Infinity;
+			btn.addEventListener('pointerdown', (e) => {
+				if (e.button !== 0) return;
+				lifted = Infinity;
+				hit(key, e.shiftKey || sharpLatched);
+			});
+			for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
+				btn.addEventListener(type, () => {
+					if (lifted !== Infinity) return;
+					lifted = performance.now();
+					audio(); // phones only let sound start once the finger lifts
+				});
+			btn.addEventListener('click', (e) => {
+				if (performance.now() - lifted > 400) hit(key, e.shiftKey || sharpLatched);
+			});
 			rowEl.append(btn);
 			buttons[key] = btn;
 		}

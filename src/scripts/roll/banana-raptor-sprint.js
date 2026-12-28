@@ -877,7 +877,7 @@ function gameOver() {
 	scores = loadScores(); // another tab may have changed them
 	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(score, s.deus, s.slow);
-	runEnded(level, clock.ms());
+	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
 	const best = bestOn(scores, level).score;
 	const isBest = score >= best && score > prevBest;
 	overTitle.textContent = s.won ? 'You win!' : 'Game over';

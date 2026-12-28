@@ -1065,7 +1065,7 @@ function win() {
 		level,
 	)?.score ?? Infinity;
 	recordScore(secs);
-	runEnded(level, elapsed);
+	runEnded(level, elapsed, true);
 	// The Goat may come 6.5 s later; Zeus (if this unlocks him) waits for it.
 	noteGameWon(SLUG, { zeusAfter: 7500 });
 	const isBest = secs < prevBest;
@@ -1131,7 +1131,7 @@ function newGame(s) {
 	clearHint();
 	stopCascade(true);
 	recordUnfinished();
-	if (started && !won && !lost) runEnded(level, elapsedNow());
+	if (started && !won && !lost) runEnded(level, elapsedNow(), false);
 	level = picker.level;
 	deal(s);
 	syncDeus();

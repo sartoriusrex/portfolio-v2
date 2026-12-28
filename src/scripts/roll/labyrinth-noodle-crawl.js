@@ -952,7 +952,7 @@ function gameOver() {
 	scores = loadScores();
 	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(s.score, s.deus);
-	runEnded(level, clock.ms());
+	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
 	const best = bestOn(scores, level).score;
 	const isBest = s.score >= best && s.score > prevBest;
 	const snacks = `${s.score} snack${s.score === 1 ? '' : 's'}`;

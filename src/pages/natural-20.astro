@@ -3,8 +3,10 @@
 // is a natural 20 and lands here. Direct visitors who haven't earned it get a
 // polite "no peeking" and their progress so far.
 import { rolls } from '../lib/rolls.js';
+import { goodSvg } from '../scripts/shop/goods-art.js';
 import '../styles/fonts.scss';
 
+const sign = goodSvg('sign');
 const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
@@ -83,6 +85,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			<h2>Inventory</h2>
 			<ul class="things" id="things"></ul>
 			<p class="fine" id="no-things">Your pockets are empty. Keep your eyes open out there.</p>
+			<p><a class="shoppe" id="shoppe" href="/ye-olde-shoppe.html" title="To Ye Olde Shoppe" aria-label="To Ye Olde Shoppe" hidden set:html={sign} /></p>
 
 			<h2>Your collection</h2>
 			<ol id="list" class="list"></ol>
@@ -139,6 +142,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { readWins } from '../lib/adventure/wins.js';
 			import { finished, tokens } from '../lib/knot/token.js';
 			import { inventory, ITEMS } from '../lib/inventory.js';
+			import { gold, goldText, storeOpen } from '../lib/purse.js';
+			import { cans, setWalkOff, sodaById, walkOff } from '../lib/shop.js';
+			import { canSvg, goodSvg } from '../scripts/shop/goods-art.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 			import { d20Svg } from '../scripts/secrets/smart-roll.js';
 
@@ -297,6 +303,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				paddle: async () => svg((await import('../scripts/secrets/prize-art.js')).paddleSvg()),
 				riches: async () => svg((await import('../scripts/secrets/prize-art.js')).goldSvg()),
 				...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`ball${n}`, async () => svg((await import('../scripts/secrets/ball.js')).ballSvg(n))])),
+				...Object.fromEntries((['foot', 'rocks', 'brick', 'razor', 'walk', 'gem', 'purse'] as const).map((id) => [id, async () => svg(goodSvg(id))])),
 				token: async () => {
 					const { drawCoin, N } = await import('../scripts/knot/token-drop.js');
 					const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
@@ -313,9 +320,23 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				many.textContent = `×${count}`;
 				li.append(icon, what, many);
 				$('things').append(li);
-				PICTURES[id]?.().then((picture) => icon.append(picture), console.error);
+				const picture = sodaById[id] ? Promise.resolve(svg(canSvg(sodaById[id].colors))) : PICTURES[id]?.();
+				picture?.then((el) => icon.append(el), console.error);
+				return what;
 			};
-			for (const id of inventory()) carry(id, ITEMS[id]);
+			$('shoppe').hidden = !storeOpen();
+			if (storeOpen()) carry('purse', 'Gold', gold()).nextElementSibling!.textContent = goldText(gold());
+			for (const id of inventory()) {
+				const what = carry(id, ITEMS[id]);
+				if (id !== 'walk') continue;
+				// It plays when it wants to (scripts/secrets/walk-person.js), unless it is off.
+				const b = Object.assign(document.createElement('button'), { type: 'button' });
+				const label = () => (b.textContent = walkOff() ? 'Switch it on' : 'Switch it off');
+				b.addEventListener('click', () => (setWalkOff(!walkOff()), label()));
+				label();
+				what.append(' ', b);
+			}
+			for (const [id, n] of Object.entries(cans())) carry(id, `${sodaById[id].name} (soda)`, n);
 			// The golden tokens for the labyrinth have their own store.
 			if (tokens()) carry('token', 'Golden token', tokens());
 			$('no-things').hidden = $('things').childElementCount > 0;
@@ -744,6 +765,19 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				height: 40px;
 				stroke: none;
 				filter: none;
+			}
+			.shoppe {
+				display: inline-grid;
+				place-items: center;
+				min-width: 64px;
+				min-height: 48px;
+			}
+			.shoppe[hidden] {
+				display: none;
+			}
+			.shoppe svg {
+				width: 64px;
+				height: 40px;
 			}
 			.things .coin {
 				width: 44px;

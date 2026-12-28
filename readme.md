@@ -93,6 +93,8 @@ src/
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
     inventory.js      things the visitor carries (the giant needle, the golden d20, the dragon balls and what they bring)
     balls.js          the seven dragon balls: where they are, and the wish
+    purse.js          the visitor's gold, and what the games pay
+    shop.js           Ye Olde Shoppe: the sodas, the shelf of the day, everything else, what was bought
     d20.js            the golden d20 and its free cheat code
     gas.js            what the VX gas on the Nyquist page does to you
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
@@ -275,6 +277,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.goat` | Goat sighting count | `scripts/roll/goat.js` |
 | `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`, `ball1`–`ball7`, `paddle`, `riches`) | `lib/inventory.js` |
 | `secrets.wish` | `{kind: 'safe'\|'paddle'\|'riches', paid?}` what the dragon granted | `lib/balls.js` |
+| `secrets.purse` | `{gold, ever, riches?}` gold for Ye Olde Shoppe (not the adventure's) | `lib/purse.js` |
+| `secrets.shop` | `{cans, day, tokens, told, walkOff?}` what was bought there | `lib/shop.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
@@ -603,6 +607,13 @@ game (`helpFor().goldenPaddle()`; scores get `gold: true` and a 🏓) and waits 
 `secrets.txt` says where the balls are. `?dragon` on any page with cheat codes brings
 the dragon right away and forgets an earlier wish. The admin page has buttons for the same.
 
+**Ye Olde Shoppe** (`/ye-olde-shoppe.html`, issue #95): a bear sells sodas and other things for gold. Every
+game pays at its end, through `runEnded()` in `roll/prize.js` (`pay()` in `lib/purse.js`). The ways in, on the
+roll screen and in the inventory, show themselves with the first gold. The page's script is
+`scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
+never its logo). The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
+(`walk-person-tunes.js`): keep it that way. `?walk` plays one after 2 s for whoever has it.
+
 **Main-site extras:** the home arcade's night mode (midnight to 4 a.m. local;
 `/?night=1` or `?night=0` forces it), the arcade's Roll hint card,
 the About page's red eyes (Roll hint), the Cat Facts box.
@@ -880,7 +891,7 @@ each script's end for what it offers):
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
 `?ambient=starship|chomper|scare` (Roll pages), `/?night=1|0` (home),
-`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, `/?d20`, `/?dragon`, and the admin page's Deus Mode switch.
+`/natural-20.html?peek`, `/split-ortho-clackers.html?needle`, `/?d20`, `/?dragon`, `?walk`, and the admin page's Deus Mode switch and gold.
 
 ## Copy and content conventions
 

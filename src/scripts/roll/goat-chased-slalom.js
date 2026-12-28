@@ -750,7 +750,7 @@ function gameOver() {
 	scores = loadScores();
 	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(pts, s.deus, s.slow);
-	runEnded(level, clock.ms());
+	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
 	const best = bestOn(scores, level).score;
 	const isBest = pts >= best && pts > prevBest;
 	overTitle.textContent = s.won ? 'You win!' : s.capped ? 'Too good' : s.caught ? 'The Goat got you' : 'Wipeout';

@@ -1008,7 +1008,7 @@ function gameOver() {
     noteGameWon("queen-spade-heartbreak", { zeusAfter: 5500 });
   }
   if (!youWon) recordScore(you, { deus: Boolean(g.deus), lost: true });
-  runEnded(level, clock.ms());
+  runEnded(level, clock.ms(), youWon);
   const title = $("qh-over-title");
   const result = $("qh-result");
   if (youWon) {

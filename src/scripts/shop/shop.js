@@ -1,0 +1,188 @@
+// Ye Olde Shoppe's page: the bear, the shelves and the buttons (pages/ye-olde-shoppe.astro).
+import { CHEAT_INFO } from '../../lib/cheat-info.js';
+import { carries } from '../../lib/inventory.js';
+import { gold, goldText, spend, storeOpen } from '../../lib/purse.js';
+import { SECRET_INFO } from '../../lib/secret-info.js';
+import { BUFFS, buyGood, buySoda, cans, COLA, GOODS, shelf, tell, today, told, tokensLeft } from '../../lib/shop.js';
+import { newOne } from '../roll/prize.js';
+import { codeButtons } from '../secrets/copy-code.js';
+import { loop, motionOff, toast, tone } from '../secrets/fx.js';
+import { storePainter } from './bear.js';
+import { canSvg, goodSvg } from './goods-art.js';
+
+const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const el = (tag, text = '', className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// ---------- the bear ----------
+
+const canvas = /** @type {HTMLCanvasElement} */ ($('store'));
+const g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+const paint = storePainter();
+paint(g, 0, true);
+let shown = true;
+new IntersectionObserver(([e]) => (shown = e.isIntersecting)).observe(canvas);
+let clock = 0, last = -1;
+if (!motionOff())
+	loop((dt) => {
+		if (!shown) return;
+		clock += dt;
+		// 8 pictures a second are plenty for a bear.
+		const f = Math.floor(clock * 8);
+		if (f !== last) paint(g, (last = f) / 8);
+	});
+
+let inView = true;
+new IntersectionObserver(([e]) => (inView = e.isIntersecting), { threshold: 0.6 }).observe($('says'));
+/** Further down the page nobody sees his box: then it pops up on screen. */
+function say(/** @type {string} */ text) {
+	$('says').textContent = text;
+	if (!inView) toast(`🐻 ${text}`, 5000, '#ffc928');
+}
+const HELLO = [
+	'Hey, welcome in. Take your time. I’ve got nowhere to be until about March.',
+	'Oh, hey. A customer. Don’t mind the beer, it’s mostly water.',
+	'Welcome to Ye Olde Shoppe. The extra letters are free.',
+	'Come on in. Look with your eyes, buy with your gold.',
+];
+const POOR = [
+	'That’s more gold than you’ve got, friend. Games pay. Losing pays too, just less.',
+	'I’d love to, but the rent on this shoppe is very olde and very real.',
+	'You’re a little short. On gold, I mean.',
+];
+const SODA = [
+	'Good choice. Four cans, still cold, mostly.',
+	'Oh, that one. That one’s a whole thing.',
+	'I had one of those once and saw my grandmother. In a good way.',
+	'Four for you. I counted twice.',
+];
+const LINES = {
+	token: 'One golden token. The labyrinth says hi. Well, it hums.',
+	foot: 'It does nothing. It didn’t do much for the rabbit either.',
+	rocks: 'Oh man, you get it. You GET it. Look at them!',
+	brick: 'Careful where you drop that. The floor’s not insured.',
+	razor: 'Hang up on somebody with it. You’ll see. Nothing’s ever felt that good.',
+	walk: 'It turns itself on whenever it wants to. I’d call it broken, but I can’t prove it.',
+	gem: 'You... okay. Wow. Okay. It really does nothing, I want that on the record.',
+};
+const SURE = 'That’s the house brand. I make it in the back. I’m legally a bear, so I have to warn you: don’t. Press it again if you mean it.';
+
+// ---------- the shelves ----------
+
+let warned = false;
+/** Draws what can have changed: the purse, and what the buttons say. */
+let refresh = () => {};
+
+/** @param {string} list @param {{ art: string, name: string, lines: [string, string][], label: () => [string, boolean], buy: () => void }} o */
+function put(list, o) {
+	const li = document.createElement('li');
+	li.innerHTML = o.art;
+	const text = document.createElement('div');
+	text.append(el('h3', o.name), ...o.lines.map(([t, c]) => el('p', t, c)));
+	const b = /** @type {HTMLButtonElement} */ (el('button'));
+	b.type = 'button';
+	b.addEventListener('click', () => {
+		if (b.getAttribute('aria-disabled') === 'true') return;
+		o.buy();
+		refresh();
+	});
+	li.append(text, b);
+	$(list).append(li);
+	const before = refresh;
+	refresh = () => {
+		before();
+		const [label, off] = o.label();
+		b.textContent = label;
+		b.setAttribute('aria-disabled', String(off));
+		b.setAttribute('aria-label', `${o.name}: ${label}`);
+	};
+}
+const paid = (line) => {
+	say(line);
+	[880, 1175, 1568].forEach((freq, i) => tone({ freq, at: i * 0.07, dur: 0.12, type: 'square', vol: 0.05 }));
+};
+const poor = () => {
+	say(pick(POOR));
+	tone({ freq: 180, to: 120, dur: 0.2, vol: 0.06 });
+};
+
+/** What the bear has told this visitor so far, so that nobody has to write it down. */
+function showTold() {
+	const ids = told();
+	$('told').hidden = !ids.length;
+	const ul = document.createElement('ul');
+	for (const id of ids) {
+		const li = document.createElement('li');
+		if (CHEAT_INFO[id]) {
+			const code = document.createElement('code');
+			code.append(...codeButtons(CHEAT_INFO[id][0]));
+			li.append(code, ` (${CHEAT_INFO[id][1]})`);
+		} else li.textContent = SECRET_INFO[id] ?? id;
+		ul.append(li);
+	}
+	$('told').replaceChildren(el('h2', 'What the bear told you'), ul);
+}
+
+if (!storeOpen()) {
+	$('closed').hidden = false;
+	say('Sorry, friend, I can’t let you touch anything without gold. Bear rules.');
+} else {
+	$('open').hidden = false;
+	$('purse-icon').innerHTML = goodSvg('purse');
+	say(pick(HELLO));
+	showTold();
+	refresh = () => ($('gold').textContent = goldText(gold()));
+
+	const day = today();
+	for (const s of [...shelf(day), COLA])
+		put('sodas', {
+			art: canSvg(s.colors),
+			name: s.name,
+			lines: [[`From ${s.from}. ${s.flavor[0].toUpperCase()}${s.flavor.slice(1)}.`, ''], [BUFFS[s.buff] ? `${s.buff}: ${BUFFS[s.buff]}` : `${s.buff}.`, 'buff']],
+			label: () => [`${s.price} gold for 4${cans()[s.id] ? ` (you have ${cans()[s.id]})` : ''}`, false],
+			buy: () => {
+				if (s === COLA && !warned && gold() >= s.price) {
+					warned = true;
+					return say(SURE);
+				}
+				if (!buySoda(s.id)) return poor();
+				paid(s === COLA ? 'I warned you. I want everybody to remember that I warned you.' : pick(SODA));
+			},
+		});
+
+	for (const x of GOODS) {
+		const kind = /** @type {const} */ ({ hint: 'secret', code: 'cheat' })[x.id];
+		const out = () => (kind ? !newOne(kind, told()) : x.id === 'token' ? !tokensLeft() : carries(x.id));
+		put('goods', {
+			art: goodSvg(/** @type {any} */ (x.id)),
+			name: x.name,
+			lines: [[x.text, ''], ...(x.id === 'token' ? /** @type {[string, string][]} */ ([['Five a day, then I’m out.', '']]) : [])],
+			label: () => {
+				if (out()) return [x.once ? 'Yours already' : kind ? 'You know them all' : 'Sold out until tomorrow', true];
+				return [`${goldText(x.price)} gold${x.id === 'token' ? ` (${tokensLeft()} left today)` : ''}`, false];
+			},
+			buy: () => {
+				if (!kind) {
+					const wrong = buyGood(x.id);
+					if (wrong === 'poor') return poor();
+					if (!wrong) paid(LINES[x.id]);
+					return;
+				}
+				const id = newOne(kind, told());
+				if (!id) return;
+				if (!spend(x.price)) return poor();
+				tell(id);
+				paid('Come closer. Closer. Okay, not that close. I wrote it down for you, right down here.');
+				showTold();
+			},
+		});
+	}
+	refresh();
+	// Another tab, or a new day.
+	addEventListener('storage', () => (refresh(), showTold()));
+	document.addEventListener('visibilitychange', () => {
+		if (document.hidden) return;
+		if (today() !== day) location.reload();
+		else refresh();
+	});
+}
