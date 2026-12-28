@@ -27,6 +27,15 @@ const duds = [
 		<h1 class="roll-sr-only">Channel 3</h1>
 		<div class="set">
 			<div class="room" aria-hidden="true"><i class="room__back"></i><i class="room__side"></i><i class="room__side room__side--right"></i><i class="room__floor"></i></div>
+			<svg class="antenna" viewBox="0 0 240 88" aria-hidden="true">
+				<path class="antenna__rod" d="M112 76L34 10M128 76L196 6" />
+				<path class="antenna__shine" d="M111 74L34 9M129 74L196 5" />
+				<circle cx="34" cy="10" r="4" fill="#d8d4cc" />
+				<path d="M186 4l8 -4l10 5l3 9l-8 8l-11 3l-7 -9z" fill="#c9ced4" />
+				<path d="M190 6l6 3l-5 5l9 -2l-3 8M199 5l4 6" fill="none" stroke="#7f8890" stroke-width="1.5" />
+				<path d="M92 88q2 -17 28 -17t28 17z" fill="#1d1815" stroke="#0c0908" stroke-width="2" />
+				<path d="M103 78q8 -4 17 -4" fill="none" stroke="#6b6058" stroke-width="2" />
+			</svg>
 			<div class="tv">
 			<div class="tv__glass"><canvas id="den-screen" width="128" height="96" role="img" aria-label="A TV that shows a bit of every game"></canvas></div>
 			<div class="tv__side" aria-hidden="true">
@@ -77,7 +86,7 @@ const duds = [
 		flex-direction: column;
 		align-items: center;
 		min-height: 100svh;
-		padding: 28px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+		padding: 18px 16px calc(84px + env(safe-area-inset-bottom, 0px));
 		overflow: hidden;
 		color: #fbeed3;
 		font: 1.35rem/1.2 'VT323', monospace;
@@ -93,6 +102,25 @@ const duds = [
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
+	}
+
+	/* Rabbit ears. The tinfoil helps. */
+	.antenna {
+		width: min(62%, 240px);
+		margin-bottom: -4px;
+	}
+
+	.antenna__rod,
+	.antenna__shine {
+		fill: none;
+		stroke: #6f6a64;
+		stroke-width: 5;
+		stroke-linecap: round;
+	}
+
+	.antenna__shine {
+		stroke: #d8d4cc;
+		stroke-width: 1.5;
 	}
 
 	/* A box, seen from inside. Its bottom edge is where the back wall meets the floor. */
@@ -113,6 +141,7 @@ const duds = [
 	.room i {
 		position: absolute;
 		display: block;
+		image-rendering: pixelated;
 	}
 
 	.room__back,
@@ -120,7 +149,10 @@ const duds = [
 		border-bottom: 16px solid #3b2a1c;
 		background:
 			linear-gradient(transparent 60%, rgb(12 7 3 / 0.5)),
-			url('../images/den-wallpaper.svg') 50% 100% / 380px;
+			/* A picture hung here for years. And the roof leaked once. */
+			linear-gradient(rgb(222 196 150 / 0.17), rgb(222 196 150 / 0.17)) calc(50% + 385px) calc(100% - 170px) / 116px 150px no-repeat,
+			url('../images/den-leak.png') calc(50% - 390px) calc(100% - 215px) / 240px no-repeat,
+			url('../images/den-wallpaper.png') 50% 100% / 288px;
 	}
 
 	.room__back {
@@ -135,7 +167,7 @@ const duds = [
 		width: var(--deep);
 		background:
 			linear-gradient(90deg, rgb(12 7 3 / 0.62), rgb(12 7 3 / 0.3) 40%),
-			url('../images/den-wallpaper.svg') 0 100% / 380px;
+			url('../images/den-wallpaper.png') 0 100% / 288px;
 		transform: rotateY(-90deg);
 		transform-origin: 0 50%;
 	}
@@ -147,20 +179,35 @@ const duds = [
 		transform-origin: 100% 50%;
 		background:
 			linear-gradient(270deg, rgb(12 7 3 / 0.62), rgb(12 7 3 / 0.3) 40%),
-			url('../images/den-wallpaper.svg') 100% 100% / 380px;
+			url('../images/den-wallpaper.png') 100% 100% / 288px;
 	}
 
+	/* Twice as wide and half as big, so the pile stays sharp up close. Its height is real depth. */
 	.room__floor {
 		top: 100%;
 		left: 0;
-		width: 100%;
+		width: 200%;
 		height: var(--deep);
 		background:
-			radial-gradient(ellipse 34% 26% at 50% 12%, rgb(150 200 220 / 0.22), transparent),
-			linear-gradient(rgb(8 8 14 / 0.6), rgb(8 8 14 / 0.12) 45%),
-			url('../images/den-carpet.svg') 50% 0 / 170px;
-		transform: rotateX(90deg);
-		transform-origin: 50% 0;
+			radial-gradient(ellipse 34% 40% at 50% 14%, rgb(150 200 220 / 0.18), transparent),
+			linear-gradient(rgb(8 8 14 / 0.55), rgb(8 8 14 / 0.1) 70%),
+			url('../images/den-stain.png') calc(50% + 440px) 375px / 230px no-repeat,
+			/* Where everybody sits. */
+			radial-gradient(ellipse 480px 170px at 50% 430px, rgb(140 136 126 / 0.3), transparent),
+			url('../images/den-carpet.png') 50% 0 / 768px;
+		transform: scale(0.5) rotateX(90deg);
+		transform-origin: 0 0;
+		will-change: transform;
+	}
+
+	.antenna,
+	.tv,
+	.cable,
+	.box,
+	.den__say,
+	.shelf {
+		position: relative;
+		z-index: 1;
 	}
 
 	/* A low cabinet: the top, two doors, short legs. */
@@ -428,7 +475,7 @@ const duds = [
 
 	@media (max-width: 500px) {
 		.den {
-			padding-top: 84px;
+			padding-top: 34px;
 		}
 
 		.tv {
