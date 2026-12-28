@@ -9,7 +9,7 @@
 
 import dice from '../../images/dice.svg?raw';
 import { hasD20 } from '../../lib/d20.js';
-import { found } from '../../lib/roll-progress.js';
+import { readProgress } from '../../lib/roll-progress.js';
 import { gameBySlug } from '../../lib/games.js';
 import { bySlug } from '../../lib/rolls.js';
 
@@ -79,7 +79,9 @@ const make = (/** @type {string} */ tag, /** @type {string} */ text, className =
 /** What the list shows, made anew each time it opens. */
 function contents() {
 	const here = location.pathname.replace(/^\/|\.html$/g, '');
-	const seen = found();
+	const { seen: pages, games } = readProgress();
+	// The newest first: the list is longer than its box. Then the games without a side of the die.
+	const seen = [...new Set([...pages.reverse(), ...games.reverse()])];
 	const list = document.createElement('ul');
 	for (const slug of seen) {
 		const a = Object.assign(make('a', (bySlug[slug] ?? gameBySlug[slug]).title), { href: `/${slug}.html` });
