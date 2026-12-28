@@ -28,6 +28,8 @@ const DAY = 864e5;
 const OLD_TABS_UNTIL = import.meta.env?.DEV ? 0 : RELEASED + 7 * DAY;
 /** Adventure files saved after this have to be signed. */
 export const FILES_BEFORE = RELEASED + 7 * DAY;
+/** A browser can bring a whole tab back weeks later: its values from before are dropped, but not punished. */
+const OLD_SESSIONS_UNTIL = import.meta.env?.DEV ? 0 : RELEASED + 30 * DAY;
 const PROGRESS_UNTIL = RELEASED + 30 * DAY; // the site forgets everything after 30 days anyway (Keep.astro)
 export const ADVENTURE_UNTIL = RELEASED + 90 * DAY;
 /** Until when progress from before is taken over. @param {string} key */
@@ -94,7 +96,7 @@ function open(key, raw) {
 
 let full = false;
 
-/** This browser's id; '' when there is no room to store one (then nothing is signed, and nobody is caught). */
+/** This browser's id; '' when there is no room to store one (then nothing is signed, and nobody is caught for a missing signature). */
 function browser() {
 	const id = localStorage.getItem(ID);
 	if (id && /^[a-z0-9]{8}$/.test(id)) return id;
@@ -124,8 +126,8 @@ function welcome() {
 
 // ---------------------------------------------------------------- the stores
 
-/** @param {() => Storage} box */
-function store(box) {
+/** @param {() => Storage} box @param {number} [quietUntil] until then a value without a signature is dropped without a word */
+function store(box, quietUntil = 0) {
 	/** What was checked before. @type {Map<string, { raw: string, id: string, value: string }>} */
 	const checked = new Map();
 	const self = {
@@ -151,7 +153,7 @@ function store(box) {
 				return value;
 			}
 			box().removeItem(key);
-			if (typeof is !== 'object') catchCheater(key);
+			if (is === 'wrong' || (is === 'unsigned' && Date.now() >= quietUntil)) catchCheater(key);
 			return null;
 		},
 		/** @param {string} key @param {string} value */
@@ -168,7 +170,7 @@ function store(box) {
 /** Instead of localStorage, for everything in KEYS. */
 export const vault = store(() => localStorage);
 /** Instead of sessionStorage, for everything in TAB_KEYS. */
-export const tabVault = store(() => sessionStorage);
+export const tabVault = store(() => sessionStorage, OLD_SESSIONS_UNTIL);
 
 /** Looks at everything, so that a change is noticed even if nothing on this page uses it. */
 function inspect() {

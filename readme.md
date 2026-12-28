@@ -326,13 +326,17 @@ ones. Never use `localStorage` directly for a key in `KEYS` there: that counts a
   storage, and progress from before the signatures. That is signed on the first visit, until 30 days
   after `RELEASED` in `vault.js` (the adventure and its files: 90 days). For the first 7 days a value
   without any signature is accepted at any time, because a tab may still run the old site; a changed
-  value with a signature is caught from day one. In development there are no 7 days.
+  value with a signature is caught from day one. In development there are no 7 days. Values signed for
+  another id are taken over until day 30 (adventure: 90), then dropped without punishment; so are
+  unsigned `sessionStorage` values from day 7 to 30 (a restored tab).
 - **`RELEASED` has to be the day this goes live**, and has to move if the site is ever rolled back to
   a version from before the signatures and forward again.
-- **Adventure files** have their own `seal`, without the browser's id, so they open in another browser.
+- **Adventure files** have their own `seal`, without the browser's id, so they open in another browser. One
+  without a seal needs a `saved` date before day 7.
 - **The clock** (`lib/clock.js`): use `now()` instead of `Date.now()` for cooldowns and everything
   that runs out. It never goes back. A clock set forward can't be noticed.
-- **Not caught on purpose:** putting back an older value with its own signature, and whoever reads
+- **Not caught on purpose:** putting back an older value with its own signature, setting the
+  computer's clock back to the first weeks after `RELEASED`, and whoever reads
   the code and makes a signature. There is no server, so it can't be airtight.
 
 ## Cheat codes
