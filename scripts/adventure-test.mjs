@@ -350,6 +350,10 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 		assert.equal(errands(g).length, 11);
 		for (const e of errands(g)) assert.ok(e.name && e.next.length > 20 && !/undefined|null/.test(e.next), e.next);
 	}
+	const next = (at, f) => errands({ ...g, at, flags: f, quests: { miri: 'open', mango: 'open' } }).map((e) => e.next).join(' ');
+	assert.doesNotMatch(next('kapa', { mushrooms: true }), /Miri/, 'no name before you have met her');
+	assert.match(next('kapa', { mushrooms: true, metMiri: true }), /mushrooms.*boats leave from Kapa/);
+	assert.doesNotMatch(next('nublada', {}), /Kapa/, 'already on the island');
 	g.parcel = { to: 'zissou', what: 0, pay: 95 };
 	assert.equal(errands(g)[0].next, 'You’re carrying a box that ticks. Bring it to Port Zissou for 95 gold.');
 	G.finish(g, 'fire');

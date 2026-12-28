@@ -800,7 +800,7 @@ There’s a tag around her neck. MANGO, it says.`,
 		{ t: 'Attack while she can’t move', to: 'mango.attack' },
 	],
 });
-scene('mango.bite', { title: 'The raptor pen', enter: (g) => hurt(g, 30), text: 'She bites you. It’s a small bite, though. It’s more of a comma than a period.\n\nThen she goes completely still again and looks at the wire, and then at you, and you get the impression that it was a question.', options: [{ t: 'Cut the wire anyway', to: 'mango.free' }, { t: 'That’s enough. Attack', to: 'mango.attack' }] });
+scene('mango.bite', { title: 'The raptor pen', enter: (g) => hurt(g, 20), text: 'She bites you. It’s a small bite, though. It’s more of a comma than a period.\n\nThen she goes completely still again and looks at the wire, and then at you, and you get the impression that it was a question.', options: [{ t: 'Cut the wire anyway', to: 'mango.free' }, { t: 'That’s enough. Attack', to: 'mango.attack' }] });
 const joined = (g) => {
 	give(g, 'mango');
 	finish(g, 'mango');

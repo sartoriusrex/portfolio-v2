@@ -9,9 +9,11 @@ export const NEXT = {
 	fire: () => 'Help put out the fire in the old town of Port Nakatomi.',
 	donut: (g) => (g.flags.donutbag ? 'You’re carrying Donut. Bring her to the Lazy Duck Inn in Port Nakatomi.' : 'Find the innkeeper’s cat. She was last seen in Port Nakatomi.'),
 	miri: (g) => {
+		// The mushrooms can be picked before anybody knows about her.
+		if (!g.flags.metMiri) return 'Find out what’s biting people in Stars Hollow at night.';
 		if (g.flags.mushrooms) return 'You’re carrying the special mushrooms. Bring them to Miri, in the last house in Stars Hollow.';
 		if (g.flags.miriPromise) return 'You promised Miri special mushrooms. They grow in the Swamp of Sadness.';
-		return g.flags.metMiri ? 'Decide what to do about Miri, in the last house in Stars Hollow.' : 'Find out what’s biting people in Stars Hollow at night.';
+		return 'Decide what to do about Miri, in the last house in Stars Hollow.';
 	},
 	wedding: () => 'Prince Mastro is waiting for you at Bodhi Beach.',
 	gang: (g) => {
@@ -19,7 +21,7 @@ export const NEXT = {
 		return left.join(' ') || 'All three are on their way home. Look in on Mikey in Shermer.';
 	},
 	willy: (g) => (g.flags.willyIn ? 'The way down is under the restaurant in Goondock Cove.' : 'Talk to the children in the attic in Goondock Cove.'),
-	mango: () => 'There’s somebody on Isla Nublada who needs help. The boats leave from Kapa.',
+	mango: (g) => (g.at === 'nublada' ? 'Find out what’s left on Isla Nublada, and get off it again.' : 'Go back to Isla Nublada. The boats leave from Kapa.'),
 	boys: (g) => (g.flags.boysHunt ? `Go to the hotel in Santa Casper.${g.flags.boysArmed ? '' : ' The brothers in the comic book store can help you prepare.'}` : 'Be on the boardwalk of Santa Casper when the lamps go on.'),
 	shark: () => 'Go to sea with the captain in Port Zissou.',
 	trees: (g) => (g.flags.treesUp ? 'Stop the machine in the old wood above Endor Hollow.' : 'Find out what’s in the forest at Endor Hollow.'),
