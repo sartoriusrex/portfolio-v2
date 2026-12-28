@@ -40,7 +40,7 @@ const BLOOD = '#B3001B';
 const BLOOD_LIGHT = '#FF2A2A';
 const BLOOD_DARK = '#6E0012';
 const NIGHT_CRITTER = '#5E1530';
-const NIGHT_EYES = '#FF1A1A';
+const NIGHT_EYES = '#FF2020'; // not in LIGHT_INK: they glow on the dark bugs in both themes
 const FLOOR_Y = H - 7; // where drips land, just above the dotted ground line
 const MAX_DRIPS = 6;
 const MAX_SPLASHES = 40;
@@ -49,6 +49,30 @@ const DAY_LABEL =
 	'Arcade game: a rotating pixel-art 20-sided die in bright neon colors, with little pixel bugs crawling past. Click the bugs, or press Enter to hit the one closest to the middle. The high score is 91,988.';
 const NIGHT_LABEL =
 	"It's after midnight. The arcade is not itself. The pixel 20-sided die glows blood red and drips onto the floor, red stars crawl past and the bugs have glowing red eyes. Click them, or press Enter to hit the one closest to the middle. The high score is 91,988.";
+
+// Light mode: everything below is written in the dark colors, and ink() swaps them as they
+// are painted. What is not in the list looks fine on both.
+const LIGHT_INK = {
+	'#05050C': '#FFFDF6', // the screen, the same as --arcade-bg (hero.scss, Hero.astro)
+	[NIGHT_BG]: '#FFEFEA',
+	'#FFFFFF': '#1E0A3C',
+	'#00FFFF': '#006C7A',
+	'#FF3CF0': '#B8006B',
+	'#FFF700': '#8A5A00',
+	'#39FF14': '#0A6B30',
+	'#FF9500': '#B34000',
+	'#7A8CFF': '#3634B0',
+	'#FFC928': '#9A6200',
+	'#9FFFFF': '#006C7A',
+	'#FFB3F7': '#B8006B',
+	'#FF1A1A': '#C40012',
+	'#FF4D4D': '#A80F24',
+	'#FF2A2A': '#BE0A26',
+	'#FFB3B3': '#4A0010',
+};
+let light = false;
+const ink = (color) => (light && LIGHT_INK[color]) || color;
+const themeIsLight = () => document.documentElement.classList.contains('light');
 
 const canvas = document.getElementById('arcade-screen');
 const ctx = canvas.getContext('2d');
@@ -103,7 +127,7 @@ function project(angleX, angleY, angleZ) {
 // ---------- pixel helpers ----------
 
 function px(x, y, color) {
-	ctx.fillStyle = color;
+	ctx.fillStyle = ink(color);
 	ctx.fillRect(x | 0, y | 0, 1, 1);
 }
 
@@ -115,7 +139,7 @@ function line(x0, y0, x1, y1, color, dotted) {
 	const sy = y0 < y1 ? 1 : -1;
 	let err = dx + dy;
 	let n = 0;
-	ctx.fillStyle = color;
+	ctx.fillStyle = ink(color);
 	for (;;) {
 		if (!dotted || n % 2 === 0) ctx.fillRect(x0, y0, 1, 1);
 		if (x0 === x1 && y0 === y1) break;
@@ -127,7 +151,7 @@ function line(x0, y0, x1, y1, color, dotted) {
 }
 
 function sprite(rows, x, y, color, scale = 1) {
-	ctx.fillStyle = color;
+	ctx.fillStyle = ink(color);
 	rows.forEach((row, ry) => {
 		for (let rx = 0; rx < row.length; rx++) {
 			if (row[rx] === '1') ctx.fillRect((x + rx * scale) | 0, (y + ry * scale) | 0, scale, scale);
@@ -340,9 +364,11 @@ setInterval(() => {
 // ---------- drawing ----------
 
 function draw() {
-	ctx.fillStyle = night ? NIGHT_BG : '#05050C';
+	light = themeIsLight();
+	ctx.fillStyle = ink(night ? NIGHT_BG : '#05050C');
 	ctx.fillRect(0, 0, W, H);
 
+	ctx.globalAlpha = light ? 0.55 : 1; // dark specks on a pale screen are louder than stars
 	stars.forEach((s, i) => {
 		if (night) {
 			// slow, uneven twinkle: each star goes dark for a while now and then
@@ -354,6 +380,8 @@ function draw() {
 		if ((frame + s.x) % 47 < 1) return;
 		px(s.x, s.y, s.color);
 	});
+
+	ctx.globalAlpha = 1;
 
 	// pixel ground line with a moving dash, very 1983
 	for (let x = 0; x < W; x++) {
@@ -368,13 +396,19 @@ function draw() {
 		const q = points[b];
 		const back = (p.z + q.z) / 2 > 0.2;
 		const color = palette[(i + shift) % palette.length];
-		line(p.x, p.y, q.x, q.y, back ? color + '88' : color, back);
+		line(p.x, p.y, q.x, q.y, back ? ink(color) + (light ? 'BB' : '88') : color, back);
+		// dark lines on a pale screen look thinner than glowing ones: two pixels wide
+		if (light && !back) {
+			const flat = Math.abs(p.x - q.x) > Math.abs(p.y - q.y);
+			const [ox, oy] = flat ? [0, 1] : [1, 0];
+			line(p.x + ox, p.y + oy, q.x + ox, q.y + oy, color, false);
+		}
 	});
 
 	// blinking 2x2 corner pixels on the near side
 	points.forEach((p, i) => {
 		if (p.z < 0 && (frame + i * 3) % 20 < 14) {
-			ctx.fillStyle = night ? '#FFB3B3' : '#FFFFFF';
+			ctx.fillStyle = ink(night ? '#FFB3B3' : '#FFFFFF');
 			ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
 		}
 	});
@@ -613,6 +647,10 @@ new IntersectionObserver(([entry]) => {
 }).observe(canvas);
 
 document.addEventListener('motionchange', () => (motionIsOff() ? draw() : start()));
+// Light or dark was switched while the picture stands still.
+new MutationObserver(() => {
+	if (!running && light !== themeIsLight()) draw();
+}).observe(document.documentElement, { attributeFilter: ['class'] });
 
 if (forcedNight === '1' || forcedNight === '0') setNight(forcedNight === '1');
 else checkClock();

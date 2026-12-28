@@ -51,11 +51,10 @@
 	--paper-half: #ebe3cf80;
 }
 
-// Always dark, in both themes: the arcade, the wizard's night, and whatever the
-// scripts lay over the page (effects, pop-ups, terminal mode).
-.container--wizard,
+// Always dark, in both themes: whatever the scripts lay over the page (effects,
+// pop-ups, terminal mode).
 .roll-hint,
-body > :not(header, main, footer, .skip-link) {
+body > :not(header, main, footer, .skip-link, .container--hero) {
 	@include dark-colors;
 }
 

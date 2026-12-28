@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "monitor" as *;
 
 // The About page's ASCII night scene (src/lib/wizard-scene.js builds the
 // grid; src/scripts/about-scene.js blinks the eyes). Everything sits on one
@@ -7,8 +8,90 @@
 //
 // Everything is nested under .about-me so it outweighs `.about-me *`.
 
-$sky: #0b0420;
 $scene-cols: 80; // COLS in wizard-scene.js
+
+.about-me .container--wizard {
+	--sky: #0b0420;
+	--frame-glow: #{$bright-pink};
+	--cloud: #{$gray};
+	--star-1: #{$white};
+	--star-2: #9FFFFF;
+	--star-3: #FFB3F7;
+	--moon: #FFF3B0;
+	--moon-glow: rgba(245, 211, 0, .7);
+	--crater: #D9B84A;
+	--far: #7A8CFF;
+	--snow: #{$white};
+	--near: #8752E0;
+	--rock: #3E2A78;
+	--forest: #0E7F6C;
+	--grass: #0F8A74;
+	--pine: #{$pastel-green};
+	--trunk: #B07A1C;
+	--bank: #4F5FD6;
+	--water-1: #{$bright-blue};
+	--water-2: #7A8CFF;
+	--water-3: #FFF3B0;
+	--wizard: #{$bright-green};
+	--wizard-glow: #{$bright-green};
+	--magic: #{$bright-yellow};
+	--magic-glow: #{$bright-yellow};
+	--orb-full: #FFFFFF;
+	--rabbit: #{$white};
+	--rabbit-glow: rgba(254, 254, 254, .6);
+	--fire: #FF9500;
+	--fire-start: #FFF700;
+	--fire-pink: #FF3CF0;
+	--fire-glow: #FF3CF0;
+	--fire-glow-far: #FFF700;
+	--eye: #FF1A1A;
+	--eye-hover: #FF6B6B;
+	--eye-glow: #FF1A1A;
+	--eye-glow-far: #B3001B;
+	--eye-size: 1;
+}
+
+// Light mode: the same scene at first light, in ink on pale lilac,
+// on an old monitor (_monitor.scss, included at the end of this file).
+html.light .about-me .container--wizard {
+	--sky: #ECE6F3;
+	--cloud: #746C8C;
+	--star-1: #8A7FB5;
+	--star-2: #4A9AA6;
+	--star-3: #C86AA6;
+	--moon: #9A6A00;
+	--moon-glow: rgba(245, 190, 0, .45);
+	--crater: #B98A2E;
+	--far: #7C82CC;
+	--snow: #5A5F9E;
+	--near: #7A4CC4;
+	--rock: #B9AEDB;
+	--forest: #3C8F7F;
+	--grass: #4E9C86;
+	--pine: #0B6E5A;
+	--trunk: #80560F;
+	--bank: #4F5FD6;
+	--water-1: #00818F;
+	--water-2: #6470D0;
+	--water-3: #B07C00;
+	--wizard: #33135C;
+	--wizard-glow: transparent;
+	--magic: #B0125B;
+	--magic-glow: rgba(254, 83, 187, .5);
+	--orb-full: #D9480F;
+	--rabbit: #5C5470;
+	--rabbit-glow: #FFFFFF;
+	--fire: #D9480F;
+	--fire-start: #C27C00;
+	--fire-pink: #D01C86;
+	--fire-glow: rgba(255, 149, 0, .6);
+	--fire-glow-far: rgba(255, 200, 0, .6);
+	--eye: #000000;
+	--eye-hover: #B0125B;
+	--eye-glow: transparent;
+	--eye-glow-far: transparent;
+	--eye-size: .65;
+}
 
 .about-me {
     .container--wizard {
@@ -22,14 +105,14 @@ $scene-cols: 80; // COLS in wizard-scene.js
         margin: 1rem 0 2rem;
         padding: .5rem;
         overflow: hidden;
-        background-color: $sky;
+        background-color: var(--sky);
         border: .25rem solid $about-magenta;
         border-radius: $radius;
         box-shadow: -.2rem -.1rem 0 $pastel-dark-blue,
             -.4rem -.2rem 0 $pastel-green,
             -.6rem -.3rem 0 $pastel-orange,
             -.8rem -.4rem 0 $pastel-yellow,
-            0 0 2rem .1rem $line-pink;
+            0 0 2rem .1rem var(--frame-glow);
 
         @media (min-width: 40rem) {
             padding: 1rem 1.25rem;
@@ -69,13 +152,13 @@ $scene-cols: 80; // COLS in wizard-scene.js
     }
 
     .ascii-scene {
-        color: $gray;
+        color: var(--cloud);
     }
 
     // ---- sky
-    .s1 { color: $white; }
-    .s2 { color: #9FFFFF; }
-    .s3 { color: #FFB3F7; }
+    .s1 { color: var(--star-1); }
+    .s2 { color: var(--star-2); }
+    .s3 { color: var(--star-3); }
 
     .tw0 { animation: twinkle 3.3s step-end infinite; }
     .tw1 { animation: twinkle 4.7s step-end -1.2s infinite; }
@@ -84,27 +167,27 @@ $scene-cols: 80; // COLS in wizard-scene.js
     .tw4 { animation: twinkle 2.6s step-end -1.9s infinite; }
 
     .mo {
-        color: #FFF3B0;
-        text-shadow: 0 0 .5em rgba(245, 211, 0, .7);
+        color: var(--moon);
+        text-shadow: 0 0 .5em var(--moon-glow);
     }
 
-    .mc { color: #D9B84A; }
+    .mc { color: var(--crater); }
 
     // ---- land
-    .mf { color: #7A8CFF; }
-    .sn { color: $white; }
-    .mn { color: #8752E0; }
-    .mt { color: #3E2A78; }
-    .fo { color: #0E7F6C; }
-    .gr { color: #0F8A74; }
-    .tr { color: $pastel-green; }
-    .tk { color: #B07A1C; }
-    .bk { color: #4F5FD6; }
+    .mf { color: var(--far); }
+    .sn { color: var(--snow); }
+    .mn { color: var(--near); }
+    .mt { color: var(--rock); }
+    .fo { color: var(--forest); }
+    .gr { color: var(--grass); }
+    .tr { color: var(--pine); }
+    .tk { color: var(--trunk); }
+    .bk { color: var(--bank); }
 
     // ---- water: each strip slides left one column per step
-    .w1 { color: $neon-blue; }
-    .w2 { color: #7A8CFF; }
-    .w3 { color: #FFF3B0; }
+    .w1 { color: var(--water-1); }
+    .w2 { color: var(--water-2); }
+    .w3 { color: var(--water-3); }
 
     .flow {
         display: inline-block;
@@ -125,22 +208,22 @@ $scene-cols: 80; // COLS in wizard-scene.js
 
     // ---- the wizard: the brightest thing on the screen
     .wz {
-        color: $neon-green;
-        text-shadow: 0 0 .3rem $line-green;
+        color: var(--wizard);
+        text-shadow: 0 0 .3rem var(--wizard-glow);
     }
 
     .wz-st {
-        color: $neon-yellow;
-        text-shadow: 0 0 .3rem $line-yellow;
+        color: var(--magic);
+        text-shadow: 0 0 .3rem var(--magic-glow);
     }
 
     .rb {
-        color: $white;
-        text-shadow: 0 0 .25em rgba(254, 254, 254, .6);
+        color: var(--rabbit);
+        text-shadow: 0 0 .25em var(--rabbit-glow);
     }
 
     .orb {
-        color: $neon-yellow;
+        color: var(--magic);
         animation: orb-charge 2.4s steps(1) infinite;
     }
 
@@ -149,19 +232,19 @@ $scene-cols: 80; // COLS in wizard-scene.js
         position: absolute;
         top: calc(var(--cloud-row) * 1.15em);
         left: 0;
-        color: $gray;
+        color: var(--cloud);
         will-change: transform;
         animation: cloud-drift 90s linear -52s infinite;
 
-        .cl { background-color: $sky; }
+        .cl { background-color: var(--sky); }
     }
 
     .ascii-fireball {
         position: absolute;
         top: calc((var(--orb-row) - 1) * 1.15em);
         left: calc((var(--orb-col) + 3) * 1ch);
-        color: #FF9500;
-        text-shadow: 0 0 .4rem #FF3CF0, 0 0 .8rem #FFF700;
+        color: var(--fire);
+        text-shadow: 0 0 .4rem var(--fire-glow), 0 0 .8rem var(--fire-glow-far);
         transform-origin: left center;
         animation: fireball 2.4s linear infinite;
     }
@@ -181,7 +264,7 @@ $scene-cols: 80; // COLS in wizard-scene.js
         font: inherit;
         line-height: 1.15;
         white-space: pre;
-        color: #FF1A1A;
+        color: var(--eye);
         cursor: pointer;
 
         // a 44px tap target around the tiny eyes
@@ -196,7 +279,7 @@ $scene-cols: 80; // COLS in wizard-scene.js
         }
 
         &:hover .eye {
-            color: #FF6B6B;
+            color: var(--eye-hover);
         }
 
         // keyboard focus gets the site's ring; a mouse click or tap shouldn't
@@ -268,9 +351,10 @@ $scene-cols: 80; // COLS in wizard-scene.js
 
     .eye {
         display: inline-block;
-        color: #FF1A1A;
+        color: var(--eye);
         font-weight: bold;
-        text-shadow: 0 0 .3em #FF1A1A, 0 0 .8em #B3001B;
+        text-shadow: 0 0 .3em var(--eye-glow), 0 0 .8em var(--eye-glow-far);
+        scale: var(--eye-size);
         transform-origin: 50% 65%;
         transition: transform .35s ease-in-out;
     }
@@ -301,27 +385,27 @@ $scene-cols: 80; // COLS in wizard-scene.js
     0% {
         opacity: 0;
         transform: translateX(-1ch) scale(.3);
-        color: #FFF700;
+        color: var(--fire-start);
     }
 
     8% {
         opacity: 1;
         transform: translateX(0) scale(.8);
-        color: #FFF700;
+        color: var(--fire-start);
     }
 
     30% {
-        color: #FF9500;
+        color: var(--fire);
     }
 
     45% {
-        color: #FF3CF0;
+        color: var(--fire-pink);
     }
 
     60% {
         opacity: 1;
         transform: translateX(12ch) scale(1.1);
-        color: #FF9500;
+        color: var(--fire);
     }
 
     66%,
@@ -334,13 +418,13 @@ $scene-cols: 80; // COLS in wizard-scene.js
 @keyframes orb-charge {
     0%,
     70% {
-        color: $neon-yellow;
-        text-shadow: 0 0 .3rem $line-yellow;
+        color: var(--magic);
+        text-shadow: 0 0 .3rem var(--magic-glow);
     }
 
     85% {
-        color: #FFFFFF;
-        text-shadow: 0 0 .8rem #FF9500, 0 0 1.2rem #FFF700;
+        color: var(--orb-full);
+        text-shadow: 0 0 .8rem var(--fire), 0 0 1.2rem var(--fire-glow-far);
     }
 }
 
@@ -368,4 +452,10 @@ $scene-cols: 80; // COLS in wizard-scene.js
 
 html.motion-off {
     @include still-scene;
+}
+
+html.light .about-me .container--wizard.container--wizard {
+	@include monitor;
+
+	position: relative;
 }

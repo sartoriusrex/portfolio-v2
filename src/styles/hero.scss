@@ -1,10 +1,29 @@
 @use "variables" as *;
+@use "monitor" as *;
 
-// A bit brighter than the rest of the site's neon.
-$arcade-cyan: #00FFFF;
-$arcade-pink: #FF3CF0;
-$arcade-yellow: #FFF700;
-$arcade-green: #39FF14;
+// Every color of the cabinet. The canvas has the same ones: scripts/hero.js.
+// Night (midnight to 4 a.m., .is-night) is set there too.
+.arcade {
+	--arcade-bg: #05050C;
+	--arcade-cyan: #00FFFF;
+	--arcade-pink: #FF3CF0;
+	--arcade-yellow: #FFF700;
+	--arcade-coin: #FFF700;
+	--arcade-hover: #39FF14;
+	--arcade-scanline: rgba(0, 0, 0, .28);
+	--arcade-glow: 0 0 0 .25rem var(--arcade-cyan), 0 0 2rem .25rem var(--arcade-pink), 0 0 4rem .5rem rgba(0, 255, 255, .35);
+	--arcade-glow-low: 0 0 0 .25rem var(--arcade-cyan), 0 0 .4rem 0 var(--arcade-pink), 0 0 .5rem 0 rgba(0, 255, 255, .1);
+}
+
+// Light mode: the same game in dark ink on a pale screen (the case: _monitor.scss).
+html.light .arcade {
+	--arcade-bg: #FFFDF6;
+	--arcade-cyan: #{$neon-blue};
+	--arcade-yellow: #{$neon-pink};
+	--arcade-coin: #{$neon-yellow};
+	--arcade-hover: #{$neon-green};
+	--arcade-scanline: rgba(90, 70, 30, .05);
+}
 
 .container--hero {
     width: 100%;
@@ -19,13 +38,10 @@ $arcade-green: #39FF14;
     position: relative;
     width: min(100%, 36rem);
     padding: .75rem;
-    background-color: #05050C;
-    border: .25rem solid $arcade-pink;
+    background-color: var(--arcade-bg);
+    border: .25rem solid var(--arcade-pink);
     border-radius: .5rem;
-    box-shadow:
-        0 0 0 .25rem $arcade-cyan,
-        0 0 2rem .25rem $arcade-pink,
-        0 0 4rem .5rem rgba(0, 255, 255, .35);
+    box-shadow: var(--arcade-glow);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -41,7 +57,7 @@ $arcade-green: #39FF14;
             to bottom,
             rgba(0, 0, 0, 0) 0,
             rgba(0, 0, 0, 0) 2px,
-            rgba(0, 0, 0, .28) 3px
+            var(--arcade-scanline) 3px
         );
     }
 }
@@ -54,10 +70,14 @@ $arcade-green: #39FF14;
     font-family: 'VT323', monospace;
     font-size: 1.4rem;
     letter-spacing: .1em;
-    color: $arcade-cyan;
+    color: var(--arcade-cyan);
+
+    span {
+        color: inherit;
+    }
 
     b {
-        color: $arcade-yellow;
+        color: var(--arcade-yellow);
         font-weight: normal;
     }
 }
@@ -76,7 +96,7 @@ $arcade-green: #39FF14;
     -webkit-tap-highlight-color: transparent;
 
     &:focus-visible {
-        outline: 2px solid $arcade-yellow;
+        outline: 2px solid var(--arcade-yellow);
         outline-offset: 2px;
     }
 }
@@ -88,9 +108,9 @@ $arcade-green: #39FF14;
     font-size: 1.6rem;
     letter-spacing: .15em;
     text-transform: uppercase;
-    color: $arcade-yellow;
+    color: var(--arcade-coin);
     background: none;
-    border: .15rem solid $arcade-yellow;
+    border: .15rem solid var(--arcade-coin);
     animation: coin-blink 1.2s steps(1) infinite;
     cursor: pointer;
     position: relative;
@@ -98,9 +118,9 @@ $arcade-green: #39FF14;
 
     &:hover,
     &:focus-visible {
-        color: #05050C;
-        background-color: $arcade-green;
-        border-color: $arcade-green;
+        color: var(--arcade-bg);
+        background-color: var(--arcade-hover);
+        border-color: var(--arcade-hover);
         animation: none;
     }
 }
@@ -122,20 +142,14 @@ $arcade-green: #39FF14;
     90.49%,
     91.75%,
     100% {
-        box-shadow:
-            0 0 0 .25rem $arcade-cyan,
-            0 0 2rem .25rem $arcade-pink,
-            0 0 4rem .5rem rgba(0, 255, 255, .35);
+        box-shadow: var(--arcade-glow);
     }
 
     88.01%,
     89.24%,
     90.5%,
     91.74% {
-        box-shadow:
-            0 0 0 .25rem $arcade-cyan,
-            0 0 .4rem 0 $arcade-pink,
-            0 0 .5rem 0 rgba(0, 255, 255, .1);
+        box-shadow: var(--arcade-glow-low);
     }
 }
 
@@ -157,4 +171,11 @@ html.motion-off {
     .arcade {
         animation: none;
     }
+}
+
+// Three times the class: it has to beat the night flicker in Hero.astro.
+html.light .container--hero .arcade.arcade.arcade {
+	@include monitor;
+
+	margin-bottom: calc(var(--chin) + var(--case) + var(--foot));
 }
