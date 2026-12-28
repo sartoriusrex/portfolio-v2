@@ -646,7 +646,7 @@ a bug 1,000, the fast golden bug 10,000, a second on the page 10. Passing HI (09
 one click brings `secrets/scenes/golden-d20.js`: dark screen, golden light, the die, one free cheat
 code (`lib/d20.js`). From then on it sits in the bottom-right corner of every main and Roll page, the
 Critical Hit page and the user directory (`secrets/smart-roll.js`) and lists the Roll pages the visitor
-has been to. Any button with `data-smart-roll` opens the same list (`smart_roll.exe` on the System alert
+has been to, the newest first. Any button with `data-smart-roll` opens the same list (`smart_roll.exe` on the System alert
 desktop). Not in the labyrinth: it would be an easy way out. `/?d20` starts one click below HI.
 
 **The seven dragon balls** (`dragon-balls`, `lib/balls.js` has the list): 1 is the "o" of "The Change
@@ -987,7 +987,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | When you… | …also update |
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
-| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade it also needs a show in `roll/sticky-carpet-tokens.js`, on the desktop an icon); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade it also needs a show in `roll/sticky-carpet-tokens.js`, on the desktop an icon); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; only if it counts towards Deus Mode (new ones don't): `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
