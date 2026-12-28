@@ -25,6 +25,7 @@
 // Soda from Ye Olde Shoppe calms him down (goat-cans.js, lib/goat-pal.js). Once he's a friend he
 // doesn't scream anymore: he nods, and hands over the die.
 
+import { vault } from '../../lib/vault.js';
 import dice from '../../images/dice.svg?raw';
 import { goatAppears, MAX_RAGE } from '../../lib/goat-pal.js';
 import { goatCans } from './goat-cans.js';
@@ -101,8 +102,8 @@ const TALLY = [
 function sighting() {
 	let count = 1;
 	try {
-		count = (Number(localStorage.getItem(SIGHTINGS_KEY)) || 0) + 1;
-		localStorage.setItem(SIGHTINGS_KEY, String(count));
+		count = (Number(vault.getItem(SIGHTINGS_KEY)) || 0) + 1;
+		vault.setItem(SIGHTINGS_KEY, String(count));
 	} catch {}
 	const { rage, given, friend } = goatAppears(count);
 	return { count, rage, given, friend };
@@ -111,7 +112,7 @@ function sighting() {
 /** How often the Goat has appeared in this browser. */
 export function goatSightings() {
 	try {
-		return Number(localStorage.getItem(SIGHTINGS_KEY)) || 0;
+		return Number(vault.getItem(SIGHTINGS_KEY)) || 0;
 	} catch {
 		return 0;
 	}
@@ -172,7 +173,7 @@ function injectStyles() {
 .goat-die svg { width: 100%; height: 100%; stroke: currentColor; filter: drop-shadow(0 0 10px #00ffff); }
 .goat-die:hover, .goat-die:focus-visible { color: #fff700; outline: none; }
 .goat-die:focus-visible svg { filter: drop-shadow(0 0 14px #fff700); }
-.goat-caption { margin: 0.5rem 0 0; color: #ff9500; font-size: 1rem; opacity: 0; transition: opacity 400ms 300ms; text-align: center; }
+.goat-caption { margin: 0.5rem 0 0; padding: 0 0.75rem; color: #ff9500; font-size: 1rem; opacity: 0; transition: opacity 400ms 300ms; text-align: center; }
 .goat-layer.spit .goat-caption { opacity: 1; }
 .goat-stay { margin-top: 0.75rem; padding: 0.2rem 0.7rem; border: 1px solid #555; border-radius: 4px; background: transparent;
   color: #888; font: inherit; font-size: 0.8rem; cursor: pointer; opacity: 0; transition: opacity 400ms 600ms; }
@@ -204,6 +205,8 @@ body:has(> .has-cans) .type-box { visibility: hidden; }
 .goat-friend .goat-head .eye { color: #8fe3c0; text-shadow: 0 0 8px #2fa03c; animation: none; }
 .goat-friend .goat-mark { stroke: #8fe3c0; filter: drop-shadow(0 0 4px #2fa03c); }
 .goat-friend.scream .goat-head { animation: goat-nod 700ms ease-in-out 2; }
+.goat-sad.scream .goat-head { animation: goat-no 1400ms ease-in-out 2; }
+@keyframes goat-no { 25% { translate: -18px 0; } 75% { translate: 18px 0; } }
 @keyframes goat-nod { 50% { translate: 0 22px; } }
 .goat-layer.still.goat-friend .goat-head { animation: none; }
 .goat-layer.still .goat-head { transform: none; opacity: 0; transition: opacity ${FADE_MS}ms ease-out; }
@@ -303,7 +306,8 @@ async function scream(rage = 0) {
 // ---------------------------------------------------------------- summon
 
 /**
- * @param {{ from?: string, caption?: string, onClose?: () => void }} [opts]
+ * @param {{ from?: string, caption?: string, onClose?: () => void, caught?: { times: number, hours: number, spare: boolean } }} [opts]
+ *   caught: somebody changed their saved progress (secrets/caught.js)
  * @returns {() => void} a function that sends the goat away
  */
 export function summonGoat(opts = {}) {
@@ -313,6 +317,21 @@ export function summonGoat(opts = {}) {
 	}
 	if (active) return waitFor(opts.onClose);
 	const { count, rage, given, friend } = sighting();
+	if (opts.caught) {
+		const { times, hours, spare } = opts.caught;
+		const again = ['I saw what you did.', 'You did it AGAIN.', 'You just can’t stop, can you?'][Math.min(times, 3) - 1];
+		return summonHead({
+			...opts,
+			// He promised a friend never to lose his temper again.
+			caption: friend ? `“${again} I’m not angry. I’m just very disappointed.”` : `“${again} NOBODY TOUCHES THE SAVED PROGRESS.”`,
+			label: friend ? 'A horned goat slowly shakes his head at you' : 'A screaming horned goat with flaming eyes has caught you cheating',
+			head: goatHtml() + PENTAGRAM,
+			sound: () => (friend ? playFile('/sounds/goat.mp3', { rate: 0.6, vol: 0.35 }) : scream(MAX_RAGE)),
+			rage: friend ? 0 : MAX_RAGE,
+			tally: `What you changed is gone, and ${spare ? 'so is your spare life' : `it costs you a life for ${hours === 1 ? 'an hour' : `${hours} hours`}`}.`,
+			className: friend ? 'goat-friend goat-sad' : '',
+		});
+	}
 	if (friend)
 		return summonHead({
 			...opts,

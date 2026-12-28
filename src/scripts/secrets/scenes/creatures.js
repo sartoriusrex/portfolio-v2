@@ -5,6 +5,7 @@
 // invulnerability (src/lib/shield.js). Then the collection starts over.
 // Remembered in localStorage "secrets.creatures" (a list of ids).
 
+import { vault } from '../../../lib/vault.js';
 import { startShield } from '../../../lib/shield.js';
 import { noise, sprite, toast, tone } from '../fx.js';
 import { cover, ease, line, oval, play, rect, shout, span } from './stage.js';
@@ -172,7 +173,7 @@ const LAST = {
 
 function met() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || '[]');
+		const v = JSON.parse(vault.getItem(KEY) || '[]');
 		return CREATURES.map((c) => c.id).filter((id) => Array.isArray(v) && v.includes(id));
 	} catch {
 		return [];
@@ -180,7 +181,7 @@ function met() {
 }
 function save(list) {
 	try {
-		localStorage.setItem(KEY, JSON.stringify(list));
+		vault.setItem(KEY, JSON.stringify(list));
 	} catch {}
 }
 

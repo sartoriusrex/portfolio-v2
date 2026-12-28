@@ -2,6 +2,7 @@
 // localStorage "knot.tokens" = how many tokens; sessionStorage "knot.at" = the scene
 // they are in (only in this tab, gone when it closes: nothing in the knot is saved);
 // localStorage "knot.out" = when they first got out, for the badge and the exit page.
+import { tabVault, vault } from '../vault.js';
 import { SCENES, START, NO_COIN } from './scenes.js';
 
 const TOKENS = 'knot.tokens';
@@ -11,7 +12,7 @@ const DONE = 'knot.out';
 
 export function tokens() {
 	try {
-		const n = Number(localStorage.getItem(TOKENS));
+		const n = Number(vault.getItem(TOKENS));
 		return Number.isInteger(n) && n > 0 ? n : 0;
 	} catch {
 		return 0;
@@ -20,8 +21,8 @@ export function tokens() {
 
 function setTokens(n) {
 	try {
-		if (n > 0) localStorage.setItem(TOKENS, String(n));
-		else localStorage.removeItem(TOKENS);
+		if (n > 0) vault.setItem(TOKENS, String(n));
+		else vault.removeItem(TOKENS);
 	} catch {}
 }
 
@@ -30,7 +31,7 @@ export const addToken = () => setTokens(tokens() + 1);
 /** The scene this visitor is in, or '' if they are not in the knot. */
 export function whereAmI() {
 	try {
-		const id = sessionStorage.getItem(AT) ?? '';
+		const id = tabVault.getItem(AT) ?? '';
 		return Object.hasOwn(SCENES, id) ? id : '';
 	} catch {
 		return '';
@@ -40,7 +41,7 @@ export function whereAmI() {
 export function moveTo(id) {
 	if (!whereAmI()) scatter();
 	try {
-		sessionStorage.setItem(AT, id);
+		tabVault.setItem(AT, id);
 	} catch {}
 }
 
@@ -53,13 +54,13 @@ function scatter() {
 
 function setCoins(ids) {
 	try {
-		sessionStorage.setItem(COINS, JSON.stringify(ids));
+		tabVault.setItem(COINS, JSON.stringify(ids));
 	} catch {}
 }
 
 function coins() {
 	try {
-		const ids = JSON.parse(sessionStorage.getItem(COINS) ?? '[]');
+		const ids = JSON.parse(tabVault.getItem(COINS) ?? '[]');
 		return Array.isArray(ids) ? ids : [];
 	} catch {
 		return [];
@@ -79,8 +80,8 @@ export function takeCoin(id) {
 /** Kicked out, or finished. */
 export function leave() {
 	try {
-		sessionStorage.removeItem(AT);
-		sessionStorage.removeItem(COINS);
+		tabVault.removeItem(AT);
+		tabVault.removeItem(COINS);
 	} catch {}
 }
 
@@ -96,7 +97,7 @@ export function enter() {
 /** Has this visitor ever found the way out? */
 export function finished() {
 	try {
-		return Boolean(localStorage.getItem(DONE));
+		return Boolean(vault.getItem(DONE));
 	} catch {
 		return false;
 	}
@@ -106,13 +107,13 @@ export function finished() {
 export function finish() {
 	if (finished()) return;
 	try {
-		localStorage.setItem(DONE, new Date().toISOString());
+		vault.setItem(DONE, new Date().toISOString());
 	} catch {}
 }
 
 /** For the admin page. */
 export function unfinish() {
 	try {
-		localStorage.removeItem(DONE);
+		vault.removeItem(DONE);
 	} catch {}
 }

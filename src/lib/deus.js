@@ -14,6 +14,8 @@
 // Games should check deusActive() when they need it (it is cheap) rather than
 // caching it, so expiry mid-game takes effect right away.
 
+import { now as clock } from './clock.js';
+import { vault } from './vault.js';
 import { readProgress } from './roll-progress.js';
 
 const KEY = 'secrets.deus';
@@ -23,7 +25,7 @@ const EVENT = 'deuschange';
 /** Time left of a Deus Mode on hold (pauseDeus), else 0. */
 function onHold() {
 	try {
-		const left = JSON.parse(localStorage.getItem(KEY) || 'null')?.paused;
+		const left = JSON.parse(vault.getItem(KEY) || 'null')?.paused;
 		return typeof left === 'number' && left > 0 ? left : 0;
 	} catch {
 		return 0;
@@ -32,7 +34,7 @@ function onHold() {
 
 function until() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
 		if (v && v.forever === true) return Infinity;
 		return v && typeof v.until === 'number' ? v.until : 0;
 	} catch {
@@ -42,7 +44,7 @@ function until() {
 
 /** Milliseconds left; Infinity when switched on with no time limit. */
 export function deusRemainingMs() {
-	return Math.max(0, until() - Date.now());
+	return Math.max(0, until() - clock());
 }
 
 /** True when switched on from the admin page with no time limit. */
@@ -56,7 +58,7 @@ export function deusForever() {
 let cachedUntil = null;
 export function deusActive() {
 	if (cachedUntil === null) cachedUntil = until();
-	return cachedUntil > Date.now();
+	return cachedUntil > clock();
 }
 
 let expiryTimer = 0;
@@ -86,10 +88,10 @@ function notify() {
  */
 export function startDeus(ms = DEUS_MS) {
 	if (deusForever()) return notify();
-	const end = Date.now() + ms;
+	const end = clock() + ms;
 	if (until() < end) {
 		try {
-			localStorage.setItem(KEY, JSON.stringify({ until: end }));
+			vault.setItem(KEY, JSON.stringify({ until: end }));
 		} catch {}
 	}
 	notify();
@@ -104,7 +106,7 @@ export function pauseDeus() {
 	const left = deusRemainingMs();
 	if (!left || left === Infinity) return;
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ paused: left }));
+		vault.setItem(KEY, JSON.stringify({ paused: left }));
 	} catch {}
 	notify();
 }
@@ -121,14 +123,14 @@ export function resumeDeus() {
  */
 export function startDeusForever() {
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ forever: true }));
+		vault.setItem(KEY, JSON.stringify({ forever: true }));
 	} catch {}
 	notify();
 }
 
 export function endDeus() {
 	try {
-		localStorage.removeItem(KEY);
+		vault.removeItem(KEY);
 	} catch {}
 	notify();
 }
@@ -143,11 +145,11 @@ export const DEUS_CHEAT_COOLDOWN_MS = 15 * 60 * 1000;
 /** Milliseconds until the Deus cheat works again (0 = ready). */
 export function deusCheatCooldownMs() {
 	try {
-		const v = JSON.parse(localStorage.getItem(CHEAT_KEY) || 'null');
+		const v = JSON.parse(vault.getItem(CHEAT_KEY) || 'null');
 		const at = v && typeof v.at === 'number' ? v.at : 0;
 		// A clock set back past "at" shouldn't lock the cheat for hours.
-		if (at > Date.now()) return 0;
-		return Math.max(0, at + DEUS_CHEAT_COOLDOWN_MS - Date.now());
+		if (at > clock()) return 0;
+		return Math.max(0, at + DEUS_CHEAT_COOLDOWN_MS - clock());
 	} catch {
 		return 0;
 	}
@@ -156,7 +158,7 @@ export function deusCheatCooldownMs() {
 /** Remembers that the Deus cheat was used just now (starts the cooldown). */
 export function noteDeusCheat() {
 	try {
-		localStorage.setItem(CHEAT_KEY, JSON.stringify({ at: Date.now() }));
+		vault.setItem(CHEAT_KEY, JSON.stringify({ at: clock() }));
 	} catch {}
 }
 

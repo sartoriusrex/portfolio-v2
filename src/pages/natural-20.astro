@@ -71,6 +71,11 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				</p>
 			</section>
 
+			<p class="badge" id="cheater" hidden>
+				<span class="badge__icon" aria-hidden="true">🚨</span>
+				<span><b>Badge of shame: <span id="cheater-title"></span>.</b> Changed their saved progress by hand. The Goat saw it.</span>
+			</p>
+
 			<h2>Hall of Fame</h2>
 			<p class="fine">Your best run in each game.</p>
 			<table class="fame">
@@ -115,7 +120,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					<label><input type="checkbox" value="pages" checked /> <span>Pages found, rolls and this certificate</span></label>
 					<label><input type="checkbox" value="scores" /> <span>Game scores</span></label>
 					<label><input type="checkbox" value="secrets" /> <span>Secrets found, with the things they gave you and Deus Mode</span></label>
-					<label><input type="checkbox" value="cheats" /> <span>Cheat codes used</span></label>
+					<label><input type="checkbox" value="cheats" /> <span>Cheat codes used, and the Cheater badge</span></label>
 					<label><input type="checkbox" value="knot" /> <span>Golden tokens, and that you got out of the Digital Knot</span></label>
 					<p class="fine">There is no undo. Afterwards you start again on the home page.</p>
 					<p class="reset__buttons">
@@ -133,6 +138,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 		<script>
 			import { levelMark } from '../scripts/roll/levels.js';
 			import { readProgress } from '../lib/roll-progress.js';
+			import { cheaterTitle, vault } from '../lib/vault.js';
+			import { peeking } from '../lib/testing.js';
 			import { forget } from '../lib/reset.js';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { CLASSES } from '../lib/adventure/rules.js';
@@ -145,7 +152,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			const pages: Page[] = (window as unknown as { __ROLL_PAGES__: Page[] }).__ROLL_PAGES__;
 			const p = readProgress();
 			const found = pages.filter((x) => p.seen.includes(x.slug));
-			const peek = new URLSearchParams(location.search).has('peek');
+			const peek = peeking();
 			// Anyone who once got the Critical Hit keeps the certificate, even after the
 			// lineup changes (a page swapped for a new one).
 			const earned = peek || found.length === pages.length || Boolean(p.nat20);
@@ -210,6 +217,12 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			// Knot badge: got out of the labyrinth of film scenes.
 			if (earned && finished()) $('knot').hidden = false;
 
+			// Cheater badge: caught changing something by hand (earned certificate or not).
+			if (cheaterTitle()) {
+				$('cheater-title').textContent = cheaterTitle();
+				$('cheater').hidden = false;
+			}
+
 			// Hall of Fame: the best score from each game's own list.
 			// low: true where a lower score is better (time to win, points taken).
 			// lost: how a game that wasn't won reads (only when there is no win to show).
@@ -231,7 +244,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			];
 			const best = (slug: string, low = false): Run | null => {
 				try {
-					const list = JSON.parse(localStorage.getItem(`${slug}.scores`) || '[]');
+					const list = JSON.parse(vault.getItem(`${slug}.scores`) || '[]');
 					if (!Array.isArray(list)) return null;
 					const now = Date.now();
 					return (

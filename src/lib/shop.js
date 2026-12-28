@@ -6,6 +6,9 @@
 //   told: the cheat codes and secrets the bear gave away
 //   walkOff: the Walk-person is switched off
 
+import { now as clock } from './clock.js';
+import { testing } from './testing.js';
+import { vault } from './vault.js';
 import { holiday } from './holidays.js';
 import { carries, pickUp } from './inventory.js';
 import { addToken } from './knot/token.js';
@@ -102,10 +105,12 @@ const KEY = 'secrets.shop';
 /** @type {{ cans: Record<string, number>, day: number, tokens: number, told: string[], walkOff?: boolean }} */
 let here = { cans: {}, day: 0, tokens: 0, told: [] };
 export const today = () => Math.floor(Date.now() / 864e5);
+/** The day for "5 tokens a day": setting the clock back doesn't bring new ones. */
+const tokenDay = () => Math.floor(clock() / 864e5);
 
 function read() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null') ?? {};
+		const v = JSON.parse(vault.getItem(KEY) || 'null') ?? {};
 		const cans = Object.fromEntries(Object.entries(v.cans ?? {}).filter(([id, n]) => sodaById[id] && Number.isInteger(n) && n > 0));
 		return { cans, day: Number(v.day) || 0, tokens: Number(v.tokens) || 0, told: Array.isArray(v.told) ? v.told : [], ...(v.walkOff === true && { walkOff: true }) };
 	} catch {
@@ -115,7 +120,7 @@ function read() {
 function write(v) {
 	here = v;
 	try {
-		localStorage.setItem(KEY, JSON.stringify(v));
+		vault.setItem(KEY, JSON.stringify(v));
 	} catch {}
 }
 
@@ -123,7 +128,7 @@ function write(v) {
 export const cans = () => read().cans;
 export const tokensLeft = () => {
 	const v = read();
-	return TOKENS_A_DAY - (v.day === today() ? v.tokens : 0);
+	return TOKENS_A_DAY - (v.day === tokenDay() ? v.tokens : 0);
 };
 export const told = () => read().told;
 export const tell = (id) => {
@@ -135,7 +140,7 @@ export const setWalkOff = (/** @type {boolean} */ off) => write({ ...read(), wal
 
 /** 15% off everything on the big US holidays. For testing: ?holiday=2027-07-04 in the address. @returns {string} which one, or '' */
 export function sale() {
-	const [y, m, d] = (new URLSearchParams(location.search).get('holiday') ?? '').split('-').map(Number);
+	const [y, m, d] = (testing('holiday') ?? '').split('-').map(Number);
 	return holiday(y && m && d ? new Date(y, m - 1, d) : new Date());
 }
 /** What something costs today. @param {{ price: number }} x */
@@ -179,7 +184,7 @@ export function buyGood(id) {
 	if (!spend(priceOf(good))) return 'poor';
 	if (id === 'token') {
 		const v = read();
-		write({ ...v, day: today(), tokens: TOKENS_A_DAY - tokensLeft() + 1 });
+		write({ ...v, day: tokenDay(), tokens: TOKENS_A_DAY - tokensLeft() + 1 });
 		addToken();
 	} else if (good.once) pickUp(id);
 	return '';

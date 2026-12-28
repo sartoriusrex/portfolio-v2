@@ -4,6 +4,7 @@
 // spare life is already waiting. ?oneup in the address
 // always brings it, spare life or not (?mushroom does the same).
 
+import { testing } from '../../lib/testing.js';
 import { gainLife, hasExtraLife } from '../../lib/lives.js';
 import { effects, loop, motionOff, screenBusy, sprite, toast, tone } from './fx.js';
 
@@ -90,8 +91,7 @@ function roll() {
 	});
 }
 
-const query = new URLSearchParams(location.search);
-const force = query.has('oneup') || query.has('mushroom');
+const force = testing('oneup') !== null || testing('mushroom') !== null;
 
 function soon(ms) {
 	setTimeout(() => {

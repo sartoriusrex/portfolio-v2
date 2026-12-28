@@ -84,15 +84,15 @@ export async function adventure(ctx) {
 		input.accept = '.json,application/json';
 		input.onchange = async () => {
 			const file = input.files?.[0];
-			const f = file && file.size < 2e6 ? fromFile(await file.text()) : null;
-			if (f) {
+			const f = file && file.size < 2e6 ? fromFile(await file.text()) : { no: 'This file isn’t a saved adventure.' };
+			if (!('no' in f)) {
 				for (const [c, n] of Object.entries(f.wins)) saves.wins[c] = Math.max(saves.wins[c] ?? 0, n);
 				saves.slots[into] = g = f.game;
 				slot = into;
 				tellGame(g, saves);
 				writeSaves(saves, slot);
 				show(gamePage);
-			} else show(() => ({ head: 'That didn’t work', body: [['This file isn’t a saved adventure, or it’s from a different version.']], opts: [{ t: 'Back', go: () => show(titlePage) }], esc: () => show(titlePage) }));
+			} else show(() => ({ head: 'That didn’t work', body: [[f.no]], opts: [{ t: 'Back', go: () => show(titlePage) }], esc: () => show(titlePage) }));
 			ctx.redraw('Loaded.');
 		};
 		input.click();

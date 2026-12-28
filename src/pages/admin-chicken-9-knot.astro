@@ -202,9 +202,11 @@ const tell = (id: string) => (CHEAT_INFO[id] ? `Code ${CHEAT_INFO[id][0]} (${CHE
 
 <script>
 	import { bakeScene, paint } from '../scripts/knot/pixel.js';
+	import { allowPeeking } from '../lib/testing.js';
 	import { addToken, finish, finished, leave, moveTo, tokens, unfinish } from '../lib/knot/token.js';
 
 	// The pictures: each is drawn when it comes into view.
+	allowPeeking();
 	const ART = import.meta.glob<{ default: Record<string, () => any> }>('../scripts/knot/art/level-*.js');
 	const seen = new IntersectionObserver(
 		(entries) => {

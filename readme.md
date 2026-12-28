@@ -87,6 +87,9 @@ src/
     Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
   lib/              shared state, no DOM effects
     rolls.js          the 20 Roll slots (n, slug, title) + bySlug
+    vault.js          signed storage: catches changes made by hand (see Storage)
+    clock.js          now(): the time, but it never goes back
+    testing.js        test addresses, only in development
     roll-progress.js  "roll.progress": rolls, pages seen, first roll, natural 20
     achievements.js   Olympus: page secrets, games played/won, terminal, the Deus unlock
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
@@ -257,6 +260,11 @@ wrapped in try/catch, and the site must work with storage blocked.
 | Key | Holds | Written by |
 |-----|-------|-----------|
 | `site.lastVisit` | ms of the last page load | `Keep.astro` |
+| `site.id` | this browser's id for the signatures (below) | `lib/vault.js` |
+| `site.old` | `'1'`: was here before the signatures, may have an old tab open | `Keep.astro` |
+| `site.clock` | `{at, skew}`: the latest time seen, so the clock can't be set back | `lib/clock.js` |
+| `site.peek` (**session**Storage) | this tab may use `?peek` | `lib/testing.js` |
+| `secrets.caught` | `{times, at, pending}`: caught changing something by hand | `lib/vault.js` |
 | `motion` | `'off'` / `'on'` ("Pause animations") | `scripts/site.js` |
 | `sound` | `'off'` / `'on'` ("Turn off sound") | `AudioUnlock.astro` |
 | `theme` | `'light'` / `'dark'`, once the visitor chose | `Theme.astro` |
@@ -293,12 +301,45 @@ wrapped in try/catch, and the site must work with storage blocked.
 **The 30-day rule** (`src/components/Keep.astro`, inline at the top of every `<head>`,
 before any other script reads storage): every page load stores `site.lastVisit`. If
 the previous visit was more than 30 days ago, **every** key is wiped except those in
-`KEEP` (`motion`, `sound` and `theme`, the visitor's settings, and `site.lastVisit`). New keys are covered
+`KEEP` (`motion`, `sound` and `theme`, the visitor's settings, `site.lastVisit`, `site.id` and `site.old`). New keys are covered
 automatically. Exceptions go in `KEEP`. The adventure's two keys are in it, and expire 3 months after
 the last time somebody played.
 
 Pages without `Base`/`Roll` (`roll.astro`, `natural-20.astro`, the admin page) include
 `<Keep />` and `<AudioUnlock />` themselves.
+
+### Signed values: catching cheaters (#98)
+
+Everything that is progress is stored with a signature: 90 spaces, tabs and line breaks behind the
+value, which `JSON.parse` and `Number` skip (so older versions of the site can still read it). It goes through
+`vault` (localStorage) and `tabVault` (sessionStorage) from `lib/vault.js`. They work like the real
+ones. Never use `localStorage` directly for a key in `KEYS` there: that counts as cheating.
+
+- **Signed:** scores, `roll.progress`, the terminal's progress, the `secrets.*` keys that give
+  something, the knot's keys, the adventure's keys and `site.clock`. **Plain:** real settings, drawings,
+  recordings, `<slug>.level`, `secrets.kombat`, `secrets.paperclip`, `site.lastVisit`.
+- **Caught:** a wrong or missing signature. The value is thrown away, `secrets.caught` counts up
+  (changes within 10 s are one time), and `scripts/secrets/caught.js` waits for a calm screen, then
+  brings the Goat and takes a life: 1, 3, then 24 hours. The Critical Hit page shows the badge
+  (Cheater, Repeat cheater, Professional cheater) until "Cheat codes used" is reset. Changing
+  `secrets.caught` itself goes straight to the third time.
+- **Never caught:** deleting things (that also ends a cooldown or a punishment), blocked or full
+  storage, and progress from before the signatures, which is signed on the first visit.
+- **Old tabs:** people leave tabs open for weeks, also in the middle of the adventure. Whoever was here
+  before the signatures (`site.old`, set by `Keep.astro`) may have a tab that still saves without them.
+  For those visitors a value without a signature is taken over until 90 days after `RELEASED` in
+  `vault.js`, and after that dropped, never punished. New visitors are checked from day one, and a
+  changed value *with* a signature is caught for everybody. In development everybody is a new visitor.
+- Values signed for another id are taken over until day 90, too, then dropped without punishment.
+- **`RELEASED` has to be the day this goes live**, and has to move if the site is ever rolled back to
+  a version from before the signatures and forward again.
+- **Adventure files** have their own `seal`, without the browser's id, so they open in another browser. One
+  without a seal is accepted until day 90.
+- **The clock** (`lib/clock.js`): use `now()` instead of `Date.now()` for cooldowns and everything
+  that runs out. It never goes back. A clock set forward can't be noticed.
+- **Not caught on purpose:** putting back an older value with its own signature, setting the
+  computer's clock back to the first weeks after `RELEASED`, and whoever reads
+  the code and makes a signature. There is no server, so it can't be airtight.
 
 ## Cheat codes
 
@@ -882,10 +923,15 @@ await fetch(`http://localhost:9333/json/close/${target.id}`);
 ws.close();
 ```
 
-Seed state with `evaluate("localStorage.setItem(…)")` before navigating (Olympus,
+Seed state with `evaluate("vaultDebug.set(key, value)")` in development, then navigate
+(setting progress with `localStorage.setItem` counts as cheating) (Olympus,
 terminal progress, scores). Emulate phones with `Emulation.setDeviceMetricsOverride` +
 `Emulation.setTouchEmulationEnabled` and `Input.dispatchTouchEvent`. Stop the servers
 by port afterwards (`kill $(lsof -ti:4399 -sTCP:LISTEN)`), never with `pkill -f`.
+
+**Only in development** (`npm run dev`, not `astro preview` or the live site): `?debug`, the test
+addresses below, and `vaultDebug`. `?peek` also works on the live site, in a tab that has opened the
+admin page or the knot's admin page first.
 
 **Debug hooks.** Add `?debug` to a game URL to get a `window.*Debug` object (see
 each script's end for what it offers):
@@ -936,7 +982,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
 | add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |
-| add a localStorage key | wrap every access; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |
+| add a localStorage key | wrap every access; progress goes through `vault` and into `KEYS` (`lib/vault.js`), only settings use `localStorage` directly; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |
 | change Deus/Bullet Time rules | `deus.js` / `bullet-time.js` header comments; admin `SITEWIDE`/`CHEATS`/`OLYMPUS`; `deus-hud.js` texts; Zeus copy |
 | add something that moves | fetch it when it is needed (`import()` near the screen, or on the first letter), with `gotLost` (`fx.js`) if that fails; a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
 | add something that plays sound | Web Audio via `fx.js`/`sfx.js`; files in `public/sounds/` with credit; test on iOS if timing matters |

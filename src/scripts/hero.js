@@ -1,3 +1,4 @@
+import { testing } from '../lib/testing.js';
 import { starAnimation, animateCat } from './animations';
 import { enableScroll, disableScroll } from './enableDisableScrolling';
 import { noteSecret } from '../lib/achievements.js';
@@ -570,7 +571,7 @@ function setNight(on) {
 }
 
 // ?night=1 forces night, ?night=0 forces day; otherwise the visitor's clock decides.
-const forcedNight = new URLSearchParams(location.search).get('night');
+const forcedNight = testing('night');
 const isNightNow = () => new Date().getHours() < 4;
 
 function checkClock() {
@@ -694,7 +695,7 @@ canvas.addEventListener('keydown', (e) => {
 });
 
 // For testing: /?d20 takes the golden d20 away and starts one click below the high score.
-if (new URLSearchParams(location.search).has('d20')) {
+if (testing('d20') !== null) {
 	useUp('d20');
 	document.querySelector('.smart-roll')?.remove();
 	won = false;

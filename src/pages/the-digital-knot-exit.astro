@@ -161,10 +161,15 @@ const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 		</style>
 		<script>
 			import '../scripts/secrets/copy-code.js';
+			import { finished } from '../lib/knot/token.js';
+			import { peeking } from '../lib/testing.js';
 	import exit from '../scripts/knot/art/exit.js';
 			import { bakeScene, paint } from '../scripts/knot/pixel.js';
 			import { readProgress } from '../lib/roll-progress.js';
 			import { rolls } from '../lib/rolls.js';
+
+			// The quick look in <head> only sees that there is something; here it has to be real.
+			if (!finished() && !peeking()) location.replace('/');
 
 			const p = readProgress();
 			if (p.nat20 || rolls.every((r) => p.seen.includes(r.slug))) {

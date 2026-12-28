@@ -7,6 +7,8 @@
 // Games ask invulnerable() (this or Deus Mode) at the moment something would
 // hurt, so a start or an expiry mid-game takes effect right away.
 
+import { now as clock } from './clock.js';
+import { vault } from './vault.js';
 import { deusActive } from './deus.js';
 
 const KEY = 'secrets.shield';
@@ -16,8 +18,8 @@ const EVENT = 'shieldchange';
 
 function until() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
-		return typeof v?.until === 'number' ? Math.min(v.until, Date.now() + (v.day === true ? DAY_MS : SHIELD_MS)) : 0;
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
+		return typeof v?.until === 'number' ? Math.min(v.until, clock() + (v.day === true ? DAY_MS : SHIELD_MS)) : 0;
 	} catch {
 		return 0;
 	}
@@ -27,15 +29,15 @@ function until() {
 let cached = null;
 export function shieldActive() {
 	cached ??= until();
-	return cached > Date.now();
+	return cached > clock();
 }
 
-export const shieldRemainingMs = () => Math.max(0, until() - Date.now());
+export const shieldRemainingMs = () => Math.max(0, until() - clock());
 
 /** The dragon's wish: a whole day, and the only shield that works in the adventure, too. */
 export function dayShield() {
 	try {
-		return shieldActive() && JSON.parse(localStorage.getItem(KEY) || 'null')?.day === true;
+		return shieldActive() && JSON.parse(vault.getItem(KEY) || 'null')?.day === true;
 	} catch {
 		return false;
 	}
@@ -56,7 +58,7 @@ function notify() {
 export function startShield(ms = SHIELD_MS) {
 	if (shieldRemainingMs() >= ms) return;
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ until: Date.now() + ms, ...(ms > SHIELD_MS && { day: true }) }));
+		vault.setItem(KEY, JSON.stringify({ until: clock() + ms, ...(ms > SHIELD_MS && { day: true }) }));
 	} catch {}
 	notify();
 }

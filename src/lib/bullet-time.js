@@ -16,6 +16,8 @@
 // Games should call bulletTimeActive() when they need it rather than caching
 // it, so a start or an expiry mid-game takes effect right away.
 
+import { now as clock } from './clock.js';
+import { vault } from './vault.js';
 import { readProgress } from './roll-progress.js';
 
 const KEY = 'secrets.bulletTime';
@@ -28,14 +30,14 @@ const MAX_DELAY = 2 ** 31 - 1;
 
 function read() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
 		if (!v || typeof v !== 'object') return {};
 		const out = {};
 		for (const k of ['until', 'paused', 'ended']) if (typeof v[k] === 'number' && Number.isFinite(v[k])) out[k] = v[k];
 		// Nothing runs longer than BULLET_MS: a value edited by hand (or a
 		// clock set back) is cut down to a full run from now, and saved like
 		// that so it counts down from here.
-		const now = Date.now();
+		const now = clock();
 		let cut = false;
 		if (out.until > now + BULLET_MS + SLACK_MS) {
 			out.until = now + BULLET_MS;
@@ -54,8 +56,8 @@ function read() {
 
 function write(v) {
 	try {
-		if (v) localStorage.setItem(KEY, JSON.stringify(v));
-		else localStorage.removeItem(KEY);
+		if (v) vault.setItem(KEY, JSON.stringify(v));
+		else vault.removeItem(KEY);
 	} catch {}
 }
 
@@ -72,7 +74,7 @@ let cachedUntil = null;
 /** True while Bullet Time is running (false while paused). */
 export function bulletTimeActive() {
 	if (cachedUntil === null) cachedUntil = until();
-	return cachedUntil > Date.now();
+	return cachedUntil > clock();
 }
 
 /** True while it is on hold (pauseBulletTime). */
@@ -84,13 +86,13 @@ export function bulletTimePaused() {
 export function bulletTimeRemainingMs() {
 	const v = read();
 	if (v.paused > 0) return v.paused;
-	return Math.max(0, (v.until ?? 0) - Date.now());
+	return Math.max(0, (v.until ?? 0) - clock());
 }
 
 /** Milliseconds until the cheat works again (0 = ready, or still running). */
 export function bulletTimeCooldownMs() {
 	const v = read();
-	const now = Date.now();
+	const now = clock();
 	if (v.paused > 0) return 0;
 	const ended = v.until ? v.until : v.ended;
 	if (!ended || ended > now) return 0; // running (or a clock set back: don't lock it for hours)
@@ -100,7 +102,7 @@ export function bulletTimeCooldownMs() {
 let expiryTimer = 0;
 function scheduleExpiry() {
 	clearTimeout(expiryTimer);
-	const left = Math.max(0, until() - Date.now());
+	const left = Math.max(0, until() - clock());
 	// Capped anyway (read() keeps it short): a delay past MAX_DELAY would fire at once, over and over.
 	if (left > 0) expiryTimer = setTimeout(() => (left + 50 > MAX_DELAY ? scheduleExpiry() : notify()), Math.min(left + 50, MAX_DELAY));
 }
@@ -117,7 +119,7 @@ function notify() {
  * cooldown: the cheat does that (bulletTimeCooldownMs) so it can say why.
  */
 export function startBulletTime(ms = BULLET_MS) {
-	write({ until: Date.now() + ms });
+	write({ until: clock() + ms });
 	notify();
 	return bulletTimeActive();
 }
@@ -125,7 +127,7 @@ export function startBulletTime(ms = BULLET_MS) {
 /** Ends it now (running or paused); the 30-minute cooldown starts now. */
 export function endBulletTime() {
 	const v = read();
-	if (v.paused > 0 || (v.until ?? 0) > Date.now()) write({ ended: Date.now() });
+	if (v.paused > 0 || (v.until ?? 0) > clock()) write({ ended: clock() });
 	notify();
 }
 
@@ -137,7 +139,7 @@ export function endBulletTime() {
  * (src/scripts/adventure/shared.js does.) Returns true if it paused something.
  */
 export function pauseBulletTime() {
-	const left = Math.max(0, until() - Date.now());
+	const left = Math.max(0, until() - clock());
 	if (!left) return false;
 	write({ paused: left });
 	notify();
@@ -148,7 +150,7 @@ export function pauseBulletTime() {
 export function resumeBulletTime() {
 	const v = read();
 	if (!(v.paused > 0)) return false;
-	write({ until: Date.now() + v.paused });
+	write({ until: clock() + v.paused });
 	notify();
 	return true;
 }

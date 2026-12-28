@@ -2,6 +2,7 @@
 // never happen on the main site. Cheat codes (e.g. "boo") may still call the
 // events in ambient.js directly.
 
+import { testing } from '../../lib/testing.js';
 import { goatStaysAway } from '../roll/goat.js';
 import { EVENTS, pick } from './ambient.js';
 import { effects, screenBusy } from './fx.js';
@@ -13,7 +14,7 @@ const CHANCE = 1 / 25;
 const COOLDOWN = 30_000;
 let last = -Infinity;
 // ?ambient=starship|chomper|scare: that one fires on the next click (testing).
-const forced = new URLSearchParams(location.search).get('ambient');
+const forced = testing('ambient');
 let pending = forced && EVENTS[forced] ? forced : null;
 
 document.addEventListener('click', (e) => {

@@ -3,6 +3,7 @@
 //
 // localStorage "secrets.goatPal" = { rage: 0-6, kept: 0-4, given, favorite: <soda id>, friend?: true }
 //   kept: cans since he calmed down; given: all of them
+import { vault } from './vault.js';
 import { SODAS } from './shop.js';
 
 const KEY = 'secrets.goatPal';
@@ -13,7 +14,7 @@ let here = null;
 /** @returns {{ rage: number, kept: number, given: number, favorite: string, friend?: boolean } | null} */
 function read() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
 		if (!v || !SODAS.some((s) => s.id === v.favorite)) return null;
 		const n = (x, most) => Math.max(0, Math.min(most, Number(x) || 0));
 		return { rage: n(v.rage, MAX_RAGE), kept: n(v.kept, CANS_FOR_FRIENDSHIP), given: n(v.given, 1e6), favorite: v.favorite, ...(v.friend === true && { friend: true }) };
@@ -24,7 +25,7 @@ function read() {
 function write(v) {
 	here = v;
 	try {
-		localStorage.setItem(KEY, JSON.stringify(v));
+		vault.setItem(KEY, JSON.stringify(v));
 	} catch {}
 	return v;
 }

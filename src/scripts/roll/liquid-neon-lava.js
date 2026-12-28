@@ -805,7 +805,7 @@ export function init() {
 	setPlaying(playing);
 
 	// For testing from the console: ?debug → window.lavaDebug.
-	if (new URLSearchParams(location.search).has('debug')) {
+	if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
 		Object.assign(window, { lavaDebug: { settings, pointers, get deus() { return deus; }, get custom() { return custom; }, tweaks: tw } });
 	}
 }

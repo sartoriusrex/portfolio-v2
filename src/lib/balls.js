@@ -6,6 +6,7 @@
 // localStorage "secrets.wish" = { kind: 'safe' | 'paddle' | 'riches', paid?: true }
 //   paid: the gold has gone to a hero in the adventure (scripts/adventure/shared.js).
 
+import { vault } from './vault.js';
 import { carries, inventory, pickUp, useUp } from './inventory.js';
 
 const KEY = 'secrets.wish';
@@ -23,7 +24,7 @@ export const BALLS = [
 
 function read() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
 		return ['safe', 'paddle', 'riches'].includes(v?.kind) ? v : null;
 	} catch {
 		return null;
@@ -34,7 +35,7 @@ let here = null;
 function write(v) {
 	here = v;
 	try {
-		localStorage.setItem(KEY, JSON.stringify(v));
+		vault.setItem(KEY, JSON.stringify(v));
 	} catch {}
 }
 
@@ -65,7 +66,7 @@ export function forgetBalls() {
 	for (const id of [...BALLS.map(({ n }) => `ball${n}`), 'paddle', 'riches']) useUp(id);
 	here = null;
 	try {
-		localStorage.removeItem(KEY);
+		vault.removeItem(KEY);
 	} catch {}
 }
 /** For testing (?dragon in the address, and the admin page): all seven, whatever was wished for before. */

@@ -2,13 +2,14 @@
 // visitor rolled, which of the 20 pages they have seen, and whether they have
 // been shown the natural-20 surprise. Every access is wrapped: storage can be
 // blocked, and the site must work without it.
+import { vault } from './vault.js';
 import { bySlug } from './rolls.js';
 
 const KEY = 'roll.progress';
 
 export function readProgress() {
 	try {
-		const p = JSON.parse(localStorage.getItem(KEY) || '{}');
+		const p = JSON.parse(vault.getItem(KEY) || '{}');
 		return {
 			rolls: Number.isFinite(p.rolls) ? p.rolls : 0,
 			// Only pages that are Roll pages today: pages that were removed (or
@@ -24,7 +25,7 @@ export function readProgress() {
 
 export function writeProgress(p) {
 	try {
-		localStorage.setItem(KEY, JSON.stringify(p));
+		vault.setItem(KEY, JSON.stringify(p));
 	} catch {}
 	return p;
 }

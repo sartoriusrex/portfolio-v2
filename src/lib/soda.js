@@ -5,6 +5,8 @@
 // localStorage "secrets.soda" = { name, buff, left: <ms> }
 //   buff: one of BUFFS in shop.js, or "Olde Cola"
 
+import { vault } from './vault.js';
+
 const KEY = 'secrets.soda';
 export const SODA_MS = 3 * 60 * 1000;
 const EVENT = 'sodachange';
@@ -123,7 +125,7 @@ export const effectIn = (slug, buff) => (buff === 'Sweet Tooth' ? '25% more gold
 /** @returns {Drink | null} */
 function read() {
 	try {
-		const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+		const v = JSON.parse(vault.getItem(KEY) || 'null');
 		if (typeof v?.name !== 'string' || typeof v.buff !== 'string' || !(v.left > 0)) return null;
 		return { name: v.name, buff: v.buff, left: Math.min(v.left, SODA_MS) };
 	} catch {
@@ -135,8 +137,8 @@ let now = null;
 now = read();
 function save() {
 	try {
-		if (now) localStorage.setItem(KEY, JSON.stringify(now));
-		else localStorage.removeItem(KEY);
+		if (now) vault.setItem(KEY, JSON.stringify(now));
+		else vault.removeItem(KEY);
 	} catch {}
 }
 const notify = () => dispatchEvent(new CustomEvent(EVENT));
