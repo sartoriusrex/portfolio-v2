@@ -176,6 +176,7 @@ const EFFECTS = [
 	['goat-chased-slalom', 'Slalom', 'the Goat at half speed, skiers weave slower'],
 	['moonlit-larder-scamper', 'Midnight Crumbs', 'cats at 45%'],
 	['cosmic-dustbunny-roundup', 'Dust Bunnies', 'bunnies, sock and buttons at 45%'],
+	['itchy-sweater-vigil', 'Moth Season', 'moths and the firefly at 45%'],
 ];
 
 /**

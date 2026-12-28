@@ -64,6 +64,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   keys: Record<string, string>,
  *   press: (s: any, key: string) => void,
  *   swipes?: boolean,
+ *   aim?: (s: any, x: number, y: number, fire: boolean) => void,
  *   repeats?: boolean,
  *   hello: (s: any) => string,
  *   title: (s: any) => string,
@@ -78,6 +79,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   retro-rules.js, held: the keys that are down.
  *   tell(what, x) says what happened: plays sounds[what]; what it returns is read out loud.
  *   'over' ends the run. keys: key (lowercase) → name; the buttons' names are the same ones.
+ *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed.
  *   repeats: a key that stays down keeps pressing.
  *   reached: "maze 3", after the points.
  */
@@ -293,6 +295,19 @@ export function retroGame(game) {
 			swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
 		});
 		for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, () => (swipe = null));
+	}
+
+	if (game.aim) {
+		const point = (/** @type {PointerEvent} */ e, fire = false) => {
+			if (state !== 'running' || /** @type {Element} */ (e.target).closest('button')) return;
+			const r = canvas.getBoundingClientRect();
+			game.aim(s, ((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height, fire);
+		};
+		box.addEventListener('pointermove', (e) => point(e));
+		box.addEventListener('pointerdown', (e) => {
+			if (e.button) return; // not the left one
+			point(e, true);
+		});
 	}
 
 	for (const button of /** @type {NodeListOf<HTMLElement>} */ (pads.querySelectorAll('button[data-key]'))) {

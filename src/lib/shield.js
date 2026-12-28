@@ -1,6 +1,7 @@
 // Invulnerability: the prize for finding all the pocket creatures (the
 // ichooseyou cheat, src/scripts/secrets/creatures.js). For 15 minutes no game
-// takes a life from you or scores a point against you. Unlike Deus Mode it gives
+// takes a life from you or scores a point against you. (In Banana Raptor Sprint hits still cost
+// health, but never the last point of it.) Unlike Deus Mode it gives
 // no extra powers. The dragon's wish (balls.js) is the same for a whole day.
 // localStorage "secrets.shield" = { until: <ms>, day?: true }.
 //

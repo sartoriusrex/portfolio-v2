@@ -1,0 +1,509 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import { gamesOn } from '../lib/games.js';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+/** The label of each cartridge: its color, and the stripe on it. */
+const LABELS: Record<string, [string, string]> = {
+	'itchy-sweater-vigil': ['#a83a5a', '#ffb070'],
+};
+const games = gamesOn('dusty-cartridge-breath').map((g) => ({ id: g.slug, title: g.title, href: `/${g.slug}.html`, label: LABELS[g.slug] ?? ['#666666', '#dddddd'] }));
+const duds = [
+	{ id: 'many', title: '999 in 1', href: '', label: ['#8a5a1c', '#ffe25a'] },
+	{ id: 'homework', title: 'Homework', href: '', label: ['#1f6a56', '#a8e0c8'] },
+	{ id: 'golf', title: 'Dad’s Golf', href: '', label: ['#2f5f9a', '#a8d8f8'] },
+];
+// The first one is in the box, the others stand next to the TV.
+const [first, ...others] = [...games, ...duds];
+const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
+---
+
+<Roll
+	slug="dusty-cartridge-breath"
+	description="Blow on it: a kid's desk around 1988, a small TV, and a gray box that only starts if you blow on it."
+	about="Blow on it: a kid's desk around 1988, with a gray box that plays games when it feels like it. One cartridge is in it, the others stand next to the TV. Point at one and the TV shows what is on it; pick it and you play. Three of them are not worth it. If the picture is a mess, do what everybody did: the yellow note says where to blow. Power turns the box off and on, which brings the mess back. Reset is there, too."
+	background="#17202e"
+>
+	<style set:html={fontFace}></style>
+	<main class="kid">
+		<h1 class="roll-sr-only">Blow on it</h1>
+		<div class="set">
+			<div class="room" aria-hidden="true"><i class="room__back"></i><i class="room__desk"></i></div>
+			<div class="top">
+				<svg class="pad" viewBox="0 0 200 128" aria-hidden="true">
+					<path d="M104 56C92 26 136 44 148 28S172 14 200 20" fill="none" stroke="#15161a" stroke-width="4"></path>
+					<path d="M10 58h180l6 58q0 8 -8 8H12q-8 0 -8 -8z" fill="#15161a"></path>
+					<path d="M12 54h176l6 56q0 6 -6 6H12q-6 0 -6 -6z" fill="#c4c1b8"></path>
+					<path d="M20 62h160l4 44H16z" fill="#2a2c33"></path>
+					<path d="M40 68h14v11h13v13H54v11H40V92H27V79h13z" fill="#0c0d10"></path>
+					<path d="M42 70h10v11h13v9H52v11H42V90H29v-9h13z" fill="#43464f"></path>
+					<rect x="80" y="90" width="17" height="6" rx="3" fill="#8a8d96"></rect>
+					<rect x="102" y="90" width="17" height="6" rx="3" fill="#8a8d96"></rect>
+					<circle cx="138" cy="90" r="11" fill="#e0a030"></circle>
+					<circle cx="165" cy="84" r="11" fill="#38a898"></circle>
+				</svg>
+				<div class="tv">
+					<div class="tv__glass">
+						<canvas id="tv-screen" width="128" height="96" role="img" aria-label="The TV shows what is on the cartridge"></canvas>
+					</div>
+					<div class="tv__chin" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
+				</div>
+				<ul class="row" aria-label="Cartridges">
+					{
+						others.map((c) => (
+							<li>
+								{c.href ? (
+									<a class="spine" href={c.href} data-show={c.id} style={colors(c.label)}><span>{c.title}</span></a>
+								) : (
+									<button type="button" class="spine" data-show={c.id} data-dud style={colors(c.label)}><span>{c.title}</span></button>
+								)}
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</div>
+		<div class="box" id="kid-box">
+			<div class="box__flap" aria-hidden="true"></div>
+			<div class="box__top" aria-hidden="true"></div>
+			<div class="box__front">
+				<div class="mouth">
+					<a class="cart" href={first.href} data-show={first.id} style={colors(first.label)}><span>{first.title}</span></a>
+				</div>
+				<div class="buttons">
+					<i class="light" aria-hidden="true"></i>
+					<button type="button" id="tv-power" aria-pressed="true">Power</button>
+					<button type="button" id="kid-reset">Reset</button>
+				</div>
+				<button type="button" class="note" id="kid-blow">Blow here</button>
+			</div>
+		</div>
+		<p class="say" id="tv-say" role="status">Pick a cartridge. Or blow on this one.</p>
+	</main>
+</Roll>
+
+<style>
+	.kid {
+		/* The TV takes the height that is left, so the box is in the picture without scrolling. */
+		--zoom: 1;
+		--high: calc(100svh / var(--zoom));
+		--side: 200px;
+		--tv: clamp(200px, min((var(--high) - 382px) * 1.28, 100vw / var(--zoom) - 2 * var(--side) - 84px), 580px);
+		zoom: var(--zoom);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		box-sizing: border-box;
+		min-height: var(--high);
+		padding: 24px 16px calc(40px + env(safe-area-inset-bottom, 0px));
+		overflow: hidden;
+		color: #fbf4e0;
+		font: 1.35rem/1.2 'VT323', monospace;
+		text-align: center;
+		isolation: isolate;
+	}
+
+	.set {
+		position: relative;
+		width: 100%;
+	}
+
+	.top {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		grid-template-columns: var(--side) var(--tv) var(--side);
+		align-items: end;
+		justify-content: center;
+		gap: 26px;
+	}
+
+	/* The wall, and the desk in front of it. Its bottom edge is where they meet. */
+	.room {
+		--back: calc(104vw / var(--zoom));
+		position: absolute;
+		z-index: -1;
+		bottom: 26px;
+		left: 50%;
+		width: var(--back);
+		height: 1000px;
+		margin-left: calc(var(--back) / -2);
+		perspective: 700px;
+		perspective-origin: 50% calc(100% - 300px);
+	}
+
+	.room i {
+		position: absolute;
+		display: block;
+		image-rendering: pixelated;
+	}
+
+	.room__back {
+		inset: 0;
+		background:
+			linear-gradient(transparent 60%, rgb(6 8 20 / 0.45)),
+			url('../images/kid-poster.png') calc(50% - 480px) calc(100% - 190px) / 192px no-repeat,
+			url('../images/kid-wallpaper.png') 50% 100% / 384px;
+		box-shadow: inset 0 0 160px rgb(6 8 20 / 0.6);
+	}
+
+	.room__desk {
+		top: 100%;
+		left: 0;
+		width: 100%;
+		height: 640px;
+		background:
+			radial-gradient(ellipse 60% 60% at 50% 20%, rgb(255 236 190 / 0.2), transparent),
+			linear-gradient(rgb(20 10 4 / 0.5), transparent 50%),
+			repeating-linear-gradient(90deg, rgb(60 30 8 / 0.5) 0 3px, transparent 3px 190px),
+			repeating-linear-gradient(91deg, rgb(70 36 10 / 0.16) 0 2px, transparent 2px 13px),
+			#a97a48;
+		transform: rotateX(90deg);
+		transform-origin: 50% 0;
+	}
+
+	.pad {
+		width: 100%;
+		filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.5));
+	}
+
+	.tv {
+		box-sizing: border-box;
+		min-width: 0;
+		padding: 14px 16px 8px;
+		border: 4px solid #0f1013;
+		border-radius: 16px 16px 10px 10px;
+		background: linear-gradient(#3d4048, #25272d);
+		box-shadow:
+			inset 0 3px 0 rgb(255 255 255 / 0.14),
+			0 0 50px rgb(0 0 0 / 0.6);
+	}
+
+	.tv__glass {
+		padding: 10px;
+		border-radius: 24px / 30px;
+		background: #0d0e11;
+	}
+
+	canvas {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		border-radius: 16px / 22px;
+		background: #050505;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+	}
+
+	.tv__chin {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: 24px;
+		padding: 4px 8px 0;
+	}
+
+	.tv__chin i {
+		width: 16px;
+		height: 9px;
+		border-radius: 2px;
+		background: #5a5e69;
+	}
+
+	.tv__chin span {
+		flex: 1;
+		height: 12px;
+		margin-left: 12px;
+		background: repeating-linear-gradient(90deg, #121317 0 3px, transparent 3px 7px);
+	}
+
+	/* They stand like books. */
+	.row {
+		display: flex;
+		align-items: end;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.5));
+	}
+
+	.row li:last-child {
+		rotate: 5deg;
+		translate: 8px;
+	}
+
+	.spine {
+		display: block;
+		box-sizing: border-box;
+		width: 54px;
+		height: 168px;
+		padding: 10px 8px 14px;
+		border: 0;
+		border-left: 4px solid #d8d5cc;
+		border-radius: 4px 4px 2px 2px;
+		background: #a5a299;
+		color: #fff;
+		font: inherit;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.spine span {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		border-top: 9px solid var(--stripe);
+		background: var(--label);
+		font-size: 1.45rem;
+		line-height: 1;
+		text-shadow: 1px 1px 0 rgb(0 0 0 / 0.7);
+		writing-mode: vertical-rl;
+		text-orientation: sideways;
+		white-space: nowrap;
+	}
+
+	.spine:hover span,
+	.cart:hover span {
+		filter: brightness(1.25);
+	}
+
+	.spine:focus-visible,
+	.cart:focus-visible,
+	.box button:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 3px;
+	}
+
+	/* The gray box: flap up, top leaning away, front with the mouth. */
+	.box {
+		position: relative;
+		z-index: 1;
+		width: min(100%, 600px);
+		margin-top: 14px;
+		filter: drop-shadow(0 16px 10px rgb(0 0 0 / 0.55));
+		perspective: 760px;
+	}
+
+	.box__flap {
+		position: absolute;
+		z-index: 1;
+		top: 6px;
+		left: 6%;
+		width: 58%;
+		height: 58px;
+		border: 3px solid #8f8c84;
+		border-bottom: 0;
+		border-radius: 8px 8px 0 0;
+		box-sizing: border-box;
+		background: linear-gradient(#dedbd2, #b3b0a7);
+	}
+
+	.box__top {
+		height: 96px;
+		margin-top: -14px;
+		border-radius: 10px 10px 0 0;
+		background:
+			repeating-linear-gradient(90deg, rgb(0 0 0 / 0.22) 0 4px, transparent 4px 11px) 92% 40% / 26% 46% no-repeat,
+			linear-gradient(#a8a59c, #cfccc3);
+		transform: rotateX(48deg);
+		transform-origin: 50% 100%;
+	}
+
+	.box__front {
+		position: relative;
+		height: 132px;
+		border-top: 3px solid #ebe8df;
+		border-radius: 3px 3px 8px 8px;
+		background: linear-gradient(#cbc8bf 58%, #55565c 58% 94%, #35363b 94%);
+	}
+
+	.mouth {
+		position: absolute;
+		top: -3px;
+		left: 6%;
+		box-sizing: border-box;
+		width: 58%;
+		height: 72px;
+		padding: 8px 12px 0;
+		background: linear-gradient(#050506, #1b1c20);
+		box-shadow: inset 0 0 0 3px #77756e;
+	}
+
+	/* The end of the cartridge looks out. */
+	.cart {
+		display: block;
+		box-sizing: border-box;
+		height: 58px;
+		padding: 7px 9px 8px;
+		border-top: 4px solid #d8d5cc;
+		border-radius: 4px 4px 0 0;
+		background: linear-gradient(#b0ada4, #8f8c84);
+		color: #fff;
+		text-decoration: none;
+	}
+
+	.cart span {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		border-left: 10px solid var(--stripe);
+		background: var(--label);
+		font-size: 1.6rem;
+		line-height: 1;
+		text-shadow: 1px 1px 0 rgb(0 0 0 / 0.7);
+	}
+
+	.buttons {
+		position: absolute;
+		bottom: 13px;
+		left: 6%;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.light {
+		width: 9px;
+		height: 9px;
+		background: #4a1414;
+	}
+
+	.buttons:has([aria-pressed='true']) .light {
+		background: #ff3b30;
+		box-shadow: 0 0 8px #ff3b30;
+	}
+
+	.buttons button {
+		width: 84px;
+		height: 32px;
+		padding: 0;
+		border: 2px solid #1b1c20;
+		border-radius: 3px;
+		background: #b3b0a7;
+		box-shadow: 0 4px 0 #1b1c20;
+		color: #a01f2c;
+		font: inherit;
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	.buttons button:active,
+	.buttons button[aria-pressed='true'] {
+		translate: 0 3px;
+		box-shadow: 0 1px 0 #1b1c20;
+	}
+
+	/* A sticky note, by somebody who knows. */
+	.note {
+		position: absolute;
+		top: 4px;
+		right: 7%;
+		width: 116px;
+		height: 98px;
+		padding: 0 10px;
+		border: 0;
+		background: linear-gradient(#ffe97a, #f5d44e);
+		box-shadow: 2px 4px 4px rgb(0 0 0 / 0.4);
+		color: #3a2a10;
+		font: inherit;
+		font-size: 1.7rem;
+		line-height: 0.95;
+		rotate: 3deg;
+		cursor: pointer;
+	}
+
+	.note:hover {
+		background: #fff3a8;
+	}
+
+	.box :global(.fluff) {
+		position: absolute;
+		z-index: 2;
+		top: 60px;
+		left: 35%;
+		width: 7px;
+		height: 7px;
+		background: #d8d2c4;
+		pointer-events: none;
+	}
+
+	.say {
+		position: relative;
+		z-index: 1;
+		min-height: 1.4em;
+		margin: 20px 0 0;
+		padding: 0.05em 0.7em;
+		border-radius: 3px;
+		background: rgb(16 12 20 / 0.88);
+		color: #ffe08a;
+	}
+
+	@media (max-width: 1000px) {
+		.kid {
+			--side: 176px;
+		}
+	}
+
+	/* Phones, sideways. */
+	@media (max-height: 480px) {
+		.kid {
+			--zoom: 0.62;
+		}
+	}
+
+	/* No room for both sides: the controller is under the bed. */
+	@media (max-width: 760px) and (min-height: 481px) {
+		.kid {
+			--side: 124px;
+			--tv: min(100vw - 164px, (var(--high) - 382px) * 1.28);
+			padding-inline: 10px;
+		}
+
+		.top {
+			grid-template-columns: var(--tv) var(--side);
+			gap: 14px;
+		}
+
+		.pad {
+			display: none;
+		}
+
+		.spine {
+			width: 38px;
+			height: 146px;
+			padding: 7px 4px 10px;
+			border-left-width: 3px;
+		}
+
+		.tv {
+			padding: 9px 9px 4px;
+		}
+
+		.note {
+			width: 88px;
+			right: 4%;
+			font-size: 1.5rem;
+		}
+
+		.mouth,
+		.box__flap {
+			left: 4%;
+			width: 64%;
+		}
+
+		.buttons {
+			left: 4%;
+			gap: 7px;
+		}
+
+		.buttons button {
+			width: 72px;
+		}
+	}
+</style>
+
+<script>
+	import '../scripts/roll/dusty-cartridge-breath.js';
+</script>

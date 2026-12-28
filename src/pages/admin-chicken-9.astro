@@ -74,6 +74,7 @@ const EXTRA: Record<string, string[]> = {
 		'Birds have their own spawner and come faster over time (down to one every ~0.6 s).',
 		'Speed on medium: starts at 100 px/s, +3.4 px/s every second, max 310. Fruit: bananas +5, pineapples +10 (double jump).',
 		'Game over: Share my score, then, if it was a win on hard, the Goat after 2.2 s.',
+		'Invulnerable (the shield, not Deus Mode): hits cost health, but it never drops below 1. After 5 minutes on hard it takes full health to win, right then or later.',
 		'Scores: localStorage "banana-raptor-sprint.scores". ?debug → window.brsDebug.',
 		'Deus Mode: obstacles do no damage (gold "-0"), health bar gold with ∞; triple jump (a third press within 0.5 s of the double jump). Fruit still heals; real health returns when Deus ends.',
 		'Bullet time: obstacles, velociraptors, birds and fruit trees come at 55% speed (the world scroll slows; the bird clock and the velociraptor schedule too, so the quiet gap around each velociraptor holds in distance and a raptor never arrives with an obstacle). The runner\'s jump, double jump and legs stay full speed, and the score still counts real seconds. Green "⏱SLOW" under the HP bar.',
@@ -145,6 +146,18 @@ const EXTRA: Record<string, string[]> = {
 	'woodgrain-channel-three': [
 		'A living room with a wooden console. The cartridges are games (src/lib/games.js, "on"): Paddle Fury and Dust Bunnies, which have no side of the die of their own. They are links: the first one is in the console, the others are stacked next to the TV. Pointing at one puts it on the TV (src/scripts/roll/woodgrain-channel-three.js).',
 		'Space Cousin and Tax Return ’79 are only jokes, three lines each. Power turns the TV off and on, TV Type makes it black and white. No secrets.',
+	],
+	'dusty-cartridge-breath': [
+		'A kid\'s desk with a gray box (src/scripts/roll/dusty-cartridge-breath.js). Moth Season is in the box and has no side of the die of its own (src/lib/games.js, "on"). One click opens it, whatever the TV shows.',
+		'The TV shows a mess at first. The yellow note ("Blow here") fixes it on the second try; Power off and on breaks it again. Reset does nothing useful.',
+		'999 in 1, Homework and Dad’s Golf are only jokes, three lines each. No secrets.',
+	],
+	'itchy-sweater-vigil': [
+		'Throw slippers at moths before they reach Grandma\'s sweater (src/scripts/roll/itchy-sweater-rules.js). Click or tap; or arrows / W A S D move the cross and Space throws. Esc or P pauses.',
+		'Points: brown 100, pink 200, silk 500. A night without a bite: 500, and one hole is mended. Extra life at 10,000, not on impossible. From night 2 on a firefly flies by now and then: hit it and it is dark for 3 seconds.',
+		'Levels: easy = 5 holes, medium = 3, hard = 3 and faster, bigger groups; getting through night 5 wins. Impossible = 1 hole; from 60 s on six at a time dive almost at once (npm run check:games plays it with a bot).',
+		'Deus Mode: endless slippers that hit everything nearby, no holes. Invulnerable: a moth that gets there leaves no hole, but comes back until a slipper hits it, and the 500 points for a night without a bite are gone. Bullet time: moths at 45%. Golden Paddle: bats one moth away per night. A lost life: one hole less. The spare life: one more try.',
+		'Won on hard → the Goat after 2.2 s. Scores: localStorage "itchy-sweater-vigil.scores". ?debug → window.retroDebug (skip(seconds), almost(), firefly()).',
 	],
 	'cosmic-dustbunny-roundup': [
 		'Shoot the fluff: a big bunny falls apart into two middle ones, those into two small ones. The room has no walls (src/scripts/roll/cosmic-dustbunny-rules.js).',
@@ -235,6 +248,7 @@ const GAME_NAMES: Record<string, string> = {
 	'labyrinth-noodle-crawl': 'Noodle Maze',
 	'moonlit-larder-scamper': 'Midnight Crumbs',
 	'cosmic-dustbunny-roundup': 'Dust Bunnies',
+	'itchy-sweater-vigil': 'Moth Season',
 	'queen-spade-heartbreak': 'Hearts',
 	'velvet-deck-patience': 'Solitaire',
 };
@@ -497,7 +511,7 @@ const ROLL_ONLY = [
 	'The golden d20 (src/scripts/secrets/smart-roll.js, bottom right), for those who have won it on the home page: on every main and Roll page, the Critical Hit page and the user directory; not on the roll screen, in the labyrinth or here. Clicking it lists the Roll pages the visitor has been to, as links, the newest first; games without a side of the die come right after the page they stand on. It glows; in light mode it is printed on a dark keycap.',
 	'The d20 (bottom left) rolls again; the hidden Home link (bottom middle) lights up after 30 s without input. While a game is running it can\'t be clicked by accident. On phones and touch screens both sit 16 px in from the edges, plus the safe-area insets (viewport-fit=cover), so rounded screen corners and the iPhone home bar don\'t hide them.',
 	'The T box (src/scripts/secrets/type-box.js, every page with cheats: all main and Roll pages, not /roll, /natural-20 or this page): a "T" button in the bottom-left corner, right of the d20 on Roll pages (same cyan glow), in the corner itself on the main pages. It is the one place to type a cheat code, since phones only open a keyboard for a text field. Click/tap → a small "Got somethin\' to say?" field above it, focused at once (keyboard opens). Enter or Go → sayCheat (cheats.js; case, spaces and punctuation ignored): it runs and the box closes; "Not now. Something else has the screen." if another effect is on; otherwise "Nothing happens." On touch screens the box also has a small game pad (four arrows, A, B and C) for the Konami, Turtles and Lost Woods codes and abacabb, with the last presses shown above the field; the arrow codes work as text too ("up up down down left right left right b a", or the arrow characters). Esc, a click outside or the T again closes it. Keys typed in it don\'t reach games or the global key buffer (no double firing). Not a hint or secret; blacksheepwall ignores it. Nothing stored.',
-	'Desktop note (src/components/DesktopNote.astro) on the games (Dust Bunnies, Midnight Crumbs, Hearts, Banana Raptor Sprint, Paddle Fury, Nebula Swarm, Goat Slalom, Solitaire, Noodle Maze): "⌨ Best played on a computer with a keyboard. It works on phones too, just not as well." Shown above the game on touch screens and windows up to 700 px wide only; each page tints its border.',
+	'Desktop note (src/components/DesktopNote.astro) on the games (not Moth Season, which is as good with a finger: Dust Bunnies, Midnight Crumbs, Hearts, Banana Raptor Sprint, Paddle Fury, Nebula Swarm, Goat Slalom, Solitaire, Noodle Maze): "⌨ Best played on a computer with a keyboard. It works on phones too, just not as well." Shown above the game on touch screens and windows up to 700 px wide only; each page tints its border.',
 ];
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';

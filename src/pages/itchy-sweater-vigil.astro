@@ -1,0 +1,43 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="itchy-sweater-vigil"
+	description="Moth Season: it is night, Grandma is asleep, and the moths are after her favorite sweater. You have slippers."
+	about="Moth Season: Grandma is asleep, and moths want her favorite sweater. Press Start (or Enter), then throw slippers at them: click or tap a moth, or move the cross with the arrow keys (or W A S D) and throw with Space. They flutter around for a while. When their eyes turn red they dive for the wool, and every one that gets there eats a hole. Brown ones are worth 100 points, pink ones 200, and the fast white silk moths 500. The slippers at the bottom are all you have until the next moths come. Leave the firefly alone: it is the good light. A night without a bite is worth 500 points, and Grandma mends a hole. Pick a level first: easy (5 holes), medium (3), hard (3; get through 5 nights to win) or impossible (one hole, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="Moth Season"
+		tagline="They want the sweater. You have slippers."
+		tap
+		width={256}
+		height={208}
+		picture="a room at night. A striped sweater hangs in the middle, an old lady sleeps in an armchair next to it, and moths flutter around above. Score, lives and the number of the night are written below the game."
+		notes={{
+			easy: 'Five holes to spare, sleepy moths.',
+			medium: 'Three holes to spare.',
+			hard: 'Three holes, fast moths in bigger groups. Get through 5 nights to win.',
+			impossible: 'One hole and it is over. Nobody lasts much more than a minute.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['night', 'Night', '1'],
+		]}
+		pads={[]}
+		empty="The moths are winning."
+		back={{ href: '/dusty-cartridge-breath.html', text: 'Back to the gray box' }}
+		colors={{ main: '#ff9a6a', light: '#ffe08a', dark: '#8a3a6a', deep: '#34183a' }}
+	>
+		<Fragment slot="controls">
+			Click or tap a moth. Keys: aim with <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, throw with <kbd>Space</kbd>. Pause: <kbd>Esc</kbd>.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/itchy-sweater-vigil.js';
+</script>

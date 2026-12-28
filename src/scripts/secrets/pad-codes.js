@@ -13,6 +13,7 @@ import { screenTaken, toast } from './fx.js';
 const ARROW_PAGES = new Set([
 	'banana-raptor-sprint',
 	'cosmic-dustbunny-roundup',
+	'itchy-sweater-vigil',
 	'crayon-static-easel',
 	'goat-chased-slalom',
 	'labyrinth-noodle-crawl',

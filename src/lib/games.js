@@ -2,7 +2,7 @@
 // its own Roll page (src/lib/rolls.js), be reached from another page, or both. The slug is
 // the address and the storage key, so it never changes.
 // on: the machine it is also on (a Roll page), file and size: what it is called there (in the
-// arcade and on the console only terminal mode shows the file).
+// arcade and on the consoles only terminal mode shows the file).
 export const games = [
 	{ slug: 'queen-spade-heartbreak', title: 'Hearts', on: 'enormous-butter-seal', file: 'HEARTS.EXE', size: '105 KB' },
 	{ slug: 'banana-raptor-sprint', title: 'Banana Raptor Sprint' },
@@ -13,6 +13,7 @@ export const games = [
 	{ slug: 'labyrinth-noodle-crawl', title: 'Noodle Maze', on: 'green-glass-terminal', file: 'NOODLE.EXE', size: '24,576' },
 	{ slug: 'moonlit-larder-scamper', title: 'Midnight Crumbs', on: 'sticky-carpet-tokens', file: 'CRUMBS.EXE', size: '' },
 	{ slug: 'cosmic-dustbunny-roundup', title: 'Dust Bunnies', on: 'woodgrain-channel-three', file: 'BUNNIES.EXE', size: '' },
+	{ slug: 'itchy-sweater-vigil', title: 'Moth Season', on: 'dusty-cartridge-breath', file: 'MOTHS.EXE', size: '' },
 ];
 
 export const gameBySlug = Object.fromEntries(games.map((g) => [g.slug, g]));

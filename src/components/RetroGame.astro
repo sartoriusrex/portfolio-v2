@@ -16,6 +16,8 @@ interface Props {
 	notes: { easy: string; medium: string; hard: string; impossible: string };
 	/** id, label, first value. The script's stats() fills them. */
 	stats: [string, string, string][];
+	/** Just as good with a finger: no note about keyboards. */
+	tap?: boolean;
 	/** On-screen buttons, a group per thumb. areas: CSS grid areas; buttons: [area and key, sign, name]. */
 	pads: { label: string; areas: string; buttons: [string, string, string][] }[];
 	/** Below an empty score list. */
@@ -25,7 +27,7 @@ interface Props {
 	/** main and light: bright. dark: shadows and borders. deep: behind the buttons. */
 	colors: { main: string; light: string; dark: string; deep: string };
 }
-const { title, tagline, width, height, picture, notes, stats, pads, empty, back, colors } = Astro.props;
+const { title, tagline, width, height, picture, notes, stats, tap = false, pads, empty, back, colors } = Astro.props;
 const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
 const look = `--rg-main:${colors.main};--rg-light:${colors.light};--rg-dark:${colors.dark};--rg-deep:${colors.deep};--rg-ratio:${width / height}`;
 ---
@@ -35,7 +37,7 @@ const look = `--rg-main:${colors.main};--rg-light:${colors.light};--rg-dark:${co
 	<h1 class="rg-title">{title}</h1>
 	<p class="rg-rules" id="rg-rules">{tagline}</p>
 	<p class="rg-controls"><slot name="controls" /></p>
-	<DesktopNote accent={colors.main} />
+	{!tap && <DesktopNote accent={colors.main} />}
 	<LevelPicker accent={colors.main} notes={notes} />
 
 	<div class="rg-cabinet" id="rg-game" tabindex="0" aria-describedby="rg-rules rg-status">
