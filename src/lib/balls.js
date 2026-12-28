@@ -17,7 +17,7 @@ export const BALLS = [
 	{ n: 3, page: '404', title: '404', where: 'Inside the zero.' },
 	{ n: 4, page: 'index', title: 'Home', where: 'The bottom-right corner of the arcade.' },
 	{ n: 5, page: 'crayon-static-easel', title: 'Pixel Smudge', where: 'Among the colors in the palette.' },
-	{ n: 6, page: 'enormous-butter-seal', title: 'System alert', where: 'In the Recycle Bin on the desktop.' },
+	{ n: 6, page: 'enormous-butter-seal', title: 'System alert', where: 'In the Recycle Bin on the desktop, as the thumbnail of "bulma-vegeta-fan-art.gif".' },
 	{ n: 7, page: 'contact', title: 'Contact', where: 'Rolls away from the egg, once the question is answered and the egg has hatched.' },
 ];
 
@@ -58,6 +58,20 @@ export function grant(kind) {
 	write({ kind });
 	for (const { n } of BALLS) useUp(`ball${n}`);
 	if (kind !== 'safe') pickUp(kind);
+}
+
+/** Forgets the balls, the wish and its prize. */
+export function forgetBalls() {
+	for (const id of [...BALLS.map(({ n }) => `ball${n}`), 'paddle', 'riches']) useUp(id);
+	here = null;
+	try {
+		localStorage.removeItem(KEY);
+	} catch {}
+}
+/** For testing (?dragon in the address, and the admin page): all seven, whatever was wished for before. */
+export function allBalls() {
+	forgetBalls();
+	for (const { n } of BALLS) takeBall(n);
 }
 
 /** The gold for the adventure, once. @returns {number} */

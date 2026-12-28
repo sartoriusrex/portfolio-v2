@@ -195,7 +195,7 @@ const EXTRA: Record<string, string[]> = {
 		'The fake taskbar clock reads 4:20 PM.',
 		'Desktop icons: roll.exe is the d20, say.exe is the T box and smart_roll.exe is the golden d20, only for those who have won it (all three are hidden in their corners here, and return after the crash).',
 		'cheats.txt and secrets.txt: "Access denied" until Deus Mode is on, or blacksheepwall or iddt was used once. Then they list all the cheat codes (except the Deus ones, a coffee stain until Deus Mode is known) and all the page secrets, ticked when done. blacksheepwall marks both icons as hints.',
-		'My Computer: an ASCII middle finger. totally_normal_folder: a picture blurred for good (an orange tabby). Recycle Bin: a list of silly, racy file names (PG-13). passwords.txt: always "Access denied". Not secrets, they do not count. Texts: src/lib/desktop-junk.js.',
+		'My Computer: an ASCII middle finger. totally_normal_folder: a picture blurred for good (an orange tabby). Recycle Bin: a list of silly, racy file names (PG-13), each with a tiny thumbnail; the one of bulma-vegeta-fan-art.gif is the six-star dragon ball, and that line is gone once it is picked up. passwords.txt: always "Access denied". Not secrets, they do not count. Texts: src/lib/desktop-junk.js.',
 		'HINT (myprecious): ring.exe, a golden ring. Click it → it lights up and Nub, a pale cave creature, crawls across the screen and reaches for it ("Mine! Mine! Mine!").',
 	],
 };
@@ -321,7 +321,7 @@ const ANIMATIONS: [string, string, string][] = [
 	['The city bus that jumps the gap', 'The web, circa 2003: click the little bomb above the visitor counter', 'Secret'],
 	['The VX gas (two endings)', 'Nyquist page: type V and X right after each other. With the giant needle you are saved, without it you lose a life', 'Secret'],
 	['The golden d20', 'Home: beat the high score on the arcade (/?d20: one click is enough)', 'Secret'],
-	['The dragon and the three wishes', 'Pick up all seven dragon balls (see Works on every page, or the button under Admin controls)', 'Secret'],
+	['The dragon and the three wishes', 'Pick up all seven dragon balls (see Works on every page, or open /?dragon)', 'Secret'],
 	['The giant needle', 'Nyquist page: wait 10 s, then click it', 'Extra'],
 	['Green mushroom', 'Any page, by chance; ?oneup always brings it', 'Luck'],
 	['Starship, Gruyèrebert, jump scare', 'Roll pages: a click now and then', 'Luck'],
@@ -394,7 +394,7 @@ function pageOf(id: string): { title: string; href: string } {
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
 	`The seven dragon balls (src/lib/balls.js, src/scripts/secrets/ball.js): ${BALLS.map((b) => `${b.n} = ${b.title} (${b.where})`).join(' ')} Click one: blue flames, then it is in the inventory (localStorage "secrets.inventory") and gone from its page. The first one found says "His power level...!".`,
-	'The dragon (src/scripts/secrets/scenes/dragon.js): comes with the seventh ball. The screen fades, he appears, and 3 s later he asks: "Choose your prize, mortal". Esc sends him away without a wish; he is back on the next page until there is one. After the wish the balls scatter and are gone until "Reset my progress" (localStorage "secrets.wish" = {kind: safe | paddle | riches, paid}). Test it with the button under Admin controls.',
+	'The dragon (src/scripts/secrets/scenes/dragon.js): comes with the seventh ball. The screen fades, he appears, and 3 s later he asks: "Choose your prize, mortal". Esc sends him away without a wish; he is back on the next page until there is one. After the wish the balls scatter and are gone until "Reset my progress" (localStorage "secrets.wish" = {kind: safe | paddle | riches, paid}). /?dragon (on any main or Roll page) brings him right away and forgets an earlier wish; so does the button under Admin controls.',
 	'Wish 1, invincibility for 1 day: the shield (src/lib/shield.js) for 24 hours, in all games except on impossible. It is also the only shield that works in the adventure: no blow can finish you there (at least 1 health stays; the librarian still wins), and against the last dragon it saves you once and breaks.',
 	'Wish 2, the Golden Paddle of Shenron, until the progress is reset. Paddle Fury: a golden, bigger paddle, and a dotted line shows where the ball will reach you. Raptor: swats away the 1st, 5th, 9th... hit. Nebula Swarm: golden double shots. Slalom: swats the Goat away once a run. Noodle Maze: breaks through one wall a run. Hearts and Solitaire: golden card backs. Scores made with it get a 🏓. Never on impossible. Adventure: it waits on a table tennis table in the next inn, in every game, and doubles the blows and spells of whoever wields it (a hero or a companion). Ordinary fights and bosses do not count it; the last dragon does, but aims for a 10% better chance than without.',
 	'Wish 3, riches: coins rain, "riches: a fat pile of gold" goes into the inventory, and the hero in front of the next adventure that is opened or started gets 99,999 gold, once.',
@@ -946,8 +946,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 			</details>
 		</main>
 		<script>
-			import { BALLS, ballsCarried, dragonWaits, takeBall, wish } from '../lib/balls.js';
-			import { useUp } from '../lib/inventory.js';
+			import { allBalls, ballsCarried, dragonWaits, forgetBalls, wish } from '../lib/balls.js';
 			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
 
 			// A link to a folded part opens it, and everything around it.
@@ -966,12 +965,8 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 			);
 
 			const ballsState = () => (document.getElementById('balls-state')!.textContent = wish() ? `Wished for: ${wish()}.` : `${ballsCarried()} of 7 carried.${dragonWaits() ? ' The dragon comes on the next page with cheat codes.' : ''}`);
-			const forget = () => {
-				for (const id of [...BALLS.map((b) => `ball${b.n}`), 'paddle', 'riches']) useUp(id);
-				localStorage.removeItem('secrets.wish');
-			};
-			document.getElementById('balls-all')?.addEventListener('click', () => (forget(), BALLS.forEach((b) => takeBall(b.n)), ballsState()));
-			document.getElementById('balls-none')?.addEventListener('click', () => (forget(), ballsState()));
+			document.getElementById('balls-all')?.addEventListener('click', () => (allBalls(), ballsState()));
+			document.getElementById('balls-none')?.addEventListener('click', () => (forgetBalls(), ballsState()));
 			ballsState();
 			const btn = document.getElementById('deus-toggle') as HTMLButtonElement;
 			const state = document.getElementById('deus-state') as HTMLElement;
