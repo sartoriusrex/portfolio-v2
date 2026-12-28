@@ -656,7 +656,7 @@ the dragon right away and forgets an earlier wish. The admin page has buttons fo
 **Ye Olde Shoppe** (`/ye-olde-shoppe.html`, issue #95): a bear sells sodas and other things for gold. Every
 game pays at its end, through `runEnded()` in `roll/prize.js` (`pay()` in `lib/purse.js`). The ways in, on the
 roll screen and below the inventory, show themselves with the first gold. The inventory
-(`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` (with the blue d20 of the Roll pages in the corner, `components/RollDie.astro`) and on the Critical Hit page. The page's script is
+(`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` (with the blue d20 of the Roll pages in the corner, as in the shop: `components/CornerDie.astro`) and on the Critical Hit page. The page's script is
 `scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
 never its logo). On the big US holidays (`lib/holidays.js`) everything is 15% off; `?holiday=2027-07-04`
 tests it. The sodas work in all 7 games: each game asks
