@@ -596,6 +596,11 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 <script>
 	import { maybeGoat } from '../scripts/roll/goat.js';
 	import { noteSecret } from '../lib/achievements.js';
+	import { carries } from '../lib/inventory.js';
+	import { toast } from '../scripts/secrets/fx.js';
+
+	// The Rock Collection from Ye Olde Shoppe: no dragon can resist.
+	if (carries('rocks')) setTimeout(() => toast('The dragon looks at your bag. “Oooohh, nice rocks.”', 5000), 2500);
 
 	// The secret: click the flag on the tallest tower and the Goat descends
 	// from the sky, lands between the wizard and the dragon, and screams.

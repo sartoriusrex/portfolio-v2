@@ -319,7 +319,7 @@ function person(g, cls, x, y, t, i = 0) {
 }
 
 /** The end: the sun, the mountain, and whoever made it. who: classes, the hero first. */
-function ending(g, t, { who = ['thief', 'cleric'], tamed = false, still = false } = {}) {
+function ending(g, t, { who = ['thief', 'cleric'], tamed = false, still = false, goat = false } = {}) {
 	bands(g, [['#3a1c5a', 14], ['#6e2a6b', 14], ['#b03d62', 14], ['#e8684a', 12], ['#ffa03f', 10], ['#ffc95c', 10], ['#8a3f5c', 34]]);
 	const rise = still ? 1 : clamp(t / 3);
 	const sy = 34 - rise * 20;
@@ -355,6 +355,17 @@ function ending(g, t, { who = ['thief', 'cleric'], tamed = false, still = false 
 	poly(g, '#f3dfe6', [L, 54, L, 42, -58, 36, -10, 38, 30, 42, 97, 46, 97, 54]);
 	poly(g, '#d3aebf', [L, 54, L, 48, -20, 45, 97, 51, 97, 54]);
 	who.forEach((c, i) => person(g, c, -30 - (who.length > 2 ? 14 : 0) + i * (who.length > 2 ? 17 : 22), 44 + (i % 2), t, i));
+	if (goat) {
+		// Your Goat, on his hind legs. He raises a can.
+		const [x, y] = [-52 - (who.length > 2 ? 10 : 0), 45];
+		const b = Math.round(Math.sin(t * 2 + 2) * 0.6);
+		for (const d of [-4, 1]) (rect(g, '#cfc6b8', x + d, y - 8, 3, 6), rect(g, '#2a2430', x + d, y - 2, 3, 2));
+		poly(g, '#e9e2d6', [x - 5, y - 21 + b, x + 5, y - 21 + b, x + 6, y - 6, x - 6, y - 6]);
+		line(g, '#e9e2d6', 3, [x + 5, y - 19 + b, x + 9, y - 26 + b, x + 9, y - 31 + b]);
+		rect(g, '#2fa03c', x + 7, y - 37 + b, 4, 6);
+		oval(g, '#f4efe6', x, y - 25 + b, 5, 5);
+		for (const s of [-1, 1]) (line(g, '#8a6f4a', 2, [x + s * 2, y - 29 + b, x + s * 5, y - 35 + b, x + s * 9, y - 33 + b]), line(g, '#e9e2d6', 2, [x + s * 4, y - 26 + b, x + s * 8, y - 24 + b]));
+	}
 	spots(26, 6, (x, y, i) => rect(g, '#fff4d8', x + Math.sin(t + i) * 2, y));
 }
 

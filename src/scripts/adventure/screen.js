@@ -17,7 +17,7 @@ import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { hasArt, picture as artwork } from './art.js';
 import { cardFile, download, party as crew } from './card.js';
-import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -390,8 +390,9 @@ export function openAdventure({ onClose } = {}) {
 			const items = Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]);
 			return [heading(several(g) ? `${h.name}’s bag` : 'Your bag'), el('p', {}, `${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name}${h.weapon.up ? ` +${h.weapon.up}` : ''}. Armor: ${ARMOR[h.armor.id].name}${h.armor.up ? ` +${h.armor.up}` : ''}.`),
 				h.gear.length > 0 && el('ul', {}, h.gear.map((x) => el('li', {}, `${GEAR[x].name}. ${GEAR[x].note}`))),
+				sodaLine(g) && el('p', { role: 'status' }, sodaLine(g)),
 				el('p', { cls: 'dim' }, items.length ? 'Pick something to use it now. In a fight you use things from the list there.' : 'There’s nothing else in it but sand.'),
-				choices([...back, ...items.map(([i, n]) => ({ t: bagLabel(h, i, n), note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } })), ...(several(g) && !g.battle && gifts(g).length ? [{ t: 'Give something to a partner', go: () => show(givePage()) }] : []), ...others('’s bag')])];
+				choices([...back, ...items.map(([i, n]) => ({ t: bagLabel(h, i, n), note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); save(); draw(); } })), ...sodas(g, () => (save(), draw())), ...(several(g) && !g.battle && gifts(g).length ? [{ t: 'Give something to a partner', go: () => show(givePage()) }] : []), ...others('’s bag')])];
 		},
 	};
 	/** Giving something away: first what, then to whom. */

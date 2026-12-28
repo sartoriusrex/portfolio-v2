@@ -9,7 +9,7 @@ import * as G from '../src/lib/adventure/game.js';
 import { cleanStones as stonesOnly } from '../src/lib/adventure/graves.js';
 import { works } from '../src/lib/adventure/saves.js';
 import { ECHOES } from '../src/lib/adventure/story/echoes.js';
-import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
+import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SODA_FIGHT, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
 
 // Fairness of the classes: the four normal ones have equally many points.
 for (const c of ['thief', 'cleric', 'wizard', 'paladin']) assert.equal(STATS.reduce((n, s) => n + CLASSES[c].stats[s], 0), 54, c);
@@ -29,7 +29,9 @@ for (const cls of Object.keys(CLASSES)) {
 		hero.gear = Object.keys(GEAR);
 		hero.mp = 999;
 		for (const i of Object.keys(ITEMS)) hero.items[i] = 2;
-		const b = startBattle({ hero, fight, k: 1, seed: fights });
+		// With a soda, the Goat and the phone, too.
+		hero.soda = { name: 'Moxie', buff: Object.keys(SODA_FIGHT)[fights % 13] };
+		const b = startBattle({ hero, fight, k: 1, seed: fights, edge: { goat: true, phone: true } });
 		const pick = { seed: fights };
 		for (let t = 0; t < 60 && !b.over; t++) {
 			const list = actions(b).filter((a) => !a.off && a.id !== 'run');
@@ -68,6 +70,73 @@ for (const cls of Object.keys(CLASSES)) {
 	assert.equal(told.filter((n) => /breaks like a plate/.test(n.t)).length, 1);
 	const blow = (paddle) => /(\d+) damage/.exec(act(startBattle({ hero: { ...yardstick('paladin', 3), paddle }, fight: 'rabbit', k: 40, seed: 12, edge: { first: true } }), { id: 'attack' }).find((n) => /hit,|HIT,/i.test(n.t))?.t ?? '')?.[1];
 	assert.ok(blow(false) > 0 && Number(blow(true)) === 2 * Number(blow(false)), 'the paddle doubles a blow');
+}
+// Ye Olde Shoppe: the sodas, the phone, and the Goat.
+{
+	const drunk = (buff, o = {}, more = {}) => start({ soda: { name: 'Moxie', buff }, ...more }, { fight: 'bandits', ...o });
+	const plain = start({}, { fight: 'bandits' }).us[0];
+	assert.equal(Object.keys(SODA_FIGHT).length, 13);
+	assert.equal(drunk('Pep').us[0].hit, plain.hit + 2);
+	assert.equal(drunk('Olde Cola').us[0].hit, plain.hit - 2);
+	assert.equal(drunk('Toughness').us[0].takes, plain.takes * 0.85);
+	assert.equal(drunk('Good Health', {}, { hp: 1 }).us[0].hp, 1 + Math.round(plain.maxHp * 0.3));
+	assert.equal(drunk('Refresh', {}, { mp: 0 }).us[0].mp, Math.round(plain.maxMp * 0.3));
+	for (let seed = 0; seed < 40; seed++) {
+		assert.equal(drunk('Reflexes', { seed, edge: { surprised: true } }).order[0], 'you');
+		assert.equal(drunk('Olde Cola', { seed, k: 0.01, edge: {} }).order.at(-1), 'you');
+		const eyes = startBattle({ hero: { ...yardstick('paladin', 3), soda: { name: 'Moxie', buff: 'Sharp Eyes' } }, fight: 'bandits', k: 1, seed, edge: { surprised: true } });
+		assert.match(eyes.news.map((n) => n.t).join(), /a mile away/);
+	}
+	const dmg = (soda) => Number(/(\d+) damage/.exec(act(start({ ...(soda && { soda: { name: 'Moxie', buff: soda } }) }, { fight: 'rabbit', k: 40, seed: 12 }), { id: 'attack' }).find((n) => /hit,|HIT,/i.test(n.t))?.t ?? '')?.[1]);
+	assert.ok(Math.abs(dmg('Big Gulp') - dmg('') * 1.15) <= 0.51, 'Big Gulp');
+	assert.ok(drunk('Big Burp').news.some((n) => /BUUUU/.test(n.t)));
+	const wind = drunk('Second Wind', { fight: 'camper', k: 3, seed: 4 }, { hp: 12 });
+	let gusts = 0;
+	for (let i = 0; i < 30 && !wind.over; i++) gusts += act(wind, { id: 'defend' }).filter((n) => /second wind/.test(n.t)).length;
+	assert.ok(gusts <= 1);
+	// The phone: once a fight, stuns everybody but the last dragon.
+	for (const [fight, stunned] of [['camper', true], ['dragon', false]]) {
+		const p = start({}, { fight, k: 5, edge: { first: true, phone: true } });
+		const t = act(p, { id: 'phone' }).map((n) => n.t).join(' ');
+		assert.equal(/camper can’t move|dragon can’t move/i.test(t), stunned, fight);
+		assert.ok(actions(p).find((a) => a.id === 'phone').off);
+	}
+	assert.ok(!actions(start({}, { fight: 'brawl', edge: { phone: true, goat: true } })).some((a) => a.id === 'phone'));
+	assert.ok(!start({}, { fight: 'brawl', edge: { goat: true } }).us.some((x) => x.id === 'goat'));
+	// The Goat does all of his tricks, screams once a fight, never hurts anybody himself, and leaves the librarian alone.
+	const tricks = new Set();
+	for (let seed = 0; seed < 60; seed++) {
+		const f = start({}, { fight: seed % 2 ? 'camper' : 'xenomorph', k: 8, seed, edge: { goat: true } });
+		let t = '';
+		for (let i = 0; i < 12 && !f.over; i++) t += act(f, { id: 'defend' }).map((n) => n.t).join('\n');
+		assert.ok((t.match(/SCREAMS/g) ?? []).length <= 1);
+		for (const w of ['stares', 'spits', 'chews', 'burps', 'SCREAMS', 'looking for a boot', 'still green']) if (t.includes(w)) tricks.add(w);
+	}
+	assert.equal(tricks.size, 7, [...tricks].join());
+	const shh = start({}, { fight: 'librarian0', edge: { goat: true } });
+	assert.ok([...shh.news, ...act(shh, { id: 'defend' })].some((n) => /Shh/.test(n.t)) || shh.over);
+	// In the game: he is there, the buff is gone after one fight, and the red Goat makes peace.
+	const g = newGame({ name: 'A', cls: 'thief', rolls: [6, 6, 6, 6, 6, 6], seed: 4 });
+	Object.assign(g, { pal: true, phone: true });
+	g.hero.soda = { name: 'Ting', buff: 'Luck' };
+	const luck = G.check(g, ['charm', 10]).plus;
+	delete g.hero.soda;
+	assert.equal(luck, G.check(g, ['charm', 10]).plus + 1);
+	g.hero.soda = { name: 'Ting', buff: 'Sweet Tooth' };
+	g.ambush = 'bandits';
+	G.go(g, 'road.ambush');
+	choose(g, view(g).options.findIndex((o) => /fight/i.test(o.t)));
+	assert.ok(g.battle?.us.some((x) => x.id === 'goat') && g.battle.edge.phone);
+	for (let i = 0; i < 200 && g.battle; i++) choose(g, 0);
+	assert.ok(!g.battle && !g.hero.soda);
+	for (const miri of ['saved', 'killed']) {
+		Object.assign(g.flags, { goat: 2, miri });
+		G.go(g, 'goat.back');
+		assert.equal(view(g).options.length, 1);
+		choose(g, 0);
+		assert.equal(g.flags.goat, 0);
+		assert.ok(g.scene === 'goat.pal' && view(g).text.length > 200);
+	}
 }
 // The Holy Hand Grenade ends the rabbit at once.
 let b = start({ items: { grenade: 1 } }, { fight: 'rabbit' });

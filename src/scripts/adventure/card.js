@@ -7,7 +7,7 @@ import { CLASSES, MATES } from '../../lib/adventure/rules.js';
 import { drawArt, H, W } from './art.js';
 
 /** Who stands on the mountain at the end. */
-export const party = (g) => ({ who: several(g) ? heroes(g).map((h) => h.cls) : [g.hero.cls, ...(CLASSES[g.hero.cls].mate === 'all' ? Object.keys(MATES) : [CLASSES[g.hero.cls].mate])].slice(0, 5), tamed: Boolean(g.flags.tamed) });
+export const party = (g) => ({ who: several(g) ? heroes(g).map((h) => h.cls) : [g.hero.cls, ...(CLASSES[g.hero.cls].mate === 'all' ? Object.keys(MATES) : [CLASSES[g.hero.cls].mate])].slice(0, 5), goat: Boolean(g.pal), tamed: Boolean(g.flags.tamed) });
 
 /** @returns {Promise<HTMLCanvasElement>} 1152 x 1008 */
 export async function winCard(g) {

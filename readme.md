@@ -745,6 +745,10 @@ and `./adventure` in room 7 of terminal mode. Same game and same saves everywher
 A new side quest needs an entry in `QUESTS` (`game.js`), a rumor in `GOSSIP` (`towns.js`), a card for the
 ending in `CARDS` (`bosses.js`), and its place in the computer player's goals (`scripts/adventure-play.mjs`).
 
+From Ye Olde Shoppe (#95): `tellGame()` in `shared.js` sets `g.pal` (the Goat is a friend), `g.phone` and
+`g.rocks` when a game is opened. A can drunk from the bag is `hero.soda`, for the next fight (`SODA_FIGHT` in
+`rules.js`). The Goat's tricks are `PRANKS` in `combat.js`; `tune()` counts him, but not sodas and the phone.
+
 ### The adventure's admin pages
 
 The D&D adventure (#48) is too big for one section, so it gets its own admin pages, linked

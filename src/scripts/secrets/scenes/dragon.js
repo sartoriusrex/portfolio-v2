@@ -5,6 +5,7 @@
 // until there is a wish. Animations paused: all of it at once, and the dragon holds still.
 
 import { BALLS, dragonWaits, grant } from '../../../lib/balls.js';
+import { carries } from '../../../lib/inventory.js';
 import { DAY_MS, startShield } from '../../../lib/shield.js';
 import { ballSvg } from '../ball.js';
 import { audio, claimCheat, loop, motionOff, noise, rand, screenBusy, screenTaken, tone } from '../fx.js';
@@ -70,6 +71,7 @@ function show(release) {
 		<canvas class="wish__dragon" width="${W}" height="${H}" role="img" aria-label="A huge green dragon with a long snake’s body, a yellow belly, wooden horns and glowing red eyes winds through dark clouds."></canvas>
 		<div class="wish__dim" hidden></div>
 		<div class="wish__box" hidden>
+			${carries('rocks') ? '<p>“Oooohh, nice rocks.”</p>' : ''}
 			<h2 tabindex="-1">Choose your prize, mortal</h2>
 			${Object.entries(PRIZES).map(([id, p]) => `<button type="button" data-wish="${id}">${p.t}</button>`).join('')}
 		</div>`;

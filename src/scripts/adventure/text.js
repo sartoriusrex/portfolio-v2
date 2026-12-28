@@ -12,7 +12,7 @@ import { placeById } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { C, line, runs, seg } from '../terminal/text.js';
 import { cardFile, download } from './card.js';
-import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 const NEWS = { good: C.exec, bad: C.err, big: C.head, dim: C.dim };
 const signed = (n) => (n < 0 ? String(n) : `+${n}`);
@@ -195,8 +195,8 @@ export async function adventure(ctx) {
 	function bagPage() {
 		const h = g.hero;
 		return {
-			head: several(g) ? `${h.name}’s bag` : 'Your bag', esc: toGame, body: [[`${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name} +${h.weapon.up}. Armor: ${ARMOR[h.armor.id].name} +${h.armor.up}.`], ...h.gear.map((x) => [`${GEAR[x].name}. ${GEAR[x].note}`])],
-			opts: [back, ...Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]).map(([i, n]) => ({ t: bagLabel(h, i, n), note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); writeSaves(saves, slot); } })), ...(several(g) && !g.battle && gifts(g).length ? [{ t: 'Give something to a partner', go: () => show(givePage()) }] : []), ...others('’s bag')],
+			head: several(g) ? `${h.name}’s bag` : 'Your bag', esc: toGame, body: [[`${h.gold} gold. Weapon: ${WEAPONS[h.weapon.id].name} +${h.weapon.up}. Armor: ${ARMOR[h.armor.id].name} +${h.armor.up}.`], ...h.gear.map((x) => [`${GEAR[x].name}. ${GEAR[x].note}`]), ...(sodaLine(g) ? [[sodaLine(g), C.exec]] : [])],
+			opts: [back, ...Object.entries(h.items).filter(([i, n]) => n > 0 && ITEMS[i]).map(([i, n]) => ({ t: bagLabel(h, i, n), note: ITEMS[i].note, off: usable(g, i) ? '' : 'not now', go: () => { useNow(g, i); writeSaves(saves, slot); } })), ...sodas(g, () => writeSaves(saves, slot)), ...(several(g) && !g.battle && gifts(g).length ? [{ t: 'Give something to a partner', go: () => show(givePage()) }] : []), ...others('’s bag')],
 		};
 	}
 	const others = (what = '') => (several(g) && !g.battle ? party(g).filter((h) => h !== g.hero).map((h) => ({ t: `${h.name}${what}`, note: `${h.gold} gold, ${CLASSES[h.cls].name}`, go: () => (front(g, h.seat), writeSaves(saves, slot)) })) : []);

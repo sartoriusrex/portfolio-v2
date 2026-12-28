@@ -3,7 +3,7 @@
 // odds of dying, measured by playing the fights in this browser.
 import Keep from '../components/Keep.astro';
 import { figures, newHero } from '../lib/adventure/combat.js';
-import { AMBUSHES, ARMOR, bossRisk, CLASSES, dragonRisk, FIGHTS, FOES, GEAR, ICE, ITEMS, MATES, SPELLS, STATS, WEAPONS } from '../lib/adventure/rules.js';
+import { AMBUSHES, ARMOR, bossRisk, CLASSES, dragonRisk, FIGHTS, FOES, GEAR, ICE, ITEMS, MATES, PHONE, SODA_FIGHT, SPELLS, STATS, WEAPONS } from '../lib/adventure/rules.js';
 
 const d = ([n, s]: number[]) => `${n}d${s}`;
 const pc = (v: number) => `${Math.round(v * 100)}%`;
@@ -133,6 +133,15 @@ const fights = [
 
 			<h2>Items and prizes</h2>
 			<ul>{[...Object.values(ITEMS), ...Object.values(GEAR)].map((i: any) => <li><b>{i.name}</b>{i.price ? ` (${i.price} gold)` : ''}: {i.note}</li>)}</ul>
+
+			<h2>From Ye Olde Shoppe</h2>
+			<p>What the visitor carries on the site works in here, too. Sodas and the phone are not counted when the enemies are tuned; the Goat is.</p>
+			<ul>
+				{Object.entries(SODA_FIGHT).map(([buff, text]) => <li><b>{buff}</b>: {text}.</li>)}
+				<li><b>{PHONE.name}</b>: {PHONE.dice.join('d')}, never misses, and the target loses a turn (not the last dragon). One throw per fight; it always comes back.</li>
+				<li><b>Rock Collection</b>: the last dragon says “Oooohh, nice rocks.”</li>
+				<li><b>The Goat</b>, once he’s a friend: joins every fight that companions join. No damage of his own: he confuses, blinds, slows or poisons the strongest enemy, and screams once a fight (everybody loses a turn). Bosses shake it off sooner. The required bosses are 10 points less deadly with him. So is the last dragon (10 with the Golden Paddle, 15 with both). Road fights meet him halfway, like the other prizes.</li>
+			</ul>
 
 			<h2>Monsters</h2>
 			<p>Health and damage before the game adjusts them.</p>
