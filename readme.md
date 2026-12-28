@@ -95,6 +95,8 @@ src/
     balls.js          the seven dragon balls: where they are, and the wish
     purse.js          the visitor's gold, and what the games pay
     shop.js           Ye Olde Shoppe: the sodas, the shelf of the day, everything else, what was bought
+    soda.js           the can somebody is drinking, and what each buff does in each game
+    goat-pal.js       the Goat's rage, his favorite soda, and the friendship
     d20.js            the golden d20 and its free cheat code
     gas.js            what the VX gas on the Nyquist page does to you
     cat-facts.js, poop-facts.js, prank-lines.js, dos-content.ts   words shared by a page and terminal mode
@@ -279,6 +281,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.wish` | `{kind: 'safe'\|'paddle'\|'riches', paid?}` what the dragon granted | `lib/balls.js` |
 | `secrets.purse` | `{gold, ever, riches?}` gold for Ye Olde Shoppe (not the adventure's) | `lib/purse.js` |
 | `secrets.shop` | `{cans, day, tokens, told, walkOff?}` what was bought there | `lib/shop.js` |
+| `secrets.soda` | `{name, buff, left}` the open can; `left` only runs during a game | `lib/soda.js` |
+| `secrets.goatPal` | `{rage, kept, given, favorite, friend?}` | `lib/goat-pal.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
 | `secrets.paperclip` | `'on'` while Clipford is out | `secrets/paperclip.js` |
 | `knot.tokens` | how many golden tokens | `lib/knot/token.js` |
@@ -613,7 +617,10 @@ roll screen and below the inventory, show themselves with the first gold. The in
 (`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` and on the Critical Hit page. The page's script is
 `scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
 never its logo). On the big US holidays (`lib/holidays.js`) everything is 15% off; `?holiday=2027-07-04`
-tests it. The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
+tests it. The sodas work in all 7 games: each game asks
+`soda.is('Pep')`, `soda.speed()` and so on (`helpFor()` in `roll/levels.js`), and `SODA_EFFECTS` in `lib/soda.js`
+says what each one does; change both together. The Goat drinks them, too (`roll/goat-cans.js`).
+The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
 (`walk-person-tunes.js`): keep it that way. `?walk` plays one after 2 s for whoever has it.
 
 **Main-site extras:** the home arcade's night mode (midnight to 4 a.m. local;

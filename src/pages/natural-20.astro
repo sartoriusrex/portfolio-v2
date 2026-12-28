@@ -138,6 +138,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { CLASSES } from '../lib/adventure/rules.js';
 			import { readWins } from '../lib/adventure/wins.js';
 			import { finished } from '../lib/knot/token.js';
+			import { goatFriend } from '../lib/goat-pal.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
 			type Page = { n: number; slug: string; title: string };
@@ -283,6 +284,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			const goats = goatSightings();
 			const bits: string[] = [];
 			if (goats) bits.push(`Goat sightings: ${goats}`);
+			if (goatFriend()) bits.push('The Goat is your friend');
 			if (cheats.length) bits.push(`Cheat codes used: ${cheats.length} of ${ALL_CHEATS.length}`);
 			$('fame-extra').textContent = bits.join(' · ');
 

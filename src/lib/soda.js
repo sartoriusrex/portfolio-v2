@@ -142,7 +142,8 @@ function save() {
 const notify = () => dispatchEvent(new CustomEvent(EVENT));
 /** @param {() => void} cb */
 export const onSodaChange = (cb) => addEventListener(EVENT, cb);
-addEventListener('storage', (e) => {
+// (The admin page reads the list above while the site is built: no browser there.)
+globalThis.addEventListener?.('storage', (e) => {
 	if (e.key !== KEY && e.key !== null) return;
 	now = read();
 	notify();

@@ -160,6 +160,11 @@ export function buySoda(id) {
 	write({ ...v, cans: { ...v.cans, [id]: (v.cans[id] ?? 0) + 4 } });
 	return true;
 }
+/** One more can of each. @param {string[]} ids */
+export function addCans(ids) {
+	const v = read();
+	write({ ...v, cans: { ...v.cans, ...Object.fromEntries(ids.map((id) => [id, (v.cans[id] ?? 0) + 1])) } });
+}
 /** One can out of the bag. @param {string} id @returns {boolean} false: there was none */
 export function takeCan(id) {
 	const v = read();

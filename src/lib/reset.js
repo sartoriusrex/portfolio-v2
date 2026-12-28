@@ -5,7 +5,7 @@ const PARTS = {
 	pages: ['roll.progress'],
 	scores: [/\.scores$/],
 	// Deus Mode comes from the secrets, so it goes with them.
-	secrets: ['secrets.olympus', 'secrets.deus', 'secrets.deusCheat', 'secrets.creatures', 'secrets.prize', 'secrets.inventory', 'secrets.wish', 'secrets.shield', 'secrets.purse', 'secrets.shop', 'secrets.soda', 'green-glass-terminal.progress'],
+	secrets: ['secrets.olympus', 'secrets.deus', 'secrets.deusCheat', 'secrets.creatures', 'secrets.prize', 'secrets.inventory', 'secrets.wish', 'secrets.shield', 'secrets.purse', 'secrets.shop', 'secrets.soda', 'secrets.goatPal', 'green-glass-terminal.progress'],
 	cheats: ['secrets.cheats'],
 	knot: ['knot.tokens', 'knot.out'],
 };

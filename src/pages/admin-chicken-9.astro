@@ -7,6 +7,7 @@ import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
 import { BALLS } from '../lib/balls.js';
 import { GOODS, SODAS, TOKENS_A_DAY } from '../lib/shop.js';
+import { SODA_EFFECTS } from '../lib/soda.js';
 import { TERMINAL_GUIDE } from '../lib/terminal-guide';
 
 // Roll pages describe themselves (the `description` prop they pass to the
@@ -201,6 +202,15 @@ const EXTRA: Record<string, string[]> = {
 	],
 };
 
+const GAME_NAMES: Record<string, string> = {
+	'nebula-swarm-gauntlet': 'Nebula Swarm',
+	'banana-raptor-sprint': 'Raptor',
+	'paddle-fury-twentyone': 'Paddle Fury',
+	'goat-chased-slalom': 'Slalom',
+	'labyrinth-noodle-crawl': 'Noodle Maze',
+	'queen-spade-heartbreak': 'Hearts',
+	'velvet-deck-patience': 'Solitaire',
+};
 const tree: Item[] = [
 	{
 		href: '/',
@@ -268,6 +278,9 @@ const tree: Item[] = [
 			`Six four-packs a day, the same for everybody (days change at midnight UTC); all ${SODAS.length} come by in 8 days. Plus Olde Cola, the house brand: the bear warns once, the second press buys it.`,
 			`Also for sale: ${GOODS.map((x) => `${x.name} (${x.price.toLocaleString('en-US')})`).join(', ')}. Golden tokens: ${TOKENS_A_DAY} a day per visitor. Hint and cheat code: only what this visitor doesn't know yet; both stay on the page under "What the bear told you".`,
 			'Sale: 15% off everything on the big US holidays (src/lib/holidays.js: New Year\'s Eve and Day, MLK Day, Presidents\' Day, Memorial Day, Juneteenth, July 4, Labor Day, Halloween, Veterans Day, Thanksgiving, Black Friday, Christmas Eve and Day), by the visitor\'s own calendar. Test: /ye-olde-shoppe.html?holiday=2027-07-04.',
+			'Drinking (src/lib/soda.js, src/scripts/roll/drinks.js): "Your sodas" below the levels of every game, only with cans in the bag. One can, one buff, 3 minutes of play (the badge "SODA m:ss" stops while no game runs). A new can replaces the old one. Not on impossible. What does nothing in a game can\'t be opened there. Scores get a 🥤.',
+			...Object.entries(SODA_EFFECTS).map(([buff, games]) => `${buff}: ${Object.entries(games).map(([slug, text]) => `${GAME_NAMES[slug]}: ${text}`).join('; ')}.`),
+			'Sweet Tooth: 25% more gold in every game. Olde Cola also makes the game hiccup (a jump every 5 to 10 s, only the sound with animations paused).',
 			'Walk-person: 5 seconds of one of five old melodies as synth pop (Beethoven twice, Bach, Mozart, Grieg), every 2 to 6 minutes, on every page and during games. Off: the button in the inventory, or the site\'s sound switch. ?walk plays one after 2 s, for whoever has it.',
 			'Everything is forgotten with "Secrets found" in the reset.',
 		],
@@ -425,6 +438,7 @@ const SITEWIDE = [
 	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
 	'The Goat (summonGoat): screen dims, an ASCII goat head descends (two thick ridged horns rising side by side from the crown and curling down into spirals beside the head, a glowing inverted pentagram on the forehead, flaming eyes, small flat ears, a goat muzzle with Y-shaped nostrils, a curled beard), screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Rare on purpose: after a game only if it was won on hard, and at the end of most secrets one time in three. Only the goat code always brings him. (Except the outraged cat\'s, where Mongo makes the same entrance every time.)',
+	'Soda for the Goat (src/scripts/roll/goat-cans.js, src/lib/goat-pal.js, localStorage "secrets.goatPal"): with cans from Ye Olde Shoppe, "Or give him a can" shows up below the die. He slurps it, loudly. Each can takes one off his rage; at 0 he keeps them, and after four he is a friend for good: no scream, green eyes, a nod, and "The Goat is your friend" on the Critical Hit page. Each visitor\'s Goat has one favorite of the 48: it counts double, and he drops hints about it. Olde Cola he spits out; it doesn\'t count. "Secrets found" in the reset ends the friendship.',
 	'The Goat keeps count (localStorage "secrets.goat") and gets angrier every sighting, up to the 7th: bigger flames, redder screen, longer scream, more shaking, and an escalating line ("Second sighting. He remembers you." … "maximum rage").',
 	'Deus Mode (earned by doing everything Olympus wants, see below): 15 minutes, stored in localStorage "secrets.deus" = {until}. Zeus announces it (storm, 3 lightning strikes, pixel Zeus on a cloud, "⚡DEUS MODE⚡"; motion off: a still Zeus). A gold "⚡ DEUS m:ss" timer shows on every page while it lasts (it moves itself away from controls; click it for the powers). Powers: infinite lives everywhere plus one per game (see each game), and extra knobs plus a custom palette in Liquid neon. The badge and Zeus only list powers for pages the visitor has found. Scores made in it get a ⚡.',
 	'Three switches on every main page: light or dark, sound, animations. They float in the top left corner (wide screens), sit at the bottom of the burger menu (small screens) and are in the footer; all copies stay in step. Roll pages, the DOS page and terminal mode have no light mode.',
@@ -786,6 +800,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				</p>
 				<p>
 					<button type="button" id="gold-more">Give me 1,000 gold</button>
+					<button type="button" id="gold-sodas">Give me one can of everything</button>
 					<button type="button" id="gold-none">Empty the purse and close the store</button>
 					<span id="gold-state" aria-live="polite"></span>
 				</p>
@@ -973,6 +988,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 		<script>
 			import { allBalls, ballsCarried, dragonWaits, forgetBalls, wish } from '../lib/balls.js';
 			import { earn, gold, goldText, storeOpen } from '../lib/purse.js';
+			import { addCans, sodaById } from '../lib/shop.js';
 			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
 
 			// A link to a folded part opens it, and everything around it.
@@ -992,6 +1008,10 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 
 			const goldState = () => (document.getElementById('gold-state')!.textContent = `${goldText(gold())} gold.${storeOpen() ? '' : ' The store is hidden.'}`);
 			document.getElementById('gold-more')?.addEventListener('click', () => (earn(1000), goldState()));
+			document.getElementById('gold-sodas')?.addEventListener('click', () => {
+				addCans(Object.keys(sodaById));
+				document.getElementById('gold-state')!.textContent = '49 cans are in your bag.';
+			});
 			document.getElementById('gold-none')?.addEventListener('click', () => (localStorage.removeItem('secrets.purse'), goldState()));
 			goldState();
 			const ballsState = () => (document.getElementById('balls-state')!.textContent = wish() ? `Wished for: ${wish()}.` : `${ballsCarried()} of 7 carried.${dragonWaits() ? ' The dragon comes on the next page with cheat codes.' : ''}`);
