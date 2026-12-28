@@ -7,8 +7,9 @@
 import { BALLS, dragonWaits, grant } from '../../../lib/balls.js';
 import { DAY_MS, startShield } from '../../../lib/shield.js';
 import { ballSvg } from '../ball.js';
-import { claimCheat, loop, motionOff, noise, rand, screenBusy, screenTaken, tone } from '../fx.js';
+import { audio, claimCheat, loop, motionOff, noise, rand, screenBusy, screenTaken, tone } from '../fx.js';
 import { dragonPainter, H, W } from './dragon-art.js';
+import { roar } from './dragon-roar.js';
 
 /** @type {Record<'safe' | 'paddle' | 'riches', { t: string, title: string, text: string }>} */
 const PRIZES = {
@@ -84,10 +85,16 @@ function show(release) {
 	let chosen = false;
 	let timer = 0;
 	let stop = () => {};
+	let hush = () => {};
+	const roarIn = (s) => {
+		const a = audio();
+		if (a) hush = roar(a, a.out, a.currentTime + s);
+	};
 	const end = () => {
 		if (gone) return;
 		gone = true;
 		stop();
+		hush();
 		clearTimeout(timer);
 		if (scene.open) scene.close();
 		scene.remove();
@@ -136,6 +143,7 @@ function show(release) {
 		b.addEventListener('click', () => {
 			if (chosen) return;
 			chosen = true;
+			hush(); // where the browser held all sound back until this click, it would come only now
 			const kind = /** @type {keyof typeof PRIZES} */ (b.dataset.wish);
 			// Another tab may already have wished.
 			if (!dragonWaits()) return end();
@@ -159,7 +167,10 @@ function show(release) {
 	scene.addEventListener('close', end);
 
 	paint(g, 0.8);
-	if (still) return ask();
+	if (still) {
+		roarIn(0.05);
+		return ask();
+	}
 	const start = performance.now();
 	let last = -1;
 	stop = loop(() => {
@@ -170,7 +181,7 @@ function show(release) {
 	dark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200, fill: 'backwards' });
 	canvas.animate([{ opacity: 0, transform: 'translateY(30px) scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 1500, delay: 900, fill: 'backwards', easing: 'ease-out' });
 	noise({ at: 0.5, dur: 2.8, vol: 0.25, freq: 90, to: 220 });
-	tone({ freq: 55, to: 82, type: 'sawtooth', at: 1, dur: 2, vol: 0.1 });
+	roarIn(1.4);
 	// 3 seconds of only him.
 	timer = window.setTimeout(ask, 2000 + 3000);
 }

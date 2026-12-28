@@ -142,7 +142,7 @@ src/
       pad-codes.js      the codes with arrows, A and B (keyboard, swipes, the T box's pad and text)
       smart-roll.js     the golden d20 (bottom right): the Roll pages the visitor has been to
       ball.js           one dragon ball: ballButton(n), or data-ball="n" + placeBalls()
-      scenes/dragon.js  the dragon and the three wishes (picture: dragon-art.js)
+      scenes/dragon.js  the dragon and the three wishes (picture: dragon-art.js, voice: dragon-roar.js)
       copy-code.js      click a revealed code to copy it; the T box wiggles and glows
       type-box.js       the "T" button (bottom left): a field to type a cheat code in
       ambient.js        starship, Gruyèrebert the cheese chomper, the jump scare

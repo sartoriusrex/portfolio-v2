@@ -103,7 +103,9 @@ import '../styles/changelog.scss';
 		width: auto;
 		margin: 0;
 		color: inherit;
-		--ball: 0.44em;
+		/* The page gives every element its own font. */
+		font: inherit;
+		--ball: 0.4em;
 		--ball-hover: 1.4;
 	}
 	h1 .log-o.log-o.has-ball {
@@ -113,7 +115,7 @@ import '../styles/changelog.scss';
 	h1 .log-o :global(.d-ball.d-ball.d-ball) {
 		position: absolute;
 		left: 50%;
-		top: 66%;
+		top: 60%;
 		margin: -22px;
 		font-size: 1em;
 	}
