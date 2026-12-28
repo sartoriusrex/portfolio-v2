@@ -88,4 +88,4 @@ export function drawSock(g, x, y, { small = false, left = false } = {}) {
 	const w = rows[0].length;
 	pixels(g, left ? rows.map((r) => [...r].reverse().join('')) : rows, SOCK_COLORS, Math.round(x - w / 2), Math.round(y - rows.length / 2));
 }
-export const drawButton = (g, x, y) => pixels(g, ['.bbb.', 'bkbkb', 'bbbbb', 'bkbkb', '.bbb.'], { b: '#ff9434', k: '#5a2c08' }, Math.round(x) - 2, Math.round(y) - 2);
+export const drawButton = (g, x, y) => pixels(g, ['.bbb.', 'bkbkb', 'bbbbb', 'bkbkb', '.bbb.'], { b: '#7df2c0', k: '#0f5a44' }, Math.round(x) - 2, Math.round(y) - 2);

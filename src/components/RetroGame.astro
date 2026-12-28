@@ -88,7 +88,7 @@ const look = `--rg-main:${colors.main};--rg-light:${colors.light};--rg-dark:${co
 		<p class="rg-empty" id="rg-score-empty">No scores yet. {empty}</p>
 		<p class="rg-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
 	</section>
-	<p class="rg-note"><a href={back.href}>← {back.text}</a></p>
+	<p class="rg-note rg-back"><a href={back.href}>← {back.text}</a></p>
 </main>
 
 <style>
@@ -339,7 +339,12 @@ const look = `--rg-main:${colors.main};--rg-light:${colors.light};--rg-dark:${co
 		color: #acacac;
 	}
 
-	.rg-note a {
+	.rg-back {
+		margin-top: 1.6rem;
+		text-align: center;
+	}
+
+	.rg-back a {
 		color: var(--rg-light);
 	}
 

@@ -25,18 +25,25 @@ const duds = [
 	<style set:html={fontFace}></style>
 	<main class="den">
 		<h1 class="roll-sr-only">Channel 3</h1>
-		<div class="tv">
+		<div class="set">
+			<div class="room" aria-hidden="true"><i class="room__back"></i><i class="room__side"></i><i class="room__side room__side--right"></i><i class="room__floor"></i></div>
+			<div class="tv">
 			<div class="tv__glass"><canvas id="den-screen" width="128" height="96" role="img" aria-label="A TV that shows a bit of every game"></canvas></div>
 			<div class="tv__side" aria-hidden="true">
 				<span class="tv__dial"><b>3</b></span>
 				<span class="tv__dial tv__dial--small"></span>
 				<span class="tv__holes"></span>
 			</div>
+			</div>
+			<div class="stand" aria-hidden="true"></div>
 		</div>
+		<svg class="cable" viewBox="0 0 60 50" aria-hidden="true"><path d="M42 0C46 22 8 14 16 34S30 44 30 50" /></svg>
 		<div class="box">
+			<div class="box__top">
 			<button type="button" class="box__switch" id="den-power" aria-pressed="true">Power</button>
 			<span class="box__slot" aria-hidden="true"><i id="den-in-slot"></i></span>
 			<button type="button" class="box__switch" id="den-color" aria-pressed="true" aria-label="TV type: color">TV Type</button>
+			</div>
 		</div>
 		<p class="den__say" id="den-say" role="status">Pick a cartridge.</p>
 		<ul class="shelf">
@@ -75,12 +82,132 @@ const duds = [
 		color: #fbeed3;
 		font: 1.35rem/1.2 'VT323', monospace;
 		text-align: center;
-		/* Wallpaper: circles in circles, in the only four colors there were. */
+		isolation: isolate;
+		background: #1a130e;
+	}
+
+	/* TV and cabinet. The room is measured from here: the floor starts just above the cabinet's feet. */
+	.set {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+	}
+
+	/* A box, seen from inside. Its bottom edge is where the back wall meets the floor. */
+	.room {
+		--back: min(1040px, 86vw);
+		--deep: 850px;
+		position: absolute;
+		z-index: -1;
+		bottom: 34px;
+		left: 50%;
+		width: var(--back);
+		height: 1000px;
+		margin-left: calc(var(--back) / -2);
+		perspective: 900px;
+		perspective-origin: 50% calc(100% - 250px);
+	}
+
+	.room i {
+		position: absolute;
+		display: block;
+	}
+
+	.room__back,
+	.room__side {
+		border-bottom: 16px solid #3b2a1c;
 		background:
-			radial-gradient(circle at 50% 50%, #8a3f1c 11px, #d98a2b 12px 20px, #6b2f16 21px 28px, transparent 29px) 0 0 / 76px 76px,
-			radial-gradient(circle at 50% 50%, #d98a2b 8px, #8a3f1c 9px 16px, transparent 17px) 38px 38px / 76px 76px,
-			#4a2313;
-		box-shadow: inset 0 0 0 100vmax rgb(20 9 4 / 0.55);
+			linear-gradient(transparent 60%, rgb(12 7 3 / 0.5)),
+			url('../images/den-wallpaper.svg') 50% 100% / 380px;
+	}
+
+	.room__back {
+		inset: 0;
+		box-shadow: inset 0 0 160px rgb(12 7 3 / 0.65);
+	}
+
+	.room__side {
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: var(--deep);
+		background:
+			linear-gradient(90deg, rgb(12 7 3 / 0.62), rgb(12 7 3 / 0.3) 40%),
+			url('../images/den-wallpaper.svg') 0 100% / 380px;
+		transform: rotateY(-90deg);
+		transform-origin: 0 50%;
+	}
+
+	.room__side--right {
+		right: 0;
+		left: auto;
+		transform: rotateY(90deg);
+		transform-origin: 100% 50%;
+		background:
+			linear-gradient(270deg, rgb(12 7 3 / 0.62), rgb(12 7 3 / 0.3) 40%),
+			url('../images/den-wallpaper.svg') 100% 100% / 380px;
+	}
+
+	.room__floor {
+		top: 100%;
+		left: 0;
+		width: 100%;
+		height: var(--deep);
+		background:
+			radial-gradient(ellipse 34% 26% at 50% 12%, rgb(150 200 220 / 0.22), transparent),
+			linear-gradient(rgb(8 8 14 / 0.6), rgb(8 8 14 / 0.12) 45%),
+			url('../images/den-carpet.svg') 50% 0 / 170px;
+		transform: rotateX(90deg);
+		transform-origin: 50% 0;
+	}
+
+	/* A low cabinet: the top, two doors, short legs. */
+	.stand {
+		position: relative;
+		width: min(100%, 600px);
+		height: 62px;
+		border-top: 9px solid #b9824a;
+		background:
+			linear-gradient(90deg, transparent calc(50% - 2px), #24120a 0 calc(50% + 2px), transparent 0),
+			radial-gradient(circle 4px at calc(50% - 16px) 50%, #e0bd72 90%, transparent),
+			radial-gradient(circle 4px at calc(50% + 16px) 50%, #e0bd72 90%, transparent),
+			repeating-linear-gradient(2deg, rgb(0 0 0 / 0.14) 0 2px, transparent 2px 8px),
+			linear-gradient(#7d4f29, #5b361a);
+		box-shadow: 0 0 0 2px #24120a;
+	}
+
+	.stand::before {
+		content: '';
+		position: absolute;
+		top: 100%;
+		right: 22px;
+		left: 22px;
+		height: 14px;
+		background: linear-gradient(90deg, #2e190d 14px, transparent 0 calc(100% - 14px), #2e190d 0);
+	}
+
+	/* What it throws on the carpet. */
+	.stand::after {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		top: calc(100% - 8px);
+		right: -14px;
+		left: -14px;
+		height: 34px;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent);
+	}
+
+	.cable {
+		width: 60px;
+		height: 50px;
+		margin: 6px 0 -26px;
+		fill: none;
+		stroke: #0b0908;
+		stroke-width: 4;
 	}
 
 	.tv {
@@ -92,8 +219,10 @@ const duds = [
 		border-radius: 14px;
 		background:
 			repeating-linear-gradient(93deg, rgb(0 0 0 / 0.16) 0 2px, transparent 2px 9px),
-			linear-gradient(#8a5a30, #6a4020);
-		box-shadow: 0 10px 24px rgb(0 0 0 / 0.6);
+			linear-gradient(#a56d3b, #7d4d27);
+		box-shadow:
+			inset 0 3px 0 rgb(255 220 170 / 0.25),
+			0 0 60px rgb(0 0 0 / 0.65);
 	}
 
 	.tv__glass {
@@ -154,22 +283,37 @@ const duds = [
 		background: repeating-linear-gradient(#0d0a08 0 3px, transparent 3px 8px);
 	}
 
-	/* The console. */
+	/* The console, on the carpet: the top leans away, the front is the wood. */
 	.box {
 		position: relative;
+		width: min(94%, 460px);
+		filter: drop-shadow(0 16px 12px rgb(0 0 0 / 0.7));
+		perspective: 620px;
+	}
+
+	.box__top {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		width: min(94%, 460px);
-		margin-top: 22px;
-		padding: 14px 18px 26px;
-		border-radius: 8px 8px 4px 4px;
+		padding: 18px 18px 22px;
+		border-radius: 10px 10px 0 0;
 		background:
-			repeating-linear-gradient(91deg, rgb(0 0 0 / 0.2) 0 2px, transparent 2px 11px) 0 100% / 100% 16px no-repeat,
-			linear-gradient(#a06a34, #a06a34) 0 100% / 100% 16px no-repeat,
-			repeating-linear-gradient(#1f1b18 0 5px, #2b2622 5px 8px);
-		box-shadow: 0 8px 14px rgb(0 0 0 / 0.55);
+			linear-gradient(rgb(0 0 0 / 0.35), transparent),
+			repeating-linear-gradient(#1f1b18 0 5px, #322c27 5px 8px);
+		transform: rotateX(32deg);
+		transform-origin: 50% 100%;
+	}
+
+	.box::after {
+		content: '';
+		display: block;
+		height: 30px;
+		border-top: 3px solid #d39a5a;
+		border-radius: 0 0 5px 5px;
+		background:
+			repeating-linear-gradient(91deg, rgb(0 0 0 / 0.2) 0 2px, transparent 2px 11px),
+			linear-gradient(#a8703a, #764a22);
 	}
 
 	.box__switch {
@@ -283,6 +427,10 @@ const duds = [
 	}
 
 	@media (max-width: 500px) {
+		.den {
+			padding-top: 84px;
+		}
+
 		.tv {
 			gap: 8px;
 			padding: 10px;
