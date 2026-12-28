@@ -46,39 +46,29 @@ applyMotion();
 // ---------- nav contrast ----------
 // The nav bar is half see-through, and its cyan text vanishes over light sections.
 // Sections marked data-nav-surface="light" switch it to dark text while they sit
-// under the middle of the nav bar. Over "dark" ones (the arcade, the wizard's night)
-// the bar gets more solid in light mode (navigation.scss), as soon as they reach the
-// words in its lower half.
+// under the middle of the nav bar.
 
 const header = document.querySelector('header');
-/** Kind of section, and the part of the bar (0: top, 1: bottom) it has to be under. */
-const PARTS = { light: [0.5, 0.5], dark: [0.4, 0.92] };
-let surfaceObservers = [];
+let surfaceObserver;
 
 function watchSurfaces() {
-	surfaceObservers.forEach((observer) => observer.disconnect());
-	surfaceObservers = [];
-	if (!header) return;
-	for (const [kind, [from, to]] of Object.entries(PARTS)) {
-		const sections = document.querySelectorAll(`[data-nav-surface="${kind}"]`);
-		if (!sections.length) continue;
-		const top = Math.round(header.offsetHeight * from);
-		const bottom = Math.round(header.offsetHeight * to);
-		const under = new Set();
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) under.add(entry.target);
-					else under.delete(entry.target);
-				}
-				header.classList.toggle(`nav--on-${kind}`, under.size > 0);
-			},
-			// Shrink the viewport to that part of the nav bar (at least a 1px line).
-			{ rootMargin: `-${top}px 0px -${window.innerHeight - bottom - 1}px 0px` },
-		);
-		sections.forEach((el) => observer.observe(el));
-		surfaceObservers.push(observer);
-	}
+	surfaceObserver?.disconnect();
+	const sections = document.querySelectorAll('[data-nav-surface="light"]');
+	if (!header || !sections.length) return;
+	const middle = Math.round(header.offsetHeight / 2);
+	const under = new Set();
+	surfaceObserver = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) under.add(entry.target);
+				else under.delete(entry.target);
+			}
+			header.classList.toggle('nav--on-light', under.size > 0);
+		},
+		// Shrink the viewport to a 1px line through the middle of the nav bar.
+		{ rootMargin: `-${middle}px 0px -${window.innerHeight - middle - 1}px 0px` },
+	);
+	sections.forEach((el) => surfaceObserver.observe(el));
 }
 
 watchSurfaces();

@@ -750,8 +750,10 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
   `<html class="light">`. By day the visitor's choice, or else their system's. From 10 pm to 6 am
   always dark, unless they switch it back on, which lasts until 6. Colors: `$neon-*` (text) and
   `$line-*` (borders, shadows, areas) in `styles/_variables.scss` are CSS custom properties, set
-  in `styles/style.scss`; `$bright-*` never change. The arcade, the wizard's night and everything
-  scripts lay over the page always get the dark set.
+  in `styles/style.scss`; `$bright-*` never change. The arcade and the wizard's
+  scene have their own colors for both (`--arcade-*` in `hero.scss` and `Hero.astro`, `LIGHT_INK` in
+  `hero.js` for the canvas; the top of `_about-scene.scss`). Everything scripts lay over the page
+  always gets the dark set.
 - **The three switches** (`components/Switches.astro`): light/dark, sound, animations. Floating
   top left, in the burger menu, and in the footer. What they show follows the classes on `<html>`
   (`light`, `sound-off`, `motion-off`); clicks are handled in `scripts/site.js`.

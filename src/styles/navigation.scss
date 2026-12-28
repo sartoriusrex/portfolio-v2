@@ -279,14 +279,6 @@ header {
 	}
 }
 
-// Over the black arcade, half of the light color would be a murky gray, and the
-// dark logo needs the color behind it almost to the bottom.
-html.light header.nav--on-dark::before {
-	background-color: #ebe3cfe0;
-	-webkit-mask-image: linear-gradient(to top, transparent, #000 15%);
-	mask-image: linear-gradient(to top, transparent, #000 15%);
-}
-
 header.nav--on-light::before {
 	background-color: $band-half;
 }
