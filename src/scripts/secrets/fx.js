@@ -369,4 +369,7 @@ export function flipped(src) {
 export const rand = (a, b) => a + Math.random() * (b - a);
 
 /** Terminal mode (terminal/) and the adventure (adventure/screen.js) have the keyboard and the touches to themselves: no codes. */
+/** A box that has to be answered or closed first. */
+export const boxOpen = () => Boolean(document.querySelector('dialog[open], .container--interactive-cat:not([inert]), .type-box__pop:not([hidden])'));
+
 export const screenTaken = () => ['term-on', 'tale-on'].some((c) => document.documentElement.classList.contains(c));

@@ -1,27 +1,39 @@
 // Saved progress that can't be changed by hand (issue #98). vault and tabVault work like
 // localStorage and sessionStorage (they throw, too, when storage is blocked), but every value
-// is stored with a signature: "<value>~<browser id>.<signature>". A value whose signature is
-// wrong or missing is thrown away, and the visitor is caught (catchCheater, scripts/secrets/caught.js).
+// is stored with a signature. A value whose signature is wrong or missing is thrown away, and the
+// visitor is caught (catchCheater, scripts/secrets/caught.js).
+//
+// The signature is written in spaces, tabs and line breaks behind the value: JSON.parse and Number
+// skip those. So a tab that still runs the site from before the signatures, or an older version of
+// the site put back online, can read everything, and value and signature are always saved together.
 //
 // The site has no server, so whoever reads this file can make a signature, too. It only has to
 // stop people from typing themselves a better score. Not caught on purpose: putting back an older
 // value with its own signature.
 //
-// Never punished: deleted values, and progress from before the signatures. The first time this runs
-// in a browser there is no "site.id" yet: everything without a signature is signed once.
+// Never punished: deleted values, values signed for another id, and progress from before the
+// signatures. Which of those are still used depends only on the date (RELEASED), so that nobody can
+// start the time over.
 //
-// localStorage "site.id" = "<id>.<when, base 36>[.old]", old: there was progress to sign
-// sessionStorage "site.tab" = '1' once this tab has been looked at
+// localStorage "site.id" = this browser's id, 8 characters
 // localStorage "secrets.caught" = { times, at, pending }
 
-/** When the signatures went live. Progress and adventure files without one are only accepted for a while after it. */
+/**
+ * When the signatures went live: has to be the real day. (After putting an older version of the site
+ * online for a while, move it, or what was saved in the meantime counts as cheating.)
+ */
 const RELEASED = Date.UTC(2026, 11, 29);
 const DAY = 864e5;
+/** Until then a tab may still run the site from before: nothing without a signature is punished. Not in development, so that it can be tried. */
+const OLD_TABS_UNTIL = import.meta.env?.DEV ? 0 : RELEASED + 7 * DAY;
+/** Adventure files saved after this have to be signed. */
+export const FILES_BEFORE = RELEASED + 7 * DAY;
 const PROGRESS_UNTIL = RELEASED + 30 * DAY; // the site forgets everything after 30 days anyway (Keep.astro)
 export const ADVENTURE_UNTIL = RELEASED + 90 * DAY;
+/** Until when progress from before is taken over. @param {string} key */
+const acceptUntil = (key) => (key.startsWith('adventure.') ? ADVENTURE_UNTIL : PROGRESS_UNTIL);
 
 const ID = 'site.id';
-const TAB = 'site.tab';
 const CAUGHT = 'secrets.caught';
 export const CAUGHT_EVENT = 'cheatercaught';
 
@@ -53,99 +65,98 @@ function hash(text, seed) {
 	}
 	a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
 	b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-	return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+	return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36).padStart(11, '0');
 }
 /** @param {string} what @param {string} value */
 export const signature = (what, value) => {
 	const text = `the goat sees everything|${what}|${value}`;
 	return hash(text, 20) + hash(text, 98);
 };
-const seal = (key, id, value) => `${value}~${id}.${signature(`${key}|${id}`, value)}`;
+
+// Three blanks for each letter of the id (8) and the signature (22).
+const BLANKS = ' \t\n\r';
+const TAIL = /[ \t\n\r]{90}$/;
+const hide = (text) => text.replace(/./g, (c) => { const n = parseInt(c, 36); return BLANKS[n >> 4] + BLANKS[(n >> 2) & 3] + BLANKS[n & 3]; });
+const find = (tail) => tail.replace(/[^]{3}/g, (c) => (BLANKS.indexOf(c[0]) * 16 + BLANKS.indexOf(c[1]) * 4 + BLANKS.indexOf(c[2])).toString(36));
+
+const seal = (key, id, value) => value + hide(id + signature(`${key}|${id}`, value));
 /** @returns {{ value: string, id: string } | 'unsigned' | 'wrong'} */
 function open(key, raw) {
-	const m = /^([^]*)~([a-z0-9]{8})\.([a-z0-9]+)$/.exec(raw);
-	if (!m) return 'unsigned';
-	return signature(`${key}|${m[2]}`, m[1]) === m[3] ? { value: m[1], id: m[2] } : 'wrong';
+	// The site never writes a blank at the end by itself: then somebody left a piece of a signature.
+	if (!TAIL.test(raw)) return /\s$/.test(raw) ? 'wrong' : 'unsigned';
+	const value = raw.slice(0, -90);
+	const mark = find(raw.slice(-90));
+	const id = mark.slice(0, 8);
+	return signature(`${key}|${id}`, value) === mark.slice(8) ? { value, id } : 'wrong';
 }
 
 // ---------------------------------------------------------------- the browser's id
 
-const GRACE_MS = 10 * 60 * 1000;
 let full = false;
 
 /** This browser's id; '' when there is no room to store one (then nothing is signed, and nobody is caught). */
 function browser() {
-	const m = /^([a-z0-9]{8})\.([a-z0-9]+)(\.old)?$/.exec(localStorage.getItem(ID) ?? '');
-	// Another tab may still run the page from before the signatures, or have been first by a hair: for ten minutes it's forgiven.
-	if (m) return { id: m[1], grace: Boolean(m[3]) && Math.abs(Date.now() - parseInt(m[2], 36)) < GRACE_MS };
-	if (full) return { id: '', grace: true };
-	return welcome();
+	const id = localStorage.getItem(ID);
+	if (id && /^[a-z0-9]{8}$/.test(id)) return id;
+	return full ? '' : welcome();
 }
 
-/** The first visit since the signatures (or everything was deleted): sign what's there. */
+/** The first visit since the signatures (or everything was deleted): sign what's there, if it isn't too late for that. */
 function welcome() {
 	const id = Array.from({ length: 8 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
-	/** @type {[string, string][]} */
-	const found = KEYS.flatMap((k) => {
-		const raw = localStorage.getItem(k);
-		return raw === null ? [] : [/** @type {[string, string]} */ ([k, raw])];
-	});
-	const old = found.some(([k, raw]) => open(k, raw) === 'unsigned');
 	try {
-		localStorage.setItem(ID, `${id}.${Date.now().toString(36)}${old ? '.old' : ''}`);
-		for (const [k, raw] of found) {
-			// Signed by an id that is gone: it can't be checked anymore.
-			if (open(k, raw) !== 'unsigned' || Date.now() > (k.startsWith('adventure.') ? ADVENTURE_UNTIL : PROGRESS_UNTIL)) localStorage.removeItem(k);
-			else localStorage.setItem(k, seal(k, id, raw));
-		}
+		localStorage.setItem(ID, id);
+		for (const [box, keys] of /** @type {[Storage, string[]][]} */ ([[localStorage, KEYS], [sessionStorage, TAB_KEYS]]))
+			for (const k of keys) {
+				const raw = box.getItem(k);
+				if (raw === null || open(k, raw) !== 'unsigned') continue;
+				if (Date.now() < acceptUntil(k)) box.setItem(k, seal(k, id, raw));
+				else box.removeItem(k);
+			}
 	} catch {
-		// No room: leave everything as it was.
+		// No room. What did get signed can still be read.
 		full = true;
-		try {
-			localStorage.removeItem(ID);
-			for (const [k, raw] of found) localStorage.setItem(k, raw);
-		} catch {}
-		return { id: '', grace: true };
+		localStorage.removeItem(ID);
+		return '';
 	}
-	return { id, grace: old };
+	return id;
 }
 
 // ---------------------------------------------------------------- the stores
 
-/**
- * @param {() => Storage} box
- * @param {() => boolean} [firstLook] true: this store has never been looked at, so nobody is caught yet
- */
-function store(box, firstLook = () => false) {
-	/** What was checked before: the games ask several times per frame. @type {Map<string, { raw: string, id: string, value: string }>} */
+/** @param {() => Storage} box */
+function store(box) {
+	/** What was checked before. @type {Map<string, { raw: string, id: string, value: string }>} */
 	const checked = new Map();
 	const self = {
 		/** @param {string} key @returns {string | null} */
 		getItem(key) {
-			const { id, grace } = browser();
+			const id = browser();
 			const raw = box().getItem(key);
 			if (raw === null) return null;
 			const before = checked.get(key);
 			if (before?.raw === raw && before.id === id) return before.value;
 			const is = open(key, raw);
-			if (!id) return typeof is === 'object' ? is.value : raw;
-			let value = typeof is === 'object' && is.id === id ? is.value : null;
-			if (value === null && grace && is !== 'wrong') {
-				value = typeof is === 'object' ? is.value : raw;
-				self.setItem(key, value);
+			if (typeof is === 'object' && (is.id === id || !id)) {
+				checked.set(key, { raw, id, value: is.value });
+				return is.value;
+			}
+			if (is === 'unsigned' && !id) return raw;
+			// Signed for another id (two tabs were first at the same time, or the id was deleted), or by an old tab.
+			const value = typeof is === 'object' ? is.value : raw;
+			if (is !== 'wrong' && Date.now() < (is === 'unsigned' ? OLD_TABS_UNTIL : acceptUntil(key))) {
+				try {
+					self.setItem(key, value);
+				} catch {}
 				return value;
 			}
-			if (value === null) {
-				box().removeItem(key);
-				if (!firstLook()) catchCheater(key);
-				return null;
-			}
-			checked.set(key, { raw, id, value });
-			return value;
+			box().removeItem(key);
+			if (typeof is !== 'object') catchCheater(key);
+			return null;
 		},
 		/** @param {string} key @param {string} value */
 		setItem(key, value) {
-			const { id } = browser();
+			const id = browser();
 			box().setItem(key, id ? seal(key, id, String(value)) : String(value));
 		},
 		/** @param {string} key */
@@ -156,18 +167,14 @@ function store(box, firstLook = () => false) {
 
 /** Instead of localStorage, for everything in KEYS. */
 export const vault = store(() => localStorage);
-let newTab = false;
 /** Instead of sessionStorage, for everything in TAB_KEYS. */
-export const tabVault = store(() => sessionStorage, () => newTab);
+export const tabVault = store(() => sessionStorage);
 
 /** Looks at everything, so that a change is noticed even if nothing on this page uses it. */
 function inspect() {
 	try {
 		KEYS.forEach(vault.getItem);
-		newTab = !sessionStorage.getItem(TAB);
 		TAB_KEYS.forEach(tabVault.getItem);
-		sessionStorage.setItem(TAB, '1');
-		newTab = false;
 	} catch {}
 }
 
@@ -224,9 +231,11 @@ if (typeof document !== 'undefined') {
 	inspect();
 	// Back from the developer tools, or from another tab.
 	addEventListener('focus', inspect);
-	document.addEventListener('visibilitychange', () => document.hidden || inspect());
 	addEventListener('storage', (e) => {
-		if (e.key && KEYS.includes(e.key)) inspect();
+		if (!e.key || !KEYS.includes(e.key)) return;
+		try {
+			vault.getItem(e.key);
+		} catch {}
 	});
 	// For testing: sets protected values with a good signature. vaultDebug.set('knot.tokens', 5)
 	if (import.meta.env?.DEV) {

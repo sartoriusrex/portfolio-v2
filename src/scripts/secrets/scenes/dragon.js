@@ -8,7 +8,7 @@ import { BALLS, dragonWaits, grant } from '../../../lib/balls.js';
 import { carries } from '../../../lib/inventory.js';
 import { DAY_MS, startShield } from '../../../lib/shield.js';
 import { ballSvg } from '../ball.js';
-import { audio, claimCheat, loop, motionOff, noise, rand, screenBusy, screenTaken, tone } from '../fx.js';
+import { boxOpen, audio, claimCheat, loop, motionOff, noise, rand, screenBusy, screenTaken, tone } from '../fx.js';
 import { dragonPainter, H, W } from './dragon-art.js';
 import { roar } from './dragon-roar.js';
 
@@ -41,7 +41,7 @@ const CSS = `
 
 /** Something else is going on: a game, an effect, an open box, terminal mode, another tab. */
 const busy = () =>
-	document.hidden || screenBusy() || screenTaken() || Boolean(document.querySelector('dialog[open], .container--interactive-cat:not([inert]), .type-box__pop:not([hidden])'));
+	document.hidden || screenBusy() || screenTaken() || boxOpen();
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 let coming = false;

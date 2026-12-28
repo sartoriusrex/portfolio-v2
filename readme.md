@@ -260,9 +260,9 @@ wrapped in try/catch, and the site must work with storage blocked.
 | Key | Holds | Written by |
 |-----|-------|-----------|
 | `site.lastVisit` | ms of the last page load | `Keep.astro` |
-| `site.id` | `<id>.<when, base 36>[.old]`: this browser's id for the signatures (below) | `lib/vault.js` |
+| `site.id` | this browser's id for the signatures (below) | `lib/vault.js` |
 | `site.clock` | `{at, skew}`: the latest time seen, so the clock can't be set back | `lib/clock.js` |
-| `site.tab`, `site.peek` (**session**Storage) | this tab has been looked at; it may use `?peek` | `lib/vault.js`, `lib/testing.js` |
+| `site.peek` (**session**Storage) | this tab may use `?peek` | `lib/testing.js` |
 | `secrets.caught` | `{times, at, pending}`: caught changing something by hand | `lib/vault.js` |
 | `motion` | `'off'` / `'on'` ("Pause animations") | `scripts/site.js` |
 | `sound` | `'off'` / `'on'` ("Turn off sound") | `AudioUnlock.astro` |
@@ -309,7 +309,8 @@ Pages without `Base`/`Roll` (`roll.astro`, `natural-20.astro`, the admin page) i
 
 ### Signed values: catching cheaters (#98)
 
-Everything that is progress is stored with a signature, `<value>~<browser id>.<signature>`, through
+Everything that is progress is stored with a signature: 90 spaces, tabs and line breaks behind the
+value, which `JSON.parse` and `Number` skip (so older versions of the site can still read it). It goes through
 `vault` (localStorage) and `tabVault` (sessionStorage) from `lib/vault.js`. They work like the real
 ones. Never use `localStorage` directly for a key in `KEYS` there: that counts as cheating.
 
@@ -321,9 +322,13 @@ ones. Never use `localStorage` directly for a key in `KEYS` there: that counts a
   brings the Goat and takes a life: 1, 3, then 24 hours. The Critical Hit page shows the badge
   (Cheater, Repeat cheater, Professional cheater) until "Cheat codes used" is reset. Changing
   `secrets.caught` itself goes straight to the third time.
-- **Never caught:** deleting things, blocked or full storage, and progress from before the
-  signatures. That is signed on the first visit, until 30 days after `RELEASED` in `vault.js` (the
-  adventure and its files: 90 days). **`RELEASED` has to be the day this goes live.**
+- **Never caught:** deleting things (that also ends a cooldown or a punishment), blocked or full
+  storage, and progress from before the signatures. That is signed on the first visit, until 30 days
+  after `RELEASED` in `vault.js` (the adventure and its files: 90 days). For the first 7 days a value
+  without any signature is accepted at any time, because a tab may still run the old site; a changed
+  value with a signature is caught from day one. In development there are no 7 days.
+- **`RELEASED` has to be the day this goes live**, and has to move if the site is ever rolled back to
+  a version from before the signatures and forward again.
 - **Adventure files** have their own `seal`, without the browser's id, so they open in another browser.
 - **The clock** (`lib/clock.js`): use `now()` instead of `Date.now()` for cooldowns and everything
   that runs out. It never goes back. A clock set forward can't be noticed.
@@ -919,8 +924,8 @@ terminal progress, scores). Emulate phones with `Emulation.setDeviceMetricsOverr
 by port afterwards (`kill $(lsof -ti:4399 -sTCP:LISTEN)`), never with `pkill -f`.
 
 **Only in development** (`npm run dev`, not `astro preview` or the live site): `?debug`, the test
-addresses below, and `vaultDebug`. `?peek` also works on the live site, in a tab that has opened an
-admin page first.
+addresses below, and `vaultDebug`. `?peek` also works on the live site, in a tab that has opened the
+admin page or the knot's admin page first.
 
 **Debug hooks.** Add `?debug` to a game URL to get a `window.*Debug` object (see
 each script's end for what it offers):

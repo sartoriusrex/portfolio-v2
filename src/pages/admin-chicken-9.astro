@@ -95,7 +95,7 @@ const EXTRA: Record<string, string[]> = {
 		'Winning brings the Goat one time in three ("You got through the green glass door. The Goat approves.").',
 		'RTFM (or MAN): a 1993-style manual page for the whole site; it hints at cheat codes without printing them. HELP ends with "Still lost? RTFM." The line "Finish them all and the gods take notice. Type DEUS." (and HELP\'s DEUS line) only show once Deus Mode is earned.',
 		'DOS commands (anywhere except mid-riddle): HELP, DIR, TYPE <file>, CLS, VER, DATE, TIME, ECHO, CD, EXIT/QUIT, WIN, SUDO, DEL/RM, FORMAT, CHEESE, WIZARD, RAPTOR ("Clever girl."), ADVENT, PLUGH, XYZZY (runs the xyzzy cheat; see Cheat-code hints).',
-		'No debug hook any more (?debug / window.termDebug was removed so nobody can skip to Deus Mode). To test, seed localStorage "green-glass-terminal.progress" and "secrets.olympus".',
+		'No debug hook any more (?debug / window.termDebug was removed so nobody can skip to Deus Mode). To test, in development: vaultDebug.set("green-glass-terminal.progress", …) and "secrets.olympus" in the console (localStorage itself counts as cheating).',
 	],
 	'strider-pixel-ranger': [
 		'Original 64 × 80 pixel art (no film stills). The campfire flickers.',
@@ -356,7 +356,7 @@ const ANIMATIONS: [string, string, string][] = [
 	['The golden d20', 'Home: beat the high score on the arcade (/?d20: one click is enough)', 'Secret'],
 	['The dragon and the three wishes', 'Pick up all seven dragon balls (see Works on every page, or open /?dragon)', 'Secret'],
 	['The giant needle', 'Nyquist page: wait 10 s, then click it', 'Extra'],
-	['Green mushroom', 'Any page, by chance; ?oneup always brings it', 'Luck'],
+	['Green mushroom', 'Any page, by chance; ?oneup always brings it (in development)', 'Luck'],
 	['Starship, Gruyèrebert, jump scare', 'Roll pages: a click now and then', 'Luck'],
 	['Desktop files (cat folder, Recycle Bin, passwords...)', 'System alert: open the icons', 'Extra'],
 ];
@@ -434,7 +434,7 @@ const SITEWIDE = [
 	'Levels (src/scripts/roll/levels.js, picker: src/components/LevelPicker.astro): all 7 games have easy, medium (the game as it was), hard and impossible, picked before a game and remembered per game (localStorage "<page>.level"). Picking another level halfway pauses the game and asks; yes starts a new game. Every pause screen has Restart, too (Solitaire: New game; Hearts has a Pause button and Esc). A dropped run keeps its score, except in Paddle Fury. Impossible: one mistake ends it, nobody lasts much more than 60 s, and Deus Mode, Bullet Time, spare lives and invulnerability do nothing. Scores carry a [Hard] tag; older scores count as medium. The best run of each level is always in the list. Any level counts for Olympus.',
 	'Prize (src/scripts/roll/prize.js): more than 5 minutes on hard in one game (runs add up while the page is open; pauses don\'t count) → when the run ends, a yellow box tells one cheat code or page secret this visitor has not found yet. Once per run, then 30 minutes of rest (localStorage "secrets.prize"). Nothing left: a friendly line instead.',
 	'Lives (src/lib/lives.js, localStorage "secrets.lives"): one number from -1 to +1. The green mushroom and the Turtles code add one, the alien Hunter, the burning eye and the VX gas (without the needle) take one; they cancel out and never add up. A lost life comes back after an hour, for cheaters after up to 24 (nothing shows the time). One life down: Raptor starts with 1 health, Paddle Fury with the first game lost, Nebula Swarm with one ship less, Slalom with one crash used. A spare life is used the moment a run would end ("Extra life! The mushroom saves you."). No effect in Noodle Maze, Hearts and Solitaire, nor on impossible. While invulnerable, the monsters take nothing.',
-	'Green mushroom (src/scripts/secrets/mushroom.js): one page load in ten, 4 to 20 s in, rolls left to right a little faster than the black cat; never while a spare life is waiting. Click → bling, "Yummy!", a spare life. ?oneup in the address always brings it (?mushroom too). Not a page secret (it is luck).',
+	'Green mushroom (src/scripts/secrets/mushroom.js): one page load in ten, 4 to 20 s in, rolls left to right a little faster than the black cat; never while a spare life is waiting. Click → bling, "Yummy!", a spare life. In development, ?oneup in the address always brings it (?mushroom too). Not a page secret (it is luck).',
 	'Sound on phones (src/components/AudioUnlock.astro, in every page head): every Web Audio context is resumed and unlocked on the next tap, click or key press (iOS only counts touchend/click/keydown, not touchstart), plays through the iPhone silent switch once a page makes sound (audio session "playback"), and sounds started from a timer (the Goat) get a context unlocked earlier. Silent-switch behavior can only be checked on a real iPhone.',
 	'Clipford (idclip): an original googly-eyed paperclip in the top-right corner on the main and Roll pages until dismissed (× or idclip again). Click him for one of 22 parody tips. localStorage "secrets.paperclip".',
 	'The Goat (summonGoat): screen dims, an ASCII goat head descends (two thick ridged horns rising side by side from the crown and curling down into spirals beside the head, a glowing inverted pentagram on the forehead, flaming eyes, small flat ears, a goat muzzle with Y-shaped nostrils, a curled beard), screams, spits out a d20 that rolls to another page. Esc or "no thanks, I\'ll stay" closes him. Rare on purpose: after a game only if it was won on hard, and at the end of most secrets one time in three. Only the goat code always brings him. (Except the outraged cat\'s, where Mongo makes the same entrance every time.)',
@@ -994,14 +994,14 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 			import { allBalls, ballsCarried, dragonWaits, forgetBalls, wish } from '../lib/balls.js';
 			import { earn, emptyPurse, gold, goldText, storeOpen } from '../lib/purse.js';
 			import { goatDrinks, goatFriend } from '../lib/goat-pal.js';
-	import { allowPeeking } from '../lib/testing.js';
+			import { allowPeeking } from '../lib/testing.js';
 			import { addCans, sodaById } from '../lib/shop.js';
 			import { deusActive, deusForever, deusRemainingMs, startDeusForever, endDeus, onDeusChange } from '../lib/deus.js';
 
 			// "See it anyway" links (?peek) work from here on.
-	allowPeeking();
+			allowPeeking();
 
-	// A link to a folded part opens it, and everything around it.
+			// A link to a folded part opens it, and everything around it.
 			const all = [...document.querySelectorAll('details')];
 			const reveal = () => {
 				const target = document.getElementById(location.hash.slice(1));

@@ -22,7 +22,7 @@
 					if (k !== null && KEEP.indexOf(k) < 0) localStorage.removeItem(k);
 				}
 			}
-			var played = parseInt(localStorage.getItem('adventure.at'), 10); // its signature follows the number (src/lib/vault.js)
+			var played = parseInt(localStorage.getItem('adventure.at'), 10); // its signature follows the number, in blanks (src/lib/vault.js)
 			if (played && now - played > 3 * DAYS_30) {
 				localStorage.removeItem('adventure.saves');
 				localStorage.removeItem('adventure.at');
