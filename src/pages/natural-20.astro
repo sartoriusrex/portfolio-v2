@@ -232,6 +232,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n, e) => (e.games ? `${e.won ? 'won' : 'lost'} ${e.games.join('–')}` : n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
 				{ slug: 'labyrinth-noodle-crawl', name: 'Noodle Maze', show: (n) => `${n} snacks` },
 				{ slug: 'nebula-swarm-gauntlet', name: 'Nebula Swarm', show: (n) => `${n.toLocaleString('en-US')} pts` },
+				{ slug: 'moonlit-larder-scamper', name: 'Midnight Crumbs', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'goat-chased-slalom', name: 'Goat Slalom', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{
 					slug: 'velvet-deck-patience',

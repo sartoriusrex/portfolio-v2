@@ -53,6 +53,7 @@ npm run build     # static site into dist/
 npm run preview   # serve dist/
 npm run check     # astro check: type-checks .astro files and JSDoc'd JS
 npm run check:knot  # proves that the labyrinth can be solved
+npm run check:crumbs # the mazes of Midnight Crumbs, and how far a bot gets on every level
 npm run check:cheats # the names in cheats.js match the effects in cheat-effects.js
 ```
 
@@ -82,9 +83,9 @@ src/
     Theme.astro         light or dark, inline in <head> (main pages)
     Switches.astro      the light/sound/animations buttons (corner, menu, footer)
     AudioUnlock.astro   makes Web Audio work on phones (iOS above all), inline in every <head>
-    DesktopNote.astro   "Best played on a computer with a keyboard" note on the 7 games
+    DesktopNote.astro   "Best played on a computer with a keyboard" note on the games
     RollDie.astro       the blue d20 that rolls; CornerDie.astro puts it in the corner of the inventory and the shop
-    LevelPicker.astro   easy / medium / hard / impossible above the 7 games, and the prize box
+    LevelPicker.astro   easy / medium / hard / impossible above the games, and the prize box
     Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
   lib/              shared state, no DOM effects
     games.js          every game that keeps scores (slug, title), on the die or not, and which computer it is also on
@@ -199,7 +200,7 @@ The slots are `src/lib/rolls.js`:
 | 12 | dial-up-time-capsule | The web, circa 2003 | old-web link list |
 | 13 | alphabet-kazoo-orchestra | Alphabet orchestra | keyboard synth |
 | 14 | liquid-neon-lava | Liquid neon | WebGL fluid toy |
-| 15 | nebula-swarm-gauntlet | Nebula Swarm | **game** |
+| 15 | sticky-carpet-tokens | The arcade | a row of cabinets: Nebula Swarm and Midnight Crumbs |
 | 16 | goat-chased-slalom | Goat Slalom | **game** |
 | 17 | split-ortho-clackers | Nyquist | split keyboard |
 | 18 | velvet-deck-patience | Solitaire | **game** (win counts for Olympus) |
@@ -273,8 +274,8 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `theme` | `'light'` / `'dark'`, once the visitor chose | `Theme.astro` |
 | `theme.tonight` | ms until which light mode stays on tonight (`0`: off) | `Theme.astro` |
 | `roll.progress` | `{rolls, seen: [slugs], games: [slugs], first, nat20}` (`games`: found games, on the die or not) | `lib/roll-progress.js`, `pages/roll.astro` |
-| `<slug>.scores` | `[{score, at, level?, deus?, slow?}]` (Solitaire adds `draw`, Paddle Fury `games` and `won`) for the 7 games | each game script |
-| `<slug>.level` | the level picked last, for the 7 games | `roll/levels.js` |
+| `<slug>.scores` | `[{score, at, level?, deus?, slow?}]` (Solitaire adds `draw`, Paddle Fury `games` and `won`) for every game | each game script |
+| `<slug>.level` | the level picked last, for every game | `roll/levels.js` |
 | `secrets.prize` | `{at, given}`: last prize (cooldown) | `roll/prize.js` |
 | `crayon-static-easel.drawing` | the drawing as a PNG data URL | paint page |
 | `alphabet-kazoo-orchestra:recording` | recorded notes | orchestra page |
@@ -354,7 +355,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 |------|--------|-----------|
 | ↑↑↓↓←→←→ B A | pixel fighter throws a fireball (phones: the game pad in the T box, or swipe the arrows and tap twice) | `pad-codes.js` → `konami.js` |
 | BABA ↑↓ BA ←→ BA | four turtles share a pizza; an extra life (badge name: `turtles`) | `pad-codes.js` → `scenes/turtles.js` |
-| ↑←↓← | lost in a foggy wood, then on to a Roll page not found yet (badge name: `lostwoods`). Off on the pages that use the arrow keys (`ARROW_PAGES`: the 7 games, paint, keyboard). No code of any kind works while the adventure is open (`screenTaken`) | `pad-codes.js` → `scenes/woods.js` |
+| ↑←↓← | lost in a foggy wood, then on to a Roll page not found yet (badge name: `lostwoods`). Off on the pages that use the arrow keys (`ARROW_PAGES`: the games, paint, keyboard). No code of any kind works while the adventure is open (`screenTaken`) | `pad-codes.js` → `scenes/woods.js` |
 | `iddqd` | rain of fire | `cheats.js` |
 | `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
@@ -452,7 +453,7 @@ The whole website as a Linux terminal, until `exit`. Rules:
 - `/` holds `home` and one hidden file, `.perfect-website.txt` (`perfect-website.js`; only
   `ls -a` shows it): a parody of motherfuckingwebsite.com, which it links to.
 - **The admin page is not in it** and must not be mentioned in its code (it is public).
-- The 7 games only offer to go to the normal website (`GAMES` in `fs.js`).
+- The games only offer to go to the normal website (`lib/games.js`). A machine's room also has a program for every game on it.
 - While it is open, `<html class="term-on">` is set, the page is `inert` and told it is
   hidden (so games pause), and the cheat listeners stand down.
 
@@ -489,7 +490,7 @@ A labyrinth of film scenes at `/the-digital-knot.html`, linked from nowhere.
 
 ## Game levels and the prize
 
-All 7 games have four levels, picked before a game (`LevelPicker.astro`, `levels.js`;
+All games have four levels, picked before a game (`LevelPicker.astro`, `levels.js`;
 remembered in `<slug>.level`). **Medium** is the game as it was before there were
 levels, and old scores without a `level` count as medium. Each game's numbers are in the
 `LEVEL` table at the top of its script.
@@ -501,6 +502,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Nebula Swarm | clear wave 8 | walls of bullets |
 | Goat Slalom | 2,500 m | a Goat nobody outruns |
 | Noodle Maze | 100 snacks | the noodle never stops growing |
+| Midnight Crumbs | clear maze 5 | cats almost twice as fast as you |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -552,6 +554,7 @@ the visitor has found):
 | Paddle Fury | god paddle, no lost points |
 | Goat Slalom | fly over trees, no crashes |
 | Noodle Maze | pass through walls |
+| Midnight Crumbs | always huge, no lost lives |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -643,7 +646,7 @@ a bug 1,000, the fast golden bug 10,000, a second on the page 10. Passing HI (09
 one click brings `secrets/scenes/golden-d20.js`: dark screen, golden light, the die, one free cheat
 code (`lib/d20.js`). From then on it sits in the bottom-right corner of every main and Roll page, the
 Critical Hit page and the user directory (`secrets/smart-roll.js`) and lists the Roll pages the visitor
-has been to. Any button with `data-smart-roll` opens the same list (`smart_roll.exe` on the System alert
+has been to, the newest first. Any button with `data-smart-roll` opens the same list (`smart_roll.exe` on the System alert
 desktop). Not in the labyrinth: it would be an easy way out. `/?d20` starts one click below HI.
 
 **The seven dragon balls** (`dragon-balls`, `lib/balls.js` has the list): 1 is the "o" of "The Change
@@ -663,7 +666,7 @@ roll screen and below the inventory, show themselves with the first gold. The in
 (`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` (with the blue d20 of the Roll pages in the corner, as in the shop: `components/CornerDie.astro`) and on the Critical Hit page. The page's script is
 `scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
 never its logo). On the big US holidays (`lib/holidays.js`) everything is 15% off; `?holiday=2027-07-04`
-tests it. The sodas work in all 7 games: each game asks
+tests it. The sodas work in all games: each game asks
 `soda.is('Pep')`, `soda.speed()` and so on (`helpFor()` in `roll/levels.js`), and `SODA_EFFECTS` in `lib/soda.js`
 says what each one does; change both together. The Goat drinks them, too (`roll/goat-cans.js`).
 The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
@@ -743,6 +746,7 @@ our own.
 | The Lord of the Rings (Strider) | pixel ranger page |
 | SkiFree | Goat Slalom (the chaser) |
 | Pong, Galaga-style shooters, Snake, Klondike, Hearts | the games |
+| Pac-Man (dots, a chase, tables turned) | Midnight Crumbs: our own mouse, cats and mazes |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
 | Speed (the bus that must stay above 50) | the bomb on the 2003 links page |
@@ -951,6 +955,7 @@ each script's end for what it offers):
 | Goat Slalom | `gcsDebug` |
 | Solitaire | `solDebug` (`nearWin()`, `deal(seed)`, `setState`, …) |
 | Noodle Maze | `nmDebug` |
+| Midnight Crumbs | `mlcDebug` |
 
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:
@@ -982,7 +987,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | When you… | …also update |
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
-| add a **game** | `lib/games.js` (this also signs its scores); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade it also needs a show in `roll/sticky-carpet-tokens.js`, on the desktop an icon); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; only if it counts towards Deus Mode (new ones don't): `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |

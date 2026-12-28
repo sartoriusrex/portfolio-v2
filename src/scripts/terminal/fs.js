@@ -5,7 +5,7 @@
 // Node: { dir: true, kids } or { read?: () => Promise<Doc>, run?: program }.
 // (There is a page that is deliberately not in here. Leave it out.)
 
-import { gameBySlug } from '../../lib/games.js';
+import { gameBySlug, gamesOn } from '../../lib/games.js';
 import { rolls } from '../../lib/rolls.js';
 import { noteSecret } from '../../lib/achievements.js';
 import * as P from './programs.js';
@@ -79,6 +79,7 @@ function room(r) {
 			}),
 		},
 		...(game ? { play: exe(P.gameNote(r)) } : ROOMS[r.slug]),
+		...Object.fromEntries(gamesOn(r.slug).map((g) => [g.file.toLowerCase(), exe(P.gameNote(g))])),
 	});
 }
 

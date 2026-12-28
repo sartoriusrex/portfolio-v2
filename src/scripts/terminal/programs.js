@@ -1,5 +1,5 @@
 // The programs in the terminal's Roll rooms: a text version of what each page
-// does. Nothing moves by itself. The seven games stay on the normal website;
+// does. Nothing moves by itself. The games stay on the normal website;
 // their ./play offers to take you there.
 //
 // A program is async (ctx) => void. ctx:

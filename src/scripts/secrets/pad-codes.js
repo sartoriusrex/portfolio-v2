@@ -8,13 +8,14 @@ import { fire } from '../konami.js';
 import { sayCheat } from './cheats.js';
 import { screenTaken, toast } from './fx.js';
 
-// Roll pages that use the arrow keys themselves (the 7 games, the paint page, the
+// Roll pages that use the arrow keys themselves (the games, the paint page, the
 // keyboard): the short Lost Woods code would go off there by accident, so it is off.
 const ARROW_PAGES = new Set([
 	'banana-raptor-sprint',
 	'crayon-static-easel',
 	'goat-chased-slalom',
 	'labyrinth-noodle-crawl',
+	'moonlit-larder-scamper',
 	'nebula-swarm-gauntlet',
 	'paddle-fury-twentyone',
 	'queen-spade-heartbreak',

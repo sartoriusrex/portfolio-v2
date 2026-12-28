@@ -17,7 +17,7 @@ export const rolls = [
 	{ n: 12, slug: 'dial-up-time-capsule', title: 'The web, circa 2003' },
 	{ n: 13, slug: 'alphabet-kazoo-orchestra', title: 'Alphabet orchestra' },
 	{ n: 14, slug: 'liquid-neon-lava', title: 'Liquid neon' },
-	{ n: 15, ...gameBySlug['nebula-swarm-gauntlet'] },
+	{ n: 15, slug: 'sticky-carpet-tokens', title: 'The arcade' },
 	{ n: 16, ...gameBySlug['goat-chased-slalom'] },
 	{ n: 17, slug: 'split-ortho-clackers', title: 'Nyquist' },
 	{ n: 18, ...gameBySlug['velvet-deck-patience'] },
