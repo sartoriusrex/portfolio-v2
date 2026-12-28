@@ -1,4 +1,4 @@
-// The Walk-person's five tapes (issue #95): openings of very old melodies that belong to
+// The Walk-person's ten tapes (issue #95): openings of very old melodies that belong to
 // nobody anymore, as 80s synth pop, about 5 seconds each. Everything is synthesized here;
 // no recordings, and no melodies from songs that still belong to somebody.
 //
@@ -31,6 +31,31 @@ export const TAPES = [
 		title: 'In the Hall of the Mountain King', by: 'Grieg', step: 0.155, beat: 2,
 		lead: 'B3:1 C#4:1 D4:1 E4:1 F#4:1 D4:1 F#4:2 | F4:1 C#4:1 F4:2 E4:1 C4:1 E4:2 | B3:1 C#4:1 D4:1 E4:1 F#4:1 D4:1 F#4:1 B4:1 | A4:1 F#4:1 D4:1 F#4:1 A4:4',
 		bass: 'B1:2 F#2:2 B1:2 F#2:2 | B1:2 F#2:2 B1:2 F#2:2 | B1:2 F#2:2 B1:2 F#2:2 | D2:2 A2:2 D2:4',
+	},
+	{
+		title: 'Can-can', by: 'Offenbach', step: 0.14, beat: 2,
+		lead: 'C5:4 | D5:1 F5:1 E5:1 D5:1 | G5:2 G5:2 | G5:1 A5:1 E5:1 F5:1 | D5:2 D5:2 | D5:1 F5:1 E5:1 D5:1 | C5:1 C6:1 B5:1 A5:1 | G5:1 F5:1 E5:1 D5:1 | C5:4',
+		bass: 'C2:1 C3:1 C2:1 C3:1 | G2:1 G3:1 G2:1 G3:1 | C2:1 C3:1 C2:1 C3:1 | C2:1 C3:1 C2:1 C3:1 | G2:1 G3:1 G2:1 G3:1 | G2:1 G3:1 G2:1 G3:1 | C2:1 C3:1 C2:1 C3:1 | G2:1 G3:1 G2:1 G3:1 | C2:4',
+	},
+	{
+		title: 'William Tell', by: 'Rossini', step: 0.092, beat: 4,
+		lead: 'G4:1 G4:1 | G4:2 G4:1 G4:1 G4:2 G4:1 G4:1 | C5:2 D5:2 E5:2 G4:1 G4:1 | G4:2 G4:1 G4:1 C5:2 E5:1 E5:1 | D5:2 B4:2 G4:2 G4:1 G4:1 | G4:2 G4:1 G4:1 G4:2 G4:1 G4:1 | C5:2 D5:2 E5:2 C5:1 E5:1 | G5:5 F5:1 E5:1 D5:1 | C5:2 E5:2 C5:2',
+		bass: '-:2 | C2:4 C3:4 | C2:4 C3:4 | C2:4 C3:4 | G2:4 G3:4 | C2:4 C3:4 | C2:4 C3:4 | G2:4 G3:4 | C2:6',
+	},
+	{
+		title: 'Swan Lake', by: 'Tchaikovsky', step: 0.19, beat: 2,
+		lead: 'E5:4 A4:1 B4:1 C5:1 D5:1 | E5:3 C5:1 E5:3 C5:1 | E5:3 A4:1 C5:1 A4:1 F4:1 C5:1 | A4:4',
+		bass: 'A2:1 A3:1 A2:1 A3:1 | A2:1 A3:1 A2:1 A3:1 | A2:1 A3:1 A2:1 A3:1 | A2:1 A3:1 A2:1 A3:1 | A2:1 A3:1 A2:1 A3:1 | F2:1 F3:1 F2:1 F3:1 | A2:4',
+	},
+	{
+		title: 'Spring', by: 'Vivaldi', step: 0.115, beat: 4,
+		lead: 'C5:2 | E5:2 E5:2 E5:2 D5:1 C5:1 | G5:6 G5:1 F5:1 | E5:2 E5:2 E5:2 D5:1 C5:1 | G5:6 G5:1 F5:1 | E5:2 F5:1 G5:1 F5:2 E5:2 | D5:4',
+		bass: '-:2 | C2:4 C3:4 | C2:4 C3:4 | C2:4 C3:4 | C2:4 C3:4 | C2:4 C3:4 | G2:4',
+	},
+	{
+		title: 'Turkish March', by: 'Mozart', step: 0.1, beat: 4,
+		lead: 'B4:1 A4:1 G#4:1 A4:1 | C5:2 -:2 D5:1 C5:1 B4:1 C5:1 | E5:2 -:2 F5:1 E5:1 D#5:1 E5:1 | B5:1 A5:1 G#5:1 A5:1 B5:1 A5:1 G#5:1 A5:1 | C6:4 A5:2 C6:2 | B5:2 A5:2 G5:2 A5:2 | B5:2 A5:2 G5:2 F#5:2 | E5:4',
+		bass: '-:4 | A2:4 A3:4 | A2:4 A3:4 | A2:4 A3:4 | A2:4 A3:4 | E2:4 E3:4 | E2:4 E3:4 | E2:4',
 	},
 ];
 

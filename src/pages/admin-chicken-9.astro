@@ -281,7 +281,7 @@ const tree: Item[] = [
 			'Drinking (src/lib/soda.js, src/scripts/roll/drinks.js): "Your sodas" below the levels of every game, only with cans in the bag. One can, one buff, 3 minutes of play (the badge "SODA m:ss" stops while no game runs). A new can replaces the old one. Not on impossible. What does nothing in a game can\'t be opened there. Scores get a 🥤.',
 			...Object.entries(SODA_EFFECTS).map(([buff, games]) => `${buff}: ${Object.entries(games).map(([slug, text]) => `${GAME_NAMES[slug]}: ${text}`).join('; ')}.`),
 			'Sweet Tooth: 25% more gold in every game. Olde Cola also makes the game hiccup (a jump every 5 to 10 s, only the sound with animations paused).',
-			'Walk-person: 5 seconds of one of five old melodies as synth pop (Beethoven twice, Bach, Mozart, Grieg), every 2 to 6 minutes, on every page and during games. Off: the button in the inventory, or the site\'s sound switch. ?walk plays one after 2 s, for whoever has it.',
+			'Walk-person: 5 seconds of one of ten old melodies as synth pop (src/scripts/secrets/walk-person-tunes.js), every 2 to 6 minutes, on every page and during games. It waits while an effect, the Goat, Zeus, the dragon or an announcement is on, and stops when an effect starts. Off: the button in the inventory, or the site\'s sound switch. ?walk plays one after 2 s, for whoever has it.',
 			'Everything is forgotten with "Secrets found" in the reset.',
 		],
 	},
