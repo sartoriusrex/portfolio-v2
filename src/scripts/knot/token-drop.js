@@ -1,13 +1,15 @@
 // The golden token: a few seconds after the visitor first does something on the home,
 // about or contact page, it falls near the left or right edge, spins at the bottom for a
 // few seconds and rolls away on its edge. Clicking it picks it up. At most once each time a
-// page is opened. Clicking "Insert coin" calls it off (cancelToken).
+// page is opened. Whoever has tokens waits longer, see waitMs(). Clicking "Insert coin" calls it off (cancelToken).
 // With ?token it falls right after that first click, key or scroll.
 import { testing } from '../../lib/testing.js';
 import { addToken, tokens } from '../../lib/knot/token.js';
 import { effects, motionOff, screenBusy, toast, tone } from '../secrets/fx.js';
 
-const WAIT_MS = testing('token') !== null ? 150 : 6000;
+const WAIT_MS = 8000;
+/** Twice as long for every token after the first: 8 s with none or one, 16 s with two, 32 s with three. */
+const waitMs = () => (testing('token') !== null ? 150 : WAIT_MS * 2 ** Math.min(Math.max(tokens() - 1, 0), 16)); // a timer can't wait longer than 24 days
 const STAY_MS = 7000;
 const STAY_KEYS_MS = 20000; // somebody who uses the keyboard needs time to get there
 const SPIN = 7; // radians per second
@@ -188,7 +190,7 @@ function start(e) {
 	else if (e.type === 'pointerdown') keys = false;
 	if (started || off) return;
 	started = true;
-	timer = window.setTimeout(drop, WAIT_MS);
+	timer = window.setTimeout(drop, waitMs());
 }
 /** Home, About and Contact call this. (The Critical Hit page only borrows the coin's picture.) */
 export function dropToken() {

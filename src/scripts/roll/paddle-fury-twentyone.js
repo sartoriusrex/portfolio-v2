@@ -74,10 +74,11 @@ const C = {
 	pushes it further. `to` is what a game goes to, `quick` how much faster the ball
 	gets with every point played in a game, whoever scored it (px/s).
 	`steady` (0-1): how many of its mistakes the computer leaves out.
+	`miss` (0-1): how many balls it misjudges badly, on top of its usual mistakes.
 	On impossible the computer doesn't miss, and one lost point ends the match.
 */
 const LEVEL = {
-	easy: { to: 7, from: [0, 2, 4], per: 0.5, quick: 11 },
+	easy: { to: 7, from: [0, 2, 4], per: 0.5, quick: 11, miss: 0.15 },
 	medium: { to: 7, from: [2, 5.5, 9], per: 0.7, quick: 14 },
 	hard: { to: 9, from: [4, 6, 8], per: 0.6, quick: 15, steady: 0.3 },
 	impossible: { to: 11, from: [6, 6, 6, 6, 6], per: 0, quick: 10 }, // and up to 16 in a minute, see heat()
@@ -404,6 +405,8 @@ function moveAi(dt, k = 1) {
 			const wantUp = playerCenter > H / 2;
 			const aim = L.aim * rand(0.55, 0.95) * (wantUp ? 1 : -1) + rand(-0.15, 0.15) * (1 - L.aim);
 			ai.target = hitY + rand(-1, 1) * L.err * (sip('Sour Face') ? 1.5 : 1) + aim * (ai.h / 2);
+			// Badly misjudged: it stops short, on the side where there is room.
+			if (Math.random() < (LEVEL[level].miss ?? 0)) ai.target = hitY + (hitY > H / 2 ? -1 : 1) * (ai.h / 2 + BALL + rand(4, 14));
 		} else if (!ai.locked) {
 			// Before it reads the ball, it drifts lazily after it.
 			ai.target = ai.y + ai.h / 2 + (b.y - (ai.y + ai.h / 2)) * 0.5;

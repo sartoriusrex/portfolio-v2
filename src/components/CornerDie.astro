@@ -1,0 +1,29 @@
+---
+// The blue d20 in the bottom-left corner of a page that isn't a Roll page: the inventory and
+// Ye Olde Shoppe. The T box (type-box.js) sits down next to it by itself.
+import RollDie from './RollDie.astro';
+---
+
+<nav class="corner" aria-label="Roll"><RollDie /></nav>
+
+<style is:global>
+	/* The same corner as on the Roll pages (layouts/Roll.astro). */
+	:root {
+		--roll-corner: 4px;
+		--roll-escape-y: calc(var(--roll-corner) + env(safe-area-inset-bottom, 0px));
+	}
+	@media (pointer: coarse), (max-width: 600px) {
+		:root {
+			--roll-corner: 16px;
+		}
+	}
+	.corner {
+		position: fixed;
+		left: calc(var(--roll-corner) + env(safe-area-inset-left, 0px));
+		bottom: var(--roll-escape-y);
+		z-index: 2147483647;
+	}
+	.roll-die {
+		box-sizing: border-box;
+	}
+</style>

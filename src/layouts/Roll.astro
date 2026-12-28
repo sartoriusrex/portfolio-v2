@@ -4,11 +4,7 @@
 // middle of the bottom edge that stays invisible until focused or highlighted,
 // and a note in the browser console explaining where you are.
 import { bySlug } from '../lib/rolls.js';
-import dice from '../images/dice.svg?raw';
-
-const d20 = dice
-	.replace(/<text[\s\S]*?<\/text>/, '')
-	.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+import RollDie from '../components/RollDie.astro';
 
 interface Props {
 	slug: string;
@@ -90,15 +86,6 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			*::before,
 			*::after {
 				box-sizing: border-box;
-			}
-
-			.roll-sr-only {
-				position: absolute;
-				width: 1px;
-				height: 1px;
-				overflow: hidden;
-				clip-path: inset(50%);
-				white-space: nowrap;
 			}
 
 			:focus-visible {
@@ -193,41 +180,6 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				75% { transform: rotate(4deg) translateY(-2px); }
 			}
 
-			.roll-die {
-				display: block;
-				width: 40px;
-				height: 40px;
-				padding: 3px;
-				border-radius: 50%;
-				background: rgba(5, 5, 12, 0.75);
-				color: #08f7fe;
-				opacity: 0.8;
-				transition: opacity 150ms, transform 300ms;
-			}
-
-			.roll-die svg {
-				display: block;
-				width: 100%;
-				height: 100%;
-				stroke: currentColor;
-				filter: drop-shadow(0 0 4px #08f7fe);
-			}
-
-			.roll-die:hover,
-			.roll-die:focus-visible {
-				opacity: 1;
-				color: #f5d300;
-			}
-
-			html:not(.motion-off) .roll-die:hover {
-				transform: rotate(72deg);
-			}
-
-			.roll-die:focus-visible {
-				outline: 2px solid #f5d300;
-				outline-offset: 2px;
-			}
-
 			.roll-escape .roll-home:focus-visible {
 				color: #222;
 				background: #f5d300;
@@ -240,9 +192,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 		<nav aria-label="Leave this page">
 			<ul class="roll-escape">
 				<li>
-					<a class="roll-die" href={`/roll.html?from=${slug}`} title="Roll again">
-						<Fragment set:html={d20} /><span class="roll-sr-only">Roll again: go to another random page</span>
-					</a>
+					<RollDie from={slug} />
 				</li>
 				<li><a class="roll-home" href="/" aria-label="Back to Dennis Mai's home page">Home</a></li>
 			</ul>

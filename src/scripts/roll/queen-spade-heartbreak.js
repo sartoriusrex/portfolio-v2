@@ -69,7 +69,7 @@ const LEVEL = {
   easy: { to: 50, jack: true, play: "careless", pace: 1 },
   medium: { to: 100, play: "normal", pace: 1 },
   hard: { to: 100, ten: true, play: "sharp", pace: 1 },
-  impossible: { to: 100, play: "together", pace: 0.6 },
+  impossible: { to: 100, play: "together", pace: 0.8 },
 };
 const MOON_CHANCE = 0.6; // how often a computer with a moon-worthy hand goes for it
 
@@ -646,8 +646,8 @@ let autoplay = false; // debug: the computer plays your seat too
 let goatTimer = 0;
 let youWon = false;
 
-const AI_MS = 650;
-const VIEW_MS = 1000;
+const AI_MS = 180; // a computer thinks
+const VIEW_MS = 500; // a full trick lies on the table
 const CANCEL = Symbol("cancel");
 
 let paused = false;
@@ -873,13 +873,13 @@ async function playHand(token) {
     received = got[0];
     h.shoot = intent.map((on, s) => on && moonish(h.hands[s]));
     sfx.pass();
-    setMsg(
+    setNews(
       `${PLAYERS[passFrom(h.dir)].name} passed you ${listCards(received)}.`,
       true,
     );
   } else {
     h.shoot = intent;
-    setMsg(`Hand ${n}: a hold hand. Nobody passes.`, true);
+    setNews(`Hand ${n}: a hold hand. Nobody passes.`, true);
   }
 
   state = "playing";
@@ -899,7 +899,8 @@ async function playHand(token) {
       ({ card, fromRect } = await mine);
       check(token);
     } else {
-      if (seat !== 0) setMsg(`${PLAYERS[seat].name} is thinking…`);
+      if (seat !== 0 && performance.now() >= newsUntil)
+        setMsg(`${PLAYERS[seat].name} is thinking…`);
       await sleep(AI_MS * LEVEL[level].pace, token);
       card = seat === 0 ? aiPlay(0, h) : computerPlay(seat, h);
       fromRect = (
@@ -917,7 +918,7 @@ async function playHand(token) {
     if (!wasBroken && h.heartsBroken) {
       sfx.heartbreak();
       announce(`${said} Hearts are broken!`);
-      setMsg("💔 Hearts are broken!");
+      setNews("💔 Hearts are broken!");
     } else announce(said);
     await showPlay(seat, card, fromRect);
     check(token);
@@ -1147,7 +1148,7 @@ async function showPlay(seat, card, fromRect) {
       },
       { transform: "none", opacity: 1 },
     ],
-    { duration: 260, easing: "cubic-bezier(.2,.8,.3,1)" },
+    { duration: 200, easing: "cubic-bezier(.2,.8,.3,1)" },
   );
   await anim.finished.catch(() => {});
 }
@@ -1172,7 +1173,7 @@ async function collect(winner) {
                 opacity: 0,
               },
             ],
-            { duration: 380, easing: "ease-in", fill: "forwards" },
+            { duration: 280, easing: "ease-in", fill: "forwards" },
           )
           .finished.catch(() => {});
       }),
@@ -1193,7 +1194,15 @@ function quip(seat, text) {
 
 // ---------- rendering ----------
 
+// News stays readable: "… is thinking" doesn't replace it right away.
+const NEWS_MS = 1500;
+let newsUntil = 0;
+function setNews(text, say = false) {
+  setMsg(text, say);
+  newsUntil = performance.now() + NEWS_MS;
+}
 function setMsg(text, say = false) {
+  newsUntil = 0;
   msgEl.textContent = text;
   if (say) announce(text);
 }

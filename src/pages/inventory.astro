@@ -3,6 +3,7 @@
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
 import Inventory from '../components/Inventory.astro';
+import CornerDie from '../components/CornerDie.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 import '../styles/fonts.scss';
 
@@ -37,6 +38,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<Inventory />
 			<p class="out"><a href="/">Home</a> · <a href="/roll.html">Roll</a></p>
 		</main>
+		<CornerDie />
 		<script>
 			import '../scripts/secrets/index.js';
 		</script>
