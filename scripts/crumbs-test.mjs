@@ -1,7 +1,8 @@
 // Checks Midnight Crumbs: the mazes, and how far a bot gets on every level.
 // Run: node scripts/crumbs-test.mjs
 import assert from 'node:assert/strict';
-import { BASKET, carve, COLS, DIRS, isWall, newRun, NO_HELP, ROWS, scared, steer, stepsTo, update } from '../src/scripts/roll/moonlit-larder-rules.js';
+import { BASKET, carve, COLS, DIRS, isWall, newRun, ROWS, scared, steer, stepsTo, update } from '../src/scripts/roll/moonlit-larder-rules.js';
+import { NO_HELP } from '../src/scripts/roll/retro-rules.js';
 
 const seeded = (a) => () => {
 	a = (a + 0x6d2b79f5) | 0;

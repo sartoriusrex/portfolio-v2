@@ -955,7 +955,7 @@ each script's end for what it offers):
 | Goat Slalom | `gcsDebug` |
 | Solitaire | `solDebug` (`nearWin()`, `deal(seed)`, `setState`, …) |
 | Noodle Maze | `nmDebug` |
-| Midnight Crumbs | `mlcDebug` |
+| Midnight Crumbs and later retro games | `retroDebug` (`run`, `skip(seconds)`, and what the game adds) |
 
 The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 `green-glass-terminal.progress` and `secrets.olympus` instead. Other test switches:

@@ -5,11 +5,12 @@
 // the next cell in dir. Mazes are new every time, the same on the left and the right, without
 // dead ends, and with one tunnel from side to side.
 
+import { addPoints, DOOM_AT, loseLife, NO_HELP } from './retro-rules.js';
+
 export const COLS = 19;
 export const ROWS = 21;
 export const BASKET = { x: 9, y: 9 };
 const START = { x: 9, y: 15 };
-export const DOOM_AT = 60;
 
 export const DIRS = {
 	up: { x: 0, y: -1 },
@@ -33,7 +34,6 @@ export const LEVEL = {
 	impossible: { lives: 1, mouse: 6.6, cat: [0.97, 0.01, 1.04], big: [3, 0, 3], bored: 0, cats: 4 },
 };
 export const WIN_MAZE = 5; // clearing it on hard wins
-const EXTRA_LIFE_AT = 10000;
 const SNACK_AFTER = 70; // crumbs until something better lies in the basket
 
 /** The cats, in the order they get up. home: the corner they go to when they are bored. */
@@ -109,18 +109,6 @@ export function stepsTo(maze, { x, y }) {
 }
 
 // ---------- a run ----------
-
-/** What helps the player (Deus Mode, sodas...), asked live. This is nobody helping. */
-export const NO_HELP = {
-	deus: () => false, // big all the time
-	safe: () => false, // nothing costs a life
-	slow: () => 1, // how fast the cats are
-	speed: () => 1, // how fast the mouse is
-	points: () => 1, // what a point is worth
-	is: (/** @type {string} */ _buff) => false, // a soda that works all the time
-	once: (/** @type {string} */ _buff, /** @type {string} */ _text) => false, // a soda that works once
-	spareLife: () => false,
-};
 
 /**
  * @param {string} level
@@ -222,22 +210,13 @@ function move(e, dist, choose, arrive) {
 	}
 }
 
-function points(s, n) {
-	s.score += n * s.help.points();
-	if (!s.extraGiven && s.level !== 'impossible' && s.score >= EXTRA_LIFE_AT) {
-		s.extraGiven = true;
-		s.lives += 1;
-		s.tell('life');
-	}
-}
-
 function eat(s, x, y) {
 	const at = y * COLS + x;
 	const what = s.crumbs.get(at);
 	if (!what) return;
 	s.crumbs.delete(at);
 	s.eaten += 1;
-	points(s, what === 'cheese' ? 50 : what === 'lucky' ? 20 : 10);
+	addPoints(s, what === 'cheese' ? 50 : what === 'lucky' ? 20 : 10);
 	s.tell(what === 'cheese' ? 'cheese' : 'crumb');
 	if (what === 'cheese' && !doomed(s)) {
 		s.big = bigTime(s);
@@ -357,10 +336,9 @@ function caught(s, c) {
 		s.safe = 2;
 		return shoo(c);
 	}
-	s.lives -= 1;
 	s.caught = 1.1;
+	loseLife(s);
 	s.tell('caught', c);
-	if (s.lives <= 0 && (s.help.once('Good Health', 'One more try, on the house.') || s.help.spareLife())) s.lives = 1;
 }
 
 export function update(s, dt) {
@@ -402,7 +380,7 @@ export function update(s, dt) {
 			if (s.snack && e.x === BASKET.x && e.y === BASKET.y) {
 				const n = 100 * Math.min(10, s.n);
 				s.snack = null;
-				points(s, n);
+				addPoints(s, n);
 				s.tell('snack', n);
 			}
 		},
@@ -424,7 +402,7 @@ export function update(s, dt) {
 		if (scared(s, c)) {
 			// In Deus Mode the cats are always afraid: there the row doesn't grow.
 			const n = 200 * 2 ** (s.big > 0 ? Math.min(3, s.chain++) : 0);
-			points(s, n);
+			addPoints(s, n);
 			s.tell('bonk', { cat: c, n });
 			shoo(c);
 		} else if (!s.safe) {

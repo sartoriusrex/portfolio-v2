@@ -1,10 +1,6 @@
 ---
 import Roll from '../layouts/Roll.astro';
-import DesktopNote from '../components/DesktopNote.astro';
-import LevelPicker from '../components/LevelPicker.astro';
-import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
-
-const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+import RetroGame from '../components/RetroGame.astro';
 ---
 
 <Roll
@@ -13,381 +9,44 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 	about="Midnight Crumbs: you are the mouse. Press Start (or Enter), then steer with the arrow keys, W A S D, swipes on the game, or the arrow buttons under it. Eat every crumb (10 points) to get to the next pantry; every one is new. A wheel of cheese (50) makes you huge for a few seconds: then the cats are afraid of you, and bonking them pays 200, 400, 800 and 1,600. Duchess, white, comes straight for you. Slink, purple, wants to be where you are going. Mitts, orange, guards the cheese. Biscuit, gray, takes naps, and is in a very bad mood when you wake him up. After 70 crumbs something sweet lies in the basket for 10 seconds. Now and then the cats get bored and wander off. The gaps on the left and right are one tunnel. Pick a level first: easy (5 lives), medium (3), hard (3; clear 5 mazes to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
 	background="#05050C"
 >
-	<style set:html={fontFace}></style>
-	<main class="mlc">
-		<h1 class="mlc-title">Midnight Crumbs</h1>
-		<p class="mlc-rules" id="mlc-rules">Eat every crumb. Mind the cats. The cheese evens things out.</p>
-		<p class="mlc-controls">
+	<RetroGame
+		title="Midnight Crumbs"
+		tagline="Eat every crumb. Mind the cats. The cheese evens things out."
+		width={228}
+		height={252}
+		picture="a dark pantry seen from above, a maze of shelves full of crumbs. A small gray mouse runs through it, and cats come out of a basket in the middle to catch it. Score, lives and maze number are written below the game."
+		notes={{
+			easy: 'Five lives, slow cats, and only two of them at first.',
+			medium: 'Three lives. The fourth cat joins in the second maze.',
+			hard: 'Three lives, fast cats, less cheese time. Clear 5 mazes to win.',
+			impossible: 'One life. Nobody lasts much more than a minute.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['maze', 'Maze', '1'],
+		]}
+		pads={[
+			{
+				label: 'Steering buttons',
+				areas: "'. up .' 'left down right'",
+				buttons: [
+					['up', '▲', 'Up'],
+					['left', '◀', 'Left'],
+					['down', '▼', 'Down'],
+					['right', '▶', 'Right'],
+				],
+			},
+		]}
+		empty="The cats are asleep. For now."
+		back={{ href: '/sticky-carpet-tokens.html', text: 'Back to the arcade' }}
+		colors={{ main: '#ffb54a', light: '#ffd84a', dark: '#7a4fc0', deep: '#2c1a45' }}
+	>
+		<Fragment slot="controls">
 			Steer: <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. Touch: swipe, or the buttons. Pause: <kbd>Esc</kbd>.
-		</p>
-		<DesktopNote accent="#ffb54a" />
-		<LevelPicker
-			accent="#ffb54a"
-			notes={{
-				easy: 'Five lives, slow cats, and only two of them at first.',
-				medium: 'Three lives. The fourth cat joins in the second maze.',
-				hard: 'Three lives, fast cats, less cheese time. Clear 5 mazes to win.',
-				impossible: 'One life. Nobody lasts much more than a minute.',
-			}}
-		/>
-
-		<div class="mlc-cabinet" id="mlc-game" tabindex="0" aria-describedby="mlc-rules mlc-status">
-			<canvas
-				id="mlc-canvas"
-				width="228"
-				height="252"
-				role="img"
-				aria-label="Game screen: a dark pantry seen from above, a maze of shelves full of crumbs. A small gray mouse runs through it, and cats come out of a basket in the middle to catch it. Score, lives and maze number are written below the game."
-			></canvas>
-
-			<div class="mlc-overlay" id="mlc-start">
-				<button type="button" class="mlc-button" id="mlc-start-button">Start</button>
-			</div>
-
-			<div class="mlc-overlay" id="mlc-paused" hidden>
-				<p class="mlc-big">Paused</p>
-				<button type="button" class="mlc-button" id="mlc-resume-button">Resume</button>
-				<button type="button" class="mlc-button mlc-share" id="mlc-restart-button">Restart</button>
-			</div>
-
-			<div class="mlc-overlay" id="mlc-over" hidden>
-				<p class="mlc-big" id="mlc-over-title">Game over</p>
-				<p class="mlc-result" id="mlc-result"></p>
-				<button type="button" class="mlc-button" id="mlc-again-button">Play again</button>
-				<button type="button" class="mlc-button mlc-share" id="mlc-share-button">Share my score</button>
-			</div>
-		</div>
-
-		<div class="mlc-pad" id="mlc-pad" role="group" aria-label="Steering buttons">
-			<button type="button" class="mlc-arrow" style="grid-area: up" data-dir="up" aria-label="Up">▲</button>
-			<button type="button" class="mlc-arrow" style="grid-area: left" data-dir="left" aria-label="Left">◀</button>
-			<button type="button" class="mlc-arrow" style="grid-area: down" data-dir="down" aria-label="Down">▼</button>
-			<button type="button" class="mlc-arrow" style="grid-area: right" data-dir="right" aria-label="Right">▶</button>
-		</div>
-
-		<p class="mlc-status" id="mlc-status">
-			<span>Score: <strong id="mlc-score">0</strong></span>
-			<span>Lives: <strong id="mlc-lives">3</strong></span>
-			<span>Maze: <strong id="mlc-maze">1</strong></span>
-		</p>
-		<p class="roll-sr-only" id="mlc-live" aria-live="polite"></p>
-		<p class="mlc-tools">
-			<button type="button" class="mlc-small" id="mlc-sound" aria-pressed="true">Sound: on</button>
-			<button type="button" class="mlc-small mlc-touch-pause" id="mlc-pause">Pause</button>
-		</p>
-
-		<section class="mlc-scores" aria-labelledby="mlc-scores-heading">
-			<h2 id="mlc-scores-heading">Best scores</h2>
-			<ol id="mlc-score-list"></ol>
-			<p class="mlc-empty" id="mlc-score-empty">No scores yet. The cats are asleep. For now.</p>
-			<p class="mlc-note">Scores stay in this browser while you keep visiting (30 days after your last visit). Nothing is sent anywhere.</p>
-		</section>
-		<p class="mlc-note"><a href="/sticky-carpet-tokens.html">← Back to the arcade</a></p>
-	</main>
+		</Fragment>
+	</RetroGame>
 </Roll>
-
-<style>
-	.mlc {
-		width: min(100%, 560px);
-		margin: 0 auto;
-		padding: 16px 16px calc(72px + env(safe-area-inset-bottom, 0px));
-		color: #fefefe;
-		font-family: 'VT323', monospace;
-		font-size: 1.35rem;
-		line-height: 1.25;
-	}
-
-	.mlc-title {
-		margin: 0.2em 0 0.1em;
-		font-size: clamp(2rem, 9vw, 3.4rem);
-		font-weight: 400;
-		line-height: 1;
-		color: #ffb54a;
-		text-shadow:
-			3px 3px 0 #7a4fc0,
-			6px 6px 0 #33135c;
-	}
-
-	.mlc-rules {
-		margin: 0.4em 0 0.1em;
-		font-size: 1.5rem;
-		color: #fff700;
-	}
-
-	.mlc-controls {
-		margin: 0 0 0.8em;
-		color: #acacac;
-	}
-
-	kbd {
-		padding: 0 0.3em;
-		border: 1px solid #7a8cff;
-		border-bottom-width: 3px;
-		border-radius: 3px;
-		font-family: inherit;
-		color: #fefefe;
-	}
-
-	.mlc-cabinet {
-		position: relative;
-		width: min(100%, calc((100svh - 40px) * 0.905));
-		min-width: min(100%, 288px);
-		margin: 0 auto;
-		aspect-ratio: 228 / 252;
-		border: 3px solid #ffb54a;
-		box-shadow:
-			0 0 0 3px #05050c,
-			0 0 0 6px #7a4fc0;
-		background: #05050c;
-		touch-action: none;
-		user-select: none;
-		-webkit-user-select: none;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.mlc-cabinet:focus-visible {
-		outline: 3px solid #f5d300;
-		outline-offset: 8px;
-	}
-
-	canvas {
-		display: block;
-		width: 100%;
-		height: 100%;
-		image-rendering: pixelated;
-		image-rendering: crisp-edges;
-		cursor: pointer;
-	}
-
-	.mlc-overlay {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 0.3em;
-		padding: 8px;
-		text-align: center;
-		background: rgba(5, 5, 12, 0.62);
-	}
-
-	#mlc-start {
-		justify-content: flex-end;
-		padding-bottom: 28%;
-		background: transparent;
-	}
-
-	.mlc-overlay[hidden] {
-		display: none;
-	}
-
-
-	.mlc-big {
-		margin: 0;
-		font-size: clamp(1.8rem, 9vw, 3.2rem);
-		line-height: 1;
-		color: #fff700;
-		text-shadow: 3px 3px 0 #7a4fc0;
-	}
-
-	.mlc-result {
-		margin: 0;
-		font-size: clamp(1.1rem, 4.4vw, 1.7rem);
-		line-height: 1.1;
-	}
-
-	.mlc-button {
-		margin-top: 0.2em;
-		padding: 0.15em 0.9em 0.25em;
-		border: 3px solid #05050c;
-		box-shadow:
-			0 0 0 3px #ffb54a,
-			5px 5px 0 3px #7a4fc0;
-		background: #fff700;
-		color: #05050c;
-		font: inherit;
-		font-size: clamp(1.3rem, 5vw, 2rem);
-		line-height: 1;
-		cursor: pointer;
-	}
-
-	.mlc-share {
-		margin-top: 8px;
-		font-size: clamp(1.1rem, 4vw, 1.5rem);
-	}
-
-	.mlc-button:hover {
-		background: #ffd84a;
-	}
-
-	.mlc-button:active {
-		transform: translate(3px, 3px);
-		box-shadow:
-			0 0 0 3px #ffb54a,
-			2px 2px 0 3px #7a4fc0;
-	}
-
-	.mlc-button:focus-visible,
-	.mlc-small:focus-visible {
-		outline: 3px solid #fefefe;
-		outline-offset: 7px;
-	}
-
-	.mlc-pad {
-		display: grid;
-		grid-template-columns: repeat(3, 40px);
-		grid-template-rows: repeat(2, 34px);
-		grid-template-areas:
-			'. up .'
-			'left down right';
-		gap: 6px;
-		justify-content: center;
-		margin: 14px auto 0;
-		touch-action: manipulation;
-	}
-
-	.mlc-arrow {
-		padding: 0;
-		border: 2px solid #7a4fc0;
-		border-bottom-width: 5px;
-		border-radius: 6px;
-		background: #2c1a45;
-		color: #ffd84a;
-		font-size: 1.3rem;
-		cursor: pointer;
-		user-select: none;
-		-webkit-user-select: none;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.mlc-arrow:active {
-		border-bottom-width: 2px;
-		background: #7a4fc0;
-	}
-
-	.mlc-arrow:focus-visible {
-		outline: 3px solid #fefefe;
-		outline-offset: 3px;
-	}
-
-	.mlc-status {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: 0.2em 1em;
-		margin: 0.9em 0 0;
-		font-size: 1.5rem;
-	}
-
-	.mlc-status strong {
-		font-weight: 400;
-		color: #ffd84a;
-	}
-
-	.mlc-tools {
-		margin: 0.4em 0 0;
-		text-align: right;
-	}
-
-	.mlc-small {
-		padding: 0.05em 0.6em;
-		border: 2px solid #7a8cff;
-		background: transparent;
-		color: #fefefe;
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.mlc-small:hover {
-		border-color: #7a4fc0;
-	}
-
-	.mlc-scores {
-		margin-top: 1.2em;
-		padding: 0.6em 1em 0.8em;
-		border: 2px dashed #652ec7;
-	}
-
-	.mlc-scores h2 {
-		margin: 0 0 0.3em;
-		font-size: 1.7rem;
-		font-weight: 400;
-		color: #7a4fc0;
-	}
-
-	.mlc-scores ol {
-		margin: 0;
-		padding-left: 1.6em;
-	}
-
-	.mlc-scores li::marker {
-		color: #7a8cff;
-	}
-
-	.mlc-empty,
-	.mlc-note {
-		margin: 0.3em 0 0;
-		color: #acacac;
-	}
-
-	.mlc-note a {
-		color: #ffd84a;
-	}
-
-	.mlc-empty[hidden] {
-		display: none;
-	}
-
-	.mlc-note {
-		font-size: 1.1rem;
-	}
-
-	/* Phones held sideways: keep text clear of the notch (0 elsewhere). */
-	.mlc {
-		padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
-	}
-
-	/* Phones have no Esc key: a Pause button, shown only on touch screens mid-run. */
-	.mlc-touch-pause {
-		display: none;
-	}
-
-	@media (pointer: coarse) {
-		.mlc-pad {
-			grid-template-columns: repeat(3, 60px);
-			grid-template-rows: repeat(2, 50px);
-		}
-
-		:global(html[data-quiet]) .mlc-touch-pause {
-			display: inline-block;
-		}
-
-		.mlc-small {
-			min-height: 44px;
-		}
-	}
-
-	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
-		/* Sideways phone: the whole screen fits the height. */
-		.mlc-cabinet {
-			min-width: 0;
-			width: calc((100svh - 24px) * 0.905);
-		}
-
-		/* The buttons beside it, under the right thumb. */
-		:global(html[data-quiet]) .mlc-pad {
-			position: fixed;
-			z-index: 5;
-			top: 50%;
-			right: max(12px, env(safe-area-inset-right, 0px));
-			margin: 0;
-			grid-template-columns: repeat(3, 44px);
-			grid-template-rows: repeat(2, 44px);
-			transform: translateY(-50%);
-		}
-	}
-</style>
 
 <script>
 	import '../scripts/roll/moonlit-larder-scamper.js';
