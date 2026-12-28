@@ -53,7 +53,11 @@ console.table(table);
 assert.ok(Array.from({ length: 40 }, (_, i) => play('impossible', i, { slow: 0.25, off: 0 })).every((s) => s.t < 80), 'nobody lasts much more than a minute on impossible');
 
 const none = { off: 400, most: 60 };
-assert.equal(play('hard', 1, { ...none, help: { ...NO_HELP, safe: () => true } }).lives, 3, 'safe');
+const safe = newRun('hard', { rand: seeded(1), help: { ...NO_HELP, safe: () => true } }); // and nobody throws
+while (safe.state === 'running' && safe.t < 60) update(safe, 1 / 60);
+assert.ok(safe.n > 1, 'the nights go on');
+assert.equal(safe.lives, 3, 'safe: no holes');
+assert.equal(safe.score, 0, 'and no points for nights in which every moth got through');
 for (const buff of ['Toughness', 'Good Health', 'Big Burp']) {
 	let used = 0;
 	play('impossible', 3, { ...none, help: { ...NO_HELP, once: (b) => b === buff && !used && Boolean(++used) } });

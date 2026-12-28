@@ -134,7 +134,10 @@ export function aimAt(s, x, y) {
 /** It got to the sweater. */
 function bite(s, m) {
 	const gone = () => (s.moths = s.moths.filter((x) => x !== m));
-	if (s.help.safe()) return gone();
+	if (s.help.safe()) {
+		s.missed += 1; // no hole, but no perfect night either
+		return gone();
+	}
 	if (s.paddle && !s.batted) {
 		s.batted = true;
 		s.tell('bat');

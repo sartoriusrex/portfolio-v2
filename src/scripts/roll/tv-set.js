@@ -88,7 +88,7 @@ export function tvSet({ shows, duds, over, switched }) {
 	powerButton.addEventListener('click', () => {
 		power = !power;
 		powerButton.setAttribute('aria-pressed', String(power));
-		say(power ? 'It hums. That is normal.' : 'Now you could go outside. Or not.');
+		say(power ? 'It hums. That’s totally normal.' : 'Now you could go outside. Or not.');
 		if (power && !still()) snow = 0.4;
 		switched?.(power);
 		beep(1500);
