@@ -69,7 +69,7 @@ const LEVEL = {
   easy: { to: 50, jack: true, play: "careless", pace: 1 },
   medium: { to: 100, play: "normal", pace: 1 },
   hard: { to: 100, ten: true, play: "sharp", pace: 1 },
-  impossible: { to: 100, play: "together", pace: 0.6 },
+  impossible: { to: 100, play: "together", pace: 0.8 },
 };
 const MOON_CHANCE = 0.6; // how often a computer with a moon-worthy hand goes for it
 
@@ -646,8 +646,8 @@ let autoplay = false; // debug: the computer plays your seat too
 let goatTimer = 0;
 let youWon = false;
 
-const AI_MS = 650;
-const VIEW_MS = 1000;
+const AI_MS = 300; // a computer thinks
+const VIEW_MS = 700; // a full trick lies on the table
 const CANCEL = Symbol("cancel");
 
 let paused = false;

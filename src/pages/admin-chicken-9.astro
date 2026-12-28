@@ -220,7 +220,7 @@ const tree: Item[] = [
 			'Welcome, Crawler, to the first floor. · If you know how to open this, you know how to find more. Roll the die in the menu (/roll.html). There are 20 rooms down there. Find them all and something special happens. · Old gamers know: cheat codes do something special here. · Wake up, Crawler. Follow the white rabbit. It sits in the grass, under the stars, behind my wizard.',
 		details: [
 			'"Insert coin" without a golden token: "Please insert token", then a random Cat Fact; Escape closes it. With a token: asks if you want to play the labyrinth (/the-digital-knot.html). No → the Cat Fact, and the token stays.',
-			'Golden token (also on About and Contact): falls near an edge about 6 s after the first click, key or scroll, at most once per page load, stays 7 s (20 s for keyboard users), then rolls away. Clicking "Insert coin" first calls it off. ?token makes it fall right away. localStorage "knot.tokens".',
+			'Golden token (also on About and Contact): falls near an edge about 6 s after the first click, key or scroll (twice as long for every token after the first they carry: 12 s with two, 24 s with three), at most once per page load, stays 7 s (20 s for keyboard users), then rolls away. Clicking "Insert coin" first calls it off. ?token makes it fall right away. localStorage "knot.tokens".',
 			'The arcade is a small game (src/scripts/hero.js): a click anywhere on the screen is 100 points (burst of bits), a bug 1,000 (five of them; one that is hit comes back after 5 to 9 s), the fast golden bug 10,000 (big explosion; it crosses in under 3 s, 9 s after the page opens and then every 18 to 30 s), and every second on the page 10. With the keyboard: Enter or Space hits the bug closest to the middle. Animations paused: the bugs stand still, and the fast one shows up for 4 s. Nothing is saved: every visit starts at 0, and HI is 091988 again.',
 			'SECRET: beat HI (091988) with at least one click → the screen goes dark, a golden light grows, and the golden d20 fades in, introduces itself, gives a random cheat code the visitor has not used yet (once), and flies to the bottom-right corner, where it spins and shines. Esc skips to the text. Only once; with the d20 already won, passing HI does nothing more. /?d20 takes the d20 away and starts one click below HI.',
 			'After the 3rd click (once per visit) a hint card at the bottom points to the Roll page: "This die only spins. The real one rolls you somewhere weird."',
@@ -266,7 +266,7 @@ const tree: Item[] = [
 	{
 		href: '/inventory.html',
 		label: 'Inventory',
-		note: 'Everything the visitor carries, linked from Ye Olde Shoppe. The Critical Hit page shows the same list (src/components/Inventory.astro, src/scripts/inventory.js).',
+		note: 'Everything the visitor carries, linked from Ye Olde Shoppe. The blue d20 in the bottom-left corner rolls (src/components/RollDie.astro). The Critical Hit page shows the same list (src/components/Inventory.astro, src/scripts/inventory.js).',
 	},
 	{
 		href: '/ye-olde-shoppe.html',

@@ -1,0 +1,62 @@
+---
+// The blue d20 that rolls to a random page. The Roll pages (layouts/Roll.astro) and the
+// inventory page put it in the bottom-left corner; the T box (type-box.js) makes room for it.
+import dice from '../images/dice.svg?raw';
+
+interface Props {
+	/** The Roll page it is on, so that the roll doesn't land there again. */
+	from?: string;
+}
+const { from } = Astro.props;
+const d20 = dice.replace(/<text[\s\S]*?<\/text>/, '').replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+---
+
+<a class="roll-die" href={from ? `/roll.html?from=${from}` : '/roll.html'} title={from ? 'Roll again' : 'Roll'}>
+	<Fragment set:html={d20} /><span class="roll-sr-only">{from ? 'Roll again: go to another random page' : 'Roll: go to a random page'}</span>
+</a>
+
+<style is:global>
+	.roll-die {
+		display: block;
+		width: 40px;
+		height: 40px;
+		padding: 3px;
+		border-radius: 50%;
+		background: rgba(5, 5, 12, 0.75);
+		color: #08f7fe;
+		opacity: 0.8;
+		transition: opacity 150ms, transform 300ms;
+	}
+
+	.roll-die svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		stroke: currentColor;
+		filter: drop-shadow(0 0 4px #08f7fe);
+	}
+
+	.roll-die:hover,
+	.roll-die:focus-visible {
+		opacity: 1;
+		color: #f5d300;
+	}
+
+	html:not(.motion-off) .roll-die:hover {
+		transform: rotate(72deg);
+	}
+
+	.roll-die:focus-visible {
+		outline: 2px solid #f5d300;
+		outline-offset: 2px;
+	}
+
+	.roll-sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+</style>

@@ -570,13 +570,17 @@ const COLORS = [
 			inset 0 0 0 2px #000;
 	}
 
-	/* The five-star dragon ball lies in the one cell that has no color (secrets/ball.js). */
+	/* The five-star dragon ball lies in what looks like one more swatch, in almost its own orange (secrets/ball.js). */
 	.ps-ball {
 		position: relative;
 		display: grid;
 		place-items: center;
-		min-width: 0;
+		width: 22px;
+		height: 22px;
 		line-height: 0;
+		background: #ff9e14;
+		border: 2px solid;
+		border-color: var(--ps-dark) var(--ps-light) var(--ps-light) var(--ps-dark);
 	}
 	.ps-ball:not(:global(.has-ball)) {
 		display: none;

@@ -480,7 +480,8 @@ function render({ animate = true, focus = null } = {}) {
 	// Only the debug hook deals fewer than 52 cards; drop the leftovers.
 	for (let id = 0; id < 52; id++) if (!want.has(id) && cardEls[id].isConnected) cardEls[id].remove();
 
-	let height = M.ch;
+	// Never shorter than the empty piles: after a win there are no cards left on them.
+	let height = M.topY + M.ch;
 	for (const key of PILES) {
 		const pel = pileEls[key];
 		const c = colOf(key);

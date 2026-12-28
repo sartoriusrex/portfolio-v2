@@ -17,7 +17,7 @@ export const BALLS = [
 	{ n: 2, page: 'liquid-neon-lava', title: 'Liquid neon', where: 'Under the liquid, in the top-left corner. Dragging over it shows it for a moment, a click or tap there for a second longer; then it can be clicked.' },
 	{ n: 3, page: '404', title: '404', where: 'Inside the zero.' },
 	{ n: 4, page: 'index', title: 'Home', where: 'The bottom-right corner of the arcade.' },
-	{ n: 5, page: 'crayon-static-easel', title: 'Pixel Smudge', where: 'Among the colors in the palette.' },
+	{ n: 5, page: 'crayon-static-easel', title: 'Pixel Smudge', where: 'Among the colors in the palette, on a swatch in almost the same orange.' },
 	{ n: 6, page: 'enormous-butter-seal', title: 'System alert', where: 'In the Recycle Bin on the desktop, as the thumbnail of "bulma-vegeta-fan-art.gif".' },
 	{ n: 7, page: 'contact', title: 'Contact', where: 'Rolls away from the egg, once the question is answered and the egg has hatched.' },
 ];
