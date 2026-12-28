@@ -9,7 +9,8 @@
 
 import dice from '../../images/dice.svg?raw';
 import { hasD20 } from '../../lib/d20.js';
-import { readProgress } from '../../lib/roll-progress.js';
+import { found } from '../../lib/roll-progress.js';
+import { gameBySlug } from '../../lib/games.js';
 import { bySlug } from '../../lib/rolls.js';
 
 /** The blue die's drawing. number: with the 20 on it. */
@@ -78,10 +79,10 @@ const make = (/** @type {string} */ tag, /** @type {string} */ text, className =
 /** What the list shows, made anew each time it opens. */
 function contents() {
 	const here = location.pathname.replace(/^\/|\.html$/g, '');
-	const seen = readProgress().seen;
+	const seen = found();
 	const list = document.createElement('ul');
 	for (const slug of seen) {
-		const a = Object.assign(make('a', bySlug[slug].title), { href: `/${slug}.html` });
+		const a = Object.assign(make('a', (bySlug[slug] ?? gameBySlug[slug]).title), { href: `/${slug}.html` });
 		if (slug === here) a.setAttribute('aria-current', 'page');
 		const li = document.createElement('li');
 		li.append(a);

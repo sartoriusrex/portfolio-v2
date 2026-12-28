@@ -8,7 +8,7 @@ import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { CHEATS } from '../lib/cheat-info.js';
 import { PLAY_GAMES, SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
-import { bySlug } from '../lib/rolls.js';
+import { gameBySlug } from '../lib/games.js';
 import { SCENES } from '../lib/knot/scenes.js';
 import { everyScene, fastest } from '../lib/knot/paths.js';
 
@@ -23,7 +23,7 @@ const ways = [
 	{ title: 'The fastest way out', steps: fastest() },
 	{ title: 'The way past every scene, once each', steps: everyScene() },
 ];
-const games = new Intl.ListFormat('en-US').format(PLAY_GAMES.map(([slug]) => bySlug[slug].title));
+const games = new Intl.ListFormat('en-US').format(PLAY_GAMES.map(([slug]) => gameBySlug[slug].title));
 const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 ---
 

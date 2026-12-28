@@ -20,6 +20,7 @@ import { maga } from './scenes/maga.js';
 import { papers } from './scenes/papers.js';
 import { doll } from './scenes/doll.js';
 import { eye } from './scenes/eye.js';
+import { claimCoins } from '../../lib/purse.js';
 import { claimCheat, hideToast, loop, motionOff, noise, pixelLayer, playFile, rand, screenTaken, sprite, flipped, toast, tone } from './fx.js';
 
 // Each returns true if it ran (the badge counts only those), false if it was
@@ -287,7 +288,8 @@ function coins() {
 	const done = claimCheat();
 	if (!done) return false;
 	COIN ??= makeCoin();
-	toast('+50,000 Simoleons... I mean, francs.', 3500, '#ffe45c');
+	const paid = claimCoins();
+	toast(paid ? `+50,000 Simoleons... I mean, +${paid} gold. A bear with a store would take it.` : '+50,000 Simoleons... I mean, francs.', paid ? 6000 : 3500, '#ffe45c');
 	const { g, W, H, remove } = pixelLayer(3);
 	const ding = (at = 0) => {
 		const f = 1400 + Math.random() * 400;

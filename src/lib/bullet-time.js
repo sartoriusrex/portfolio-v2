@@ -18,7 +18,7 @@
 
 import { now as clock } from './clock.js';
 import { vault } from './vault.js';
-import { readProgress } from './roll-progress.js';
+import { found } from './roll-progress.js';
 
 const KEY = 'secrets.bulletTime';
 export const BULLET_MS = 15 * 60 * 1000;
@@ -181,12 +181,12 @@ const EFFECTS = [
  * @returns {{ game: string, effect: string }[]}
  */
 export function bulletTimeEffects() {
-	const seen = new Set(readProgress().seen);
+	const seen = new Set(found());
 	return EFFECTS.filter(([slug]) => seen.has(slug)).map(([, game, effect]) => ({ game, effect }));
 }
 
 /** How many games with an effect this visitor hasn't found yet. */
 export function hiddenBulletTimeEffects() {
-	const seen = new Set(readProgress().seen);
+	const seen = new Set(found());
 	return EFFECTS.filter(([slug]) => !seen.has(slug)).length;
 }

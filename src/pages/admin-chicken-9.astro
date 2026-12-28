@@ -1,7 +1,7 @@
 ---
 // Hidden site map for Dennis: every page, indented by where it lives, with a
 // one-line description. Not linked from anywhere and kept out of search engines.
-import { bySlug, rolls } from '../lib/rolls.js';
+import { bySlug, offDie, rolls } from '../lib/rolls.js';
 import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
@@ -263,6 +263,13 @@ const tree: Item[] = [
 			details: EXTRA[r.slug],
 		})),
 	},
+	...offDie.map((g) => ({
+		href: `/${g.slug}.html`,
+		label: `${g.title} (not on the die)`,
+		note: prop(g.slug, 'description'),
+		console: prop(g.slug, 'about'),
+		details: EXTRA[g.slug],
+	})),
 	{
 		href: '/inventory.html',
 		label: 'Inventory',
@@ -274,7 +281,7 @@ const tree: Item[] = [
 		note: 'A teddy bear in a tie-dye shirt sells sodas and other things for gold (src/lib/shop.js, src/scripts/shop/).',
 		details: [
 			'Ways in: a small store with an arrow ("To Ye Olde Shoppe") on the roll screen (bottom right; the die waits while the pointer or the focus is on it) and below the inventory (its own page and the Critical Hit page). Both only show once a visitor has had gold. Without any, the page itself says it is closed.',
-			'Gold (src/lib/purse.js, localStorage "secrets.purse"): every game pays at its end. Won: easy 10, medium 20, hard and impossible 30. Not won: half, after at least 20 s. The games without an end count as won after a minute. The dragon\'s "Riches" put 99,999 in, once. It is not the gold of the adventure.',
+			'Gold (src/lib/purse.js, localStorage "secrets.purse"): every game pays at its end. Won: easy 10, medium 20, hard and impossible 30. Not won: half, after at least 20 s. The games without an end count as won after a minute. The dragon\'s "Riches" put 99,999 in, once, and the money codes 999, once. It is not the gold of the adventure.',
 			`Six four-packs a day, the same for everybody (days change at midnight UTC); all ${SODAS.length} come by in 8 days. Plus Olde Cola, the house brand: the bear warns once, the second press buys it.`,
 			`Also for sale: ${GOODS.map((x) => `${x.name} (${x.price.toLocaleString('en-US')})`).join(', ')}. Golden tokens: ${TOKENS_A_DAY} a day per visitor. Hint and cheat code: only what this visitor doesn't know yet; both stay on the page under "What the bear told you".`,
 			'Sale: 15% off everything on the big US holidays (src/lib/holidays.js: New Year\'s Eve and Day, MLK Day, Presidents\' Day, Memorial Day, Juneteenth, July 4, Labor Day, Halloween, Veterans Day, Thanksgiving, Black Friday, Christmas Eve and Day), by the visitor\'s own calendar. Test: /ye-olde-shoppe.html?holiday=2027-07-04.',
@@ -316,7 +323,7 @@ const CHEATS: [string, string][] = [
 	['iddqd', 'It rains fire for 8 s.'],
 	['idclip', 'Clipford the paperclip on / off.'],
 	['thereisnocowlevel', '"There is no cow level." … "...but there is a goat." (a goat trots by and bleats)'],
-	['motherlode / showmethemoney', 'A shower of franc coins (both count as one cheat for the badge).'],
+	['motherlode / showmethemoney', 'A shower of franc coins (both count as one cheat for the badge). The first time also 999 gold for Ye Olde Shoppe, once for both codes together, until the secrets are reset or the site forgets the visitor.'],
 	['xyzzy', '"Nothing happens." then the page flips upside down.'],
 	['hesoyam', '+HEALTH +ARMOR +$250,000 and hearts.'],
 	['goat', 'Summons the Goat.'],

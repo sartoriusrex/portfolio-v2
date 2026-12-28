@@ -273,7 +273,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				const name = document.createElement('th');
 				name.scope = 'row';
 				// Only link (and name) games this visitor has found: no free rooms.
-				if (p.seen.includes(g.slug)) {
+				if (p.games.includes(g.slug)) {
 					const a = document.createElement('a');
 					a.href = `/${g.slug}.html`;
 					a.textContent = g.name;

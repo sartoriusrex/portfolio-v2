@@ -8,7 +8,7 @@ import CheatCode from '../components/CheatCode.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { CHEATS } from '../lib/cheat-info.js';
-import { rolls } from '../lib/rolls.js';
+import { offDie, rolls } from '../lib/rolls.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
 import { TERMINAL_GUIDE } from '../lib/terminal-guide.ts';
 import '../styles/fonts.scss';
@@ -71,6 +71,7 @@ const ADVENTURE = [
 				<ul class="pages">
 					{MAIN.map(([href, name, what]) => <li><a href={href}>{name}</a> {what}</li>)}
 					{rolls.map((r) => <li><a href={`/${r.slug}.html`}>{r.title}</a> number {r.n} on the die</li>)}
+					{offDie.map((g) => <li><a href={`/${g.slug}.html`}>{g.title}</a> a game that isn’t on the die</li>)}
 				</ul>
 				<p>One page is missing from this list. You have to roll it.</p>
 

@@ -16,7 +16,7 @@
 
 import { now as clock } from './clock.js';
 import { vault } from './vault.js';
-import { readProgress } from './roll-progress.js';
+import { found } from './roll-progress.js';
 
 const KEY = 'secrets.deus';
 export const DEUS_MS = 15 * 60 * 1000;
@@ -192,12 +192,12 @@ const POWERS = [
  * @returns {{ game: string, power: string }[]}
  */
 export function deusPowers() {
-	const seen = new Set(readProgress().seen);
+	const seen = new Set(found());
 	return POWERS.filter(([slug]) => seen.has(slug)).map(([, game, power]) => ({ game, power }));
 }
 
 /** How many games have powers that this visitor hasn't found yet. */
 export function hiddenDeusPowers() {
-	const seen = new Set(readProgress().seen);
+	const seen = new Set(found());
 	return POWERS.filter(([slug]) => !seen.has(slug)).length;
 }
