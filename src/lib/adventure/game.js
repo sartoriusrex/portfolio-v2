@@ -195,6 +195,8 @@ export function health(g, n) {
 	g.hero.hp = Math.max(1, Math.min(f.maxHp, g.hero.hp + n));
 	if (g.hero.hp !== was) note(g, `${g.hero.hp > was ? '+' : ''}${g.hero.hp - was} health.`, n > 0 ? 'good' : 'bad');
 }
+/** Something went wrong: the hero in front loses this many percent of full health, so it still hurts later in the game. */
+export const hurt = (g, percent) => health(g, -Math.round((figures(g.hero).maxHp * percent) / 100));
 /** Health and magic for everybody: a share of all there is, or full. */
 export function rest(g, share = 1) {
 	for (const h of party(g)) {
