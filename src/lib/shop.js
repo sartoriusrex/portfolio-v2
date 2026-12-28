@@ -160,6 +160,13 @@ export function buySoda(id) {
 	write({ ...v, cans: { ...v.cans, [id]: (v.cans[id] ?? 0) + 4 } });
 	return true;
 }
+/** One can out of the bag. @param {string} id @returns {boolean} false: there was none */
+export function takeCan(id) {
+	const v = read();
+	if (!v.cans[id]) return false;
+	write({ ...v, cans: { ...v.cans, [id]: v.cans[id] - 1 } });
+	return true;
+}
 /** A golden token or a thing (the hint and the code are up to the page). @returns {'' | 'poor' | 'out'} what went wrong */
 export function buyGood(id) {
 	const good = GOODS.find((x) => x.id === id);

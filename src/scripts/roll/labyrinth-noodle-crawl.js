@@ -3,15 +3,17 @@ import { goatComes, playClock } from './goat-time.js';
 import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
 import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
+import { canMark } from './drinks.js';
 import { bringIntoView, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
+import { COLA_BUFF } from '../../lib/soda.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, onShieldChange, goldenPaddle } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, onShieldChange, goldenPaddle, soda } = helpFor(() => level);
 
 /*
 	Noodle Maze: a grid snake (a neon noodle) inside a maze of glowing walls, on a
@@ -606,7 +608,7 @@ let goatTimer = 0;
 let lastScore = 0;
 
 function newRun() {
-	const run = { score: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false, won: false, deus: false, gold: false, broke: null };
+	const run = { score: 0, extra: 0, hold: 0, level: 1, levelFoods: 0, banner: LEVEL_BANNER, crashed: null, flash: 0, t: 0, capped: false, won: false, deus: false, gold: false, broke: null };
 	enterLevel(run, 1, START_LENGTH);
 	return run;
 }
@@ -629,11 +631,16 @@ function enterLevel(run, n, length) {
 /** Impossible, after a minute. */
 const doomed = (run) => level === 'impossible' && run.t >= DOOM_AT;
 
+/** Snacks eaten, and what a soda adds or takes. */
+const total = () => Math.round(s.score + s.extra);
+
 function speedOf(run) {
 	const [from, perMaze, perSnack, most] = LEVEL[level].speed;
 	if (doomed(run)) return 22;
 	if (level === 'impossible') return from + ((most - from) * run.t) / DOOM_AT;
-	return Math.min(most, from + perMaze * (run.level - 1) + perSnack * run.levelFoods);
+	// Faster is harder here, so Olde Cola speeds it up, too.
+	const sip = sim ? 1 : soda.is('Pep') || soda.is(COLA_BUFF) ? 1.1 : soda.world();
+	return Math.min(most, from + perMaze * (run.level - 1) + perSnack * run.levelFoods) * sip;
 }
 
 // Cells the head can reach without crossing a wall or the body (the tail end is
@@ -680,7 +687,7 @@ function spawnFood(run) {
 		return false;
 	}
 	const cell = pick(pool);
-	run.food = { x: cell.x, y: cell.y, kind: pick(SNACK_KINDS) };
+	run.food = { x: cell.x, y: cell.y, kind: pick(SNACK_KINDS), lucky: soda.is('Luck') && Math.random() < 0.3 };
 	return true;
 }
 
@@ -694,8 +701,12 @@ function update(dt) {
 		s.banner -= dt;
 		return;
 	}
+	if (s.hold > 0) {
+		s.hold -= dt;
+		return;
+	}
 	s.moveAcc += dt * speedOf(s);
-	while (s.moveAcc >= 1 && state === 'running') {
+	while (s.moveAcc >= 1 && s.hold <= 0 && state === 'running') {
 		s.moveAcc -= 1;
 		step();
 	}
@@ -705,6 +716,26 @@ function update(dt) {
 function breaksWall(head, x, y) {
 	if (!s.gold || x < 1 || y < 1 || x >= COLS - 1 || y >= ROWS - 1 || !isWall(s.maze, x, y)) return false;
 	return !s.broke || (s.broke.x === head.x && s.broke.y === head.y);
+}
+
+/** The hole stays until the next maze. (A copy: the mazes are used again.) */
+function openWall(nx, ny) {
+	const rows = s.maze.rows.map((r, y) => (y === ny ? r.slice(0, nx) + '.' + r.slice(nx + 1) : r));
+	s.maze = { ...s.maze, rows };
+	s.flash = 0.25;
+}
+
+/** A soda takes this bonk: the noodle waits a second, so there is time to turn. tail: which piece of it was hit, or -1 */
+function sodaSaves(nx, ny, tail) {
+	if (sim) return false;
+	if (soda.once('Big Burp', tail > 0 ? 'There goes your tail.' : 'Mind the hole.')) {
+		if (tail > 0) s.body.length = tail;
+		else if (nx > 0 && ny > 0 && nx < COLS - 1 && ny < ROWS - 1) openWall(nx, ny);
+	} else if (!soda.once('Toughness', 'Bonk! You barely felt it. Turn!') && !soda.once('Good Health', 'Bonk! You’re forgiven. Turn!')) return false;
+	s.hold = 1;
+	s.queue = [];
+	s.moveAcc = 0;
+	return true;
 }
 
 function step() {
@@ -718,22 +749,20 @@ function step() {
 	// Deus Mode or the shield: off one edge, back in on the other.
 	const nx = deus ? (head.x + d.x + COLS) % COLS : head.x + d.x;
 	const ny = deus ? (head.y + d.y + ROWS) % ROWS : head.y + d.y;
-	const eating = s.food && s.food.x === nx && s.food.y === ny;
+	const eating = s.food && Math.abs(s.food.x - nx) + Math.abs(s.food.y - ny) <= (!sim && soda.is('Big Gulp') ? 1 : 0);
 	// The tail moves out of the way this step unless we're eating.
 	const bodyToCheck = eating ? s.body : s.body.slice(0, -1);
 	const hitsSelf = bodyToCheck.some((b) => b.x === nx && b.y === ny);
 	if (!deus && !hitsSelf && breaksWall(head, nx, ny)) {
-		// The hole stays until the next maze. (A copy: the mazes are used again.)
-		const rows = s.maze.rows.map((r, y) => (y === ny ? r.slice(0, nx) + '.' + r.slice(nx + 1) : r));
 		if (!s.broke) {
 			sfx.crash();
 			announce('The Golden Paddle broke through the wall. It will not work twice.');
 		}
-		s.maze = { ...s.maze, rows };
+		openWall(nx, ny);
 		s.broke = { x: nx, y: ny };
-		s.flash = 0.25;
 	} else if (s.broke) s.broke = { x: -1, y: -1 }; // out on the other side: coming back into the hole breaks nothing more
 	if (!deus && (isWall(s.maze, nx, ny) || hitsSelf)) {
+		if (sodaSaves(nx, ny, hitsSelf ? bodyToCheck.findIndex((b) => b.x === nx && b.y === ny) : -1)) return;
 		s.crashed = { x: nx, y: ny, wall: isWall(s.maze, nx, ny) };
 		if (!sim) sfx.crash();
 		gameOver();
@@ -742,6 +771,7 @@ function step() {
 	s.body.unshift({ x: nx, y: ny });
 	if (eating) {
 		s.score++;
+		if (!sim) s.extra += soda.score() - 1 + (s.food.lucky ? 1 : 0);
 		s.levelFoods++;
 		s.flash = 0.25;
 		if (!sim) {
@@ -758,7 +788,7 @@ function step() {
 			enterLevel(s, s.level + 1, s.body.length);
 			if (!sim) {
 				sfx.level();
-				announce(`Level ${s.level}: ${s.maze.name}. ${s.score} snacks so far.`);
+				announce(`Level ${s.level}: ${s.maze.name}. ${total()} snacks so far.`);
 				updateText();
 			}
 			return;
@@ -882,6 +912,7 @@ function show(overlay) {
 const clock = playClock();
 function busy(on) {
 	clock.run(on);
+	soda.run(on);
 	if (on) holdQuiet('labyrinth-noodle-crawl');
 	else releaseQuiet('labyrinth-noodle-crawl');
 }
@@ -895,6 +926,7 @@ function start() {
 	level = picker.level;
 	s = newRun();
 	clock.reset();
+	soda.newRun();
 	state = 'running';
 	busy(true);
 	show(null);
@@ -928,7 +960,7 @@ function restart() {
 	// What was reached so far still counts.
 	if (s.score > 0) {
 		scores = loadScores();
-		recordScore(s.score, s.deus);
+		recordScore(total(), s.deus);
 	}
 	runDropped(level, clock.ms());
 	start();
@@ -948,14 +980,15 @@ function gameOver() {
 	if (sim) return;
 	busy(false);
 	cancelAnimationFrame(raf);
-	lastScore = s.score;
+	const ate = total();
+	lastScore = ate;
 	scores = loadScores();
 	const prevBest = bestOn(scores, level)?.score ?? 0;
-	recordScore(s.score, s.deus);
+	recordScore(total(), s.deus);
 	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
 	const best = bestOn(scores, level).score;
-	const isBest = s.score >= best && s.score > prevBest;
-	const snacks = `${s.score} snack${s.score === 1 ? '' : 's'}`;
+	const isBest = ate >= best && ate > prevBest;
+	const snacks = `${ate} snack${ate === 1 ? '' : 's'}`;
 	if (s.capped) {
 		overTitle.textContent = s.won ? 'You win!' : 'Too much noodle!';
 		resultEl.textContent = `${snacks}. The maze gives up.`;
@@ -1102,6 +1135,18 @@ function render() {
 		const f = SNACKS[s.food.kind];
 		const bob = !motionIsOff() && state === 'running' && Math.floor(s.t * 3) % 2 ? -1 : 0;
 		sprite(f.rows, f.colors, s.food.x * CELL + 1, s.food.y * CELL + 1 + bob);
+		if (s.food.lucky) {
+			// Counts double: a golden frame.
+			ctx.strokeStyle = PADDLE_GOLD;
+			ctx.lineWidth = 1;
+			ctx.strokeRect(s.food.x * CELL - 0.5, s.food.y * CELL - 0.5, CELL + 1, CELL + 1);
+		}
+	}
+	if (state === 'running' && soda.is('Sharp Eyes')) {
+		// Where the noodle is headed, up to the next wall.
+		const d = DIRS[s.queue[0] ?? s.dir];
+		ctx.fillStyle = C.yellow;
+		for (let x = s.body[0].x + d.x, y = s.body[0].y + d.y, n = 0; n < COLS && !isWall(s.maze, x, y); x += d.x, y += d.y, n++) ctx.fillRect(x * CELL + 4, y * CELL + 4, 2, 2);
 	}
 	drawNoodle();
 	if (deusOn()) drawDeusBadge(3, 3);
@@ -1121,7 +1166,7 @@ function render() {
 // ---------- text mirror, scores ----------
 
 function updateText() {
-	scoreEl.textContent = String(s.score);
+	scoreEl.textContent = String(total());
 	levelEl.textContent = String(s.level);
 	mazeEl.textContent = s.maze.name;
 }
@@ -1167,7 +1212,7 @@ function save(list) {
 
 function recordScore(score, deus = false) {
 	scores = loadScores();
-	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(s.gold && { gold: true }) });
+	scores.push({ score, at: Date.now(), level, ...(deus && { deus: true }), ...(s.gold && { gold: true }), ...soda.mark() });
 	scores.sort((a, b) => b.score - a.score);
 	scores = keepPerLevel(scores, SCORES_KEPT);
 	save(scores);
@@ -1189,6 +1234,7 @@ function renderScores() {
 			li.append(levelMark(e));
 			if (e.deus) li.append(deusMark());
 			if (e.gold) li.append(paddleMark());
+			if (e.can) li.append(canMark());
 			return li;
 		}),
 	);

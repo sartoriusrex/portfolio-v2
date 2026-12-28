@@ -12,6 +12,7 @@ import { SECRET_INFO } from '../../lib/secret-info.js';
 import { longGame } from './goat-time.js';
 import { codeButton } from '../secrets/copy-code.js';
 import { toast } from '../secrets/fx.js';
+import { hasTasted } from '../../lib/soda.js';
 import { earn, pay, storeOpen } from '../../lib/purse.js';
 
 const KEY = 'secrets.prize';
@@ -88,7 +89,7 @@ export function runDropped(level, playedMs) {
  * @param {boolean} won a game without an end counts as won after a minute
  */
 export function runEnded(level, playedMs, won) {
-	const coins = pay(level, playedMs, won);
+	const coins = Math.round(pay(level, playedMs, won) * (hasTasted('Sweet Tooth') ? 1.25 : 1));
 	if (coins) {
 		const first = !storeOpen();
 		earn(coins);

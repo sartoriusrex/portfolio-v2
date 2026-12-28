@@ -8,6 +8,8 @@ import { invulnerable, onShieldChange, shieldActive } from '../../lib/shield.js'
 import { hasExtraLife, lifeLost, takeExtraLife } from '../../lib/lives.js';
 import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { hasPaddle } from '../../lib/balls.js';
+import { sodaHelp } from '../../lib/soda.js';
+import { cooler, usedUp } from './drinks.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 
 export const LEVELS = ['easy', 'medium', 'hard', 'impossible'];
@@ -25,8 +27,8 @@ export const levelOf = (e) => (LEVELS.includes(e.level) ? e.level : 'medium');
  * game and asks first, and yes means a new game.
  * @param {string} slug
  * @param {(level: string) => void} onChange another level, with no game going on
- * @param {{ playing: () => boolean, pause: () => void, restart: () => void, resumeButton: HTMLElement }} game
- *   restart() must read picker.level
+ * @param {{ playing: () => boolean, pause: () => void, restart: () => void, resumeButton: HTMLElement, drank?: (buff: string) => void }} game
+ *   restart() must read picker.level; drank(): a can was opened
  */
 export function levelPicker(slug, onChange, game) {
 	const box = /** @type {HTMLFieldSetElement} */ (document.getElementById('roll-levels'));
@@ -75,6 +77,7 @@ export function levelPicker(slug, onChange, game) {
 			game.restart();
 		} else game.resumeButton.focus();
 	});
+	cooler(slug, game, () => level);
 	return {
 		get level() {
 			return level;
@@ -83,7 +86,7 @@ export function levelPicker(slug, onChange, game) {
 }
 
 /**
- * Deus Mode, the shield, Bullet Time and spare lives, as this game may use them:
+ * Deus Mode, the shield, Bullet Time, spare lives and sodas, as this game may use them:
  * none of it works on impossible.
  * @param {() => string} level the level being played
  */
@@ -91,6 +94,7 @@ export function helpFor(level) {
 	const ok = () => level() !== 'impossible';
 	const when = (sub) => (cb) => sub((on) => ok() && cb(on));
 	return {
+		soda: sodaHelp(ok, usedUp),
 		deusActive: () => ok() && deusActive(),
 		invulnerable: () => ok() && invulnerable(),
 		shieldActive: () => ok() && shieldActive(),
