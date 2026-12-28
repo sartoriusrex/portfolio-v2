@@ -9,6 +9,7 @@ import './screen.css';
 import { figures } from '../../lib/adventure/combat.js';
 import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
+import { errands } from '../../lib/adventure/story/journal.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { paint, placeLegend, placePicture, regionPicture, worldPicture } from '../../lib/adventure/maps.js';
 import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
@@ -419,13 +420,14 @@ export function openAdventure({ onClose } = {}) {
 	const journalPage = {
 		esc: backToGame,
 		draw: () => {
-			const line = (k, name, state) => el('li', { cls: state === 'done' ? 'good' : state === 'lost' ? 'dim' : '' }, `${name}${{ done: ': done', lost: ': lost', open: '' }[state] ?? ''}`);
-			const quests = Object.entries(QUESTS).filter(([k]) => g.quests[k]);
+			const line = (k, name, state) => el('li', { cls: state === 'done' ? 'good' : state === 'lost' ? 'dim' : '' }, `${name}${{ done: ': done', lost: ': lost' }[state] ?? ''}`);
+			const quests = Object.entries(QUESTS).filter(([k]) => ['done', 'lost'].includes(g.quests[k]));
+			const open = errands(g);
 			const beaten = Object.entries(BOSSES).filter(([k]) => g.bosses[k]);
 			return [heading('Journal'), el('p', {}, `The black dragon lives on the tallest peak of the Devil’s Horns. To get up there you need two keys (you have ${keys(g)}) and at least three finished quests. The more you have done, the better your chances: so far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`),
-				quests.length > 0 && el('h3', {}, 'Quests'), quests.length > 0 && el('ul', {}, quests.map(([k, n]) => line(k, n, g.quests[k]))),
+				el('h3', {}, 'Open quests'), open.length ? el('ul', {}, open.map((q) => el('li', {}, el('strong', {}, `${q.name}.`), ` ${q.next}`))) : el('p', { cls: 'dim' }, 'None right now. Ask around in taverns, or look at a notice board.'),
+				quests.length > 0 && el('h3', {}, 'Finished quests'), quests.length > 0 && el('ul', {}, quests.map(([k, n]) => line(k, n, g.quests[k]))),
 				beaten.length > 0 && el('h3', {}, 'Beaten'), beaten.length > 0 && el('ul', {}, beaten.map(([k, n]) => line(k, n, 'done'))),
-				g.parcel && el('p', {}, `A parcel for ${placeById[g.parcel.to].name}: ${g.parcel.pay} gold.`),
 				el('h3', {}, 'Clues'), g.clues.length ? el('ul', {}, g.clues.map((c) => el('li', {}, c.text))) : el('p', { cls: 'dim' }, 'None yet. People talk in taverns and carriages.'), choices(back)];
 		},
 	};

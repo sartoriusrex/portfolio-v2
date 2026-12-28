@@ -337,6 +337,43 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	assert.equal(cleanStones([{ id: 'x' }, null, 3, { ...g.falls[0], at: 'nowhere' }]).length, 0);
 	assert.equal(allStones(g.falls, g.falls).length, 2);
 }
+// The journal: every open quest says what to do next, the parcel comes first, finished ones are not in it.
+{
+	const { errands, NEXT } = await import('../src/lib/adventure/story/journal.js');
+	assert.deepEqual(Object.keys(NEXT).sort(), Object.keys(G.QUESTS).sort());
+	const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+	assert.deepEqual(errands(g), []);
+	for (const q of Object.keys(G.QUESTS)) G.begin(g, q);
+	const flags = ['donutbag', 'metMiri', 'miriPromise', 'mushrooms', 'dusty', 'luke', 'bill', 'willyIn', 'boysHunt', 'boysArmed', 'treesUp'];
+	for (const f of ['', ...flags]) {
+		if (f) g.flags[f] = true;
+		assert.equal(errands(g).length, 11);
+		for (const e of errands(g)) assert.ok(e.name && e.next.length > 20 && !/undefined|null/.test(e.next), e.next);
+	}
+	const next = (at, f) => errands({ ...g, at, flags: f, quests: { miri: 'open', mango: 'open' } }).map((e) => e.next).join(' ');
+	assert.doesNotMatch(next('kapa', { mushrooms: true }), /Miri/, 'no name before you have met her');
+	assert.match(next('kapa', { mushrooms: true, metMiri: true }), /mushrooms.*boats leave from Kapa/);
+	assert.doesNotMatch(next('nublada', {}), /Kapa/, 'already on the island');
+	g.parcel = { to: 'zissou', what: 0, pay: 95 };
+	assert.equal(errands(g)[0].next, 'You’re carrying a box that ticks. Bring it to Port Zissou for 95 gold.');
+	G.finish(g, 'fire');
+	g.quests.mango = 'lost';
+	assert.equal(errands(g).length, 10);
+	// A failed job costs a share of full health, at every level, and never the last point.
+	for (const level of [0, 9]) {
+		g.hero.level = level;
+		const f = figures(g.hero);
+		for (const [job, share] of [['bus', 0.5], ['ghosts', 0.3], ['pig', 0.15]]) {
+			Object.assign(g, { job, how: 0 });
+			g.hero.hp = f.maxHp;
+			G.go(g, 'job.lost');
+			assert.equal(g.hero.hp, f.maxHp - Math.round(f.maxHp * share), job);
+		}
+	}
+	g.hero.hp = 3;
+	G.go(g, 'job.lost');
+	assert.equal(g.hero.hp, 1);
+}
 // Two tabs: saving one game leaves the one from the other tab alone, and no win gets lost.
 {
 	const box = new Map();

@@ -4,6 +4,7 @@
 import { figures } from '../../lib/adventure/combat.js';
 import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
+import { errands } from '../../lib/adventure/story/journal.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
 import { textMap, textPlace } from '../../lib/adventure/maps.js';
 import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
@@ -209,14 +210,15 @@ export async function adventure(ctx) {
 		return { head: `${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`, esc: toGame, opts: [back, ...others()], body: [[`Armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`], ...STATS.map((s) => [`${s.padEnd(14)}${String(f.stats[s]).padStart(3)}   ${signed(bonus(f.stats[s]))}`, undefined, true]), [' '], ...h.spells.map((s) => [`${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`])] };
 	}
 	function journalPage() {
+		const open = errands(g);
+		const over = [...Object.entries(QUESTS).filter(([k]) => ['done', 'lost'].includes(g.quests[k])).map(([k, n]) => (g.quests[k] === 'done' ? [`[x] ${n}`, C.exec] : [`[-] ${n}`, C.dim])), ...Object.entries(BOSSES).filter(([k]) => g.bosses[k]).map(([, n]) => [`[x] ${n}`, C.exec])];
 		return {
 			head: 'Journal', esc: toGame, opts: [back],
 			body: [
 				[`To get up to the dragon you need two keys (you have ${keys(g)}) and at least three finished quests. So far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`],
-				...Object.entries(QUESTS).filter(([k]) => g.quests[k]).map(([k, n]) => [`[${g.quests[k] === 'done' ? 'x' : g.quests[k] === 'lost' ? '-' : ' '}] ${n}`, g.quests[k] === 'done' ? C.exec : C.white]),
-				...Object.entries(BOSSES).filter(([k]) => g.bosses[k]).map(([, n]) => [`[x] ${n}`, C.exec]),
-				...(g.parcel ? [[`A parcel for ${placeById[g.parcel.to].name}: ${g.parcel.pay} gold.`]] : []),
-				[' '], ...(g.clues.length ? g.clues.map((c) => [`* ${c.text}`]) : [['No clues yet. People talk in taverns and carriages.', C.dim]]),
+				['Open quests', C.head], ...(open.length ? open.map((q) => [`[ ] ${q.name}. ${q.next}`, C.white]) : [['None right now. Ask around in taverns, or look at a notice board.', C.dim]]),
+				...(over.length ? [[' ', C.dim], ['Finished', C.head]] : []), ...over,
+				[' ', C.dim], ['Clues', C.head], ...(g.clues.length ? g.clues.map((c) => [`* ${c.text}`]) : [['No clues yet. People talk in taverns and carriages.', C.dim]]),
 			],
 		};
 	}

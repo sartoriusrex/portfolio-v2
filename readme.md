@@ -797,7 +797,10 @@ and `./adventure` in room 7 of terminal mode. Same game and same saves everywher
 | `src/pages/user-directory.astro` | the prize: every page, command, secret and cheat code. Locked without a win |
 
 A new side quest needs an entry in `QUESTS` (`game.js`), a rumor in `GOSSIP` (`towns.js`), a card for the
-ending in `CARDS` (`bosses.js`), and its place in the computer player's goals (`scripts/adventure-play.mjs`).
+ending in `CARDS` (`bosses.js`), its next step for the journal in `NEXT` (`journal.js`), and its place in the computer player's goals (`scripts/adventure-play.mjs`).
+
+When something goes wrong in a side quest or a job, use `hurt(g, percent)` (percent of full health), not
+`health(g, -points)`: points stop hurting after a few levels. A dangerous job has its own `hurts` in `JOBS`.
 
 From Ye Olde Shoppe (#95): `tellGame()` in `shared.js` sets `g.pal` (the Goat is a friend), `g.phone` and
 `g.rocks` when a game is opened. A can drunk from the bag is `hero.soda`, for the next fight (`SODA_FIGHT` in
