@@ -172,6 +172,7 @@ retroGame({
 	keys: { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right', w: 'up', s: 'down', a: 'left', d: 'right' },
 	press: steer,
 	swipes: true,
+	repeats: true, // the next maze, or the next life: a key that is still down steers
 	hello: (s) => `Go! Maze 1. Steer with the arrow keys, W A S D, swipes, or the arrow buttons.${s.paddle ? ' The Golden Paddle swats away one cat per maze.' : ''}`,
 	title: (s) => (s.won ? 'The pantry is yours!' : 'Cat got you'),
 	reached: (s) => `maze ${s.n}`,

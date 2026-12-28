@@ -1,5 +1,6 @@
 // The old console: what is on the TV, the two switches, and two cartridges that aren't worth
-// it. The others are plain links. Which games there are: lib/games.js (on). A new one a show below and the colors of its label on the page.
+// it. The others are plain links. Which games there are: lib/games.js (on). A new one needs a
+// show below and the colors of its label on the page.
 
 import { vault } from '../../lib/vault.js';
 import { drawNumber } from './moonlit-larder-art.js';

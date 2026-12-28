@@ -64,6 +64,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   keys: Record<string, string>,
  *   press: (s: any, key: string) => void,
  *   swipes?: boolean,
+ *   repeats?: boolean,
  *   hello: (s: any) => string,
  *   title: (s: any) => string,
  *   reached: (s: any) => string,
@@ -77,6 +78,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   retro-rules.js, held: the keys that are down.
  *   tell(what, x) says what happened: plays sounds[what]; what it returns is read out loud.
  *   'over' ends the run. keys: key (lowercase) → name; the buttons' names are the same ones.
+ *   repeats: a key that stays down keeps pressing.
  *   reached: "maze 3", after the points.
  */
 export function retroGame(game) {
@@ -259,7 +261,8 @@ export function retroGame(game) {
 		if (state === 'running') {
 			if (Object.hasOwn(game.keys, key) && (box.contains(at) || pads.contains(at) || at === document.body)) {
 				e.preventDefault();
-				if (!e.repeat) press(game.keys[key]);
+				if (!e.repeat || game.repeats) press(game.keys[key]);
+				else held.add(game.keys[key]); // still down after a pause
 			} else if (key === 'escape' || key === 'p') {
 				e.preventDefault();
 				pause();
