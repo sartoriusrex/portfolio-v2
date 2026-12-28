@@ -59,3 +59,23 @@ export const CAT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220
 <ellipse cx="120" cy="80" rx="52" ry="44" fill="#f0922f"/><ellipse cx="120" cy="98" rx="24" ry="17" fill="#fbe3c4"/>
 <path d="M120 40v20M104 43l4 17M136 43l-4 17" stroke="#b9591a" stroke-width="7"/>
 <circle cx="100" cy="76" r="9" fill="#2c3a12"/><circle cx="140" cy="76" r="9" fill="#2c3a12"/><path d="M114 90h12l-6 7z" fill="#d86a78"/></svg>`;
+
+// The Games folder (the games themselves are in games.js).
+/** Its icons, like the thumbnails above. @type {Record<string, string>} */
+export const GAME_ICONS = {
+	'SOL.EXE': '111 1 0 8 11,fff 2 1 6 9,d4201a 3 2 1 1,d4201a 4 4 2 3,d4201a 3 5 4 1,111 5 2 7 10,2b4fa8 6 3 5 8,8fb4ff 7 4 1 1,8fb4ff 9 6 1 1,8fb4ff 7 8 1 1',
+	'HEARTS.EXE': '0f7a3a 0 0 12 12,e0267d 2 2 3 4,e0267d 7 2 3 4,e0267d 3 3 6 5,e0267d 4 8 4 1,e0267d 5 9 2 1,fff 3 3 1 1',
+	'GOATSKI.EXE': '9fd8ff 0 0 12 12,dceeff 0 5 5 7,dceeff 5 7 4 5,dceeff 9 9 3 3,1f7a3a 1 1 3 4,6b4a2f 2 5 1 1,fe53bb 6 2 2 2,2b4fa8 6 4 2 2,222 5 6 5 1',
+	'INSTALL.EXE': '222 1 1 10 10,c0c0c0 3 1 6 4,222 7 2 1 2,fff 3 6 6 5,999 4 7 4 1,999 4 9 4 1',
+	'SAVEGAME.DAT': 'd4d4d4 1 0 10 12,777 3 2 6 1,777 3 4 3 1,d4201a 7 4 2 2,d4201a 3 7 2 2,777 6 9 3 1',
+	'README.TXT': 'd4d4d4 1 0 10 12,777 3 2 6 1,777 3 4 6 1,777 3 6 6 1,777 3 8 4 1',
+};
+/** Files in it that aren't games. INSTALL.EXE has its own lines (one per disk). */
+export const GAME_JUNK = {
+	'INSTALL.EXE': { size: '1 KB', text: '' },
+	'SAVEGAME.DAT': { size: '7 KB', text: 'This saved game is corrupt. You were on level 99. You were so close.' },
+	'README.TXT': {
+		size: '2 KB',
+		text: 'GAMES, VERSION 1.0\n\nThese games are for lunch breaks only.\n\nIf the boss walks by, look worried and\npoint at the screen. Works every time.\n\nKNOWN PROBLEMS\n- There is a Goat in GOATSKI.EXE.\n  He is not a problem. You are.',
+	},
+};

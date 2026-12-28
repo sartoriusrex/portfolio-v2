@@ -87,7 +87,7 @@ src/
     LevelPicker.astro   easy / medium / hard / impossible above the 7 games, and the prize box
     Header / Footer / Hero (the arcade + d20) / CatContainer (Cat Facts box)
   lib/              shared state, no DOM effects
-    games.js          every game that keeps scores (slug, title), on the die or not
+    games.js          every game that keeps scores (slug, title), on the die or not, and which computer it is also on
     rolls.js          the 20 Roll slots (n, slug, title) + bySlug, offDie (games without a slot)
     vault.js          signed storage: catches changes made by hand (see Storage)
     clock.js          now(): the time, but it never goes back
@@ -618,7 +618,8 @@ the Goat (`summonHead()` in `goat.js`; his layer is a `.goat-layer` too, so ever
 that waits for the Goat waits for him), but he chirps and isn't counted in `secrets.goat`.
 
 **The System alert desktop** (`enormous-butter-seal`): the alerts start when somebody
-presses Start. The d20 and the T are desktop icons there (roll.exe, say.exe, and smart_roll.exe for the golden d20; the corner
+presses Start. The Games folder and `DIR` on the terminal page list the games that `lib/games.js` puts on
+that computer (`on`, `file`, `size`; a new one on the desktop needs an icon in `GAME_ICONS`, `desktop-junk.js`). The d20 and the T are desktop icons there (roll.exe, say.exe, and smart_roll.exe for the golden d20; the corner
 ones are hidden until the crash). `cheats.txt` and `secrets.txt` show an error until
 `filesUnlocked()` (`src/lib/desktop-files.js`): Deus Mode is on, or `blacksheepwall` or
 `iddt` was used at some point. Then they list every code and every page secret, ticked
