@@ -9,7 +9,7 @@
 // A game can be saved to a file and loaded somewhere else (another browser, a
 // phone), because Safari may empty a site's storage after a week.
 
-import { ADVENTURE_UNTIL, catchCheater, FILES_BEFORE, signature, vault } from '../vault.js';
+import { ACCEPT_UNTIL, catchCheater, signature, vault } from '../vault.js';
 import { names, SCENES, VERSION, view } from './game.js';
 import { allStones } from './graves.js';
 import { CLASSES } from './rules.js';
@@ -95,8 +95,8 @@ export function fromFile(text) {
 		const f = JSON.parse(text);
 		if (f?.kind !== KIND) return { no: NOT_OURS };
 		if (f.seal === undefined) {
-			// From before the signatures. No punishment, also for one that says it's newer: an old tab may have made it.
-			if (Date.now() > ADVENTURE_UNTIL || !(Date.parse(f.saved) < FILES_BEFORE)) return { no: 'This file has no seal, so it can’t be loaded anymore. Sorry! Your hero had a good run.' };
+			// From before the signatures., or from an old tab that is still open: no punishment.
+			if (Date.now() > ACCEPT_UNTIL) return { no: 'This file has no seal, so it can’t be loaded anymore. Sorry! Your hero had a good run.' };
 		} else if (f.seal !== fileSeal(f)) {
 			catchCheater();
 			return { no: 'Somebody has been writing in this file. The dragon noticed, and so did the Goat.' };

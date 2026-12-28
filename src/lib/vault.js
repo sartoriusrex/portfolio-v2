@@ -12,10 +12,10 @@
 // value with its own signature.
 //
 // Never punished: deleted values, values signed for another id, and progress from before the
-// signatures. Which of those are still used depends only on the date (RELEASED), so that nobody can
-// start the time over.
+// signatures, also when an old tab saves it much later. Until when those are still used depends only on
+// the date (RELEASED), so that nobody can start the time over.
 //
-// localStorage "site.id" = this browser's id, 8 characters
+// localStorage "site.id" = this browser's id, 8 characters; "site.old": was here before the signatures
 // localStorage "secrets.caught" = { times, at, pending }
 
 /**
@@ -23,17 +23,14 @@
  * online for a while, move it, or what was saved in the meantime counts as cheating.)
  */
 const RELEASED = Date.UTC(2026, 11, 29);
-const DAY = 864e5;
-/** Until then a tab may still run the site from before: nothing without a signature is punished. Not in development, so that it can be tried. */
-const OLD_TABS_UNTIL = import.meta.env?.DEV ? 0 : RELEASED + 7 * DAY;
-/** Adventure files saved after this have to be signed. */
-export const FILES_BEFORE = RELEASED + 7 * DAY;
-/** A browser can bring a whole tab back weeks later: its values from before are dropped, but not punished. */
-const OLD_SESSIONS_UNTIL = import.meta.env?.DEV ? 0 : RELEASED + 30 * DAY;
-const PROGRESS_UNTIL = RELEASED + 30 * DAY; // the site forgets everything after 30 days anyway (Keep.astro)
-export const ADVENTURE_UNTIL = RELEASED + 90 * DAY;
-/** Until when progress from before is taken over. @param {string} key */
-const acceptUntil = (key) => (key.startsWith('adventure.') ? ADVENTURE_UNTIL : PROGRESS_UNTIL);
+/** Until when values and adventure files without a signature are taken over. */
+export const ACCEPT_UNTIL = RELEASED + 90 * 864e5;
+/**
+ * People leave tabs open for weeks. Whoever was here before the signatures may still have one with the
+ * old site, which saves without a signature: accepted until ACCEPT_UNTIL, after that dropped, but never
+ * punished. (Keep.astro sets "site.old" on their first visit since. Not in development, so that it can be tried.)
+ */
+const mayHaveOldTab = () => !import.meta.env?.DEV && localStorage.getItem('site.old') !== null;
 
 const ID = 'site.id';
 const CAUGHT = 'secrets.caught';
@@ -112,7 +109,7 @@ function welcome() {
 			for (const k of keys) {
 				const raw = box.getItem(k);
 				if (raw === null || open(k, raw) !== 'unsigned') continue;
-				if (Date.now() < acceptUntil(k)) box.setItem(k, seal(k, id, raw));
+				if (Date.now() < ACCEPT_UNTIL) box.setItem(k, seal(k, id, raw));
 				else box.removeItem(k);
 			}
 	} catch {
@@ -126,8 +123,8 @@ function welcome() {
 
 // ---------------------------------------------------------------- the stores
 
-/** @param {() => Storage} box @param {number} [quietUntil] until then a value without a signature is dropped without a word */
-function store(box, quietUntil = 0) {
+/** @param {() => Storage} box */
+function store(box) {
 	/** What was checked before. @type {Map<string, { raw: string, id: string, value: string }>} */
 	const checked = new Map();
 	const self = {
@@ -145,15 +142,16 @@ function store(box, quietUntil = 0) {
 			}
 			if (is === 'unsigned' && !id) return raw;
 			// Signed for another id (two tabs were first at the same time, or the id was deleted), or by an old tab.
-			const value = typeof is === 'object' ? is.value : raw;
-			if (is !== 'wrong' && Date.now() < (is === 'unsigned' ? OLD_TABS_UNTIL : acceptUntil(key))) {
+			const honest = typeof is === 'object' || (is === 'unsigned' && mayHaveOldTab());
+			if (honest && Date.now() < ACCEPT_UNTIL) {
+				const value = typeof is === 'object' ? is.value : raw;
 				try {
 					self.setItem(key, value);
 				} catch {}
 				return value;
 			}
 			box().removeItem(key);
-			if (is === 'wrong' || (is === 'unsigned' && Date.now() >= quietUntil)) catchCheater(key);
+			if (!honest) catchCheater(key);
 			return null;
 		},
 		/** @param {string} key @param {string} value */
@@ -170,7 +168,7 @@ function store(box, quietUntil = 0) {
 /** Instead of localStorage, for everything in KEYS. */
 export const vault = store(() => localStorage);
 /** Instead of sessionStorage, for everything in TAB_KEYS. */
-export const tabVault = store(() => sessionStorage, OLD_SESSIONS_UNTIL);
+export const tabVault = store(() => sessionStorage);
 
 /** Looks at everything, so that a change is noticed even if nothing on this page uses it. */
 function inspect() {

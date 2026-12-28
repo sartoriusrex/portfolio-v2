@@ -261,6 +261,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 |-----|-------|-----------|
 | `site.lastVisit` | ms of the last page load | `Keep.astro` |
 | `site.id` | this browser's id for the signatures (below) | `lib/vault.js` |
+| `site.old` | `'1'`: was here before the signatures, may have an old tab open | `Keep.astro` |
 | `site.clock` | `{at, skew}`: the latest time seen, so the clock can't be set back | `lib/clock.js` |
 | `site.peek` (**session**Storage) | this tab may use `?peek` | `lib/testing.js` |
 | `secrets.caught` | `{times, at, pending}`: caught changing something by hand | `lib/vault.js` |
@@ -300,7 +301,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 **The 30-day rule** (`src/components/Keep.astro`, inline at the top of every `<head>`,
 before any other script reads storage): every page load stores `site.lastVisit`. If
 the previous visit was more than 30 days ago, **every** key is wiped except those in
-`KEEP` (`motion`, `sound` and `theme`, the visitor's settings, `site.lastVisit` and `site.id`). New keys are covered
+`KEEP` (`motion`, `sound` and `theme`, the visitor's settings, `site.lastVisit`, `site.id` and `site.old`). New keys are covered
 automatically. Exceptions go in `KEEP`. The adventure's two keys are in it, and expire 3 months after
 the last time somebody played.
 
@@ -323,16 +324,17 @@ ones. Never use `localStorage` directly for a key in `KEYS` there: that counts a
   (Cheater, Repeat cheater, Professional cheater) until "Cheat codes used" is reset. Changing
   `secrets.caught` itself goes straight to the third time.
 - **Never caught:** deleting things (that also ends a cooldown or a punishment), blocked or full
-  storage, and progress from before the signatures. That is signed on the first visit, until 30 days
-  after `RELEASED` in `vault.js` (the adventure and its files: 90 days). For the first 7 days a value
-  without any signature is accepted at any time, because a tab may still run the old site; a changed
-  value with a signature is caught from day one. In development there are no 7 days. Values signed for
-  another id are taken over until day 30 (adventure: 90), then dropped without punishment; so are
-  unsigned `sessionStorage` values from day 7 to 30 (a restored tab).
+  storage, and progress from before the signatures, which is signed on the first visit.
+- **Old tabs:** people leave tabs open for weeks, also in the middle of the adventure. Whoever was here
+  before the signatures (`site.old`, set by `Keep.astro`) may have a tab that still saves without them.
+  For those visitors a value without a signature is taken over until 90 days after `RELEASED` in
+  `vault.js`, and after that dropped, never punished. New visitors are checked from day one, and a
+  changed value *with* a signature is caught for everybody. In development everybody is a new visitor.
+- Values signed for another id are taken over until day 90, too, then dropped without punishment.
 - **`RELEASED` has to be the day this goes live**, and has to move if the site is ever rolled back to
   a version from before the signatures and forward again.
 - **Adventure files** have their own `seal`, without the browser's id, so they open in another browser. One
-  without a seal needs a `saved` date before day 7.
+  without a seal is accepted until day 90.
 - **The clock** (`lib/clock.js`): use `now()` instead of `Date.now()` for cooldowns and everything
   that runs out. It never goes back. A clock set forward can't be noticed.
 - **Not caught on purpose:** putting back an older value with its own signature, setting the

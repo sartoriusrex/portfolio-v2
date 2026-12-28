@@ -11,11 +11,13 @@
 	(function () {
 		var KEY = 'site.lastVisit';
 		// The adventure's saved games have their own rule: 3 months after the last time played.
-		var KEEP = ['motion', 'sound', 'theme', KEY, 'adventure.saves', 'adventure.at', 'site.id'];
+		var KEEP = ['motion', 'sound', 'theme', KEY, 'adventure.saves', 'adventure.at', 'site.id', 'site.old'];
 		var DAYS_30 = 30 * 24 * 60 * 60 * 1000;
 		try {
 			var now = Date.now();
 			var last = Number(localStorage.getItem(KEY));
+			// Here before, but never signed (src/lib/vault.js): there may be a tab with the old site.
+			if (last && !localStorage.getItem('site.id')) localStorage.setItem('site.old', '1');
 			if (last && now - last > DAYS_30) {
 				for (var i = localStorage.length - 1; i >= 0; i--) {
 					var k = localStorage.key(i);
