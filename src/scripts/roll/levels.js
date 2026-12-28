@@ -1,4 +1,4 @@
-// The four difficulty levels, shared by all 7 games: the picker above the game
+// The four difficulty levels, shared by all games: the picker above the game
 // (src/components/LevelPicker.astro), the level tag in the score lists, and the
 // switch that turns every kind of help off on impossible.
 // The last level picked is remembered per game in localStorage "<slug>.level".

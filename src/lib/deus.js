@@ -182,6 +182,7 @@ const POWERS = [
 	['paddle-fury-twentyone', 'Paddle Fury', 'god paddle, no lost points'],
 	['goat-chased-slalom', 'Slalom', 'fly over trees, no crashes'],
 	['labyrinth-noodle-crawl', 'Noodle Maze', 'pass through walls'],
+	['moonlit-larder-scamper', 'Midnight Crumbs', 'always huge, no lost lives'],
 	['queen-spade-heartbreak', 'Hearts', 'Q♠ costs you 0'],
 	['velvet-deck-patience', 'Solitaire', 'divine hints'],
 	['liquid-neon-lava', 'Liquid Neon', 'extra knobs and your own colors'],

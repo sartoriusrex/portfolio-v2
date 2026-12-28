@@ -1,0 +1,353 @@
+---
+import Roll from '../layouts/Roll.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import { gamesOn } from '../lib/games.js';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+/** Colors of each cabinet: its side and its light. */
+const LOOKS: Record<string, [string, string]> = {
+	'nebula-swarm-gauntlet': ['#1b2f7a', '#39ff14'],
+	'moonlit-larder-scamper': ['#6a2c74', '#ffb54a'],
+};
+const cabinets = gamesOn('sticky-carpet-tokens').map((g) => ({ ...g, look: LOOKS[g.slug] ?? ['#333366', '#00ffff'] }));
+const broken = [
+	{ title: 'Ladder Trouble', note: 'OUT OF ORDER', small: 'the big ape is on vacation', look: ['#7a2430', '#ff6b6b'] },
+	{ title: 'Hop to It', note: 'OUT OF ORDER', small: 'the frog did not make it', look: ['#1f5c38', '#74e08a'] },
+];
+---
+
+<Roll
+	slug="sticky-carpet-tokens"
+	description="The arcade: a dark room, a loud carpet, and a row of cabinets. Pick one and play."
+	about="The arcade: every cabinet that works is a game. Click one (or Tab to it and press Enter) to play. The ones with a note on them are out of order and keep your coin, so don't. More of them get fixed now and then. Your best scores light up above the cabinets."
+	background="#0b0714"
+>
+	<style set:html={fontFace}></style>
+	<main class="hall">
+		<h1 class="hall__sign"><span class="roll-sr-only">The </span>Arcade</h1>
+		<p class="hall__sub">Free play since 1988. The carpet is sticky. Nobody knows why.</p>
+		<ul class="hall__row">
+			{
+				cabinets.map((c) => (
+					<li>
+						<a class="cab" href={`/${c.slug}.html`} aria-label={`Play ${c.title}`} style={`--side:${c.look[0]};--light:${c.look[1]}`}>
+							<span class="cab__top">{c.title}</span>
+							<span class="cab__glass">
+								<canvas class="cab__screen" width="64" height="72" data-show={c.slug} aria-hidden="true" />
+							</span>
+							<span class="cab__panel" aria-hidden="true"><i class="cab__stick" /><i class="cab__button" /><i class="cab__button" /></span>
+							<span class="cab__front" aria-hidden="true"><i class="cab__door" /></span>
+						</a>
+						<p class="hall__best" data-best={c.slug}>Not played yet</p>
+					</li>
+				))
+			}
+			{
+				broken.map((c) => (
+					<li>
+						<button type="button" class="cab cab--broken" style={`--side:${c.look[0]};--light:${c.look[1]}`} aria-label={`${c.title}: out of order`}>
+							<span class="cab__top">{c.title}</span>
+							<span class="cab__glass">
+								<span class="cab__note"><b>{c.note}</b>{c.small}</span>
+							</span>
+							<span class="cab__panel" aria-hidden="true"><i class="cab__stick" /><i class="cab__button" /><i class="cab__button" /></span>
+							<span class="cab__front" aria-hidden="true"><i class="cab__door" /></span>
+						</button>
+						<p class="hall__best">&nbsp;</p>
+					</li>
+				))
+			}
+		</ul>
+		<p class="hall__say" id="hall-say" role="status"></p>
+	</main>
+</Roll>
+
+<style>
+	.hall {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		min-height: 100svh;
+		overflow: hidden;
+		isolation: isolate;
+		padding: 24px 16px calc(84px + env(safe-area-inset-bottom, 0px));
+		color: #fefefe;
+		font: 1.35rem/1.25 'VT323', monospace;
+		text-align: center;
+		/* The wall, then a carpet nobody would buy today. */
+		background:
+			radial-gradient(ellipse 60% 220px at 50% 90px, rgb(255 60 240 / 0.2), transparent),
+			linear-gradient(#150d26, #1d1233);
+	}
+
+	.hall__sign {
+		margin: 0;
+		font-size: clamp(3.4rem, 15vw, 6.5rem);
+		font-weight: 400;
+		line-height: 1;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: #ffe3fb;
+		text-shadow:
+			0 0 4px #ff3cf0,
+			0 0 18px #ff3cf0,
+			0 0 42px #b01fc4;
+	}
+
+	.hall__sub {
+		margin: 0.2em 0 1.2em;
+		color: #b9a8dc;
+	}
+
+	.hall__row {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 26px 30px;
+		width: 100%;
+		max-width: 1080px;
+		margin: auto 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* The floor, from wall to wall: stripes and dots. The first row stands on its edge. */
+	.hall__row::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		top: 330px;
+		left: 50%;
+		width: 100vw;
+		height: 200vh;
+		transform: translateX(-50%);
+		border-top: 6px solid #0c0718;
+		background:
+			linear-gradient(rgb(11 7 20 / 0.55), transparent 120px),
+			radial-gradient(circle 4px at 12px 14px, #0098a3 92%, transparent) 0 0 / 76px 52px,
+			radial-gradient(circle 3px at 50px 38px, #c9a533 90%, transparent) 0 0 / 76px 52px,
+			linear-gradient(115deg, transparent 46%, #b32aa8 47% 53%, transparent 54%) 24px 8px / 76px 52px,
+			#1d0d3d;
+	}
+
+	.cab {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: 200px;
+		padding: 0 9px 10px;
+		border: 0;
+		border-radius: 10px 10px 4px 4px;
+		background: linear-gradient(90deg, rgb(0 0 0 / 0.5), transparent 9px calc(100% - 9px), rgb(0 0 0 / 0.5)), var(--side);
+		box-shadow:
+			0 0 0 2px #05050c,
+			0 14px 18px rgb(0 0 0 / 0.65);
+		color: inherit;
+		font: inherit;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.cab:hover,
+	.cab:focus-visible {
+		filter: brightness(1.18);
+		box-shadow:
+			0 0 0 2px #05050c,
+			0 0 26px var(--light),
+			0 14px 18px rgb(0 0 0 / 0.65);
+	}
+
+	.cab:focus-visible {
+		outline: 3px solid #fefefe;
+		outline-offset: 5px;
+	}
+
+	.cab__top {
+		display: grid;
+		place-items: center;
+		height: 40px;
+		margin: 7px 0 0;
+		border: 2px solid #05050c;
+		background: var(--light);
+		color: #05050c;
+		font-size: 1.45rem;
+		line-height: 1;
+		box-shadow: 0 0 14px var(--light);
+	}
+
+	.cab__glass {
+		display: grid;
+		place-items: center;
+		margin-top: 8px;
+		height: 190px;
+		padding: 10px;
+		border-radius: 6px;
+		background: #05050c;
+		box-shadow: inset 0 0 0 5px #1a1a24;
+	}
+
+	.cab__screen {
+		width: 152px;
+		height: 171px;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+		border-radius: 8px;
+	}
+
+	.cab__panel {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 16px;
+		height: 44px;
+		margin: 8px -4px 0;
+		border-radius: 3px;
+		background: linear-gradient(#3a3a4c, #20202c);
+		box-shadow: 0 5px 0 #0c0c12;
+	}
+
+	.cab__stick {
+		width: 6px;
+		height: 22px;
+		margin: -14px 18px 0 0;
+		background: #acacac;
+		box-shadow: 0 -10px 0 0 transparent;
+		position: relative;
+	}
+
+	.cab__stick::before {
+		content: '';
+		position: absolute;
+		left: -6px;
+		top: -10px;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: radial-gradient(circle at 35% 30%, #ff9a9a, #d4201a 55%);
+	}
+
+	.cab__button {
+		width: 18px;
+		height: 14px;
+		border-radius: 50%;
+		background: var(--light);
+		box-shadow: 0 3px 0 rgb(0 0 0 / 0.6);
+	}
+
+	.cab__front {
+		display: grid;
+		place-items: center;
+		height: 78px;
+		margin-top: 10px;
+	}
+
+	.cab__door {
+		width: 58px;
+		height: 52px;
+		border: 2px solid #05050c;
+		background:
+			linear-gradient(#ff5a3c, #ff5a3c) 10px 10px / 11px 16px no-repeat,
+			linear-gradient(#ff5a3c, #ff5a3c) 33px 10px / 11px 16px no-repeat,
+			#33333f;
+	}
+
+	.cab--broken .cab__top {
+		background: #55505e;
+		box-shadow: none;
+	}
+
+	.cab--broken .cab__note {
+		display: block;
+		padding: 12px 10px;
+		background: #f4efdc;
+		color: #222;
+		font-size: 1.2rem;
+		line-height: 1.05;
+		rotate: -5deg;
+		box-shadow: 2px 3px 0 rgb(0 0 0 / 0.5);
+	}
+
+	.cab__note b {
+		display: block;
+		margin-bottom: 4px;
+		font-size: 1.6rem;
+		font-weight: 400;
+		color: #c4161c;
+	}
+
+	html:not(.motion-off) .cab.ate {
+		animation: hall-shake 0.35s linear;
+	}
+
+	@keyframes hall-shake {
+		25% { transform: translateX(-4px); }
+		50% { transform: translateX(3px); }
+		75% { transform: translateX(-2px); }
+	}
+
+	.hall__best {
+		width: fit-content;
+		margin: 12px auto 0;
+		padding: 0 0.5em;
+		border-radius: 3px;
+		background: rgb(5 5 12 / 0.8);
+		color: #ffd84a;
+	}
+
+	.cab--broken + .hall__best {
+		visibility: hidden;
+	}
+
+	.hall__say {
+		min-height: 1.3em;
+		margin: 0.7em 0 0;
+		color: #ffd84a;
+		padding: 0 0.6em;
+		border-radius: 3px;
+		background: rgb(5 5 12 / 0.85);
+	}
+
+	.hall__say:empty {
+		background: none;
+	}
+
+	/* Phones: two next to each other, the ones that work first. */
+	@media (max-width: 500px) {
+		.hall__row {
+			gap: 20px 14px;
+		}
+
+		.cab {
+			width: min(156px, calc(50vw - 32px));
+		}
+
+		.cab__top {
+			font-size: 1.15rem;
+		}
+
+		.cab__glass {
+			height: 150px;
+			padding: 6px;
+		}
+
+		.cab__screen {
+			width: 100%;
+			height: auto;
+		}
+
+		.cab--broken .cab__note {
+			padding: 8px 6px;
+			font-size: 1rem;
+		}
+
+		.cab__note b {
+			font-size: 1.25rem;
+		}
+	}
+</style>
+
+<script>
+	import '../scripts/roll/sticky-carpet-tokens.js';
+</script>

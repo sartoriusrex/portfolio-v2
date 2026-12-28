@@ -174,6 +174,7 @@ const EFFECTS = [
 	['banana-raptor-sprint', 'Raptor', 'obstacles come at 55% speed'],
 	['paddle-fury-twentyone', 'Paddle Fury', 'ball and computer at 45%'],
 	['goat-chased-slalom', 'Slalom', 'the Goat at half speed, skiers weave slower'],
+	['moonlit-larder-scamper', 'Midnight Crumbs', 'cats at 45%'],
 ];
 
 /**

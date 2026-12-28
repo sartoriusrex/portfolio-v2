@@ -137,7 +137,7 @@ const PROGRAMS: Group = {
 		['~/roll/14…/lava', 'One still picture of liquid neon; each key press stirs it once.'],
 		['~/roll/17…/type', 'The Nyquist; pressed keys light up. Typing "dennis" makes a noise (page secret). V and X right after each other: the gas, in words, with the same result as on the page (page secret; it uses up the needle or costs a life). The needle itself is only on the normal page.'],
 		['~/roll/20…/DO-NOT-RUN', 'The fake virus alerts, one Enter at a time, then "Phew. Everything\'s fine."'],
-		['~/roll/(any of the 7 games)/play', 'Says the game needs the normal website and offers to go there (y/N).'],
+		['~/roll/(a game)/play', 'Also the .exe files in the rooms of the DOS, Windows and arcade pages. Says the game needs the normal website and offers to go there (y/N).'],
 	],
 };
 
