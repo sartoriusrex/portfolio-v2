@@ -173,8 +173,9 @@ export const hasTasted = (/** @type {string} */ buff) => tasted.has(buff);
  * What a game asks. Everything is live, so a can that runs out halfway stops working at once.
  * @param {() => boolean} ok false on impossible
  * @param {(buff: string, text: string) => void} usedUp tells the player
+ * @param {string} slug the game: a can that does nothing in it keeps its time
  */
-export function sodaHelp(ok, usedUp) {
+export function sodaHelp(ok, usedUp, slug) {
 	let last = 0;
 	let timer = 0;
 	let saved = 0;
@@ -183,7 +184,7 @@ export function sodaHelp(ok, usedUp) {
 		const t = performance.now();
 		const dt = Math.min(1000, t - last);
 		last = t;
-		if (!now || !ok()) return;
+		if (!now || !ok() || !effectIn(slug, now.buff)) return;
 		tasted.add(now.buff);
 		now.left -= dt;
 		if (now.left <= 0) return finishSoda();

@@ -201,10 +201,13 @@ export function startBattle({ hero, others = [], mates = others.length ? [] : ma
 	const surprised = edge.surprised && !soda('Sharp Eyes');
 	if (edge.surprised && !surprised) say(b, 'They were going to surprise you. You saw them coming from a mile away.', 'good');
 	// Initiative: d20 plus the speed bonus.
-	const count = (x) => die(b, 20) + bonus(x.speed) + (edge.first && x.side === 'us' ? 50 : 0) + (surprised && x.side === 'them' ? 50 : 0) + (FOES[x.kind]?.fumbles ? 100 : 0) + (x.soda === 'Reflexes' ? 200 : x.soda === 'Olde Cola' ? -200 : 0);
-	const starts = [...b.us, ...b.them].map((x) => [count(x), x.id, x.name]).sort((x, y) => y[0] - x[0]);
+	const count = (x) => (edge.first && x.side === 'us' ? 50 : 0) + (surprised && x.side === 'them' ? 50 : 0) + (FOES[x.kind]?.fumbles ? 100 : 0) + (x.soda === 'Reflexes' ? 200 : x.soda === 'Olde Cola' ? -200 : 0);
+	const starts = [...b.us, ...b.them].map((x) => {
+		const d = die(b, 20) + bonus(x.speed);
+		return /** @type {const} */ ([d + count(x), x.id, x.name, d]);
+	}).sort((x, y) => y[0] - x[0]);
 	b.order = starts.map((s) => s[1]);
-	say(b, `Initiative: ${starts.map((s) => `${s[2]} ${(s[0] + 200) % 50 || 50}`).join(', ')}.`, 'dim');
+	say(b, `Initiative: ${starts.map((s) => `${s[2]} ${s[3]}`).join(', ')}.`, 'dim');
 	b.start = JSON.stringify({ us: b.us, them: b.them, items: b.items });
 	play(b);
 	return b;
@@ -231,7 +234,7 @@ function fizz(b, x, h) {
 	else if (x.soda === 'Sharp Eyes') x.state.inspired = 1;
 	else if (x.soda === 'Olde Cola') x.state.stomach = 3;
 	else if (x.soda === 'Big Burp') {
-		const small = [...b.them].sort((p, q) => p.hp - q.hp)[0];
+		const small = alive(b.them).sort((p, q) => p.hp - q.hp)[0];
 		small.state.stun = (small.state.stun ?? 0) + 1;
 		say(b, `BUUUUURP. ${small.name} needs a moment.`, 'big');
 	}

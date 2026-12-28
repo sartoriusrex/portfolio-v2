@@ -115,6 +115,23 @@ for (const cls of Object.keys(CLASSES)) {
 	assert.equal(tricks.size, 7, [...tricks].join());
 	const shh = start({}, { fight: 'librarian0', edge: { goat: true } });
 	assert.ok([...shh.news, ...act(shh, { id: 'defend' })].some((n) => /Shh/.test(n.t)) || shh.over);
+	// A burp hits somebody who is still standing, and nobody rolls a 49 for initiative.
+	for (let seed = 0; seed < 60; seed++) {
+		const f = drunk('Big Burp', { seed, edge: { odd: seed % 2 ? 'oss' : 'glurpglurp' } });
+		const hit = /([^.]+) needs a moment/.exec(f.news.map((n) => n.t).join(' ').replace(/.*BU+RP\. /, ''))?.[1];
+		assert.ok(JSON.parse(f.start).them.find((x) => x.name === hit)?.hp > 0, `the burp hit ${hit}`);
+		const camp = startBattle({ hero: yardstick('thief', 1), fight: 'camper', k: 1, seed });
+		for (const [, n] of camp.news[0].t.matchAll(/ (-?\d+)[,.]/g)) assert.ok(Number(n) >= -5 && Number(n) <= 30, camp.news[0].t);
+	}
+	// Whoever sits a fight out keeps their soda.
+	{
+		const p = newGame({ name: 'A', cls: 'paladin', rolls: [6, 6, 6, 6, 6, 6], seed: 4, others: [{ name: 'B', cls: 'cleric', rolls: [3, 3, 3, 3, 3, 3] }] });
+		for (const x of G.party(p)) x.soda = { name: 'Ting', buff: 'Pep' };
+		p.battle = startBattle({ hero: p.hero, others: p.others, fight: 'brawl', k: 0.01, seed: 3 });
+		p.after = { won: 'town', ran: 'town', fight: 'brawl' };
+		for (let i = 0; i < 200 && p.battle; i++) choose(p, 0);
+		assert.ok(!p.battle && !p.hero.soda && p.others[0].soda);
+	}
 	// In the game: he is there, the buff is gone after one fight, and the red Goat makes peace.
 	const g = newGame({ name: 'A', cls: 'thief', rolls: [6, 6, 6, 6, 6, 6], seed: 4 });
 	Object.assign(g, { pal: true, phone: true });

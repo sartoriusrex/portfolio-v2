@@ -16,7 +16,7 @@ import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle, soda } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, bulletTimeActive, onBulletTimeChange, lifeLost, takeExtraLife, goldenPaddle, soda } = helpFor(() => level, 'nebula-swarm-gauntlet');
 
 /*
 	Nebula Swarm: a fixed shooter on a 240x320 canvas that CSS scales up with chunky

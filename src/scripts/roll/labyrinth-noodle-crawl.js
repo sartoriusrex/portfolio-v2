@@ -13,7 +13,7 @@ import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, onShieldChange, goldenPaddle, soda } = helpFor(() => level);
+const { deusActive, onDeusChange, invulnerable, onShieldChange, goldenPaddle, soda } = helpFor(() => level, 'labyrinth-noodle-crawl');
 
 /*
 	Noodle Maze: a grid snake (a neon noodle) inside a maze of glowing walls, on a
@@ -728,9 +728,10 @@ function openWall(nx, ny) {
 /** A soda takes this bonk: the noodle waits a second, so there is time to turn. tail: which piece of it was hit, or -1 */
 function sodaSaves(nx, ny, tail) {
 	if (sim) return false;
-	if (soda.once('Big Burp', tail > 0 ? 'There goes your tail.' : 'Mind the hole.')) {
+	const inside = nx > 0 && ny > 0 && nx < COLS - 1 && ny < ROWS - 1;
+	if (soda.once('Big Burp', tail > 0 ? 'There goes your tail.' : inside ? 'Mind the hole.' : 'That wall is too thick, but it’s impressed. Turn!')) {
 		if (tail > 0) s.body.length = tail;
-		else if (nx > 0 && ny > 0 && nx < COLS - 1 && ny < ROWS - 1) openWall(nx, ny);
+		else if (inside) openWall(nx, ny);
 	} else if (!soda.once('Toughness', 'Bonk! You barely felt it. Turn!') && !soda.once('Good Health', 'Bonk! You’re forgiven. Turn!')) return false;
 	s.hold = 1;
 	s.queue = [];

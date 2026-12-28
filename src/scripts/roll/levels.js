@@ -89,12 +89,13 @@ export function levelPicker(slug, onChange, game) {
  * Deus Mode, the shield, Bullet Time, spare lives and sodas, as this game may use them:
  * none of it works on impossible.
  * @param {() => string} level the level being played
+ * @param {string} slug
  */
-export function helpFor(level) {
+export function helpFor(level, slug) {
 	const ok = () => level() !== 'impossible';
 	const when = (sub) => (cb) => sub((on) => ok() && cb(on));
 	return {
-		soda: sodaHelp(ok, usedUp),
+		soda: sodaHelp(ok, usedUp, slug),
 		deusActive: () => ok() && deusActive(),
 		invulnerable: () => ok() && invulnerable(),
 		shieldActive: () => ok() && shieldActive(),

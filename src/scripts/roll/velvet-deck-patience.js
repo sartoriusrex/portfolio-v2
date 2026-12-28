@@ -11,7 +11,7 @@ import { FACE_URLS, BACK_URL, GOLD_BACK_URL, cardName, isRed, rankOf, suitOf } f
 
 let level = 'medium';
 // Deus Mode, but never on impossible.
-const { deusActive, onDeusChange, goldenPaddle, soda } = helpFor(() => level);
+const { deusActive, onDeusChange, goldenPaddle, soda } = helpFor(() => level, 'velvet-deck-patience');
 
 /*
 	The levels. open: every card is dealt face up. draw: this many, no choice.
@@ -232,6 +232,9 @@ function move(from, idx, to) {
 /** Is there anything left to draw, or to turn over? */
 const canDraw = (st = g) => st.piles.stock.length > 0 || (st.piles.waste.length > 0 && st.turns + 1 < LEVEL[level].rounds + moreRounds);
 
+/** Good Health: one more turn, although there is none left. */
+const forgiven = () => g.piles.waste.length > 0 && soda.is('Good Health');
+
 function drawStock(st = g) {
 	const s = st.piles.stock;
 	const w = st.piles.waste;
@@ -301,7 +304,7 @@ function findHint() {
 		const run = runFrom(k, 0);
 		for (const t of TABLEAU) if (g.piles[t].length && canDrop(run, t, k)) return { from: k, i: 0, to: t };
 	}
-	if (canDraw()) return { draw: true };
+	if (canDraw() || forgiven()) return { draw: true };
 	return null;
 }
 
@@ -423,7 +426,7 @@ function slotLabel(key) {
 	if (key === 'stock') {
 		const w = g.piles.waste.length;
 		if (n) return `Stock, ${n} card${n === 1 ? '' : 's'} left. Draw ${Math.min(g.draw, n)}${soda.is('Sharp Eyes') ? `. Next: ${cardName(top('stock'))}` : ''}`;
-		if (w && !canDraw()) return 'Stock empty, and no turns left';
+		if (w && !canDraw() && !forgiven()) return 'Stock empty, and no turns left';
 		if (w) return `Stock empty. Turn the waste over (${w} card${w === 1 ? '' : 's'})`;
 		return 'Stock and waste empty';
 	}
@@ -505,7 +508,7 @@ function render({ animate = true, focus = null } = {}) {
 		const slot = slotEls[key];
 		slot.hidden = key !== 'stock' && ids.length > 0;
 		slot.classList.toggle('sol-slot-cover', key === 'stock' && ids.length > 0);
-		slot.classList.toggle('sol-slot-recycle', key === 'stock' && !ids.length && canDraw());
+		slot.classList.toggle('sol-slot-recycle', key === 'stock' && !ids.length && (canDraw() || forgiven()));
 		slot.setAttribute('aria-label', slotLabel(key));
 		if (key[0] === 't' && ids.length) height = Math.max(height, M.topY + offsetIn(key, ids.length - 1).y + M.ch);
 	}
@@ -624,6 +627,12 @@ function burpCards() {
 	if (!down.length || !soda.once('Big Burp', 'The cards didn’t see that coming.')) return;
 	for (const st of [g, ...history]) for (const id of down) st.up[id] = true;
 }
+
+/** Luck was opened in the middle of a game: the next deal is a kind one, even if the can is empty by then. */
+let owed = false;
+/** This deal was one. */
+let kind = false;
+const lucky = () => soda.is('Luck') || (owed && level !== 'impossible');
 
 /** Luck: of 12 deals, the one with the aces and twos closest to the top. */
 function kindSeed() {
@@ -1164,7 +1173,9 @@ function newGame(s) {
 	recordUnfinished();
 	if (started && !won && !lost) runEnded(level, elapsedNow(), false);
 	level = picker.level;
-	deal(s ?? (soda.is('Luck') ? kindSeed() : undefined));
+	kind = s === undefined && lucky();
+	deal(kind ? kindSeed() : s);
+	if (kind) owed = false;
 	syncDeus();
 	busy(false);
 	winEl.hidden = true;
@@ -1297,7 +1308,7 @@ function recordScore(score, cards = null) {
 	scores = loadScores().filter((e) => e.id !== runId);
 	const e = { score, at: Date.now(), draw: g.draw, id: runId, level };
 	if (hinted) e.deus = true;
-	Object.assign(e, soda.mark());
+	Object.assign(e, kind ? { can: true } : soda.mark());
 	if (cards !== null) Object.assign(e, { lost: true, cards });
 	scores.push(e);
 	scores.sort(byRank);
@@ -1353,12 +1364,17 @@ const picker = levelPicker(
 		if (!started) newGame();
 		else stopCascade();
 	},
-	{ playing: () => started && !won && !lost, pause, restart, resumeButton: resumeBtn, drank: (buff) => (buff === 'Luck' && !started ? newGame() : render({ animate: false })) },
+	{ playing: () => started && !won && !lost, pause, restart, resumeButton: resumeBtn, drank: (buff) => {
+		if (buff === 'Luck' && !started) return newGame();
+		owed ||= buff === 'Luck';
+		render({ animate: false });
+	} },
 );
 level = picker.level;
 
 measure();
-deal();
+kind = lucky();
+deal(kind ? kindSeed() : undefined);
 render({ animate: false });
 updateStatus();
 renderScores();

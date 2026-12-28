@@ -21,6 +21,7 @@ let level = "medium";
 // Every kind of help, but never on impossible.
 const { deusActive, onDeusChange, invulnerable, shieldActive, goldenPaddle, soda } = helpFor(
   () => level,
+  "queen-spade-heartbreak",
 );
 
 /*
@@ -685,9 +686,17 @@ const picker = levelPicker(
   (l) => {
     if (state === "idle") level = l;
   },
-  { playing, pause, restart, resumeButton: resumeBtn },
+  { playing, pause, restart, resumeButton: resumeBtn, drank: () => state === "playing" && sharpEyes() },
 );
 level = picker.level;
+
+/** Says who has the Queen of spades, with the right soda. */
+function sharpEyes() {
+  if (!soda.is("Sharp Eyes")) return;
+  const queen = h.hands.findIndex((x) => x.includes(QS));
+  const who = queen < 0 ? "the Queen of spades is already out." : queen ? `${PLAYERS[queen].name} has the Queen of spades.` : "you have the Queen of spades. You knew that.";
+  toast(`Sharp Eyes: ${who}`, 4500, "#8fe3c0");
+}
 
 function busy(on) {
   clearInterval(doomTimer);
@@ -874,10 +883,7 @@ async function playHand(token) {
 
   state = "playing";
   h.turn = h.hands.findIndex((x) => x.includes(TWO_CLUBS));
-  if (soda.is("Sharp Eyes")) {
-    const queen = h.hands.findIndex((x) => x.includes(QS));
-    toast(queen ? `Sharp Eyes: ${PLAYERS[queen].name} has the Queen of spades.` : "Sharp Eyes: you have the Queen of spades. You knew that.", 4500, "#8fe3c0");
-  }
+  sharpEyes();
   while (h.trickNo < 13) {
     const seat = h.turn;
     sips.add(soda.buff());

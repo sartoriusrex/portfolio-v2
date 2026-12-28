@@ -551,8 +551,10 @@ function fightOn(g, n, more) {
 	if (!several(g)) g.hero.items = b.items;
 	if (b.broke) g.flags.wishBroke = true;
 	g.battle = null;
-	const sweet = party(g).some((h) => h.soda?.buff === 'Sweet Tooth') ? 1.25 : 1;
-	for (const h of party(g)) delete h.soda;
+	// Whoever sat this one out still has theirs for the next fight.
+	const drinkers = party(g).filter((h) => h.soda && b.us.some((x) => x.id === (h === g.hero ? 'you' : `you${h.seat}`)));
+	const sweet = drinkers.some((h) => h.soda.buff === 'Sweet Tooth') ? 1.25 : 1;
+	for (const h of drinkers) delete h.soda;
 	const { won, ran, fight } = g.after;
 	g.after = null;
 	if (b.over === 'lost') return void died(g, fight);

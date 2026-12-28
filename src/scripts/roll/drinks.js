@@ -78,7 +78,7 @@ export function cooler(slug, game, level) {
 					fill();
 					game.drank?.(buff);
 					if (busy) game.resumeButton.focus();
-					else /** @type {HTMLElement} */ (list.querySelector(`[data-can="${id}"]`) ?? box.querySelector('summary')).focus();
+					else /** @type {HTMLElement} */ (box.hidden ? document.querySelector('#roll-levels input:checked') : (list.querySelector(`[data-can="${id}"]`) ?? box.querySelector('summary'))).focus();
 				});
 				li.append(text, button);
 				return li;
