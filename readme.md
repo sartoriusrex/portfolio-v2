@@ -609,7 +609,8 @@ the dragon right away and forgets an earlier wish. The admin page has buttons fo
 
 **Ye Olde Shoppe** (`/ye-olde-shoppe.html`, issue #95): a bear sells sodas and other things for gold. Every
 game pays at its end, through `runEnded()` in `roll/prize.js` (`pay()` in `lib/purse.js`). The ways in, on the
-roll screen and in the inventory, show themselves with the first gold. The page's script is
+roll screen and below the inventory, show themselves with the first gold. The inventory
+(`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` and on the Critical Hit page. The page's script is
 `scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
 never its logo). The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
 (`walk-person-tunes.js`): keep it that way. `?walk` plays one after 2 s for whoever has it.

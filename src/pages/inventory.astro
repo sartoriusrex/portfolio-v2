@@ -1,0 +1,89 @@
+---
+// Everything the visitor carries, on a page of its own. The Critical Hit page shows it, too.
+import Keep from '../components/Keep.astro';
+import AudioUnlock from '../components/AudioUnlock.astro';
+import Inventory from '../components/Inventory.astro';
+import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
+import '../styles/fonts.scss';
+
+const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:400;font-display:swap;src:url(${vt323}) format('woff2');}`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<AudioUnlock />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="description" content="Everything you carry around on this site." />
+		<title>Inventory // Dennis Mai</title>
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<style is:inline set:html={fontFace}></style>
+		<script is:inline>
+			(function () {
+				var c = null;
+				try { c = localStorage.getItem('motion'); } catch (e) {}
+				if (c === 'off' || (c !== 'on' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+					document.documentElement.classList.add('motion-off');
+				}
+			})();
+		</script>
+	</head>
+	<body>
+		<main>
+			<h1>Inventory</h1>
+			<Inventory />
+			<p class="out"><a href="/">Home</a> · <a href="/roll.html">Roll</a></p>
+		</main>
+		<script>
+			import '../scripts/secrets/index.js';
+		</script>
+		<style is:global>
+			html {
+				background: #05050c;
+			}
+			body {
+				margin: 0;
+				color: #fefefe;
+				font: 16px/1.5 'Fira Mono', monospace;
+			}
+			main {
+				max-width: 44rem;
+				margin: 0 auto;
+				padding: 2.5rem 1rem 6rem;
+				text-align: center;
+			}
+			h1 {
+				margin: 0 0 1.5rem;
+				color: #f5d300;
+				font: 400 clamp(2.4rem, 9vw, 4rem) / 1 'VT323', monospace;
+				text-shadow: 3px 3px 0 #fe53bb;
+			}
+			a {
+				color: #08f7fe;
+			}
+			a:focus-visible,
+			button:focus-visible {
+				outline: 2px solid #f5d300;
+				outline-offset: 2px;
+			}
+			.things button {
+				padding: 0.2rem 0.6rem;
+				color: #fefefe;
+				background: #222;
+				border: 1px solid #acacac;
+				border-radius: 0.25rem;
+				font: inherit;
+				cursor: pointer;
+			}
+			.fine {
+				color: #acacac;
+			}
+			.out {
+				margin: 3rem 0 0;
+			}
+		</style>
+	</body>
+</html>

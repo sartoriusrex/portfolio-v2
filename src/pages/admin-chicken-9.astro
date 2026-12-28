@@ -254,11 +254,16 @@ const tree: Item[] = [
 		})),
 	},
 	{
+		href: '/inventory.html',
+		label: 'Inventory',
+		note: 'Everything the visitor carries, linked from Ye Olde Shoppe. The Critical Hit page shows the same list (src/components/Inventory.astro, src/scripts/inventory.js).',
+	},
+	{
 		href: '/ye-olde-shoppe.html',
 		label: 'Ye Olde Shoppe',
 		note: 'A teddy bear in a tie-dye shirt sells sodas and other things for gold (src/lib/shop.js, src/scripts/shop/).',
 		details: [
-			'Ways in: a small store with an arrow ("To Ye Olde Shoppe") on the roll screen (bottom right; the die waits while the pointer or the focus is on it) and below the inventory on the Critical Hit page. Both only show once a visitor has had gold. Without any, the page itself says it is closed.',
+			'Ways in: a small store with an arrow ("To Ye Olde Shoppe") on the roll screen (bottom right; the die waits while the pointer or the focus is on it) and below the inventory (its own page and the Critical Hit page). Both only show once a visitor has had gold. Without any, the page itself says it is closed.',
 			'Gold (src/lib/purse.js, localStorage "secrets.purse"): every game pays at its end. Won: easy 10, medium 20, hard and impossible 30. Not won: half, after at least 20 s. The games without an end count as won after a minute. The dragon\'s "Riches" put 99,999 in, once. It is not the gold of the adventure.',
 			`Six four-packs a day, the same for everybody (days change at midnight UTC); all ${SODAS.length} come by in 8 days. Plus Olde Cola, the house brand: the bear warns once, the second press buys it.`,
 			`Also for sale: ${GOODS.map((x) => `${x.name} (${x.price.toLocaleString('en-US')})`).join(', ')}. Golden tokens: ${TOKENS_A_DAY} a day per visitor. Hint and cheat code: only what this visitor doesn't know yet; both stay on the page under "What the bear told you".`,

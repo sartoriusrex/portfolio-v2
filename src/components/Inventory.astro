@@ -1,0 +1,79 @@
+---
+// What the visitor carries: icon, name, how many, and the way to Ye Olde Shoppe once they have
+// had gold. On its own page (inventory.astro) and on the Critical Hit page.
+import { goodSvg } from '../scripts/shop/goods-art.js';
+
+const sign = goodSvg('sign');
+---
+
+<ul class="things" id="things"></ul>
+<p class="fine" id="no-things">Your pockets are empty. Keep your eyes open out there.</p>
+<p><a class="shoppe" id="shoppe" href="/ye-olde-shoppe.html" title="To Ye Olde Shoppe" aria-label="To Ye Olde Shoppe" hidden set:html={sign} /></p>
+
+<script>
+	import '../scripts/inventory.js';
+</script>
+
+<style is:global>
+	/* One row per thing: icon, name, how many. */
+	.things {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		text-align: left;
+	}
+	.things li {
+		display: grid;
+		grid-template-columns: 56px 1fr auto;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.5rem;
+		border-bottom: 1px solid #222;
+	}
+	.things__icon {
+		display: grid;
+		place-items: center;
+		height: 56px;
+	}
+	.things__count {
+		color: #f5d300;
+	}
+	/* The needle, at half its size and lying diagonally. */
+	.things canvas {
+		width: 14px;
+		height: 54px;
+		transform: rotate(45deg);
+	}
+	.things svg {
+		width: 46px;
+		height: 46px;
+		stroke: #ffc928;
+		fill: #ffc928;
+		filter: drop-shadow(0 0 4px #ffb300);
+	}
+	.things :is(.pixels, .d-ball__ball) {
+		width: 40px;
+		height: 40px;
+		stroke: none;
+		filter: none;
+	}
+	.shoppe {
+		display: inline-grid;
+		place-items: center;
+		min-width: 64px;
+		min-height: 48px;
+	}
+	.shoppe[hidden] {
+		display: none;
+	}
+	.shoppe svg {
+		width: 64px;
+		height: 40px;
+	}
+	.things .coin {
+		width: 44px;
+		height: 44px;
+		transform: none;
+		image-rendering: pixelated;
+	}
+</style>
