@@ -334,6 +334,8 @@ export function openTerminal({ saved, save, onExit, isCode }) {
 					},
 					ask: (q) => ask(q, live),
 					screen: (o) => fullScreen(o, live),
+					/** A key for the full screen, as if somebody had pressed it. */
+					press: (k) => press(k),
 					// For a full-screen program with news of its own (a file is ready).
 					redraw(news) {
 						if (mine !== job || !screen) return;

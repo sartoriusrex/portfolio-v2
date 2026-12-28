@@ -178,6 +178,9 @@ export const bagLabel = (h, i, n) => (ITEMS[i].wield ? `${ITEMS[i].name}: ${h.pa
 /** The kinds of a spell or item that need no enemy picked. */
 export const NO_AIM = ['drink', 'wall', 'snow', 'freeze'];
 
+/** How long a choice lights up when its number was pressed, before it happens. */
+export const LIT_MS = 180;
+
 export const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 /** The nearest place in the direction of an arrow key. @param {string[]} ids */
 export function toward(ids, from, [dx, dy]) {
