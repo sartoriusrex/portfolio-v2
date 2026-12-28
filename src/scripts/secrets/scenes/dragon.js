@@ -13,8 +13,8 @@ import { roar } from './dragon-roar.js';
 
 /** @type {Record<'safe' | 'paddle' | 'riches', { t: string, title: string, text: string }>} */
 const PRIZES = {
-	safe: { t: 'Invincibility for 1 day', title: 'So be it.', text: 'Until this time tomorrow, nothing in any game can kill you. Impossible is still impossible. Even I have limits.' },
-	paddle: { t: 'The Golden Paddle of Shenron', title: 'Wield it well.', text: 'It works in every game on this site. And in the next inn on your adventure, something is waiting on the table tennis table.' },
+	safe: { t: 'Invincibility for 1 day', title: 'So be it.', text: 'Until this time tomorrow, nothing in any game can kill you. Impossible is still impossible. We all have our limitations.' },
+	paddle: { t: 'The Golden Paddle of Shenron', title: 'Wield it well.', text: 'It works in every game on this site, except on impossible. We all have our limitations. And in the next inn on your adventure, something is waiting on the table tennis table.' },
 	riches: { t: 'Riches', title: 'How original.', text: 'A fat pile of gold is yours. 99,999 of it is on its way to your next adventure.' },
 };
 
