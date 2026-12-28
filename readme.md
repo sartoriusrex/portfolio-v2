@@ -752,7 +752,8 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
   `$line-*` (borders, shadows, areas) in `styles/_variables.scss` are CSS custom properties, set
   in `styles/style.scss`; `$bright-*` never change. The arcade and the wizard's
   scene have their own colors for both (`--arcade-*` in `hero.scss` and `Hero.astro`, `LIGHT_INK` in
-  `hero.js` for the canvas; the top of `_about-scene.scss`). Everything scripts lay over the page
+  `hero.js` for the canvas; the top of `_about-scene.scss`),
+  and in light mode both sit in an old monitor (`_monitor.scss`). Everything scripts lay over the page
   always gets the dark set.
 - **The three switches** (`components/Switches.astro`): light/dark, sound, animations. Floating
   top left, in the burger menu, and in the footer. What they show follows the classes on `<html>`

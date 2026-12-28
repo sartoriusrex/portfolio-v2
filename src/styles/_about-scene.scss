@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "monitor" as *;
 
 // The About page's ASCII night scene (src/lib/wizard-scene.js builds the
 // grid; src/scripts/about-scene.js blinks the eyes). Everything sits on one
@@ -47,12 +48,13 @@ $scene-cols: 80; // COLS in wizard-scene.js
 	--eye-hover: #FF6B6B;
 	--eye-glow: #FF1A1A;
 	--eye-glow-far: #B3001B;
+	--eye-size: 1;
 }
 
-// Light mode: the same scene at first light, in ink on pale lilac.
+// Light mode: the same scene at first light, in ink on pale lilac,
+// on an old monitor (_monitor.scss, included at the end of this file).
 html.light .about-me .container--wizard {
 	--sky: #ECE6F3;
-	--frame-glow: rgba(254, 83, 187, .3);
 	--cloud: #746C8C;
 	--star-1: #8A7FB5;
 	--star-2: #4A9AA6;
@@ -84,10 +86,11 @@ html.light .about-me .container--wizard {
 	--fire-pink: #D01C86;
 	--fire-glow: rgba(255, 149, 0, .6);
 	--fire-glow-far: rgba(255, 200, 0, .6);
-	--eye: #D3121F;
-	--eye-hover: #FF4A4A;
-	--eye-glow: rgba(255, 26, 26, .5);
+	--eye: #000000;
+	--eye-hover: #B0125B;
+	--eye-glow: transparent;
 	--eye-glow-far: transparent;
+	--eye-size: .65;
 }
 
 .about-me {
@@ -351,6 +354,7 @@ html.light .about-me .container--wizard {
         color: var(--eye);
         font-weight: bold;
         text-shadow: 0 0 .3em var(--eye-glow), 0 0 .8em var(--eye-glow-far);
+        scale: var(--eye-size);
         transform-origin: 50% 65%;
         transition: transform .35s ease-in-out;
     }
@@ -448,4 +452,10 @@ html.light .about-me .container--wizard {
 
 html.motion-off {
     @include still-scene;
+}
+
+html.light .about-me .container--wizard.container--wizard {
+	@include monitor;
+
+	position: relative;
 }

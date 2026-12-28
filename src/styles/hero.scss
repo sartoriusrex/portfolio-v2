@@ -1,4 +1,5 @@
 @use "variables" as *;
+@use "monitor" as *;
 
 // Every color of the cabinet. The canvas has the same ones: scripts/hero.js.
 // Night (midnight to 4 a.m., .is-night) is set there too.
@@ -14,17 +15,14 @@
 	--arcade-glow-low: 0 0 0 .25rem var(--arcade-cyan), 0 0 .4rem 0 var(--arcade-pink), 0 0 .5rem 0 rgba(0, 255, 255, .1);
 }
 
-// Light mode: the same game printed on cream, with a soft glow.
+// Light mode: the same game in dark ink on a pale screen (the case: _monitor.scss).
 html.light .arcade {
-	--arcade-bg: #F8F2E3;
+	--arcade-bg: #FFFDF6;
 	--arcade-cyan: #{$neon-blue};
-	--arcade-pink: #{$line-pink};
 	--arcade-yellow: #{$neon-pink};
 	--arcade-coin: #{$neon-yellow};
 	--arcade-hover: #{$neon-green};
-	--arcade-scanline: rgba(90, 70, 30, .07);
-	--arcade-glow: 0 0 0 .25rem #{$line-blue}, 0 .25rem 1.5rem .25rem rgba(254, 83, 187, .3);
-	--arcade-glow-low: 0 0 0 .25rem #{$line-blue}, 0 .25rem .5rem 0 rgba(254, 83, 187, .12);
+	--arcade-scanline: rgba(90, 70, 30, .05);
 }
 
 .container--hero {
@@ -173,4 +171,11 @@ html.motion-off {
     .arcade {
         animation: none;
     }
+}
+
+// Three times the class: it has to beat the night flicker in Hero.astro.
+html.light .container--hero .arcade.arcade.arcade {
+	@include monitor;
+
+	margin-bottom: calc(var(--chin) + var(--case) + var(--foot));
 }

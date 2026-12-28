@@ -1,0 +1,65 @@
+// Light mode: the arcade (hero.scss) and the wizard's scene (_about-scene.scss) are shown on
+// an old beige computer monitor: a dark rim around the glass, the plastic case with a chin
+// below, and a foot. The case is drawn with shadows, so the picture inside keeps its size.
+
+@use "variables" as *;
+
+$plastic: #d3c6a3;
+$plastic-light: #f3ebd6;
+$plastic-dark: #a89a74;
+$plastic-line: #6f6346;
+$rim: #2b2620;
+
+@mixin monitor {
+	--case: 12px; // how wide the plastic is at the sides
+	--chin: 26px; // and how much further it goes at the bottom
+	--foot: 26px;
+
+	overflow: visible;
+	border: 6px solid $rim;
+	border-radius: 18px;
+	box-shadow:
+		// the slope from the case down to the glass, lit from above
+		0 2px 0 2px $plastic-light,
+		0 0 0 3px $plastic-dark,
+		// the case: the part around the screen, then the same again lower, for the chin
+		0 0 0 var(--case) $plastic,
+		0 var(--chin) 0 var(--case) $plastic,
+		// its edges: light on top, dark below, and an outline
+		0 -2px 0 calc(var(--case) + 1px) $plastic-light,
+		0 calc(var(--chin) + 4px) 0 calc(var(--case) + 1px) $plastic-dark,
+		0 -2px 0 calc(var(--case) + 3px) $plastic-line,
+		0 calc(var(--chin) + 4px) 0 calc(var(--case) + 3px) $plastic-line;
+	margin-bottom: calc(var(--chin) + var(--case) + var(--foot) + 2rem);
+	animation: none;
+
+	// On the chin: a badge with the old stripes, vents and the power light.
+	// Below it: the neck and the foot.
+	&::before {
+		content: '';
+		position: absolute;
+		top: calc(100% + 6px);
+		left: 0;
+		right: 0;
+		height: calc(var(--case) + var(--chin) + 6px + var(--foot));
+		pointer-events: none;
+		background:
+			linear-gradient(to right, #{$pastel-dark-blue} 25%, #{$pastel-green} 0 50%, #{$pastel-orange} 0 75%, #{$about-magenta} 0) 12px 15px / 40px 8px,
+			linear-gradient(#1fae5a, #1fae5a) calc(100% - 14px) 16px / 12px 6px,
+			repeating-linear-gradient(to right, #{$plastic-dark} 0 2px, transparent 2px 6px) calc(100% - 44px) 14px / 48px 10px,
+			// foot: top edge, plate, bottom edge
+			linear-gradient($plastic-line, $plastic-line) 50% calc(100% - 12px) / 44% 2px,
+			linear-gradient($plastic-light, $plastic-light) 50% calc(100% - 10px) / 44% 2px,
+			linear-gradient($plastic, $plastic) 50% calc(100% - 4px) / 44% 6px,
+			linear-gradient($plastic-line, $plastic-line) 50% 100% / 44% 4px,
+			// neck, in the shade of the case
+			linear-gradient($plastic-dark, $plastic-dark) 50% calc(100% - 14px) / 26% calc(var(--foot) - 14px);
+		background-repeat: no-repeat;
+	}
+
+	@media (min-width: $medium) {
+		--case: 26px;
+		--chin: 30px;
+		--foot: 34px;
+	}
+}
