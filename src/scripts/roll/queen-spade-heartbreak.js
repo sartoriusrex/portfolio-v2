@@ -646,8 +646,8 @@ let autoplay = false; // debug: the computer plays your seat too
 let goatTimer = 0;
 let youWon = false;
 
-const AI_MS = 300; // a computer thinks
-const VIEW_MS = 700; // a full trick lies on the table
+const AI_MS = 180; // a computer thinks
+const VIEW_MS = 500; // a full trick lies on the table
 const CANCEL = Symbol("cancel");
 
 let paused = false;
@@ -1147,7 +1147,7 @@ async function showPlay(seat, card, fromRect) {
       },
       { transform: "none", opacity: 1 },
     ],
-    { duration: 260, easing: "cubic-bezier(.2,.8,.3,1)" },
+    { duration: 200, easing: "cubic-bezier(.2,.8,.3,1)" },
   );
   await anim.finished.catch(() => {});
 }
@@ -1172,7 +1172,7 @@ async function collect(winner) {
                 opacity: 0,
               },
             ],
-            { duration: 380, easing: "ease-in", fill: "forwards" },
+            { duration: 280, easing: "ease-in", fill: "forwards" },
           )
           .finished.catch(() => {});
       }),

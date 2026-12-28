@@ -7,8 +7,8 @@ import { testing } from '../../lib/testing.js';
 import { addToken, tokens } from '../../lib/knot/token.js';
 import { effects, motionOff, screenBusy, toast, tone } from '../secrets/fx.js';
 
-const WAIT_MS = 6000;
-/** Twice as long for every token after the first: 6 s with none or one, 12 s with two, 24 s with three. */
+const WAIT_MS = 8000;
+/** Twice as long for every token after the first: 8 s with none or one, 16 s with two, 32 s with three. */
 const waitMs = () => (testing('token') !== null ? 150 : WAIT_MS * 2 ** Math.min(Math.max(tokens() - 1, 0), 16)); // a timer can't wait longer than 24 days
 const STAY_MS = 7000;
 const STAY_KEYS_MS = 20000; // somebody who uses the keyboard needs time to get there
