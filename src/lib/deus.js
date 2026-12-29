@@ -187,6 +187,7 @@ const POWERS = [
 	['itchy-sweater-vigil', 'Moth Season', 'endless slippers that hit everything nearby, no holes'],
 	['grudge-gouda-rooftops', 'Cheese Feud', 'you see where your cheese will land, bigger explosions, nothing hurts you'],
 	['drowsy-cushion-parade', 'Sleeping Cats', 'cats have ears that stick out, and never wake up'],
+	['grumpy-henhouse-fizz', 'Rotten Eggs', '9 eggs at a time that stink across the whole yard, you see the hatch, nothing hurts you'],
 	['queen-spade-heartbreak', 'Hearts', 'Q♠ costs you 0'],
 	['velvet-deck-patience', 'Solitaire', 'divine hints'],
 	['liquid-neon-lava', 'Liquid Neon', 'extra knobs and your own colors'],

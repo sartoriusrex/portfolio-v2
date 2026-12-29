@@ -16,6 +16,7 @@ export const games = [
 	{ slug: 'itchy-sweater-vigil', title: 'Moth Season', on: 'dusty-cartridge-breath', file: 'MOTHS.EXE', size: '' },
 	{ slug: 'grudge-gouda-rooftops', title: 'Cheese Feud', on: 'green-glass-terminal', file: 'FEUD.BAS', size: '29,434' },
 	{ slug: 'drowsy-cushion-parade', title: 'Sleeping Cats', on: 'enormous-butter-seal', file: 'CATS.EXE', size: '9 KB' },
+	{ slug: 'grumpy-henhouse-fizz', title: 'Rotten Eggs', on: 'dusty-cartridge-breath', file: 'EGGS.EXE', size: '' },
 ];
 
 export const gameBySlug = Object.fromEntries(games.map((g) => [g.slug, g]));

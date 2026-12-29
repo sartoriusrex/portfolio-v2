@@ -148,9 +148,17 @@ const EXTRA: Record<string, string[]> = {
 		'Space Cousin and Tax Return ’79 are only jokes, three lines each. Power turns the TV off and on, TV Type makes it black and white. No secrets.',
 	],
 	'dusty-cartridge-breath': [
-		'A kid\'s desk with a gray box (src/scripts/roll/dusty-cartridge-breath.js). Moth Season is in the box and has no side of the die of its own (src/lib/games.js, "on"). One click opens it, whatever the TV shows.',
+		'A kid\'s desk with a gray box (src/scripts/roll/dusty-cartridge-breath.js). Moth Season is in the box, Rotten Eggs stands next to the TV; neither has a side of the die of its own (src/lib/games.js, "on"). One click opens them, whatever the TV shows.',
 		'The TV shows a mess at first. The yellow note ("Blow here") fixes it on the second try; Power off and on breaks it again. Reset does nothing useful.',
 		'999 in 1, Homework and Dad’s Golf are only jokes, three lines each. No secrets.',
+	],
+	'grumpy-henhouse-fizz': [
+		'A hen lays eggs that burst into a cross of stink (src/scripts/roll/grumpy-henhouse-rules.js). It is a cartridge of the gray box ("Blow on it"). No side of the die.',
+		'← ↑ ↓ → or W A S D walk (the newest key counts, and she finds corners by herself), Space lays an egg. Buttons on phones. Esc or P pauses.',
+		'Points: weasel 100, fox 200, badger 400 (2 at once × 2, 3 × 3), hay 10, gift 50, yard 500 and 5 per second left. Extra life at 10,000, not on impossible. Gifts stay for the whole run: up to 7 eggs, 7 tiles, 4 pairs of boots.',
+		'Levels: easy = 5 lives, medium = 3, hard = 3 with faster foes; getting out of yard 3 wins. Every yard has foes that are 4 or 5% faster and see eggs coming more often, a shorter clock, and up to 14 of them, without an end. Clock over = a fox every 10 s. Impossible = 1 life; from 60 s on everybody runs at the hen, through hay, too (npm run check:games plays it with a bot).',
+		'Deus Mode: 9 eggs that stink across the yard, the hatch is shown, nothing hurts. Invulnerable: no lost lives, but every catch brings one more weasel (up to 14). Bullet time: foes and clock at 45%. Golden Paddle: one catch per yard. A lost life: one less at the start. The spare life: one more try.',
+		'A minute of play only pays gold if at least one foe was driven out. Won on hard → the Goat after 2.2 s. Scores: localStorage "grumpy-henhouse-fizz.scores". ?debug → window.retroDebug (skip(seconds), almost()).',
 	],
 	'drowsy-cushion-parade': [
 		'Lift cushions without waking the cats under them (src/scripts/roll/drowsy-cushion-rules.js). It is CATS.EXE in the Games folder of System alert. No side of the die.',
@@ -268,6 +276,7 @@ const GAME_NAMES: Record<string, string> = {
 	'itchy-sweater-vigil': 'Moth Season',
 	'grudge-gouda-rooftops': 'Cheese Feud',
 	'drowsy-cushion-parade': 'Sleeping Cats',
+	'grumpy-henhouse-fizz': 'Rotten Eggs',
 	'queen-spade-heartbreak': 'Hearts',
 	'velvet-deck-patience': 'Solitaire',
 };

@@ -205,7 +205,7 @@ The slots are `src/lib/rolls.js`:
 | 16 | goat-chased-slalom | Goat Slalom | **game** |
 | 17 | split-ortho-clackers | Nyquist | split keyboard |
 | 18 | velvet-deck-patience | Solitaire | **game** (win counts for Olympus) |
-| 19 | dusty-cartridge-breath | Blow on it | a gray console on a kid's desk: Moth Season |
+| 19 | dusty-cartridge-breath | Blow on it | a gray console on a kid's desk: Moth Season, Rotten Eggs |
 | 20 | enormous-butter-seal | System alert | fake virus prank |
 
 **Slugs** are three or four random-ish words that don't give the page away
@@ -508,6 +508,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Moth Season | get through night 5 | six moths at a time dive at once |
 | Cheese Feud | knock out 5 rivals | the rival never misses, and doesn't wait for a turn |
 | Sleeping Cats | finish 3 rooms | all cats wake up |
+| Rotten Eggs | get out of 3 yards | everybody runs at the hen, through hay, too |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -564,6 +565,7 @@ the visitor has found):
 | Moth Season | endless slippers that hit everything nearby, no holes |
 | Cheese Feud | the path is shown, bigger explosions, nothing hurts |
 | Sleeping Cats | ears show where the cats are, and none wakes up |
+| Rotten Eggs | 9 eggs that stink across the yard, the hatch is shown, nothing hurts |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -571,7 +573,8 @@ the visitor has found):
 The shield only means that nobody dies. Two games ask for more than waiting: in Banana Raptor Sprint
 hits still cost health (never the last point), and after 5 minutes on hard only full health wins; in
 Moth Season a moth that got through comes back until a slipper hits it. In Cheese Feud you lose HP, but
-never the last one. In Sleeping Cats a cat you wake moves elsewhere, and the cushions around it fall back.
+never the last one. In Sleeping Cats a cat you wake moves elsewhere, and the cushions around it fall back. In Rotten Eggs
+whoever catches you brings a friend.
 
 Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
 impossible.
@@ -765,6 +768,7 @@ our own.
 | Duck Hunt (aim at what flutters) | Moth Season: our own moths, slippers and Grandma |
 | Gorillas (angle, power, wind) | Cheese Feud: our own raccoons, cheese and old town |
 | Minesweeper (numbers, marks) | Sleeping Cats: our own cushions, cats and fish, and rooms without guessing |
+| Bomberman (bombs in a cross, soft blocks, a hidden way out) | Rotten Eggs: our own hen, foes, farmyard and eggs |
 | Blowing on cartridges | the gray box |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
