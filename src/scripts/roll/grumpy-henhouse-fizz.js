@@ -164,6 +164,8 @@ retroGame({
 	tell,
 	keys: { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', ' ': 'fire' },
 	press,
+	swipes: true,
+	tap: 'fire',
 	// Sitting in a corner isn't worth gold.
 	worth: (s) => s.beaten > 0,
 	hello: (s) => `Go! Yard 1. ${foes(s.foes.length)}. The arrow keys walk, Space lays an egg. Then run.${s.paddle ? ' The Golden Paddle saves you once per yard.' : ''}`,

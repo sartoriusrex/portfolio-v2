@@ -10,7 +10,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <Roll
 	slug="labyrinth-noodle-crawl"
 	description="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Eat snacks, grow longer, don't bonk."
-	about="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Press Start (or Enter), then steer with the arrow keys, W A S D, swipes on the game, or the arrow buttons under it. Each snack (cheese, banana, berry, dumpling) is worth 1 point and makes the noodle one longer. Hitting a wall or your own tail ends the run. Pick a level first: easy, medium, hard (100 snacks win) or impossible (a real maze with paths as wide as the noodle, and no help works). Every 6 snacks you move to the next maze (Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, Spiral, Crossroads, Fortress, Stairs, then around again) and the noodle gets faster; it keeps its length. Esc or P pauses. Wish you could see the whole map at once? StarCraft players could. Baahhh! Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
+	about="Noodle Maze: steer a hungry neon noodle through a maze of glowing walls. Press Start (or Enter), then steer with the arrow keys, W A S D, or the arrow buttons under it. On a phone you can also drag a finger anywhere on the screen. Each snack (cheese, banana, berry, dumpling) is worth 1 point and makes the noodle one longer. Hitting a wall or your own tail ends the run. Pick a level first: easy, medium, hard (100 snacks win) or impossible (a real maze with paths as wide as the noodle, and no help works). Every 6 snacks you move to the next maze (Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, Spiral, Crossroads, Fortress, Stairs, then around again) and the noodle gets faster; it keeps its length. Esc or P pauses. Wish you could see the whole map at once? StarCraft players could. Baahhh! Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere. Cheat codes do something special."
 	background="#05050C"
 >
 	<style set:html={fontFace}></style>
@@ -18,7 +18,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 		<h1 class="nm-title">Noodle Maze</h1>
 		<p class="nm-rules" id="nm-rules">Eat snacks, grow longer. Don't bonk the walls or your own tail.</p>
 		<p class="nm-controls">
-			Steer: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, swipe, or the
+			Steer: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, a finger anywhere on the screen, or the
 			buttons. Pause: <kbd>Esc</kbd> or <kbd>P</kbd>.
 			<button type="button" class="nm-sound" id="nm-sound" aria-pressed="true">Sound: on</button>
 		</p>
@@ -160,10 +160,14 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			0 0 0 3px #05050c,
 			0 0 0 6px #652ec7;
 		background: #05050c;
-		touch-action: none;
 		user-select: none;
 		-webkit-user-select: none;
 		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* While it runs, a finger on it steers. Otherwise it scrolls the page. */
+	:global(html[data-quiet]) .nm-cabinet {
+		touch-action: none;
 	}
 
 	.nm-cabinet:focus-visible {
@@ -385,7 +389,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 	@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
 		/* Sideways phone: the maze fits the height and leaves room at the side
-		   for the pad, which moves next to it mid-run (swipes work too). */
+		   for the pad, which moves next to it mid-run (a finger anywhere else steers, too). */
 		.nm-cabinet {
 			width: min(100%, calc((100svh - 24px) * 16 / 9), calc(100% - 2 * 168px));
 			margin-inline: auto;

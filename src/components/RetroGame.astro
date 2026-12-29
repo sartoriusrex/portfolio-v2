@@ -148,10 +148,14 @@ const look = `--rg-main:${colors.main};--rg-light:${colors.light};--rg-dark:${co
 			0 0 0 3px #05050c,
 			0 0 0 6px var(--rg-dark);
 		background: #05050c;
-		touch-action: none;
 		user-select: none;
 		-webkit-user-select: none;
 		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* While a game runs, a finger on it plays. Otherwise it scrolls the page. */
+	:global(html[data-quiet]) .rg-cabinet {
+		touch-action: none;
 	}
 
 	.rg-cabinet:focus-visible {

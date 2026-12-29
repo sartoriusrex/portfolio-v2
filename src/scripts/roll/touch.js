@@ -1,5 +1,7 @@
 // Small helpers for playing the Roll games on a phone.
 
+import { screenTaken } from '../secrets/fx.js';
+
 /** True when the main pointer is a finger (phones, tablets). */
 export function isTouch() {
 	return matchMedia('(pointer: coarse)').matches;
@@ -28,4 +30,88 @@ export function wireTouchPause(button, isRunning, pause) {
 	button?.addEventListener('click', () => {
 		if (isRunning()) pause();
 	});
+}
+
+const MOVED = 10; // px: less is a tap, or a finger that isn't quite still
+const REACH = 18; // px: the middle of the pad follows a finger that goes farther
+const AGAIN = 20; // px: farther the same way says it again
+const TAP = 260; // ms
+const EDGE = 12; // px: swipes from there belong to the phone (back)
+const OWN = ':is(.rg-pads, .nm-pad) button, input, select, textarea, dialog, [role="dialog"], .type-box';
+const PRESS = 'a, button, label, summary';
+
+/**
+ * Steer with a finger anywhere on the screen: where it goes down is the middle of an arrow pad
+ * nobody sees. Another direction works without lifting it. A tap on a button or a link still
+ * presses it, but a drag from there steers, too. While nothing runs, a touch is an ordinary touch. During a run the page doesn't scroll at all
+ * (html[data-finger] in Roll.astro): one that still glides from a swipe would keep the finger.
+ * @param {{
+ *   running: () => boolean,
+ *   steer: (dir: 'up' | 'down' | 'left' | 'right') => void,
+ *   letGo?: (dir: string) => void,
+ *   tap?: () => void,
+ * }} o tap: a short tap (not between the buttons of a pad: that was a miss), or a second finger
+ *   while the first one steers.
+ */
+export function steerAnywhere({ running, steer, letGo = () => {}, tap }) {
+	document.documentElement.dataset.finger = '';
+	/** @type {{ id: number, x: number, y: number, dir: string, fromX: number, fromY: number, at: number, tap: boolean } | null} */
+	let finger = null;
+	const find = (/** @type {TouchEvent} */ e) => [...e.changedTouches].find((t) => t.identifier === finger?.id);
+
+	document.addEventListener(
+		'touchstart',
+		(e) => {
+			// A finger that is gone without a word (its element was removed).
+			if (finger && ![...e.touches].some((t) => t.identifier === finger.id)) end();
+			const on = /** @type {Element} */ (e.target);
+			if (!running() || screenTaken() || on.closest(OWN)) return;
+			const t = e.changedTouches[0];
+			if (t.clientX < EDGE || t.clientX > innerWidth - EDGE) return;
+			const button = Boolean(on.closest(PRESS));
+			if (e.cancelable && !button) e.preventDefault(); // no zooming, no click
+			if (finger) return button || tap?.();
+			finger = { id: t.identifier, x: t.clientX, y: t.clientY, dir: '', fromX: t.clientX, fromY: t.clientY, at: e.timeStamp, tap: !button && !on.closest('.rg-pads') };
+		},
+		{ passive: false },
+	);
+	document.addEventListener(
+		'touchmove',
+		(e) => {
+			const t = find(e);
+			if (!t) return;
+			if (e.cancelable) e.preventDefault();
+			if (!running()) return;
+			const dx = t.clientX - finger.x;
+			const dy = t.clientY - finger.y;
+			const far = Math.hypot(dx, dy);
+			if (far < MOVED) return;
+			// Between two directions, the old one stays.
+			const flat = finger.dir === 'left' || finger.dir === 'right';
+			const across = Math.abs(dx) * (finger.dir ? (flat ? 1.15 : 0.87) : 1) > Math.abs(dy);
+			const dir = across ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+			if (dir !== finger.dir || Math.hypot(t.clientX - finger.fromX, t.clientY - finger.fromY) > AGAIN) {
+				if (finger.dir && dir !== finger.dir) letGo(finger.dir);
+				finger.dir = dir;
+				finger.fromX = t.clientX;
+				finger.fromY = t.clientY;
+				steer(dir);
+			}
+			if (far <= REACH) return;
+			finger.x = t.clientX - (dx / far) * REACH;
+			finger.y = t.clientY - (dy / far) * REACH;
+		},
+		{ passive: false },
+	);
+	function end() {
+		if (finger?.dir) letGo(finger.dir);
+		finger = null;
+	}
+	document.addEventListener('touchend', (e) => {
+		if (!find(e)) return;
+		const tapped = !finger.dir && finger.tap && e.timeStamp - finger.at < TAP;
+		end();
+		if (tapped && running()) tap?.();
+	});
+	document.addEventListener('touchcancel', (e) => find(e) && end());
 }

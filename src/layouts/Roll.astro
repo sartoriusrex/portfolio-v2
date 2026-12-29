@@ -146,6 +146,17 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				text-decoration: none;
 			}
 
+			/* A finger anywhere steers (steerAnywhere in scripts/roll/touch.js), so it doesn't scroll. */
+			html[data-finger][data-quiet] {
+				touch-action: none;
+			}
+			/* Stops a page that still glides from the last swipe: it would keep the finger. */
+			@media (pointer: coarse) {
+				html[data-finger][data-quiet] {
+					overflow: hidden;
+				}
+			}
+
 			/* Nobody goes home by accident in the middle of a game: it can lie over
 			   the controls on phones. (The keyboard still gets there.) */
 			html[data-quiet] .roll-escape:not(.roll-hint, .roll-reveal) .roll-home:not(:focus-visible) {

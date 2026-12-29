@@ -9,7 +9,7 @@ import { bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from '.
 import { paddleMark } from './golden-paddle.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
 import { canMark } from './drinks.js';
-import { bringIntoView, isTouch, wireTouchPause } from './touch.js';
+import { bringIntoView, isTouch, steerAnywhere, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { slowMark } from './slow-mark.js';
@@ -64,6 +64,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   keys: Record<string, string>,
  *   press: (s: any, key: string) => void,
  *   swipes?: boolean,
+ *   tap?: string,
  *   aim?: (s: any, x: number, y: number, fire: boolean, down: boolean) => void,
  *   worth?: (s: any) => boolean,
  *   pick?: (s: any, x: number, y: number, other: boolean) => void,
@@ -81,6 +82,8 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   retro-rules.js, held: the keys that are down.
  *   tell(what, x) says what happened: plays sounds[what]; what it returns is read out loud.
  *   'over' ends the run. keys: key (lowercase) → name; the buttons' names are the same ones.
+ *   swipes: a finger anywhere on the screen steers (up, down, left, right). tap: the key that a
+ *   short tap presses then.
  *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed. down: it
  *   still is.
  *   worth: false if a long run was only waiting: no gold for that.
@@ -284,22 +287,17 @@ export function retroGame(game) {
 	addEventListener('blur', () => held.clear());
 
 	if (game.swipes) {
-		// Also several without lifting the finger.
-		let swipe = null;
-		box.addEventListener('pointerdown', (e) => {
-			if (state !== 'running' || /** @type {Element} */ (e.target).closest('button')) return;
-			swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
-			box.focus({ preventScroll: true });
+		steerAnywhere({
+			running: () => state === 'running',
+			steer: press,
+			letGo: (dir) => held.delete(dir),
+			tap:
+				game.tap &&
+				(() => {
+					press(game.tap);
+					held.delete(game.tap);
+				}),
 		});
-		box.addEventListener('pointermove', (e) => {
-			if (!swipe || e.pointerId !== swipe.id || state !== 'running') return;
-			const dx = e.clientX - swipe.x;
-			const dy = e.clientY - swipe.y;
-			if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-			game.press(s, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
-			swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
-		});
-		for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, () => (swipe = null));
 	}
 
 	if (game.aim) {
