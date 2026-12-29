@@ -20,8 +20,8 @@ const POINTS = [1000, 700, 500, 300];
 	how much of that is left for the next one; wind: the strongest there is, in mph.
 */
 export const LEVEL = {
-	easy: { lives: 5, off: 17, learns: 0.86, wind: 10 },
-	medium: { lives: 3, off: 13, learns: 0.76, wind: 18 },
+	easy: { lives: 5, off: 34, learns: 0.9, wind: 10 },
+	medium: { lives: 3, off: 24, learns: 0.85, wind: 18 },
 	hard: { lives: 3, off: 10, learns: 0.66, wind: 26 },
 	impossible: { lives: 1, off: 6, learns: 0.5, wind: 34 },
 };
