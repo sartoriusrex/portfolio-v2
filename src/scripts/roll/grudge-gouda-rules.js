@@ -7,7 +7,7 @@ import { DOOM_AT, EXTRA_LIFE_AT, NO_HELP } from './retro-rules.js';
 export const W = 320;
 export const H = 200;
 const GRAVITY = 110;
-/** Pixels per second. A curve, so that a few points of power are easy to see where it matters (55 to 80). */
+/** Pixels per second. A curve, so that a few points of power are easy to see where it matters (50 to 75). */
 const speed = (/** @type {number} */ power) => 0.305 * power ** 1.5;
 const PUSH = 1.7; // what 1 mph of wind does to a wheel, in pixels per second, every second
 const BLAST = 12;
@@ -24,8 +24,9 @@ const FALL = { each: 0.7, from: 5, most: 25 };
 const BONUS = [500, 300, 200, 100];
 
 /*
-	The levels. hp: yours; heal: what a won round gives back; rival: the rival's HP. off: how far off the rival's first throw is (in degrees and points of power, roughly); learns:
-	how much of that is left for the next one; wind: the strongest there is, in mph.
+	The levels. hp: yours; heal: what a won round gives back; rival: the rival's HP. off: how far
+	off the rival's first throw is (in degrees and points of power, roughly); learns: how much of
+	that is left for the next one; wind: the strongest there is, in mph.
 	grows: what every round adds, without an end. aim: what is left of off and learns; hp: more for
 	the rival; heal: less for you; wind: more mph (never more than 34).
 */
@@ -55,7 +56,7 @@ export const WIN_ROUND = 5; // knocking out this rival on hard wins
  * @param {{ rand?: () => number, help?: typeof NO_HELP, tell?: (what: string, x?: any) => void, held?: Set<string>, lives?: number, paddle?: boolean }} [o]
  */
 export function newRun(level, { rand = Math.random, help = NO_HELP, tell = () => {}, held = new Set(), lives = 0, paddle = false } = {}) {
-	// A lost life (or a spare one) is a third of your HP here.
+	// A lost life is a third of your HP here. (A spare one helps later: hurt().)
 	const hp = Math.round(LEVEL[level].hp * (1 + Math.min(0, lives) / 3));
 	/** @type {any} */
 	const s = {
