@@ -1,0 +1,49 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="drowsy-cushion-parade"
+	description="Sleeping Cats: a dark room full of cushions, and a cat asleep under some of them. Lift the others."
+	about="Sleeping Cats: under some of the cushions a cat is asleep. Lift all the others, and nobody wakes up. The number where a cushion was tells how many cats sleep next to it, also diagonally. If you know where a cat is, mark it with a fish. With the mouse, a click lifts and a right click marks. On a phone, a tap lifts and a long tap marks, or switch with the fish button. With the keyboard, the arrow keys (or W A S D) move, Space or Enter lifts, and F or M marks. A click on a number that has all its cats marked lifts the rest around it. The first cushion of a room is always safe, and on easy, medium and hard you never have to guess: every room can be solved by thinking. Mind the clock at the top right: when it runs out, a cat wakes up by itself, and then one more every 20 seconds. Every room has a shorter clock than the one before, and most have more cats. Every cat that wakes up costs a life. A cushion is worth 10 points, a finished room 200 and 5 more for every second left. Pick a level first: easy (8 by 8 cushions, 5 lives), medium (10 by 10, 3 lives), hard (12 by 12, 3 lives; finish 3 rooms to win) or impossible (one life, far too many cats, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="Sleeping Cats"
+		tagline="Lift the cushions. Let the cats lie."
+		tap
+		width={264}
+		height={294}
+		picture="a dark room, seen from above, full of cushions in rows. Lifted ones show a number: the cats next to them. At the top: how many cats are not marked yet, and the clock. Score, lives and room are written below the game."
+		notes={{
+			easy: '8 by 8 cushions, five lives, plenty of time. No guessing.',
+			medium: '10 by 10 cushions, three lives. Every room has a shorter clock. No guessing.',
+			hard: '12 by 12 cushions, three lives, a fast clock. Finish 3 rooms to win. No guessing.',
+			impossible: 'One life, far too many cats, and an alarm clock that rings after a minute.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['room', 'Room', '1'],
+		]}
+		pads={[
+			{
+				label: 'What a tap does',
+				areas: "'mode'",
+				buttons: [['mode', '🐟', 'Switch between lifting and marking']],
+			},
+		]}
+		empty="Nobody has been woken yet."
+		back={{ href: '/enormous-butter-seal.html', text: 'Back to the desktop' }}
+		colors={{ main: '#f08aa0', light: '#ffd8e0', dark: '#6a3a78', deep: '#281838' }}
+	>
+		<Fragment slot="controls">
+			Lift: click, or <kbd>Space</kbd>. Mark a cat: right click, or <kbd>F</kbd>. On a phone: tap, and tap longer. Move: <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>. Pause: <kbd>Esc</kbd>.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/drowsy-cushion-parade.js';
+</script>

@@ -66,6 +66,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   swipes?: boolean,
  *   aim?: (s: any, x: number, y: number, fire: boolean, down: boolean) => void,
  *   worth?: (s: any) => boolean,
+ *   pick?: (s: any, x: number, y: number, other: boolean) => void,
  *   repeats?: boolean,
  *   hello: (s: any) => string,
  *   title: (s: any) => string,
@@ -83,6 +84,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed. down: it
  *   still is.
  *   worth: false if a long run was only waiting: no gold for that.
+ *   pick: a click or a tap, when it is over. other: the right button, or a long tap.
  *   repeats: a key that stays down keeps pressing.
  *   reached: "maze 3", after the points.
  */
@@ -311,6 +313,42 @@ export function retroGame(game) {
 			if (e.button) return; // not the left one
 			point(e, true);
 		});
+	}
+
+	if (game.pick) {
+		/** The finger or button that is down. */
+		let down = null;
+		const done = (/** @type {boolean} */ other) => {
+			const { x, y } = down;
+			clearTimeout(down.timer);
+			down = null;
+			if (state !== 'running') return;
+			const r = canvas.getBoundingClientRect();
+			game.pick(s, ((x - r.left) / r.width) * canvas.width, ((y - r.top) / r.height) * canvas.height, other);
+		};
+		box.addEventListener('pointerdown', (e) => {
+			if (state !== 'running' || e.button === 1 || !e.isPrimary || /** @type {Element} */ (e.target).closest('button')) return;
+			clearTimeout(down?.timer);
+			down = { x: e.clientX, y: e.clientY, id: e.pointerId, other: e.button === 2, timer: 0 };
+			if (e.pointerType === 'mouse') return;
+			down.timer = window.setTimeout(() => {
+				navigator.vibrate?.(20);
+				done(true);
+			}, 380);
+		});
+		box.addEventListener('pointerup', (e) => {
+			if (down?.id === e.pointerId) done(down.other);
+		});
+		const drop = () => {
+			clearTimeout(down?.timer);
+			down = null;
+		};
+		// Moved away: changed their mind.
+		box.addEventListener('pointermove', (e) => {
+			if (down?.id === e.pointerId && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) drop();
+		});
+		box.addEventListener('pointercancel', drop);
+		box.addEventListener('contextmenu', (e) => state === 'running' && e.preventDefault());
 	}
 
 	for (const button of /** @type {NodeListOf<HTMLElement>} */ (pads.querySelectorAll('button[data-key]'))) {
