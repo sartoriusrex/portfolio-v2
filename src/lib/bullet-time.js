@@ -177,6 +177,7 @@ const EFFECTS = [
 	['moonlit-larder-scamper', 'Midnight Crumbs', 'cats at 45%'],
 	['cosmic-dustbunny-roundup', 'Dust Bunnies', 'bunnies, sock and buttons at 45%'],
 	['itchy-sweater-vigil', 'Moth Season', 'moths and the firefly at 45%'],
+	['grudge-gouda-rooftops', 'Cheese Feud', 'cheese at 45%, you can steer yours with left and right, and your rival learns more slowly'],
 ];
 
 /**

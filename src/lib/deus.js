@@ -185,6 +185,7 @@ const POWERS = [
 	['moonlit-larder-scamper', 'Midnight Crumbs', 'always huge, no lost lives'],
 	['cosmic-dustbunny-roundup', 'Dust Bunnies', 'faster shots that go through, no lost lives'],
 	['itchy-sweater-vigil', 'Moth Season', 'endless slippers that hit everything nearby, no holes'],
+	['grudge-gouda-rooftops', 'Cheese Feud', 'you see where your cheese will land, bigger explosions, no lost lives'],
 	['queen-spade-heartbreak', 'Hearts', 'Q♠ costs you 0'],
 	['velvet-deck-patience', 'Solitaire', 'divine hints'],
 	['liquid-neon-lava', 'Liquid Neon', 'extra knobs and your own colors'],

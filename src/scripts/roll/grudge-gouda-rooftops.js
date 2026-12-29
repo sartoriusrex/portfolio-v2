@@ -1,0 +1,218 @@
+import { drawPaddle } from './golden-paddle.js';
+import { drawSlowBadge } from './slow-mark.js';
+import { retroGame, tone, tune } from './retro-game.js';
+import { drawNumber } from './moonlit-larder-art.js';
+import { aimAt, H, newRun, path, press, update, W, WIN_ROUND } from './grudge-gouda-rules.js';
+import { chimneyOf, drawChimney, drawHouse, drawRaccoon, drawSky, drawWheel } from './grudge-gouda-art.js';
+
+/*
+	Cheese Feud: two raccoons, two roofs, exploding cheese, and the wind. In turns; aimed with the
+	arrow keys, the buttons, or by pulling on the game. It has no side of the die: it is one of the
+	programs on the DOS computer (green-glass-terminal).
+
+	- The rules and the levels: grudge-gouda-rules.js (tested by scripts/feud-test.mjs).
+	- The pictures: grudge-gouda-art.js. Everything around the game: retro-game.js.
+*/
+
+const sounds = {
+	throw: () => tone(240, 0.35, { to: 760, vol: 0.06 }),
+	rivalThrow: () => tone(200, 0.35, { to: 600, type: 'triangle', vol: 0.13 }),
+	boom: () => {
+		tone(120, 0.4, { to: 30, type: 'sawtooth', vol: 0.15 });
+		tone(420, 0.12, { to: 60, vol: 0.08 });
+	},
+	hit: () => tune([523, 659, 784, 1047, 784, 1047], 0.09, 0.11, { at: 0.2, vol: 0.09 }),
+	caught: () => tune([392, 330, 262, 196], 0.14, 0.16, { type: 'triangle', vol: 0.16 }),
+	bat: () => tone(1400, 0.12, { to: 700, type: 'triangle', vol: 0.16 }),
+	bounce: () => tone(300, 0.2, { to: 900, type: 'triangle', vol: 0.12 }),
+	life: () => tune([523, 659, 784, 1047], 0.08, 0.1, { vol: 0.1 }),
+};
+
+const wind = (s) => (Math.abs(s.wind) < 2 ? 'No wind.' : `Wind ${Math.abs(s.wind)} to the ${s.wind > 0 ? 'right' : 'left'}.`);
+/** What just happened: crumbs, numbers, and what a screen reader says. */
+function tell(what, x, s) {
+	if (what === 'boom') {
+		s.booms.push({ ...x, left: 0.45 });
+		for (let i = 0; i < 18; i++) {
+			const a = Math.random() * Math.PI * 2;
+			const v = 25 + Math.random() * 70;
+			s.bits.push({ x: x.x, y: x.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, left: 0.5 + Math.random() * 0.5, color: ['#ffd84a', '#f0e2b0', '#a0644a'][i % 3] });
+		}
+	}
+	if (what === 'hit') {
+		s.pops.push({ x: x.x, y: x.y - 16, n: x.n, left: 1.6 });
+		return `${x.own ? 'Your rival hit the wrong roof.' : 'Got them!'} ${x.n} points.`;
+	}
+	if (what === 'missed') return Math.abs(x.by) < 3 ? 'So close.' : `${Math.abs(x.by)} too ${x.by < 0 ? 'short' : 'far'}.`;
+	if (what === 'turn') return 'Missed you. Your turn.';
+	if (what === 'caught') return `${x.own ? 'You hit yourself.' : 'You have cheese everywhere.'} ${s.lives > 0 ? `Lives left: ${s.lives}.` : ''}`;
+	if (what === 'again') return `Same rival, another town. ${wind(s)} Your turn.`;
+	if (what === 'cleared') return `Round ${s.n}. ${wind(s)} Your turn.`;
+	if (what === 'life') return 'An extra life!';
+	if (what === 'bat') return 'The Golden Paddle bats the cheese away. Once per round.';
+	if (what === 'bounce') return 'It bounces off. Nothing can hurt you.';
+}
+
+// ---------- drawing ----------
+
+/** The town is only drawn again when it has a new hole. */
+const layer = { houses: null, holes: -1, sky: null, town: null };
+function town(s) {
+	if (layer.houses !== s.houses) {
+		layer.houses = s.houses;
+		layer.holes = -1;
+		for (const k of ['sky', 'town']) {
+			layer[k] = document.createElement('canvas');
+			layer[k].width = W;
+			layer[k].height = H;
+		}
+		drawSky(layer.sky.getContext('2d'), W, H, s.town);
+	}
+	if (layer.holes === s.holes.length) return;
+	layer.holes = s.holes.length;
+	const g = layer.town.getContext('2d');
+	g.globalCompositeOperation = 'source-over';
+	g.clearRect(0, 0, W, H);
+	for (const b of s.houses) {
+		const c = chimneyOf(b);
+		if (c) drawChimney(g, c);
+		drawHouse(g, b, H);
+	}
+	g.globalCompositeOperation = 'destination-out';
+	for (const o of s.holes) for (let y = -o.r; y <= o.r; y++) for (let x = -o.r; x <= o.r; x++) if (x * x + y * y < o.r * o.r) g.fillRect(Math.round(o.x) + x, Math.round(o.y) + y, 1, 1);
+}
+
+/** @param {CanvasRenderingContext2D} g */
+function draw(g, s, { running, time, still, slow }) {
+	town(s);
+	g.drawImage(layer.sky, 0, 0);
+	// Smoke goes where the wind goes.
+	for (const b of s.houses) {
+		const c = chimneyOf(b);
+		if (!c || s.holes.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < o.r + 4)) continue;
+		for (let i = 0; i < 6; i++) {
+			const k = ((still ? 0 : time * 0.45) + i / 6 + b.look * 0.13) % 1;
+			g.fillStyle = `rgba(226, 222, 240, ${0.5 * (1 - k)})`;
+			const size = 2 + Math.round(k * 3);
+			g.fillRect(Math.round(c.x + 2 + s.wind * k * k * 1.6), Math.round(c.y - 3 - k * 24), size, size);
+		}
+	}
+	g.drawImage(layer.town, 0, 0);
+
+	const aiming = running && s.phase === 'aim';
+	if (aiming) {
+		const part = s.help.deus() ? 1 : s.help.is('Sharp Eyes') ? 0.5 : 0;
+		if (part) {
+			g.fillStyle = '#9ae8ff';
+			for (const p of path(s, part)) g.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+		}
+		// As long as the throw is strong.
+		const a = (s.angle * Math.PI) / 180;
+		for (let i = 8; i <= s.power; i += 6) {
+			g.fillStyle = i % 12 < 6 ? '#ffffff' : '#ffd84a';
+			g.fillRect(Math.round(s.you.x + Math.cos(a) * i), Math.round(s.you.y - 10 - Math.sin(a) * i), 2, 2);
+		}
+		drawWheel(g, s.you.x + 4, s.you.y - 11, { size: 0.75 });
+	}
+	const falls = (who, name) => {
+		const out = s.loser === name;
+		if (!out || still) return { x: who.x, y: who.y, sad: out, spin: 0 };
+		const k = 1.8 - s.wait; // up, over, and gone
+		return { x: who.x + (name === 'you' ? -30 : 30) * k, y: who.y - 90 * k + 130 * k * k, sad: true, spin: k * 7 };
+	};
+	const cheers = s.loser && !still && Math.floor(time * 6) % 2 === 0;
+	const you = falls(s.you, 'you');
+	drawRaccoon(g, you.x, you.y - (cheers && s.loser === 'rival' ? 3 : 0), { ...you, gold: s.help.deus(), up: aiming || s.loser === 'rival' });
+	const rival = falls(s.rival, 'rival');
+	drawRaccoon(g, rival.x, rival.y - (cheers && s.loser === 'you' ? 3 : 0), { ...rival, left: true, scarf: '#3f8cff', gold: s.gold, up: s.loser === 'you' });
+
+	for (const w of s.wheels) {
+		const size = w.mine && (s.help.is('Big Gulp') || s.help.deus()) ? 1.6 : 1;
+		if (w.y < -4) {
+			// Above the picture: an arrow where it is.
+			g.fillStyle = '#ffd84a';
+			for (let i = 0; i < 3; i++) g.fillRect(Math.round(w.x) - i, 2 + i, i * 2 + 1, 1);
+		} else drawWheel(g, w.x, w.y, { a: still ? 0 : w.t * 9, size, gold: w.mine });
+	}
+	for (const b of s.booms) {
+		const k = 1 - b.left / 0.45;
+		for (const [c, r] of /** @type {[string, number][]} */ ([['#e8743a', 1], ['#ffd84a', 0.75], ['#fff8d8', 0.4]])) {
+			g.fillStyle = c;
+			g.beginPath();
+			g.arc(Math.round(b.x), Math.round(b.y), b.r * r * (still ? 1 : Math.sin(Math.min(1, k * 1.3) * Math.PI * 0.8) + 0.2), 0, Math.PI * 2);
+			g.fill();
+		}
+	}
+	for (const f of s.bits) {
+		g.fillStyle = f.color;
+		g.fillRect(Math.round(f.x), Math.round(f.y), 2, 2);
+	}
+	for (const p of s.pops) drawNumber(g, p.n, p.x, Math.max(16, Math.round(p.y - (still ? 0 : (1.6 - p.left) * 10))), '#ffffff', 2);
+
+	if (!running) return;
+	// The wind: an arrow as long as it is strong.
+	const long = Math.abs(s.wind);
+	g.fillStyle = 'rgba(10, 8, 24, 0.6)';
+	g.fillRect(W / 2 - 44, 3, 88, 15);
+	g.fillStyle = '#ffffff';
+	g.font = '16px VT323, monospace';
+	g.textBaseline = 'middle';
+	g.textAlign = 'center';
+	if (long < 2) g.fillText('no wind', W / 2, 11);
+	else {
+		const dir = Math.sign(s.wind);
+		g.fillRect(Math.round(W / 2 - long / 2), 10, long, 2);
+		for (let i = 0; i < 5; i++) g.fillRect(Math.round(W / 2 + dir * (long / 2 + 4 - i)), 11 - i, 1, i * 2);
+	}
+	g.textAlign = 'left';
+	if (aiming) {
+		// In the middle: nobody ever stands there.
+		g.fillStyle = 'rgba(10, 8, 24, 0.6)';
+		g.fillRect(W / 2 - 66, H - 19, 132, 16);
+		g.fillStyle = '#ffe28a';
+		g.textAlign = 'center';
+		g.fillText(`Angle ${Math.round(s.angle)}  Power ${Math.round(s.power)}`, W / 2, H - 11);
+		g.textAlign = 'left';
+	}
+	if (s.paddle && !s.batted) drawPaddle(g, 3, 3);
+	if (slow) drawSlowBadge(g, 14, 4);
+}
+
+const move = (list, dt) => {
+	for (const f of list) {
+		f.left -= dt;
+		f.vy = (f.vy ?? 0) + (f.color ? 160 * dt : 0);
+		f.x += (f.vx ?? 0) * dt;
+		f.y += (f.vy ?? 0) * dt;
+	}
+	return list.filter((f) => f.left > 0);
+};
+
+retroGame({
+	slug: 'grudge-gouda-rooftops',
+	newRun: (level, o) => Object.assign(newRun(level, o), { pops: [], bits: [], booms: [] }),
+	update(s, dt) {
+		update(s, dt);
+		s.pops = move(s.pops, dt);
+		s.bits = move(s.bits, dt);
+		s.booms = move(s.booms, dt);
+	},
+	draw,
+	stats: (s, level) => ({ round: level === 'hard' ? `${s.n} of ${WIN_ROUND}` : String(s.n) }),
+	sounds,
+	tell,
+	keys: { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', ' ': 'fire' },
+	press,
+	aim: (s, x, y, fire, down) => down && aimAt(s, x, y),
+	// Taking your time is fine, but it isn't worth gold.
+	worth: (s) => s.beaten > 0,
+	hello: (s) => `Go! Round 1. Up and down change the angle, left and right the power, Space throws. ${wind(s)}${s.paddle ? ' The Golden Paddle bats away one cheese per round.' : ''}`,
+	title: (s) => (s.won ? 'The roofs are yours!' : 'Cheesed'),
+	reached: (s) => `round ${s.n}`,
+	share: (points, s) => `I settled ${s.beaten} ${s.beaten === 1 ? 'grudge' : 'grudges'} for ${points} in Cheese Feud 🦝🧀 (round ${s.n}). The old town will never smell the same. Your turn.`,
+	goat: 'Five rivals, and not one roof left. The Goat has brought crackers.',
+	debug: {
+		/** The next throw hits, whatever the aim. */
+		almost: (s) => Object.assign(s.rival, { x: s.you.x + 24, y: s.you.y - 10 }),
+	},
+});

@@ -1,0 +1,62 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="grudge-gouda-rooftops"
+	description="Cheese Feud: two raccoons on the roofs of an old town, one old grudge, and cheese that explodes."
+	about="Cheese Feud: you are the raccoon with the red scarf, on the left. The one with the blue scarf started it. Press Start (or Enter), then take turns throwing cheese. Up and down (or W and S) change the angle, left and right (A and D) the power, and Space throws. Hold a key to go faster. Or pull on the game itself: the further from your raccoon, the stronger the throw. The wind pushes every wheel: watch the arrow at the top and the smoke from the chimneys. Cheese takes a bite out of every house it hits, so if something is in the way, make a hole. Hitting your rival with the first throw is worth 1,000 points, then 700, 500 and 300. Your rival learns from every miss. So can you. Pick a level first: easy (5 lives, a light breeze), medium (3), hard (3; hit 5 rivals to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="Cheese Feud"
+		tagline="Two roofs. One grudge. Too much cheese."
+		tap
+		width={320}
+		height={200}
+		beside={118}
+		picture="the roofs of an old town in the evening, with mountains behind it. A raccoon with a red scarf stands on the left, one with a blue scarf on the right. An arrow at the top shows the wind. Score, lives and round are written below the game."
+		notes={{
+			easy: 'Five lives, a light breeze, and a rival who learns slowly.',
+			medium: 'Three lives and some wind.',
+			hard: 'Three lives, more wind, and a rival who learns fast. Hit 5 of them to win.',
+			impossible: 'One life. After a minute, your rival stops waiting for you.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['round', 'Round', '1'],
+		]}
+		pads={[
+			{
+				label: 'Angle',
+				areas: "'up' 'down'",
+				buttons: [
+					['up', '▲', 'Steeper'],
+					['down', '▼', 'Flatter'],
+				],
+			},
+			{
+				label: 'Power and throw',
+				areas: "'left right' 'fire fire'",
+				buttons: [
+					['left', '−', 'Weaker'],
+					['right', '+', 'Stronger'],
+					['fire', '🧀', 'Throw'],
+				],
+			},
+		]}
+		empty="The grudge is still fresh."
+		back={{ href: '/green-glass-terminal.html', text: 'Back to C:\\>' }}
+		colors={{ main: '#ffb84a', light: '#ffe28a', dark: '#8a3a5a', deep: '#2c1c44' }}
+	>
+		<Fragment slot="controls">
+			Angle: <kbd>↑</kbd> <kbd>↓</kbd>. Power: <kbd>←</kbd> <kbd>→</kbd>. Throw: <kbd>Space</kbd>. Or pull on the game to aim. Pause: <kbd>Esc</kbd>.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/grudge-gouda-rooftops.js';
+</script>

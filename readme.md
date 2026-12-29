@@ -506,6 +506,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Midnight Crumbs | clear maze 5 | cats almost twice as fast as you |
 | Dust Bunnies | clear room 5 | every bunny flies at you |
 | Moth Season | get through night 5 | six moths at a time dive at once |
+| Cheese Feud | hit 5 rivals | the rival never misses, and doesn't wait for a turn |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -560,6 +561,7 @@ the visitor has found):
 | Midnight Crumbs | always huge, no lost lives |
 | Dust Bunnies | faster shots that go through, no lost lives |
 | Moth Season | endless slippers that hit everything nearby, no holes |
+| Cheese Feud | the path is shown, bigger explosions, no lost lives |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -758,6 +760,7 @@ our own.
 | Pac-Man (dots, a chase, tables turned) | Midnight Crumbs: our own mouse, cats and mazes |
 | Asteroids (what you hit falls apart) | Dust Bunnies: our own vacuum cleaner, fluff and sock |
 | Duck Hunt (aim at what flutters) | Moth Season: our own moths, slippers and Grandma |
+| Gorillas (angle, power, wind) | Cheese Feud: our own raccoons, cheese and old town |
 | Blowing on cartridges | the gray box |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
