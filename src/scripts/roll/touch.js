@@ -55,7 +55,7 @@ const PRESS = 'a, button, label, summary';
  */
 export function steerAnywhere({ running, steer, letGo = () => {}, tap }) {
 	document.documentElement.dataset.finger = '';
-	/** @type {{ id: number, x: number, y: number, dir: string, fromX: number, fromY: number, at: number, tap: boolean } | null} */
+	/** @type {{ id: number, x: number, y: number, dir: string, fromX: number, fromY: number, at: number, tap: boolean, button: boolean } | null} */
 	let finger = null;
 	const find = (/** @type {TouchEvent} */ e) => [...e.changedTouches].find((t) => t.identifier === finger?.id);
 
@@ -71,7 +71,7 @@ export function steerAnywhere({ running, steer, letGo = () => {}, tap }) {
 			const button = Boolean(on.closest(PRESS));
 			if (e.cancelable && !button) e.preventDefault(); // no zooming, no click
 			if (finger) return button || tap?.();
-			finger = { id: t.identifier, x: t.clientX, y: t.clientY, dir: '', fromX: t.clientX, fromY: t.clientY, at: e.timeStamp, tap: !button && !on.closest('.rg-pads') };
+			finger = { id: t.identifier, x: t.clientX, y: t.clientY, dir: '', fromX: t.clientX, fromY: t.clientY, at: e.timeStamp, tap: !button && !on.closest('.rg-pads'), button };
 		},
 		{ passive: false },
 	);
@@ -80,11 +80,12 @@ export function steerAnywhere({ running, steer, letGo = () => {}, tap }) {
 		(e) => {
 			const t = find(e);
 			if (!t) return;
-			if (e.cancelable) e.preventDefault();
-			if (!running()) return;
 			const dx = t.clientX - finger.x;
 			const dy = t.clientY - finger.y;
 			const far = Math.hypot(dx, dy);
+			// On a button, a finger that isn't quite still is a tap: that stays a click.
+			if (e.cancelable && (!finger.button || finger.dir || far >= MOVED)) e.preventDefault();
+			if (!running()) return;
 			if (far < MOVED) return;
 			// Between two directions, the old one stays.
 			const flat = finger.dir === 'left' || finger.dir === 'right';
