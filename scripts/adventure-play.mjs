@@ -207,6 +207,7 @@ if (process.send) {
 	for (const k of ['words', 'choices', 'fights', 'turns', 'deaths', 'day', 'level', 'done', 'lost', 'scenes', 'tries', 'gold']) show(k, k);
 	const met = all.filter((x) => x.tries);
 	const pc = (n, of) => `${Math.round((n / Math.max(1, of)) * 100)}% (${n} of ${of})`;
+	console.log('gold in the end, on average:', Math.round(all.reduce((n, x) => n + x.gold, 0) / Math.max(1, all.length)));
 	console.log('reach the dragon:', pc(met.length, all.length));
 	console.log('win the first try against her:', pc(all.filter((x) => x.tries === 1 && x.won).length, met.length));
 	console.log('win in the end (up to 12 tries):', pc(all.filter((x) => x.won).length, all.length));

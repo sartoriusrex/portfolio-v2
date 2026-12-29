@@ -141,7 +141,7 @@ const fights = [
 				<thead><tr><th>Quest</th><th>25% extra</th><th>Down to 40%</th><th>Too late</th></tr></thead>
 				<tbody>{Object.entries(CLOCKS).map(([id, c]) => <tr><td>{id}</td><td>{c.quick} hours</td><td>{c.slow} hours</td><td>{c.late ? `${c.late} hours` : 'never'}</td></tr>)}</tbody>
 			</table>
-			<p>Bosses pay, too (plus 20 gold per level): {Object.entries(FIGHTS).filter(([, f]) => 'bounty' in f).map(([id, f]) => `${id} ${(f as { bounty: number }).bounty}`).join(', ')}.</p>
+			<p>Bosses pay, too (plus 5 gold per level): {Object.entries(FIGHTS).filter(([, f]) => 'bounty' in f).map(([id, f]) => `${id} ${(f as { bounty: number }).bounty}`).join(', ')}.</p>
 
 			<h2>Items and prizes</h2>
 			<ul>{[...Object.values(ITEMS), ...Object.values(GEAR)].map((i: any) => <li><b>{i.name}</b>{i.price ? ` (${i.price} gold)` : ''}: {i.note}</li>)}</ul>

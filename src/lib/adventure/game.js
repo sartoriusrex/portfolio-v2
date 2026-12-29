@@ -593,7 +593,7 @@ function fightOn(g, n, more) {
 		grow(g, `${b.them[0].name} is beaten.`);
 		const { bounty, from } = FIGHTS[fight];
 		note(g, from, 'good');
-		gold(g, Math.round(((bounty + g.hero.level * 20) * size(g) * sweet) / 5) * 5);
+		gold(g, Math.round(((bounty + g.hero.level * 5) * size(g) * sweet) / 5) * 5);
 		if (bard(g)) give(g, 'corn');
 	} else if (fight !== 'dragon') {
 		const f = FIGHTS[fight] ?? AMBUSHES.find((x) => x.id === fight);
