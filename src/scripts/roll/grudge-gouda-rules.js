@@ -279,7 +279,7 @@ function boom(s, w) {
 	s.holes.push({ x: w.x, y: deep, r });
 	for (let i = 0; i < 10; i++) {
 		const a = -Math.PI * (0.05 + 0.9 * s.rand());
-		const v = 45 + s.rand() * 75;
+		const v = 70 + s.rand() * 110;
 		s.crumbs.push({ x: w.x, y: deep, vx: Math.cos(a) * v, vy: Math.sin(a) * v, left: 1.4, skip: struck, mine: w.mine });
 	}
 	for (const who of struck) {
@@ -297,7 +297,7 @@ function boom(s, w) {
 function settle(s, dt) {
 	for (const c of s.crumbs) {
 		c.left -= dt;
-		c.vy += GRAVITY * dt;
+		c.vy += GRAVITY * 1.7 * dt; // fast, but they come down in the neighborhood
 		c.x += c.vx * dt;
 		c.y += c.vy * dt;
 		const who = [s.you, s.rival].find((x) => !c.skip.includes(x) && near(c, x) < BODY + 1);
