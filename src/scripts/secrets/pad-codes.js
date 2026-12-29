@@ -15,6 +15,7 @@ const ARROW_PAGES = new Set([
 	'cosmic-dustbunny-roundup',
 	'itchy-sweater-vigil',
 	'grudge-gouda-rooftops',
+	'drowsy-cushion-parade',
 	'crayon-static-easel',
 	'goat-chased-slalom',
 	'labyrinth-noodle-crawl',

@@ -507,6 +507,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Dust Bunnies | clear room 5 | every bunny flies at you |
 | Moth Season | get through night 5 | six moths at a time dive at once |
 | Cheese Feud | knock out 5 rivals | the rival never misses, and doesn't wait for a turn |
+| Sleeping Cats | finish 3 rooms | all cats wake up |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -562,6 +563,7 @@ the visitor has found):
 | Dust Bunnies | faster shots that go through, no lost lives |
 | Moth Season | endless slippers that hit everything nearby, no holes |
 | Cheese Feud | the path is shown, bigger explosions, nothing hurts |
+| Sleeping Cats | ears show where the cats are, and none wakes up |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -569,7 +571,7 @@ the visitor has found):
 The shield only means that nobody dies. Two games ask for more than waiting: in Banana Raptor Sprint
 hits still cost health (never the last point), and after 5 minutes on hard only full health wins; in
 Moth Season a moth that got through comes back until a slipper hits it. In Cheese Feud you lose HP, but
-never the last one.
+never the last one. In Sleeping Cats a cat you wake moves elsewhere, and the cushions around it fall back.
 
 Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
 impossible.
@@ -762,6 +764,7 @@ our own.
 | Asteroids (what you hit falls apart) | Dust Bunnies: our own vacuum cleaner, fluff and sock |
 | Duck Hunt (aim at what flutters) | Moth Season: our own moths, slippers and Grandma |
 | Gorillas (angle, power, wind) | Cheese Feud: our own raccoons, cheese and old town |
+| Minesweeper (numbers, marks) | Sleeping Cats: our own cushions, cats and fish, and rooms without guessing |
 | Blowing on cartridges | the gray box |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
