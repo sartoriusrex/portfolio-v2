@@ -173,7 +173,7 @@ retroGame({
 	press: steer,
 	swipes: true,
 	repeats: true, // the next maze, or the next life: a key that is still down steers
-	hello: (s) => `Go! Maze 1. Steer with the arrow keys, W A S D, swipes, or the arrow buttons.${s.paddle ? ' The Golden Paddle swats away one cat per maze.' : ''}`,
+	hello: (s) => `Go! Maze 1. Steer with the arrow keys, W A S D, a finger anywhere on the screen, or the arrow buttons.${s.paddle ? ' The Golden Paddle swats away one cat per maze.' : ''}`,
 	title: (s) => (s.won ? 'The pantry is yours!' : 'Cat got you'),
 	reached: (s) => `maze ${s.n}`,
 	share: (points, s) => `I raided the pantry for ${points} in Midnight Crumbs 🐭🧀 (maze ${s.n}). The cats are furious. Can you beat it?`,

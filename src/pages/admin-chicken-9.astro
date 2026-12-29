@@ -154,7 +154,7 @@ const EXTRA: Record<string, string[]> = {
 	],
 	'grumpy-henhouse-fizz': [
 		'A hen lays eggs that burst into a cross of stink (src/scripts/roll/grumpy-henhouse-rules.js). It is a cartridge of the gray box ("Blow on it"). No side of the die.',
-		'← ↑ ↓ → or W A S D walk (the newest key counts, and she finds corners by herself), Space lays an egg. Buttons on phones. Esc or P pauses.',
+		'← ↑ ↓ → or W A S D walk (the newest key counts, and she finds corners by herself), Space lays an egg. Phones: buttons, or drag a finger anywhere to walk and tap (also with a second finger) to lay. Esc or P pauses.',
 		'Points: weasel 100, fox 200, badger 400 (2 at once × 2, 3 × 3), hay 10, gift 50, yard 500 and 5 per second left. Extra life at 10,000, not on impossible. Gifts stay for the whole run: up to 7 eggs, 7 tiles, 4 pairs of boots.',
 		'Levels: easy = 5 lives, medium = 3, hard = 3 with faster foes; getting out of yard 3 wins. Every yard has foes that are 4 or 5% faster and see eggs coming more often, a shorter clock, and up to 14 of them, without an end. Clock over = a fox every 10 s. Impossible = 1 life; from 60 s on everybody runs at the hen, through hay, too (npm run check:games plays it with a bot).',
 		'Deus Mode: 9 eggs that stink across the yard, the hatch is shown, nothing hurts. Invulnerable: no lost lives, but every catch brings one more weasel (up to 14). Bullet time: foes and clock at 45%. Golden Paddle: one catch per yard. A lost life: one less at the start. The spare life: one more try.',
@@ -198,7 +198,7 @@ const EXTRA: Record<string, string[]> = {
 	],
 	'moonlit-larder-scamper': [
 		'Maze chase: eat every crumb to get to the next pantry. Mazes are made anew every time: the same on both sides, no dead ends, one tunnel (src/scripts/roll/moonlit-larder-rules.js).',
-		'Controls: arrow keys or W A S D, swipes, or the buttons below. Esc or P pauses.',
+		'Controls: arrow keys or W A S D, a finger dragged anywhere on the screen, or the buttons below. Esc or P pauses.',
 		'Points: crumb 10, cheese 50, cats 200, 400, 800 and 1,600 per cheese, the berry in the basket (after 70 crumbs, for 10 s) 100 × the maze, up to 1,000. Extra life at 10,000, not on impossible.',
 		'The cats: Duchess (white) comes straight for you. Slink (purple) aims four steps ahead of you. Mitts (orange) guards the nearest cheese and comes when you are near. Biscuit (gray) naps for 5 s now and then; wake him (within 4.5 steps) and he is 12% faster for 4 s. They get bored for 4 to 7 s after every 16 s, never on impossible.',
 		'Levels: easy = 5 lives, 2 cats at first. Medium = 3 lives, 3 cats. Hard = 3 lives, 3 faster cats; clearing maze 5 wins. One more cat per maze, up to 4. Impossible = 1 life, 4 cats; from 60 s on the cats are almost twice as fast as you and know every shortcut (npm run check:games plays it with a bot).',
@@ -245,7 +245,7 @@ const EXTRA: Record<string, string[]> = {
 		'?debug → window.solDebug (nearWin(), deal(seed), setState, …).',
 	],
 	'labyrinth-noodle-crawl': [
-		'Neon snake in a maze. Arrows/WASD, swipe, or the on-screen pad. Esc or P pauses.',
+		'Neon snake in a maze. Arrows/WASD, a finger dragged anywhere on the screen, or the on-screen pad. Esc or P pauses.',
 		'Snacks (cheese, banana, berry, dumpling) +1 point and +1 length. Wall = "Bonk!", yourself = "Tangled!".',
 		'Every 6 snacks a new maze: Warm-up, Pillars, Comb, Rooms, Zigzag, Islands, Spiral, Crossroads, Fortress, Stairs, then around again. Speed 6 cells/s, +1.1 per maze, max 16. No dead ends; snacks only where you can reach them.',
 		'Levels: easy = slower. Medium = the original. Hard = starts at 8 cells/s in the third maze; 100 snacks is a win. Impossible = a real maze with paths one noodle wide, a new one every time, all connected, no dead ends; after 60 s the noodle races and never stops growing (a test bot never got past 68 s).',

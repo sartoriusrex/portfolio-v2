@@ -5,7 +5,7 @@ import { DOOM_AT, bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow 
 import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
 import { canMark } from './drinks.js';
-import { bringIntoView, wireTouchPause } from './touch.js';
+import { bringIntoView, steerAnywhere, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { COLA_BUFF } from '../../lib/soda.js';
@@ -854,24 +854,8 @@ document.addEventListener('keydown', (e) => {
 	}
 });
 
-// Swipes on the board.
-let swipe = null;
-game.addEventListener('pointerdown', (e) => {
-	if (state !== 'running' || e.target.closest('button')) return;
-	swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
-	game.focus({ preventScroll: true });
-});
-game.addEventListener('pointermove', (e) => {
-	if (!swipe || e.pointerId !== swipe.id) return;
-	const dx = e.clientX - swipe.x;
-	const dy = e.clientY - swipe.y;
-	if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-	queueDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
-	swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }; // chain swipes without lifting
-});
-const endSwipe = () => (swipe = null);
-game.addEventListener('pointerup', endSwipe);
-game.addEventListener('pointercancel', endSwipe);
+// A finger anywhere on the screen.
+steerAnywhere({ running: () => state === 'running', steer: queueDir });
 
 // On-screen arrows (phones, or anyone).
 for (const button of pad.querySelectorAll('button[data-dir]')) {

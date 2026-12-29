@@ -27,11 +27,12 @@ const wrap = (x) => (x + COLS) % COLS;
 	and the most; big: seconds a cheese lasts, per maze less, and the least; bored: seconds the
 	cats lose interest, after every 16 seconds; cats: how many in the first maze (one more per maze, up to four).
 */
+/** cats: the maze in which each of the four joins in. */
 export const LEVEL = {
-	easy: { lives: 5, mouse: 6.2, cat: [0.7, 0.02, 0.88], big: [9, 0.4, 4], bored: 7, cats: 2 },
-	medium: { lives: 3, mouse: 6.4, cat: [0.8, 0.025, 1], big: [8, 0.5, 2.5], bored: 6, cats: 3 },
-	hard: { lives: 3, mouse: 6.6, cat: [0.86, 0.03, 1.02], big: [6.5, 0.4, 2], bored: 4, cats: 3 },
-	impossible: { lives: 1, mouse: 6.6, cat: [0.97, 0.01, 1.04], big: [3, 0, 3], bored: 0, cats: 4 },
+	easy: { lives: 5, mouse: 6.2, cat: [0.7, 0.02, 0.88], big: [9, 0.4, 4], bored: 7, cats: [1, 1, 3, 5] },
+	medium: { lives: 3, mouse: 6.4, cat: [0.76, 0.025, 1.2], big: [8, 0.5, 2.5], bored: 6, cats: [1, 1, 3, 4] },
+	hard: { lives: 3, mouse: 6.6, cat: [0.86, 0.03, 1.02], big: [6.5, 0.4, 2], bored: 4, cats: [1, 1, 1, 2] },
+	impossible: { lives: 1, mouse: 6.6, cat: [0.97, 0.01, 1.04], big: [3, 0, 3], bored: 0, cats: [1, 1, 1, 1] },
 };
 export const WIN_MAZE = 5; // clearing it on hard wins
 const SNACK_AFTER = 70; // crumbs until something better lies in the basket
@@ -169,7 +170,7 @@ function nextMaze(s) {
 /** Everybody back to where they start. */
 function places(s) {
 	s.mouse = { ...START, dir: null, p: 0, last: DIRS.left, want: null };
-	s.cats = CATS.slice(0, LEVEL[s.level].cats + s.n - 1).map((c) => ({ id: c.id, name: c.name, home: c.home, ...BASKET, dir: null, p: 0, last: null, state: 'basket', wait: c.wait, scared: false, nap: 0, angry: 0, awake: 8 }));
+	s.cats = CATS.filter((_, i) => LEVEL[s.level].cats[i] <= s.n).map((c) => ({ id: c.id, name: c.name, home: c.home, ...BASKET, dir: null, p: 0, last: null, state: 'basket', wait: c.wait, scared: false, nap: 0, angry: 0, awake: 8 }));
 	s.big = 0;
 	s.cycle = 0;
 	s.ready = 1.6;

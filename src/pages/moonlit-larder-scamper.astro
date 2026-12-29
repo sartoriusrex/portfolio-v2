@@ -6,7 +6,7 @@ import RetroGame from '../components/RetroGame.astro';
 <Roll
 	slug="moonlit-larder-scamper"
 	description="Midnight Crumbs: a mouse, a dark pantry and four cats. Eat every crumb, and find the cheese."
-	about="Midnight Crumbs: you are the mouse. Press Start (or Enter), then steer with the arrow keys, W A S D, swipes on the game, or the arrow buttons under it. Eat every crumb (10 points) to get to the next pantry; every one is new. A wheel of cheese (50) makes you huge for a few seconds: then the cats are afraid of you, and bonking them pays 200, 400, 800 and 1,600. Duchess, white, comes straight for you. Slink, purple, wants to be where you are going. Mitts, orange, guards the cheese. Biscuit, gray, takes naps, and is in a very bad mood when you wake him up. After 70 crumbs something sweet lies in the basket for 10 seconds. Now and then the cats get bored and wander off. The gaps on the left and right are one tunnel. Pick a level first: easy (5 lives), medium (3), hard (3; clear 5 mazes to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	about="Midnight Crumbs: you are the mouse. Press Start (or Enter), then steer with the arrow keys, W A S D, or the arrow buttons under it. On a phone you can also drag a finger anywhere on the screen. Eat every crumb (10 points) to get to the next pantry; every one is new. A wheel of cheese (50) makes you huge for a few seconds: then the cats are afraid of you, and bonking them pays 200, 400, 800 and 1,600. Duchess, white, comes straight for you. Slink, purple, wants to be where you are going. Mitts, orange, guards the cheese. Biscuit, gray, takes naps, and is in a very bad mood when you wake him up. After 70 crumbs something sweet lies in the basket for 10 seconds. Now and then the cats get bored and wander off. The gaps on the left and right are one tunnel. Pick a level first: easy (5 lives), medium (3), hard (3; clear 5 mazes to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
 	background="#05050C"
 >
 	<RetroGame
@@ -16,8 +16,8 @@ import RetroGame from '../components/RetroGame.astro';
 		height={252}
 		picture="a dark pantry seen from above, a maze of shelves full of crumbs. A small gray mouse runs through it, and cats come out of a basket in the middle to catch it. Score, lives and maze number are written below the game."
 		notes={{
-			easy: 'Five lives, slow cats, and only two of them at first.',
-			medium: 'Three lives. The fourth cat joins in the second maze.',
+			easy: 'Five lives and slow cats: two at first, a third in maze 3, the last in maze 5.',
+			medium: 'Three lives. Two cats at first, a third in maze 3, the last in maze 4. They get faster in every maze.',
 			hard: 'Three lives, fast cats, less cheese time. Clear 5 mazes to win.',
 			impossible: 'One life. Nobody lasts much more than a minute.',
 		}}
@@ -43,7 +43,7 @@ import RetroGame from '../components/RetroGame.astro';
 		colors={{ main: '#ffb54a', light: '#ffd84a', dark: '#7a4fc0', deep: '#2c1a45' }}
 	>
 		<Fragment slot="controls">
-			Steer: <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. Touch: swipe, or the buttons. Pause: <kbd>Esc</kbd>.
+			Steer: <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. Touch: drag anywhere on the screen, or the buttons. Pause: <kbd>Esc</kbd>.
 		</Fragment>
 	</RetroGame>
 </Roll>

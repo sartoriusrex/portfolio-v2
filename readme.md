@@ -127,7 +127,7 @@ src/
       levels.js         the four levels: picker, score tags, helpFor() (no help on impossible)
       prize.js          5 minutes on hard → a cheat code or secret not found yet
       mongo.js          summonMongo(): Mongo the velociraptor (outrage page); art in mongo-art.js
-      touch.js          isTouch, bringIntoView, wireTouchPause
+      touch.js          isTouch, bringIntoView, wireTouchPause, steerAnywhere
       share.js          shareScore(): share sheet or clipboard
       fullscreen.js     full screen from inside a gesture, fails quietly
       golden-paddle.js  the Golden Paddle of Shenron: drawing and 🏓 score mark
@@ -890,7 +890,10 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
   Canvases have `role="img"` with a description, and scores/status are also in text.
 - **Mobile.** Roll pages use `viewport-fit=cover` and `env(safe-area-inset-*)` for
   anything pinned to an edge. `bringIntoView` scrolls a game fully on screen when a run
-  starts. Full screen only works from inside a gesture (`fullscreen.js`, iPhone Safari
+  starts. In Rotten Eggs, Midnight Crumbs and Noodle Maze a finger steers from anywhere on the
+  screen (`steerAnywhere`), only during a run; a tap on a button or link still
+  presses it. Full screen only
+  works from inside a gesture (`fullscreen.js`, iPhone Safari
   mostly can't).
 - **Sound.** Almost everything is synthesized with Web Audio (`fx.js` `tone`/`noise`,
   `eggs/sfx.js`), so nothing downloads. Real files live in `public/sounds/` and are

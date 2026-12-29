@@ -1,7 +1,7 @@
 // Checks Midnight Crumbs: the mazes, and how far a bot gets on every level.
 // Run: node scripts/crumbs-test.mjs
 import assert from 'node:assert/strict';
-import { BASKET, carve, COLS, DIRS, isWall, newRun, ROWS, scared, steer, stepsTo, update } from '../src/scripts/roll/moonlit-larder-rules.js';
+import { BASKET, carve, COLS, DIRS, isWall, LEVEL, newRun, ROWS, scared, steer, stepsTo, update } from '../src/scripts/roll/moonlit-larder-rules.js';
 import { NO_HELP } from '../src/scripts/roll/retro-rules.js';
 
 const seeded = (a) => () => {
@@ -68,6 +68,13 @@ function play(level, seed, o = {}, most = 600) {
 	}
 	return s;
 }
+// Medium starts gently, and every maze is harder than the one before.
+for (let n = 1; n < 15; n++) {
+	const [from, more, most] = LEVEL.medium.cat;
+	assert.ok(from + more * n <= most, `medium: the cats are faster in maze ${n + 1}`);
+}
+LEVEL.easy.cats.forEach((n, i) => assert.ok(n >= LEVEL.medium.cats[i] && LEVEL.medium.cats[i] >= LEVEL.hard.cats[i], 'no cat is earlier on an easier level'));
+
 const table = {};
 for (const [level, runs] of [['easy', 8], ['medium', 16], ['hard', 24], ['impossible', 60]]) {
 	const all = Array.from({ length: runs }, (_, i) => play(level, i));
