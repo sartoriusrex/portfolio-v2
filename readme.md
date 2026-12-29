@@ -809,6 +809,7 @@ and `./adventure` in room 7 of terminal mode. Same game and same saves everywher
 | `src/lib/adventure/story/` | the story, as scenes: towns, side quests (`quests.js`, `west.js`), bosses, Karl and Donut (`karl.js`), road, jobs |
 | `src/lib/adventure/story/echoes.js` | what every cheat code and every secret of the site does in the game. A new one needs an entry here, or `adventure-test.mjs` fails |
 | `g.hero`, `g.others` | several heroes on one device: `g.hero` is whoever did something last. Everybody has their own `gold` and `items`: use `gold()`, `give()`, `take()`, `has()` and `purse()`. For rolls and decisions the players pick who (`who` in `view()`, `volunteers()`, `choose(g, n, { who })`), `g.others` are the rest. `party(g)` has all of them, `front(g, seat)` swaps. Things that rest, teach or strengthen must go through `party(g)`. With one hero `g.others` is missing |
+| `src/lib/adventure/clocks.js` | time: how the gold for a quest shrinks, when it is too late, and the news about it. `begin()` starts a clock, `stop()` when the hero has arrived, `reward()` pays, `lose()` ends a quest that is too late |
 | `src/lib/adventure/graves.js`, `story/graves.js` | the stones on the map where heroes have died, and stopping at one. A new fight needs its words for the stone, or `adventure-test.mjs` fails |
 | `src/scripts/adventure/art.js`, `card.js`, `sounds.js` | pixel pictures of the bosses and the ending, the picture to keep after a win, and the sounds (off until turned on) |
 | `src/lib/adventure/saves.js`, `wins.js` | three saved games, files to download and load, what a win unlocks |
@@ -817,6 +818,10 @@ and `./adventure` in room 7 of terminal mode. Same game and same saves everywher
 
 A new side quest needs an entry in `QUESTS` (`game.js`), a rumor in `GOSSIP` (`towns.js`), a card for the
 ending in `CARDS` (`bosses.js`), its next step for the journal in `NEXT` (`journal.js`), and its place in the computer player's goals (`scripts/adventure-play.mjs`).
+Its gold goes through `reward()`, with an entry in `CLOCKS`. If it can be too late, it also needs a line in `LATE` (`journal.js`), a scene
+`<quest>.late` that calls `lose()`, and `when` conditions that hide its other options by then. At least five quests must never be lost.
+
+A new boss needs a `bounty` and a `from` in `FIGHTS` (`rules.js`).
 
 When something goes wrong in a side quest or a job, use `hurt(g, percent)` (percent of full health), not
 `health(g, -points)`: points stop hurting after a few levels. A dangerous job has its own `hurts` in `JOBS`.

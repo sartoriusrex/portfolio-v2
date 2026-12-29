@@ -21,9 +21,9 @@ ${mateLine(g)}
 
 A horse comes out of the trees with a man on top of it, and a moment later the man is underneath it. His coat is burned, and he looks up at you the way people look at the last ferry when it’s already leaving.
 
-“They mostly come at night,” he says. “Mostly.”
+“She came at night,” he says. “The dragon.”
 
-He holds out a letter with a red seal. Then he falls asleep, or does something that takes longer than that.`,
+He’s a courier, and he holds out a letter with a red seal. Then he closes his eyes, and he doesn’t open them again.`,
 	options: [
 		{ t: 'Open the letter', do: (g) => (g.flags.letter = 'open'), to: 'start.hemingway.open' },
 		{ t: 'Keep it sealed. It’s addressed to the mayor of Bayside', do: (g) => (g.flags.letter = 'sealed'), to: 'start.hemingway.sealed' },
@@ -261,15 +261,15 @@ scene('road.on', { title: 'On the road', enter: (g) => void (g.trip ? onward(g) 
 
 const LOOK = {
 	bandits: ['Three people step out from behind a rock, and the rock has its own flag. “Road tax,” says the one with the biggest hat.', 'There’s a tree lying across the road, but it’s been sawn off very neatly, and somebody has swept up the sawdust. So these are bandits with standards.', '“Stand and deliver,” says a voice. “Your money or your life,” says another. “We talked about this, Adam,” says the first.'],
-	goblins: ['You remind them of the babe. What babe? Never mind what babe, there are four of them, and they have forks.', 'Four goblins are having an argument about the right way to cook a traveler, and then they look up, and there’s a traveler.', 'A goblin is sitting on the milestone, wearing the last traveler’s boots. On his hands.'],
+	goblins: ['Four goblins jump out of the ditch, and they’re all holding forks. It’s not because they were in the middle of eating. They’re about to start.', 'Four goblins are having an argument about the right way to cook a traveler, and then they look up, and there’s a traveler.', 'A goblin is sitting on the milestone, wearing the last traveler’s boots. On his hands.'],
 	gremlins: ['Something giggles in the bushes, and then something else giggles back. It’s after midnight, and somebody has been feeding them.', 'Five small shapes are busy taking a wagon apart. When they see you, they hold up one of the wheels, as proud as can be.', 'It rained on something that you’re really not supposed to get wet, and now there are five of it.'],
 	wolves: ['Three wolves come out of the mist, walking upright and wearing letterman jackets. The one in front is spinning a basketball on one claw.', 'First you hear howling, then the howling gets a beat, and then there are three wolves on the roof of a parked carriage, surfing it, for some reason.'],
-	spider: ['The road disappears under a white curtain, except that it’s not a curtain. Somebody the size of a van has been knitting.', 'It’s awfully quiet out here, and everything you touch is a little bit sticky. Then all of the bushes with eight legs stand up, and it’s only one bush.'],
-	camper: ['A man in a hockey mask is standing at the edge of a pond. He doesn’t run. They never run. He’s just a little closer every time you look.', 'Ch-ch-ch, goes the forest. Ah-ah-ah. And then a very large man steps out onto the road with an even larger knife.'],
+	spider: ['The road disappears under a white curtain, except that it’s not a curtain. It’s a web, and whoever made it is the size of a wagon.', 'It’s awfully quiet out here, and everything you touch is a little bit sticky. Then one of the bushes stands up, and it has eight legs.'],
+	camper: ['A man in a hockey mask is standing at the edge of a pond. He doesn’t run. They never run. He’s just a little closer every time you look.', 'Ch-ch-ch, goes the forest. Ah-ah-ah. And then a very large man in a hockey mask steps out onto the road with an even larger knife.'],
 	worm: ['The sand is moving, and it’s moving toward you, fast, in a perfectly straight line. Somebody on a rock yells: “Get off the ground!”', 'Your boots are trembling, and you’re standing still. There’s a bump on the horizon that wasn’t there a minute ago, and the bump is coming this way.'],
-	mummies: ['Two mummies come over the dune in single file, walking like somebody once told them that this is how you walk.', 'There’s a door in the sand that definitely wasn’t there yesterday, and it’s opening. They’d been asleep for three thousand years, and you were loud.'],
+	mummies: ['Two mummies come over the dune in single file, one arm in front, one arm behind, exactly the way they walk in the old paintings.', 'There’s a door in the sand that definitely wasn’t there yesterday, and it’s opening. Two mummies come out. They’d been asleep for three thousand years, and you were loud.'],
 	robbers: ['Four people in rubber masks come running out of a bank and straight into you. The masks are all of old presidents. “Vaya con dios,” says one of the presidents.', 'A carriage with all of its doors open, and four masks inside. “This isn’t personal,” says Nixon.'],
-	crabs: ['They come up out of the surf, sideways. They look like people and taste like crab, according to a sign nearby, which is written in the past tense.', 'Three rocks on the beach stand up. They look like crabs, and they talk like people, and they have some opinions about you.'],
+	crabs: ['They come up out of the surf, sideways. Crab people! LOOK LIKE CRAB, TALK LIKE PEOPLE, says a warning sign next to the road, and you really should’ve read it a minute ago.', 'Three rocks on the beach stand up. They look like crabs, and they talk like people, and they have some opinions about you.'],
 	thing: ['A dog comes running toward you out of the snow, a really good-looking dog, and behind it come two men with torches, yelling at it in Norwegian.', 'There’s a dog sitting in the road, and it’s been sitting there for a while. It’s freezing out here, and there’s no breath coming out of its mouth.'],
 	rabbit: ['A small white rabbit is sitting in the entrance of a cave, and there are bones lying all around it. “That’s it?” says your companion. “Behind the rabbit?” “It IS the rabbit.”'],
 };
@@ -303,7 +303,7 @@ scene('road.won', {
 	enter: (g) => {
 		if (die6(g) >= 5) give(g, pick(g, ['potion', 'soda']));
 	},
-	text: (g) => pick(g, ['And that’s that. Somewhere a bird starts singing again, carefully.', 'You look around. You’re still here, and they’re not, and that’s really the whole trick.', 'First you catch your breath, and then you catch whatever they had in their pockets.', `${mate(g).name} wants to say something clever, but nothing comes, so the two of you just nod at each other.`, 'You wipe your weapon off on the grass. The grass deserved better than that.', 'That was extremely impressive, and nobody saw it. Nobody ever sees it.']),
+	text: (g) => pick(g, ['And that’s that. You’ve won. Somewhere a bird starts singing again, carefully.', 'You look around. You’re still here, and they’re not, and that’s really the whole trick.', 'First you catch your breath, and then you catch whatever they had in their pockets.', `${mate(g).name} wants to say something clever, but nothing comes, so the two of you just nod at each other.`, 'You wipe your weapon off on the grass. The grass deserved better than that.', 'That was extremely impressive, and nobody saw it. Nobody ever sees it.']),
 	options: after,
 });
 const die6 = (g) => pick(g, [1, 2, 3, 4, 5, 6]);

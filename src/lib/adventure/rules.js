@@ -30,7 +30,7 @@ export const MATES = {
 	paladin: { name: 'Sarah', full: 'Dame Sarah the Paladin', about: 'sleeps with one eye open and distrusts machines' },
 };
 
-/** for: which classes can use it (none: everybody). over: from Prince Mastro's vault. price 0: not for sale. */
+/** for: which classes can use it (none: everybody). over: from Prince Mastro's vault. price 0: not for sale. spread: an attack hits so many enemies (blast() in combat.js). */
 export const WEAPONS = {
 	dagger: { name: 'Bent dagger', dice: [2, 6], for: ['thief'], price: 0 },
 	mace: { name: 'Church mace', dice: [2, 6], for: ['cleric'], price: 0 },
@@ -52,7 +52,7 @@ export const WEAPONS = {
 	powerglove: { name: 'The Power Glove', dice: [4, 10], for: ['wizard'], over: true, price: 0, note: 'It’s so bad.' },
 	buster: { name: 'The Buster Sword', dice: [4, 10], for: ['paladin'], over: true, price: 0 },
 	kazoo: { name: 'The Kazoo', dice: [4, 12], for: ['bard'], over: true, price: 0 },
-	shotgun: { name: 'Boomstick', dice: [4, 12], price: 0, note: 'Unlimited ammo. The Terminator’s.' },
+	shotgun: { name: 'Boomstick', dice: [4, 12], price: 0, spread: 3, note: 'Hits up to 3 enemies at once and splits the damage between them. No roll to hit: each enemy rolls to duck, and takes half if it does. Never runs out of bullets.' },
 };
 
 /** takes: share of the damage that gets through. burn: the same for fire. */
@@ -201,7 +201,8 @@ export const AMBUSHES = [
 	{ id: 'rabbit', foes: ['rabbit'], risk: 0.4, where: ['plains'] },
 ];
 
-/** Fights that belong to a quest. */
+const WALL = 'He’s left the box with all of the tolls behind.';
+/** Fights that belong to a quest. bounty: gold for a boss (more with every level), from: who pays it. */
 export const FIGHTS = {
 	rats: { foes: ['rat', 'rat', 'rat', 'rat', 'rat'], risk: 0.2 },
 	ratking: { foes: ['ratking', 'rat', 'rat'], risk: 0.3 },
@@ -218,13 +219,13 @@ export const FIGHTS = {
 	raptors: { foes: ['raptor', 'raptor'], risk: 0.4 },
 	bounty: { foes: ['bounty'], risk: 0.2 },
 	librarian0: { foes: ['librarian'], risk: 1 },
-	xenomorph: { foes: ['xenomorph'], boss: true },
-	karen: { foes: ['karen'], boss: true },
-	terminator: { foes: ['terminator'], risk: 0.4 },
-	trump: { foes: ['trump', 'incel', 'redhat', 'neckbeard', 'maximus', 'ice', 'ice', 'kar'], risk: 0.4 },
-	trumpmaga: { foes: ['trump', 'noname', 'kar'], risk: 0.25 },
-	trumpalone: { foes: ['trump', 'kar'], risk: 0.25 },
-	predator: { foes: ['predator'], risk: 0.4 },
+	xenomorph: { foes: ['xenomorph'], boss: true, bounty: 140, from: 'The Black Dwarves pay you for getting their mine back.' },
+	karen: { foes: ['karen'], boss: true, bounty: 160, from: 'The city of Bayside pays you for getting its harbor back.' },
+	terminator: { foes: ['terminator'], risk: 0.4, bounty: 100, from: 'In his jacket you find the purses of everybody he took clothes from.' },
+	trump: { foes: ['trump', 'incel', 'redhat', 'neckbeard', 'maximus', 'ice', 'ice', 'kar'], risk: 0.4, bounty: 140, from: WALL },
+	trumpmaga: { foes: ['trump', 'noname', 'kar'], risk: 0.25, bounty: 80, from: WALL },
+	trumpalone: { foes: ['trump', 'kar'], risk: 0.25, bounty: 100, from: WALL },
+	predator: { foes: ['predator'], risk: 0.4, bounty: 140, from: 'The hunters of Hemingway had put a price on its head, and they pay it to you.' },
 	dwarves: { foes: ['dwarf', 'dwarf', 'dwarf'], risk: 0.3 },
 	boys: { foes: ['vampire', 'vampire', 'vampire', 'vampire'], risk: 0.3 },
 	maxhotel: { foes: ['hotelier'], risk: 0.35 },

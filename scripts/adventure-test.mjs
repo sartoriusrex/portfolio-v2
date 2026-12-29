@@ -395,4 +395,150 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	refresh(two);
 	assert.equal(two.slots[0].day, 9);
 }
+// Time (clocks.js): fast pays more, slow pays less, too late pays nothing, and nobody can get stuck.
+{
+	const C = await import('../src/lib/adventure/clocks.js');
+	const { errands, LATE } = await import('../src/lib/adventure/story/journal.js');
+	const fresh = () => Object.assign(newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 }), { at: 'shermer', news: [] });
+	const urgent = Object.keys(C.CLOCKS).filter((q) => C.CLOCKS[q].late && !C.CLOCKS[q].with);
+	assert.deepEqual(Object.keys(LATE).sort(), [...urgent].sort());
+	for (const [q, c] of Object.entries(C.CLOCKS)) {
+		assert.ok(G.QUESTS[c.with ?? q], q);
+		assert.ok(!c.late || c.danger, q);
+		const g = fresh();
+		G.begin(g, c.with ?? q);
+		let was = 9;
+		for (let h = 0; h <= (c.late ?? c.slow) + 24; h += 4) {
+			const n = C.share(g, q);
+			assert.ok(n <= was && n >= 0 && n <= 1.25, q);
+			assert.equal(n === 0, C.late(g, q), q);
+			was = n;
+			for (const e of errands(g)) assert.ok(e.next.length > 20 && !/undefined|NaN/.test(e.next + e.time), e.time);
+			G.pass(g, 4);
+		}
+		assert.equal(was, c.late ? 0 : 0.4, q);
+		for (const [, t] of c.news) assert.equal(g.news.filter((n) => n.t === t).length, 1, `heard once: ${t}`);
+	}
+	assert.ok(Object.keys(G.QUESTS).length - urgent.length >= G.NEEDED + 2, 'enough quests that cannot be lost');
+	// The first and the last hour of the same quest.
+	const paid = (hours) => {
+		const g = fresh();
+		G.begin(g, 'miri');
+		G.pass(g, hours);
+		const had = g.hero.gold;
+		G.go(g, 'miri.save');
+		return g.hero.gold - had;
+	};
+	assert.ok(paid(1) > paid(200) && paid(200) > paid(900) && paid(900) > 0);
+	// Too late: no gold, no level, and the scene is there. The quest is over, but others open up as usual.
+	for (const q of urgent) {
+		const g = fresh();
+		G.begin(g, q);
+		G.pass(g, C.CLOCKS[q].late);
+		const [gold, level] = [g.hero.gold, g.hero.level];
+		const v = G.VISITS.find((x) => x.t && x.when?.(g) && /\.late$/.test(x.to));
+		assert.ok(v, q);
+		G.go(g, v.to);
+		assert.deepEqual([g.quests[q], g.hero.gold, g.hero.level], ['lost', gold, level], q);
+		assert.ok(!G.VISITS.some((x) => x.t && x.when?.(g) && x.to === v.to), 'only once');
+		assert.ok(view(g).options.length);
+	}
+	// Bill: urgent, then too late, and Mikey's quest can still be finished, without gold.
+	{
+		const g = fresh();
+		G.begin(g, 'gang');
+		Object.assign(g.flags, { dusty: true, luke: true });
+		assert.match(errands(g)[0].time, /^Urgent: 7 days left to save Bill/);
+		const ask = () => G.VISITS.filter((x) => x.at === 'hemingway' && x.when?.(g) && /^gang/.test(x.to)).map((x) => x.to);
+		assert.deepEqual(ask(), ['gang.short']);
+		G.pass(g, 168);
+		assert.deepEqual(ask(), ['gang.toolate']);
+		G.go(g, 'gang.toolate');
+		assert.ok(!g.hero.items.vial);
+		const had = g.hero.gold;
+		G.go(g, 'gang.home');
+		assert.deepEqual([g.hero.gold, g.quests.gang], [had, 'done']);
+		assert.equal(view(g).options.length, 1, 'no game tonight');
+	}
+	// Once you are there, the clock stands still.
+	{
+		const g = fresh();
+		G.begin(g, 'fire');
+		G.go(g, 'fire');
+		G.pass(g, 500);
+		assert.equal(C.share(g, 'fire'), 1.25);
+	}
+	// A game from before the clocks starts them now.
+	{
+		const g = fresh();
+		Object.assign(g, { day: 60, quests: { fire: 'open', gang: 'open' } });
+		assert.equal(C.share(g, 'fire'), 1.25);
+		G.pass(g, 1);
+		assert.equal(C.elapsed(g, 'bill'), 1);
+	}
+	// Parcels.
+	for (const [hour, pays] of [[5, 125], [30, 100], [60, 50], [200, 0]]) {
+		const g = fresh();
+		g.parcel = { to: 'shermer', what: 0, pay: 100, quick: 34 + 8, due: 34 + 30, late: 34 + 100 };
+		Object.assign(g, { day: 1, hour: 10 });
+		G.pass(g, hour);
+		const had = g.hero.gold;
+		assert.ok(errands(g)[0].time.length > 10);
+		G.go(g, 'parcel');
+		assert.equal(g.hero.gold - had, pays, `${hour} hours`);
+	}
+}
+// Every boss pays, and more than an ordinary fight.
+{
+	const win = (fight, level) => {
+		const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+		g.hero.level = level;
+		const had = g.hero.gold;
+		g.battle = Object.assign(startBattle({ hero: g.hero, fight, seed: 1, k: 1 }), { over: 'won' });
+		g.after = { fight, won: 'town' };
+		choose(g, 0);
+		return g.hero.gold - had;
+	};
+	for (const boss of ['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'trumpmaga', 'predator'])
+		for (const level of [1, 10]) assert.ok(win(boss, level) > 1.5 * win('bandits', level), `${boss}: ${win(boss, level)}, bandits: ${win('bandits', level)}`);
+}
+// "Raise your fist" is there once.
+{
+	const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+	for (const [at, spot, re] of [['shermer', 3, /^Raise your fist/], ['bartertown', 6, /^Say no/]]) {
+		Object.assign(g, { at, spot });
+		G.go(g, 'spot');
+		const n = view(g).options.findIndex((o) => re.test(o.t));
+		assert.ok(n >= 0, at);
+		choose(g, n);
+		assert.ok(!view(g).options.some((o) => re.test(o.t)), at);
+	}
+}
+// The Boomstick: up to three enemies, the damage divided evenly, and each of them rolls.
+{
+	const hero = yardstick('thief', 5);
+	hero.weapon = { id: 'shotgun', up: 0 };
+	for (const [fight, n] of [['goblins', 3], ['mummies', 2], ['camper', 1]]) {
+		let ducked = 0;
+		let hit = 0;
+		for (let seed = 1; seed <= 40; seed++) {
+			const b = startBattle({ hero, fight, seed, k: 50, mates: [], edge: { first: true } });
+			const before = b.them.map((x) => x.hp);
+			const news = act(b, { id: 'attack', target: b.them.at(-1).id }).map((x) => x.t);
+			const all = Number(news.find((t) => /goes off/.test(t)).match(/: (\d+) damage/)[1]);
+			const lost = b.them.map((x, i) => before[i] - x.hp).filter(Boolean);
+			assert.equal(lost.length, n, fight);
+			assert.ok(b.them.at(-1).hp < before.at(-1), 'whoever was aimed at');
+			for (const d of lost) assert.ok(Math.abs(d - all / n) <= 1.5 || Math.abs(d - all / n / 2) <= 1.5, `${d} of ${all} for ${n}`);
+			ducked += news.filter((t) => /ducks/.test(t)).length;
+			hit += news.filter((t) => /gets hit/.test(t)).length;
+		}
+		assert.equal(ducked + hit, 40 * n);
+		assert.ok(ducked > 5 && hit > 5, `${fight}: ${ducked} ducked, ${hit} hit`);
+	}
+	// A fight saved before this has no spread, and goes on as it was.
+	const b = startBattle({ hero, fight: 'goblins', seed: 3, edge: { first: true } });
+	delete b.us[0].spread;
+	assert.ok(act(b, { id: 'attack', target: b.them[0].id }).some((x) => / against /.test(x.t)));
+}
 console.log(`ok: ${fights} fights with every action, and the special rules`);

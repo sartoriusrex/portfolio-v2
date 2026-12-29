@@ -216,7 +216,7 @@ export async function adventure(ctx) {
 			head: 'Journal', esc: toGame, opts: [back],
 			body: [
 				[`To get up to the dragon you need two keys (you have ${keys(g)}) and at least three finished quests. So far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`],
-				['Open quests', C.head], ...(open.length ? open.map((q) => [`[ ] ${q.name}. ${q.next}`, C.white]) : [['None right now. Ask around in taverns, or look at a notice board.', C.dim]]),
+				['Open quests', C.head], ...(open.length ? open.flatMap((q) => [[`[ ] ${q.name}. ${q.next}`, C.white], ...(q.time ? [[`    ${q.time}`, q.urgent ? C.err : C.dim]] : [])]) : [['None right now. Ask around in taverns, or look at a notice board.', C.dim]]),
 				...(over.length ? [[' ', C.dim], ['Finished', C.head]] : []), ...over,
 				[' ', C.dim], ['Clues', C.head], ...(g.clues.length ? g.clues.map((c) => [`* ${c.text}`]) : [['No clues yet. People talk in taverns and carriages.', C.dim]]),
 			],

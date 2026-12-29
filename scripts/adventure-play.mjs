@@ -9,6 +9,7 @@ import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { actions, die, figures, sensible } from '../src/lib/adventure/combat.js';
+import { pressure } from '../src/lib/adventure/clocks.js';
 import * as G from '../src/lib/adventure/game.js';
 import '../src/lib/adventure/story/index.js';
 import { ECHOES, remember } from '../src/lib/adventure/story/echoes.js';
@@ -17,6 +18,8 @@ import { SPOTS } from '../src/lib/adventure/story/towns.js';
 
 const LIMIT = 4000;
 const CLS = ['thief', 'cleric', 'wizard', 'paladin'];
+const WHERE = { fire: 'nakatomi', boys: 'santa-casper', trees: 'endor', road: 'bartertown' };
+const pressing = (g) => [...Object.keys(WHERE).filter((q) => pressure(g, q).urgent).map((q) => WHERE[q]), ...(pressure(g, 'bill').urgent ? ['double-deuce', 'hemingway'] : [])];
 const words = (t) => (t.match(/[\w’'-]+/g) ?? []).length;
 
 function play(seed, cls) {
@@ -38,9 +41,10 @@ function play(seed, cls) {
 		out.words += w;
 		out.secs += (w / 230) * 60 + (fresh ? 0 : 2) + 3;
 	};
-	const ready = () => G.keys(g) === 2 && G.done(g) >= Math.min(want, 11 - (g.quests.mango === 'lost' ? 1 : 0));
+	const ready = () => G.keys(g) === 2 && G.done(g) >= Math.min(want, 11 - Object.values(g.quests).filter((q) => q === 'lost').length);
 	const goals = () => {
-		const q = g.quests;
+		// A lost quest is over, too.
+		const q = Object.fromEntries(Object.entries(g.quests).map(([k, v]) => [k, v === 'lost' ? 'done' : v]));
 		const list = [];
 		const open = G.done(g) < want;
 		if (open) {
@@ -61,7 +65,9 @@ function play(seed, cls) {
 			if (!g.bosses.karen) list.push('bayside');
 		}
 		if (ready()) return ['crom'];
-		return list;
+		// Most players go where it says "urgent".
+		const hot = pressing(g).filter((id) => list.includes(id));
+		return hot.length ? hot : list;
 	};
 	let stay = 0;
 	const worked = {};
@@ -171,7 +177,7 @@ function play(seed, cls) {
 	}
 	if (!g.won && !out.tries) out.last = `quests ${JSON.stringify(g.quests)} lost to ${g.lostTo} | ${last.join(' | ')}`;
 	out.won = Boolean(g.won);
-	Object.assign(out, { day: g.day, deaths: g.deaths, level: g.hero.level, done: G.done(g), keys: G.keys(g), at: g.at, scene: g.scene, scenes: Object.keys(g.seen).length, gold: g.hero.gold });
+	Object.assign(out, { day: g.day, deaths: g.deaths, level: g.hero.level, done: G.done(g), keys: G.keys(g), at: g.at, scene: g.scene, lost: Object.values(g.quests).filter((q) => q === 'lost').length + (g.flags.billLate ? 1 : 0), scenes: Object.keys(g.seen).length, gold: g.hero.gold });
 	return out;
 }
 import { placeById } from '../src/lib/adventure/world.js';
@@ -198,9 +204,10 @@ if (process.send) {
 	console.log(`${all.length} games. Short / typical / long:`);
 	show('hours in all', 'secs', (s) => (s / 3600).toFixed(1));
 	show('hours until the dragon', 'atDragon', (s) => (s / 3600).toFixed(1));
-	for (const k of ['words', 'choices', 'fights', 'turns', 'deaths', 'day', 'level', 'done', 'scenes', 'tries', 'gold']) show(k, k);
+	for (const k of ['words', 'choices', 'fights', 'turns', 'deaths', 'day', 'level', 'done', 'lost', 'scenes', 'tries', 'gold']) show(k, k);
 	const met = all.filter((x) => x.tries);
 	const pc = (n, of) => `${Math.round((n / Math.max(1, of)) * 100)}% (${n} of ${of})`;
+	console.log('gold in the end, on average:', Math.round(all.reduce((n, x) => n + x.gold, 0) / Math.max(1, all.length)));
 	console.log('reach the dragon:', pc(met.length, all.length));
 	console.log('win the first try against her:', pc(all.filter((x) => x.tries === 1 && x.won).length, met.length));
 	console.log('win in the end (up to 12 tries):', pc(all.filter((x) => x.won).length, all.length));
