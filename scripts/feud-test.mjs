@@ -13,8 +13,8 @@ const seeded = (a) => () => {
 const median = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
 
 // Every town: no gaps, both on a roof, and there is a throw that hits, both ways.
-for (let i = 0; i < 60; i++) {
-	const s = newRun('hard', { rand: seeded(i) });
+for (let i = 0; i < 600; i++) {
+	const s = newRun(i % 2 ? 'hard' : 'impossible', { rand: seeded(i) });
 	assert.equal(s.houses.reduce((x, b) => (assert.equal(b.x, x), x + b.w), 0), W);
 	assert.ok(s.houses.every((b) => b.top > 60 && b.top < H - 5));
 	for (const who of [s.you, s.rival]) assert.ok(solid(s, who.x, who.y + 7) && !solid(s, who.x, who.y));
@@ -66,7 +66,7 @@ const safe = play('hard', 1, { off: 0, think: 1e9, most: 90, help: { ...NO_HELP,
 assert.ok(safe.lives === 3, 'safe');
 // Somebody who never throws: the rival waits, too, so make them throw into their own roof.
 const bad = (o) => {
-	const s = newRun('impossible', { rand: seeded(3), ...o });
+	const s = newRun('impossible', { rand: seeded(2), ...o }); // the wind blows away from you: your own cheese doesn't come back
 	for (; s.state === 'running' && s.t < 59; update(s, 1 / 60)) if (s.phase === 'aim') (setAim(s, 60, 25), press(s, 'fire'));
 	return s;
 };

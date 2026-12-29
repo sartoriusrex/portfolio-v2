@@ -28,7 +28,7 @@ const sounds = {
 	life: () => tune([523, 659, 784, 1047], 0.08, 0.1, { vol: 0.1 }),
 };
 
-const wind = (s) => (Math.abs(s.wind) < 2 ? 'No wind.' : `Wind ${Math.abs(s.wind)} to the ${s.wind > 0 ? 'right' : 'left'}.`);
+const wind = (s) => (!s.wind ? 'No wind.' : `Wind: ${Math.abs(s.wind)} mph to the ${s.wind > 0 ? 'right' : 'left'}.`);
 /** What just happened: crumbs, numbers, and what a screen reader says. */
 function tell(what, x, s) {
 	if (what === 'boom') {
@@ -94,7 +94,7 @@ function draw(g, s, { running, time, still, slow }) {
 			const k = ((still ? 0 : time * 0.45) + i / 6 + b.look * 0.13) % 1;
 			g.fillStyle = `rgba(226, 222, 240, ${0.5 * (1 - k)})`;
 			const size = 2 + Math.round(k * 3);
-			g.fillRect(Math.round(c.x + 2 + s.wind * k * k * 1.6), Math.round(c.y - 3 - k * 24), size, size);
+			g.fillRect(Math.round(c.x + 2 + s.wind * k * k * 2.6), Math.round(c.y - 3 - k * 24), size, size);
 		}
 	}
 	g.drawImage(layer.town, 0, 0);
@@ -150,19 +150,23 @@ function draw(g, s, { running, time, still, slow }) {
 	for (const p of s.pops) drawNumber(g, p.n, p.x, Math.max(16, Math.round(p.y - (still ? 0 : (1.6 - p.left) * 10))), '#ffffff', 2);
 
 	if (!running) return;
-	// The wind: an arrow as long as it is strong.
-	const long = Math.abs(s.wind);
+	// The wind: how fast, and an arrow that is longer when it is stronger.
+	const mph = Math.abs(s.wind);
 	g.fillStyle = 'rgba(10, 8, 24, 0.6)';
-	g.fillRect(W / 2 - 44, 3, 88, 15);
+	g.fillRect(W / 2 - 50, 3, 100, 16);
 	g.fillStyle = '#ffffff';
 	g.font = '16px VT323, monospace';
 	g.textBaseline = 'middle';
 	g.textAlign = 'center';
-	if (long < 2) g.fillText('no wind', W / 2, 11);
+	if (!mph) g.fillText('no wind', W / 2, 11);
 	else {
+		// The number stays in the middle, the arrow is on the side the wind blows to.
 		const dir = Math.sign(s.wind);
-		g.fillRect(Math.round(W / 2 - long / 2), 10, long, 2);
-		for (let i = 0; i < 5; i++) g.fillRect(Math.round(W / 2 + dir * (long / 2 + 4 - i)), 11 - i, 1, i * 2);
+		const long = 6 + Math.round(mph * 0.5);
+		g.fillText(`${mph} mph`, W / 2 - dir * 12, 11);
+		const from = W / 2 + dir * 14;
+		g.fillRect(dir > 0 ? from : from - long, 10, long, 2);
+		for (let i = 0; i < 5; i++) g.fillRect(dir > 0 ? from + long + 3 - i : from - long - 4 + i, 11 - i, 1, i * 2);
 	}
 	g.textAlign = 'left';
 	if (aiming) {

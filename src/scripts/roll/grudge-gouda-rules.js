@@ -8,6 +8,7 @@ export const W = 320;
 export const H = 200;
 const GRAVITY = 110;
 const THROW = 2.15; // pixels per second for every point of power
+const PUSH = 1.7; // what 1 mph of wind does to a wheel, in pixels per second, every second
 const BLAST = 12;
 const BODY = 7; // a raccoon is a circle, more or less
 const STEP = 1 / 60;
@@ -16,7 +17,7 @@ const POINTS = [1000, 700, 500, 300];
 
 /*
 	The levels. off: how far off the rival's first throw is (points of power, and degrees); learns:
-	how much of that is left for the next one; wind: the strongest there is.
+	how much of that is left for the next one; wind: the strongest there is, in mph.
 */
 export const LEVEL = {
 	easy: { lives: 5, off: 17, learns: 0.86, wind: 10 },
@@ -65,6 +66,14 @@ function newTown(s) {
 	s.you = stand(s.houses[rand() < 0.5 ? 0 : 1]);
 	s.rival = stand(s.houses[s.houses.length - (rand() < 0.5 ? 1 : 2)]);
 	s.wind = Math.round((rand() * 2 - 1) * wind);
+	// Both can be hit, or the wind eases until they can. (Not even without wind: another town.)
+	while (solve(s, s.you, s.rival, 1).miss || solve(s, s.rival, s.you, -1).miss) {
+		if (!s.wind) {
+			s.town -= 1;
+			return newTown(s);
+		}
+		s.wind = Math.trunc(s.wind * 0.8);
+	}
 	s.gold = s.help.is('Luck') && rand() < 0.35;
 	s.throws = 0;
 	s.off = off * (1 - Math.min(0.45, (s.n - 1) * 0.07));
@@ -85,7 +94,7 @@ export function wheel(from, dir, angle, power) {
 }
 export function fly(s, w, dt) {
 	w.t += dt;
-	w.vx += s.wind * dt;
+	w.vx += s.wind * PUSH * dt;
 	w.vy += GRAVITY * dt;
 	w.x += w.vx * dt;
 	w.y += w.vy * dt;
