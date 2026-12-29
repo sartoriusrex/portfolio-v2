@@ -179,6 +179,7 @@ const EFFECTS = [
 	['itchy-sweater-vigil', 'Moth Season', 'moths and the firefly at 45%'],
 	['grudge-gouda-rooftops', 'Cheese Feud', 'cheese at 45%, you can steer yours with left and right, and your rival learns more slowly'],
 	['drowsy-cushion-parade', 'Sleeping Cats', 'the clock at 45%'],
+	['grumpy-henhouse-fizz', 'Rotten Eggs', 'weasels, foxes, badgers and the clock at 45%'],
 ];
 
 /**

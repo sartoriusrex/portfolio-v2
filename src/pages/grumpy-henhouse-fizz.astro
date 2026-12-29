@@ -1,0 +1,59 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="grumpy-henhouse-fizz"
+	description="Rotten Eggs: a grumpy hen, a farmyard full of hay, and eggs that burst into a cloud of stink."
+	about="Rotten Eggs: you are the hen. Press Start (or Enter), walk with the arrow keys (or W A S D), and lay an egg with Space. After two and a half seconds it bursts and stinks up, down, left and right. Then don't stand there: your own eggs get you, too. The stink blows hay away, but not tree stumps, and it sets off other eggs. Drive everybody out of the yard: weasels (100 points) wander about, foxes (200) follow you, and badgers (400) walk through hay. Two at once count double, three count triple. Under the hay are gifts: more eggs at a time, more stink, and boots. Under one bale is a hatch, which opens when nobody is left; the bale starts to shake. Go in, and you are in the next yard, with 500 points and 5 for every second left. When the clock runs out, one more fox comes every 10 seconds. Every yard has faster foes and a shorter clock than the one before, and they learn what an egg does. Pick a level first: easy (5 lives), medium (3), hard (3; get out of 3 yards to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="Rotten Eggs"
+		tagline="Lay an egg. Then run."
+		width={240}
+		height={224}
+		beside={164}
+		picture="a farmyard, seen from above, with tree stumps in rows and hay bales between them. A white hen walks through it, and weasels, foxes and badgers. At the top: how many of them are left, how many eggs you can lay, how far they stink, and the clock. Score, lives and yard are written below the game."
+		notes={{
+			easy: 'Five lives, and two slow visitors to begin with.',
+			medium: 'Three lives. Every yard has faster foes and a shorter clock.',
+			hard: 'Three lives, faster foes who know what an egg does. Get out of 3 yards to win.',
+			impossible: 'One life. After a minute, they all come for you, straight through the hay.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['yard', 'Yard', '1'],
+		]}
+		pads={[
+			{
+				label: 'Walk',
+				areas: "'. up .' 'left . right' '. down .'",
+				buttons: [
+					['up', '▲', 'Up'],
+					['left', '◀', 'Left'],
+					['right', '▶', 'Right'],
+					['down', '▼', 'Down'],
+				],
+			},
+			{
+				label: 'Eggs',
+				areas: "'fire fire' 'fire fire'",
+				buttons: [['fire', '🥚', 'Lay an egg']],
+			},
+		]}
+		empty="The yard is quiet. Too quiet."
+		back={{ href: '/dusty-cartridge-breath.html', text: 'Back to the console' }}
+		colors={{ main: '#a8d84a', light: '#fff0a8', dark: '#4a7a2c', deep: '#1c3018' }}
+	>
+		<Fragment slot="controls">
+			Walk: <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. Lay an egg: <kbd>Space</kbd>. Pause: <kbd>Esc</kbd>.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/grumpy-henhouse-fizz.js';
+</script>

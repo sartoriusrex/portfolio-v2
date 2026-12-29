@@ -3,6 +3,7 @@
 // (on). A new one needs a show below and the color of its label on the page.
 
 import { drawGrandma, drawMoth, drawSlipper, drawSweater } from './itchy-sweater-art.js';
+import { drawEgg, drawFoe, drawGrass, drawHay, drawHen, drawPost, drawStink } from './grumpy-henhouse-art.js';
 import { drawNumber } from './moonlit-larder-art.js';
 import { siteSoundOff } from '../site-sound.js';
 import { tone } from '../secrets/fx.js';
@@ -21,6 +22,19 @@ const SHOWS = {
 		drawMoth(g, 'pink', 110 - bounce(t * 0.4) * 80, 16 + bounce(t * 0.63 + 0.5) * 16, { flap: !flap });
 		const k = (t % 2.4) / 0.5; // a slipper now and then
 		if (k < 1) drawSlipper(g, 30 + k * 40, 100 - k * 76, { size: 2 - k, a: k * 5 });
+	},
+	'grumpy-henhouse-fizz'(t) {
+		for (let i = 0; i < 48; i++) drawGrass(g, (i % 8) * 16, Math.floor(i / 8) * 16, i + Math.floor(i / 8));
+		for (const [x, y] of [[1, 1], [3, 1], [5, 1], [7, 1], [1, 3], [3, 3], [5, 3], [7, 3], [1, 5], [3, 5], [5, 5], [7, 5]]) drawPost(g, x * 16, y * 16);
+		for (const [x, y] of [[0, 0], [5, 0], [6, 4], [7, 4], [0, 5], [4, 5]]) drawHay(g, x * 16, y * 16, x + y * 8);
+		// She lays one, runs, and it bursts.
+		const k = t % 4;
+		const step = Math.floor(t * 8) % 2;
+		if (k < 2.4) drawEgg(g, 56, 40, k / 2.4, Math.sin(t * 20) * k * 0.4);
+		else if (k < 3) for (const [x, y] of [[3, 2], [2, 2], [1, 2], [4, 2], [5, 2]]) drawStink(g, x * 16 + 8, y * 16 + 8, (3 - k) / 0.6, x + y);
+		drawHen(g, k < 1.4 ? 56 + k * 40 : 112, 39, { left: k > 2, step: k < 1.4 ? step : 0 });
+		if (k < 2.4) drawFoe(g, 'fox', -4 + k * 18, 40, { step });
+		else drawFoe(g, 'fox', 40, 40 - (k - 2.4) * 90, { left: step > 0 });
 	},
 	many(t) {
 		fill('#101030');

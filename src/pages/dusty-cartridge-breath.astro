@@ -7,6 +7,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 /** The label of each cartridge: its color, and the stripe on it. */
 const LABELS: Record<string, [string, string]> = {
 	'itchy-sweater-vigil': ['#a83a5a', '#ffb070'],
+	'grumpy-henhouse-fizz': ['#4a7a2c', '#fff0a8'],
 };
 const games = gamesOn('dusty-cartridge-breath').map((g) => ({ id: g.slug, title: g.title, href: `/${g.slug}.html`, label: LABELS[g.slug] ?? ['#666666', '#dddddd'] }));
 const duds = [
