@@ -17,6 +17,7 @@ for (let i = 0; i < 600; i++) {
 	const s = newRun(i % 2 ? 'hard' : 'impossible', { rand: seeded(i) });
 	assert.equal(s.houses.reduce((x, b) => (assert.equal(b.x, x), x + b.w), 0), W);
 	assert.ok(s.houses.every((b) => b.top > 60 && b.top < H - 5));
+	assert.ok(s.rival.x - s.you.x >= 105, 'not too close');
 	for (const who of [s.you, s.rival]) assert.ok(solid(s, who.x, who.y + 7) && !solid(s, who.x, who.y));
 	assert.equal(solve(s, s.you, s.rival, 1).miss, 0, `town ${i}: you can hit`);
 	assert.equal(solve(s, s.rival, s.you, -1).miss, 0, `town ${i}: so can the rival`);

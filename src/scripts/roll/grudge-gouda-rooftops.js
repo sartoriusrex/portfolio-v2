@@ -170,7 +170,7 @@ function draw(g, s, { running, time, still, slow }) {
 	}
 	g.textAlign = 'left';
 	if (aiming) {
-		// In the middle: nobody ever stands there.
+		// Down in the middle: below every roof somebody can stand on.
 		g.fillStyle = 'rgba(10, 8, 24, 0.6)';
 		g.fillRect(W / 2 - 66, H - 19, 132, 16);
 		g.fillStyle = '#ffe28a';

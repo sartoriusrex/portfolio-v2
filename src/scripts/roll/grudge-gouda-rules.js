@@ -11,6 +11,7 @@ const GRAVITY = 110;
 const speed = (/** @type {number} */ power) => 0.305 * power ** 1.5;
 const PUSH = 1.7; // what 1 mph of wind does to a wheel, in pixels per second, every second
 const BLAST = 12;
+const NEAREST = 105; // the rival is at least this far away
 const BODY = 7; // a raccoon is a circle, more or less
 const STEP = 1 / 60;
 /** For the 1st, 2nd, 3rd throw at the same rival, then for all others. */
@@ -65,7 +66,13 @@ function newTown(s) {
 	}
 	const stand = (/** @type {any} */ b) => ({ x: Math.round(b.x + b.w / 2), y: b.top - BODY });
 	s.you = stand(s.houses[rand() < 0.5 ? 0 : 1]);
-	s.rival = stand(s.houses[s.houses.length - (rand() < 0.5 ? 1 : 2)]);
+	// The rival: any roof that is far enough away, but not about where the last one stood.
+	const far = s.houses.filter((b) => b.x + b.w / 2 - s.you.x >= NEAREST);
+	const fresh = far.filter((b) => !s.rival || Math.abs(b.x + b.w / 2 - s.rival.x) > 45);
+	const list = fresh.length ? fresh : far;
+	const home = list[Math.floor(rand() * list.length)];
+	home.top = Math.round(limit(home.top + 18 - rand() * 60, 66, 172)); // a tower, or a shed
+	s.rival = stand(home);
 	s.wind = Math.round((rand() * 2 - 1) * wind);
 	// Both can be hit, or the wind eases until they can. (Not even without wind: another town.)
 	while (solve(s, s.you, s.rival, 1).miss || solve(s, s.rival, s.you, -1).miss) {
@@ -168,7 +175,9 @@ function throwIt(s) {
 }
 function rivalThrows(s, exact = false) {
 	const best = solve(s, s.rival, s.you, -1);
-	const off = exact ? 0 : s.off * (s.help.is('Sour Face') ? 1.6 : 1);
+	// A throw at somebody close goes less wrong: more of it, so that every place is as safe.
+	const close = (250 / (s.rival.x - s.you.x)) ** 0.67;
+	const off = exact ? 0 : s.off * close * (s.help.is('Sour Face') ? 1.6 : 1);
 	const wide = () => s.rand() + s.rand() - 1; // mostly a little
 	const w = wheel(s.rival, -1, limit(best.angle + wide() * off * 0.6, 10, 88), limit(best.power + wide() * off * 0.6, 10, 100));
 	s.wheels.push({ ...w, mine: false });
