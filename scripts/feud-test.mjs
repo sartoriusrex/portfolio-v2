@@ -1,7 +1,7 @@
 // Checks Cheese Feud: towns, throws, how far a bot gets on every level, and what helps.
 // Run: node scripts/feud-test.mjs
 import assert from 'node:assert/strict';
-import { H, newRun, press, setAim, solid, solve, update, W } from '../src/scripts/roll/grudge-gouda-rules.js';
+import { H, inRound, newRun, press, setAim, solid, solve, update, W } from '../src/scripts/roll/grudge-gouda-rules.js';
 import { NO_HELP } from '../src/scripts/roll/retro-rules.js';
 
 const seeded = (a) => () => {
@@ -58,6 +58,13 @@ for (const [who, skill, runs] of [['good', { off: 11, learns: 0.55, think: 4 }, 
 		if (level === 'impossible') assert.ok(all.every((s) => s.t < 80), 'nobody lasts much more than a minute on impossible');
 	}
 console.table(table);
+
+// Every round is harder than the one before, however far somebody gets.
+for (const level of ['easy', 'medium'])
+	for (let n = 1; n < 30; n++) {
+		const [a, b] = [inRound(level, n), inRound(level, n + 1)];
+		assert.ok(b.rival > a.rival && b.off < a.off && b.learns < a.learns && b.heal <= a.heal && b.wind >= a.wind && b.wind <= 34, `${level}, round ${n + 1}`);
+	}
 
 // Waiting doesn't help, either.
 const idle = play('impossible', 2, { think: 1e9, most: 90 });

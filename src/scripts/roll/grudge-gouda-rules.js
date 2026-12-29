@@ -26,13 +26,28 @@ const BONUS = [500, 300, 200, 100];
 /*
 	The levels. hp: yours; heal: what a won round gives back; rival: the rival's HP. off: how far off the rival's first throw is (in degrees and points of power, roughly); learns:
 	how much of that is left for the next one; wind: the strongest there is, in mph.
+	grows: what every round adds, without an end. aim: what is left of off and learns; hp: more for
+	the rival; heal: less for you; wind: more mph (never more than 34).
 */
 export const LEVEL = {
-	easy: { hp: 150, heal: 60, rival: 50, off: 42, learns: 0.93, wind: 10 },
-	medium: { hp: 120, heal: 50, rival: 60, off: 32, learns: 0.9, wind: 18 },
-	hard: { hp: 100, heal: 60, rival: 80, off: 16, learns: 0.82, wind: 26 },
-	impossible: { hp: 60, heal: 0, rival: 100, off: 6, learns: 0.5, wind: 34 },
+	easy: { hp: 150, heal: 60, rival: 50, off: 42, learns: 0.93, wind: 10, grows: { aim: 0.96, hp: 3, heal: 1, wind: 0.5 } },
+	medium: { hp: 120, heal: 50, rival: 60, off: 32, learns: 0.9, wind: 18, grows: { aim: 0.93, hp: 5, heal: 2, wind: 1 } },
+	hard: { hp: 100, heal: 60, rival: 80, off: 16, learns: 0.82, wind: 26, grows: { aim: 0.94, hp: 0, heal: 0, wind: 0 } },
+	impossible: { hp: 60, heal: 0, rival: 100, off: 6, learns: 0.5, wind: 34, grows: { aim: 0.94, hp: 0, heal: 0, wind: 0 } },
 };
+/** The level as it is in round n. */
+export function inRound(level, n) {
+	const { hp, heal, rival, off, learns, wind, grows } = LEVEL[level];
+	const k = n - 1;
+	return {
+		hp,
+		heal: Math.max(10, heal - grows.heal * k) * Number(heal > 0),
+		rival: rival + grows.hp * k,
+		off: Math.max(3, off * grows.aim ** k),
+		learns: Math.max(0.5, learns * (1 - (1 - grows.aim) / 4) ** k),
+		wind: Math.min(34, wind + grows.wind * k),
+	};
+}
 export const WIN_ROUND = 5; // knocking out this rival on hard wins
 
 /**
@@ -48,7 +63,7 @@ export function newRun(level, { rand = Math.random, help = NO_HELP, tell = () =>
 		t: 0, n: 1, beaten: 0, score: 0, hp, most: LEVEL[level].hp, foe: 0, foeMost: LEVEL[level].rival, extraGiven: false,
 		houses: [], holes: [], you: null, rival: null, wind: 0, gold: false,
 		angle: 50, power: 55, hold: {}, wheels: [], crumbs: [], phase: 'aim', wait: 0, next: '', loser: '',
-		throws: 0, off: 0, batted: false, town: 0,
+		throws: 0, off: 0, learns: 1, batted: false, town: 0,
 		state: 'running', won: false,
 	};
 	newTown(s);
@@ -59,13 +74,13 @@ export const doomed = (s) => s.level === 'impossible' && s.t >= DOOM_AT;
 
 function newTown(s) {
 	const { rand } = s;
-	const { off, wind, rival } = LEVEL[s.level];
+	const { off, wind, rival, learns } = inRound(s.level, s.n);
 	s.town += 1;
 	s.houses = [];
 	s.holes = [];
 	s.wheels = [];
 	s.crumbs = [];
-	s.foe = rival;
+	s.foe = s.foeMost = rival;
 	const hill = rand() * 6.3; // towns go up and down
 	for (let x = 0; x < W; ) {
 		let w = 28 + Math.floor(rand() * 14);
@@ -94,7 +109,8 @@ function newTown(s) {
 	}
 	s.gold = s.help.is('Luck') && rand() < 0.35;
 	s.throws = 0;
-	s.off = off * (1 - Math.min(0.45, (s.n - 1) * 0.07));
+	s.off = off;
+	s.learns = learns;
 	s.batted = false;
 	s.phase = 'aim';
 }
@@ -192,7 +208,7 @@ function rivalThrows(s, exact = false) {
 	const wide = () => s.rand() + s.rand() - 1; // mostly a little
 	const w = wheel(s.rival, -1, limit(best.angle + wide() * off * 0.6, 10, 88), limit(best.power + wide() * off * 0.6, 10, 100));
 	s.wheels.push({ ...w, mine: false });
-	s.off *= LEVEL[s.level].learns + (s.help.slow() < 1 ? 0.12 : 0);
+	s.off *= s.learns + (s.help.slow() < 1 ? 0.12 : 0);
 	s.phase = 'fly';
 	s.tell('rivalThrow');
 }
@@ -335,8 +351,8 @@ function go(s) {
 		return s.tell('turn');
 	}
 	if (next === 'round' && !(s.level === 'hard' && s.n === WIN_ROUND)) {
+		s.hp = Math.min(Math.max(s.hp, s.most), s.hp + inRound(s.level, s.n).heal);
 		s.n += 1;
-		s.hp = Math.min(Math.max(s.hp, s.most), s.hp + LEVEL[s.level].heal);
 		newTown(s);
 		return s.tell('cleared');
 	}

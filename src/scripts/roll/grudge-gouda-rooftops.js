@@ -56,7 +56,7 @@ function tell(what, x, s) {
 	if (what === 'missed') return Math.abs(x.by) < 3 ? 'So close.' : `${Math.abs(x.by)} too ${x.by < 0 ? 'short' : 'far'}.`;
 	if (what === 'turn') return `Your turn. You have ${s.hp} HP, your rival ${s.foe}.`;
 	if (what === 'caught') return x.own ? 'You knocked yourself out.' : 'You are out. Cheese everywhere.';
-	if (what === 'cleared') return `Round ${s.n}. You have ${s.hp} HP. ${wind(s)} Your turn.`;
+	if (what === 'cleared') return `Round ${s.n}. You have ${s.hp} HP, your new rival ${s.foe}. ${wind(s)} Your turn.`;
 	if (what === 'life') return '10,000 points: all your HP is back!';
 	if (what === 'bat') return 'The Golden Paddle bats the cheese away. Once per round.';
 	if (what === 'bounce') return 'It bounces off. Nothing can hurt you.';
@@ -91,13 +91,16 @@ function town(s) {
 	for (const o of s.holes) for (let y = -o.r; y <= o.r; y++) for (let x = -o.r; x <= o.r; x++) if (x * x + y * y < o.r * o.r) g.fillRect(Math.round(o.x) + x, Math.round(o.y) + y, 1, 1);
 }
 
-/** Under the feet, where no cheese comes from. */
-function drawHP(g, who, part) {
-	const [x, y] = [Math.round(who.x) - 11, Math.round(who.y) + 9];
+/** Under the feet, where no cheese comes from. The more HP somebody can have, the longer. */
+function drawHP(g, who, hp, most) {
+	const part = hp / most;
+	const long = Math.max(14, Math.min(44, Math.round(most / 5)));
+	const x = Math.max(1, Math.min(W - long - 3, Math.round(who.x - long / 2) - 1));
+	const y = Math.round(who.y) + 9;
 	g.fillStyle = '#14101c';
-	g.fillRect(x, y, 22, 4);
+	g.fillRect(x, y, long + 2, 4);
 	g.fillStyle = part > 0.5 ? '#6ae06a' : part > 0.25 ? '#ffc83a' : '#ff5a4a';
-	g.fillRect(x + 1, y + 1, Math.max(1, Math.round(20 * part)), 2);
+	g.fillRect(x + 1, y + 1, Math.max(1, Math.round(long * part)), 2);
 }
 
 /** @param {CanvasRenderingContext2D} g */
@@ -145,8 +148,8 @@ function draw(g, s, { running, time, still, slow }) {
 	drawRaccoon(g, rival.x, rival.y - (cheers && s.loser === 'you' ? 3 : 0), { ...rival, left: true, scarf: '#3f8cff', gold: s.gold, up: s.loser === 'you' });
 
 	if (running) {
-		if (s.loser !== 'you') drawHP(g, s.you, s.hp / s.most);
-		if (s.loser !== 'rival') drawHP(g, s.rival, s.foe / s.foeMost);
+		if (s.loser !== 'you') drawHP(g, s.you, s.hp, s.most);
+		if (s.loser !== 'rival') drawHP(g, s.rival, s.foe, s.foeMost);
 	}
 	for (const c of s.crumbs) {
 		g.fillStyle = c.mine ? '#ffd84a' : '#f0e2b0';
