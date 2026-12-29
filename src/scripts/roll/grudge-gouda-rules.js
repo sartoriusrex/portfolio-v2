@@ -7,7 +7,8 @@ import { addPoints, DOOM_AT, loseLife, NO_HELP } from './retro-rules.js';
 export const W = 320;
 export const H = 200;
 const GRAVITY = 110;
-const THROW = 2.15; // pixels per second for every point of power
+/** Pixels per second. A curve, so that a few points of power are easy to see where it matters (55 to 80). */
+const speed = (/** @type {number} */ power) => 0.305 * power ** 1.5;
 const PUSH = 1.7; // what 1 mph of wind does to a wheel, in pixels per second, every second
 const BLAST = 12;
 const BODY = 7; // a raccoon is a circle, more or less
@@ -16,7 +17,7 @@ const STEP = 1 / 60;
 const POINTS = [1000, 700, 500, 300];
 
 /*
-	The levels. off: how far off the rival's first throw is (points of power, and degrees); learns:
+	The levels. off: how far off the rival's first throw is (in degrees and points of power, roughly); learns:
 	how much of that is left for the next one; wind: the strongest there is, in mph.
 */
 export const LEVEL = {
@@ -90,7 +91,7 @@ export function solid(s, x, y) {
 /** A wheel as it leaves a paw. dir: 1 to the right, -1 to the left. */
 export function wheel(from, dir, angle, power) {
 	const a = (angle * Math.PI) / 180;
-	return { x: from.x + dir * 4, y: from.y - 10, vx: Math.cos(a) * power * THROW * dir, vy: -Math.sin(a) * power * THROW, t: 0 };
+	return { x: from.x + dir * 4, y: from.y - 10, vx: Math.cos(a) * speed(power) * dir, vy: -Math.sin(a) * speed(power), t: 0 };
 }
 export function fly(s, w, dt) {
 	w.t += dt;
@@ -118,7 +119,7 @@ export function solve(s, from, to, dir) {
 	const start = Math.floor(s.rand() * 8);
 	for (let i = 0; i < 8; i++) {
 		const angle = 38 + ((i + start) % 8) * 5;
-		for (let power = 30; power <= 100; power += 1.5) {
+		for (let power = 30; power <= 100; power += 0.75) {
 			const { miss } = tryOut(s, from, to, dir, angle, power);
 			if (miss < best.miss) best = { miss, angle, power };
 			if (!miss) return best;
@@ -169,7 +170,7 @@ function rivalThrows(s, exact = false) {
 	const best = solve(s, s.rival, s.you, -1);
 	const off = exact ? 0 : s.off * (s.help.is('Sour Face') ? 1.6 : 1);
 	const wide = () => s.rand() + s.rand() - 1; // mostly a little
-	const w = wheel(s.rival, -1, limit(best.angle + wide() * off * 0.6, 10, 88), limit(best.power + wide() * off, 10, 100));
+	const w = wheel(s.rival, -1, limit(best.angle + wide() * off * 0.6, 10, 88), limit(best.power + wide() * off * 0.6, 10, 100));
 	s.wheels.push({ ...w, mine: false });
 	s.off *= LEVEL[s.level].learns + (s.help.slow() < 1 ? 0.12 : 0);
 	s.phase = 'fly';

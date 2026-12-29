@@ -67,7 +67,7 @@ assert.ok(safe.lives === 3, 'safe');
 // Somebody who never throws: the rival waits, too, so make them throw into their own roof.
 const bad = (o) => {
 	const s = newRun('impossible', { rand: seeded(2), ...o }); // the wind blows away from you: your own cheese doesn't come back
-	for (; s.state === 'running' && s.t < 59; update(s, 1 / 60)) if (s.phase === 'aim') (setAim(s, 60, 25), press(s, 'fire'));
+	for (; s.state === 'running' && s.t < 59; update(s, 1 / 60)) if (s.phase === 'aim') (setAim(s, 60, 40), press(s, 'fire'));
 	return s;
 };
 for (const buff of ['Toughness', 'Good Health', 'Big Burp']) {
