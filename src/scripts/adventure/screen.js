@@ -425,7 +425,7 @@ export function openAdventure({ onClose } = {}) {
 			const open = errands(g);
 			const beaten = Object.entries(BOSSES).filter(([k]) => g.bosses[k]);
 			return [heading('Journal'), el('p', {}, `The black dragon lives on the tallest peak of the Devil’s Horns. To get up there you need two keys (you have ${keys(g)}) and at least three finished quests. The more you have done, the better your chances: so far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`),
-				el('h3', {}, 'Open quests'), open.length ? el('ul', {}, open.map((q) => el('li', {}, el('strong', {}, `${q.name}.`), ` ${q.next}`))) : el('p', { cls: 'dim' }, 'None right now. Ask around in taverns, or look at a notice board.'),
+				el('h3', {}, 'Open quests'), open.length ? el('ul', {}, open.map((q) => el('li', {}, el('strong', {}, `${q.name}.`), ` ${q.next}`, q.time && el('span', { cls: q.urgent ? 'bad' : 'dim' }, ` ${q.time}`)))) : el('p', { cls: 'dim' }, 'None right now. Ask around in taverns, or look at a notice board.'),
 				quests.length > 0 && el('h3', {}, 'Finished quests'), quests.length > 0 && el('ul', {}, quests.map(([k, n]) => line(k, n, g.quests[k]))),
 				beaten.length > 0 && el('h3', {}, 'Beaten'), beaten.length > 0 && el('ul', {}, beaten.map(([k, n]) => line(k, n, 'done'))),
 				el('h3', {}, 'Clues'), g.clues.length ? el('ul', {}, g.clues.map((c) => el('li', {}, c.text))) : el('p', { cls: 'dim' }, 'None yet. People talk in taverns and carriages.'), choices(back)];

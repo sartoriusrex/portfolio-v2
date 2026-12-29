@@ -26,6 +26,7 @@
 
 import { act, actions, die, figures, matesOf, newHero, now, random, startBattle, ODD } from './combat.js';
 import { AMBUSHES, ARMOR, bonus, CLASSES, FIGHTS, FOES, GEAR, ITEMS, WEAPONS } from './rules.js';
+import { CLOCKS, late, share, start, tick, verdict } from './clocks.js';
 import { bury, stoneNear, whereabouts } from './graves.js';
 import { placeById, PLACES, ROADS } from './world.js';
 
@@ -219,7 +220,28 @@ function grow(g, t) {
 	}
 	note(g, `${t} You ${several(g) ? 'all ' : ''}feel stronger (level ${g.hero.level}).`, 'big');
 }
-export const begin = (g, quest) => void (g.quests[quest] ??= 'open');
+/** Starts a quest, and its clock (clocks.js). */
+export function begin(g, quest) {
+	if (g.quests[quest]) return;
+	g.quests[quest] = 'open';
+	if (CLOCKS[quest]) start(g, quest);
+}
+/** The gold for a quest: more for whoever was fast, less for whoever was slow, nothing if it is too late. @returns {number} how much it was */
+export function reward(g, quest, base) {
+	const part = share(g, quest);
+	const n = Math.round((base * part) / 5) * 5;
+	note(g, [part && CLOCKS[quest].from, verdict(part)].filter(Boolean).join(' '), part >= 1 ? 'good' : 'bad');
+	if (n) gold(g, n);
+	return n;
+}
+/** It is too late for this quest: no gold, no level. Three others are always left, so nobody gets stuck. */
+export function lose(g, quest) {
+	g.quests[quest] = 'lost';
+	note(g, `Too late: ${QUESTS[quest]}. No reward.`, 'bad');
+}
+export const over = (g, quest) => ['done', 'lost'].includes(g.quests[quest]);
+/** Lost, or it will be as soon as somebody looks. */
+export const missed = (g, quest) => g.quests[quest] === 'lost' || (g.quests[quest] === 'open' && late(g, quest));
 export function clue(g, id, text) {
 	if (g.clues.some((c) => c.id === id)) return;
 	g.clues.push({ id, text });
@@ -230,6 +252,9 @@ export function clue(g, id, text) {
 
 export const night = (g) => g.hour >= 21 || g.hour < 6;
 export function pass(g, hours) {
+	for (const t of tick(g, () => move(g, hours))) note(g, t, 'bad');
+}
+function move(g, hours) {
 	g.hour += hours;
 	while (g.hour >= 24) {
 		g.hour -= 24;
@@ -566,6 +591,9 @@ function fightOn(g, n, more) {
 	if (['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'trumpmaga', 'predator'].includes(fight)) {
 		g.bosses[fight.startsWith('trump') ? 'trump' : fight] = true;
 		grow(g, `${b.them[0].name} is beaten.`);
+		const { bounty, from } = FIGHTS[fight];
+		note(g, from, 'good');
+		gold(g, Math.round(((bounty + g.hero.level * 20) * size(g) * sweet) / 5) * 5);
 		if (bard(g)) give(g, 'corn');
 	} else if (fight !== 'dragon') {
 		const f = FIGHTS[fight] ?? AMBUSHES.find((x) => x.id === fight);

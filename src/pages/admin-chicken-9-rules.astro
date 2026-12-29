@@ -3,6 +3,7 @@
 // odds of dying, measured by playing the fights in this browser.
 import Keep from '../components/Keep.astro';
 import { figures, newHero } from '../lib/adventure/combat.js';
+import { CLOCKS } from '../lib/adventure/clocks.js';
 import { AMBUSHES, ARMOR, bossRisk, CLASSES, dragonRisk, FIGHTS, FOES, GEAR, ICE, ITEMS, MATES, PHONE, SODA_FIGHT, SPELLS, STATS, WEAPONS } from '../lib/adventure/rules.js';
 
 const d = ([n, s]: number[]) => `${n}d${s}`;
@@ -130,6 +131,17 @@ const fights = [
 			<h2>Skills and spells</h2>
 			<ul>{Object.values(SPELLS).map((s) => <li><b>{s.name}</b> ({s.mana} magic): {s.note}</li>)}</ul>
 			<p>Ice can be: {Object.values(ICE).join('; ')}.</p>
+
+			<h2>Time and rewards</h2>
+			<p>
+				The gold for a quest depends on how long it took since it began: 25% extra at first, then less and less, down to 40%. Where somebody is in danger, there is nothing left to win in the end, and the quest is lost
+				(Bill is part of “Mikey’s friends”, which can still be finished without him, for no gold). The clock stops when the hero arrives. Parcels: 25% extra if early, half if late, nothing if much too late.
+			</p>
+			<table>
+				<thead><tr><th>Quest</th><th>25% extra</th><th>Down to 40%</th><th>Too late</th></tr></thead>
+				<tbody>{Object.entries(CLOCKS).map(([id, c]) => <tr><td>{id}</td><td>{c.quick} hours</td><td>{c.slow} hours</td><td>{c.late ? `${c.late} hours` : 'never'}</td></tr>)}</tbody>
+			</table>
+			<p>Bosses pay, too (plus 20 gold per level): {Object.entries(FIGHTS).filter(([, f]) => 'bounty' in f).map(([id, f]) => `${id} ${(f as { bounty: number }).bounty}`).join(', ')}.</p>
 
 			<h2>Items and prizes</h2>
 			<ul>{[...Object.values(ITEMS), ...Object.values(GEAR)].map((i: any) => <li><b>{i.name}</b>{i.price ? ` (${i.price} gold)` : ''}: {i.note}</li>)}</ul>

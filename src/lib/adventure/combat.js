@@ -100,7 +100,7 @@ function fighter(h, id, player) {
 	const cola = soda === 'Olde Cola';
 	return {
 		id, name: h.name, side: 'us', player, cls: h.cls, hp: Math.min(h.hp, f.maxHp), maxHp: f.maxHp, mp: Math.min(h.mp, f.maxMp), maxMp: f.maxMp, ac: f.ac, hit: f.hit + (soda === 'Pep' ? 2 : cola ? -2 : 0), plus: f.plus, dice: f.dice,
-		main: f.main, dex: bonus(f.stats.dexterity), takes: f.takes * (soda === 'Toughness' ? 0.85 : 1), burn: f.burn, speed: f.speed, spells: [...h.spells], gear: [...h.gear], bursts: h.paddle ? 0 : (WEAPONS[h.weapon.id].bursts ?? 0), weapon: h.paddle ? ITEMS.paddle.name : WEAPONS[h.weapon.id].name, paddle: Boolean(h.paddle), weak: h.low ? 0.6 : 1, used: [], state: {}, ...(soda && { soda, boost: soda === 'Big Gulp' ? 1.15 : cola ? 0.85 : 1 }),
+		main: f.main, dex: bonus(f.stats.dexterity), takes: f.takes * (soda === 'Toughness' ? 0.85 : 1), burn: f.burn, speed: f.speed, spells: [...h.spells], gear: [...h.gear], bursts: h.paddle ? 0 : (WEAPONS[h.weapon.id].bursts ?? 0), spread: h.paddle ? 0 : (WEAPONS[h.weapon.id].spread ?? 0), weapon: h.paddle ? ITEMS.paddle.name : WEAPONS[h.weapon.id].name, paddle: Boolean(h.paddle), weak: h.low ? 0.6 : 1, used: [], state: {}, ...(soda && { soda, boost: soda === 'Big Gulp' ? 1.15 : cola ? 0.85 : 1 }),
 	};
 }
 /** k: how strong. More of it goes into the punches than into the health, so fights stay short. size: how many players. From three on there is more to hit, and one or two enemies hit more often instead of only harder. */
@@ -301,6 +301,26 @@ function strike(b, x, target, { extra = null, label = '', undead = false } = {})
 	hurt(b, target, Math.max(1, n * x.weak), { from: `${doing}: ${r.crit ? 'CRITICAL HIT, ' : 'a hit,'}` });
 }
 
+/** The number an enemy has to roll to duck: harder for them, the better you hit. */
+const duck = (x) => 5 + x.hit;
+/** The Boomstick: no roll to hit. It hits the target and whoever stands next to it, up to x.spread, and the damage is divided evenly. Each of them rolls d20 + speed, and takes half of its part if it ducks. */
+function blast(b, x, target) {
+	const foes = alive(b.them);
+	const hit = [target, ...foes.filter((t) => t !== target)].slice(0, x.spread);
+	// What makes a hit easier for others makes ducking harder here: two dice, and the lower one counts.
+	const caught = Boolean(x.state.inspired || (x.gear.includes('cloak') && !x.state.struck));
+	x.state.struck = true;
+	const all = Math.max(hit.length, Math.round((roll(b, x.dice) + x.plus) * (x.boost ?? 1) * x.weak));
+	const part = all / hit.length;
+	say(b, `The ${x.weapon} goes off: ${all} damage${hit.length > 1 ? `, divided between ${hit.length} enemies` : ''}. ${hit.length > 1 ? 'Each of them has' : `${target.name} has`} to roll ${duck(x)} to duck.`);
+	for (const t of hit) {
+		const d = caught ? Math.min(die(b, 20), die(b, 20)) : die(b, 20);
+		const plus = bonus(FOES[t.kind].speed);
+		const ducks = d + plus >= duck(x);
+		hurt(b, t, ducks ? part / 2 : part, { from: `${t.name} rolls ${d}${plus < 0 ? '' : '+'}${plus} and ${ducks ? 'ducks: half,' : 'gets hit:'}` });
+	}
+}
+
 /** The dragon has to fight on the ground: easier to hit. */
 function land(b, x) {
 	if (!x.state.air) return;
@@ -327,7 +347,7 @@ function laser(b, x) {
 export function actions(b) {
 	const you = now(b);
 	/** @type {ReturnType<typeof actions>} */
-	const list = [{ id: 'attack', label: `Attack with ${you.weapon}`, note: `${dice(you.dice, you.plus)}${you.paddle ? ', twice as hard' : ''}`, aim: true }];
+	const list = [{ id: 'attack', label: `Attack with ${you.weapon}`, note: `${dice(you.dice, you.plus)}${you.paddle ? ', twice as hard' : ''}${you.spread ? `, divided between up to ${you.spread} enemies. Each one rolls ${duck(you)} to duck` : ''}`, aim: true }];
 	for (const s of you.spells) {
 		const q = SPELLS[s];
 		const off = b.brawl && s !== 'voice' ? 'fists only' : you.mp < q.mana ? 'not enough magic' : q.once && you.used.includes(s) ? 'used' : undefined;
@@ -359,7 +379,8 @@ export function act(b, a) {
 	you.state.guard = false;
 	const [what, id] = a.id.split(':');
 	if (what === 'attack') {
-		strike(b, you, target);
+		if (you.spread) blast(b, you, target);
+		else strike(b, you, target);
 		sidekicks(b, you);
 	} else if (what === 'spell') cast(b, you, id, target, a.kind);
 	else if (what === 'item') use(b, you, id, target, a.kind);
@@ -373,7 +394,7 @@ export function act(b, a) {
 		if (target.hp > 0) {
 			const big = FOES[target.kind].dragon;
 			if (!big) target.state.stun = (target.state.stun ?? 0) + 1;
-			say(b, big ? '“Ow,” says the dragon. She’s more offended than anything else.' : `${target.name} sees little birds. The phone doesn’t have a scratch.`, big ? undefined : 'good');
+			say(b, big ? '“Ow,” says the dragon. She’s more offended than anything else.' : `${target.name} sees little birds, and loses a turn. The phone doesn’t have a scratch.`, big ? undefined : 'good');
 		}
 	} else if (what === 'jump' && b.them[0].state.air) {
 		const d = die(b, 20);
@@ -556,7 +577,7 @@ function finish(b) {
 	}
 	if (!alive(players(b)).length) b.over = 'lost';
 	else if (!alive(b.them).length) b.over = 'won';
-	if (b.over === 'won' && b.finisher) say(b, '“FINISH THEM!” says the voice. You have no idea how, so you bend down and give one of them a little teddy bear. “FRIENDSHIP,” says the voice, a little disappointed. “Friendship?”', 'big');
+	if (b.over === 'won' && b.finisher) say(b, '“FINISH THEM!” says the voice. You have no idea how, so you bend down and give one of them a little teddy bear. “That’s not what I meant,” says the voice, a little disappointed.', 'big');
 }
 
 /** What the Goat does to them. turns: for how long, bosses: them, too (they shake it off sooner). */
@@ -583,7 +604,7 @@ function goatTurn(b, x) {
 		return;
 	}
 	const id = pick(b, Object.keys(PRANKS).filter((p) => !target.state[p]));
-	if (!id || random(b) < 0.2) return say(b, 'The Goat has found something to eat. He’ll be right with you.', 'dim');
+	if (!id || random(b) < 0.2) return say(b, 'The Goat has found something to eat. He does nothing this turn.', 'dim');
 	const p = PRANKS[id];
 	target.state[id] = m.boss ? p.bosses : p.turns;
 	if (id === 'sick') target.state.venom = x.venom;

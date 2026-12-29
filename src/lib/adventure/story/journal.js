@@ -1,5 +1,6 @@
 // What the journal lists as open: every quest you have started, with what to do
 // next and where, and the parcel you are carrying. Both screens use it.
+import { late, parcelTime, pressure } from '../clocks.js';
 import { QUESTS } from '../game.js';
 import { placeById } from '../world.js';
 import { PARCELS } from './jobs.js';
@@ -17,7 +18,7 @@ export const NEXT = {
 	},
 	wedding: () => 'Prince Mastro is waiting for you at Bodhi Beach.',
 	gang: (g) => {
-		const left = [!g.flags.dusty && 'Dusty is at his girlfriend’s house in Shermer.', !g.flags.luke && 'Luke is at the library in Bayside.', !g.flags.bill && 'Bill took the short way through the forest. Ask at the Double Deuce, or in Hemingway.'].filter(Boolean);
+		const left = [!g.flags.dusty && 'Dusty is at his girlfriend’s house in Shermer.', !g.flags.luke && 'Luke is at the library in Bayside.', !g.flags.bill && (late(g, 'bill') ? 'Hunters have found Bill. Ask Mikey about him.' : 'Bill is lost in the East Forest, and he’s hurt. Ask about him at the Double Deuce, or in Hemingway.')].filter(Boolean);
 		return left.join(' ') || 'All three are on their way home. Look in on Mikey in Shermer.';
 	},
 	willy: (g) => (g.flags.willyIn ? 'The way down is under the restaurant in Goondock Cove.' : 'Talk to the children in the attic in Goondock Cove.'),
@@ -28,9 +29,19 @@ export const NEXT = {
 	road: () => 'Help Furiosa get the five across the desert. Her wagon is in Bartertown.',
 };
 
-/** @returns {{ name: string, next: string }[]} */
+/** What is left to do when it is too late (clocks.js). A quest with a "late" needs one. */
+export const LATE = {
+	fire: 'The old town of Port Nakatomi has burned down. Go and see what’s left of it.',
+	boys: 'Ask the brothers in the comic book store in Santa Casper what has happened.',
+	trees: 'The old wood is gone. Ask about it at the Lumberjack Inn in Endor Hollow.',
+	road: 'Furiosa has left. Look for her wagon in Bartertown.',
+};
+
+/** What is urgent comes first. time: how much is left of the time and of the reward. @returns {{ name: string, next: string, time: string, urgent: boolean }[]} */
 export function errands(g) {
-	const list = Object.keys(QUESTS).filter((k) => g.quests[k] === 'open').map((k) => ({ name: QUESTS[k], next: NEXT[k](g) }));
-	if (g.parcel) list.unshift({ name: 'A delivery', next: `You’re carrying ${PARCELS[g.parcel.what][0]}. Bring it to ${placeById[g.parcel.to].name} for ${g.parcel.pay} gold.` });
+	// Bill's clock runs inside another quest, and is the one that matters there.
+	const clock = (k) => (k === 'gang' && pressure(g, 'bill').urgent ? pressure(g, 'bill') : pressure(g, k));
+	const list = Object.keys(QUESTS).filter((k) => g.quests[k] === 'open').map((k) => ({ name: QUESTS[k], next: (late(g, k) && LATE[k]) || NEXT[k](g), ...clock(k) })).sort((a, b) => Number(b.urgent) - Number(a.urgent));
+	if (g.parcel) list.unshift({ name: 'A delivery', next: `You’re carrying ${PARCELS[g.parcel.what][0]}. Bring it to ${placeById[g.parcel.to].name} for ${g.parcel.pay} gold.`, time: parcelTime(g), urgent: false });
 	return list;
 }

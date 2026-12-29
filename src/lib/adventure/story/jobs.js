@@ -3,10 +3,16 @@
 // is ever stuck without money. Also the way down into the Black Dwarves' mine
 // and the climb up Crom's Peak.
 import { distances, give, gold, health, hurt, is, mate, night, note, pass, pick, rest, scene, size } from '../game.js';
+import { hours, parcelShare } from '../clocks.js';
 import { random } from '../combat.js';
 import { AMBUSHES } from '../rules.js';
 import { placeById } from '../world.js';
 
+/** Hours until a parcel is due, and until when it is early. Early needs a horse or a carriage, if it is far. */
+const withNights = (h) => h + 9 * Math.floor(h / 10);
+const early = (km) => Math.max(8, Math.round(withNights(km / 9) * 1.15 + 3));
+const due = (km) => Math.round(withNights(km / 4.5) * 1.3 + 12);
+const days = (h) => (h < 36 ? `${h} hours` : `${Math.round(h / 24)} days`);
 const pay = (g, base) => Math.round((base * size(g) * (1 + g.hero.level * 0.12)) / 5) * 5;
 const name = (g) => mate(g).name;
 
@@ -17,19 +23,19 @@ const name = (g) => mate(g).name;
  */
 export const JOBS = {
 	ghosts: { ad: 'SOMETHING STRANGE IN MY NEIGHBORHOOD. Who am I going to call? Apply within.', pay: 70, hours: 4, text: 'It’s the hotel’s cold buffet, and it’s floating. Right behind it floats something round and green that’s eating its way through, plate by plate, and everything that goes in at the top falls right back out at the bottom.\n\n“He was a guest,” whispers the manager. “He never checked out.”', options: [
-		['Cross the streams', ['intelligence', 13], 'You have two lamps, a mirror and a bad feeling. People have told you never, ever to cross the light, so you cross the light.\n\nThere’s a bang, then a smell, and then a very clean room. “I feel so FUNKY,” says your companion, who’s covered in it.', 'It goes through you. Not past you, THROUGH you. You’re going to be tasting cold ham for a week.'],
-		['Offer him a room with breakfast', ['charm', 13], 'He thinks it over and holds up three fingers, and you settle on two breakfasts. He’s still there today, and he pays in advance, so he’s actually the best guest they’ve got.', 'He takes the offer as an insult, and then he takes the insult as an appetizer.'],
+		['Catch it between two beams of light', ['intelligence', 13], 'You have two lamps, a mirror and a bad feeling. People have told you never, ever to cross the light, so you cross the light.\n\nThere’s a bang, then a smell, and then a very clean room. “I feel so FUNKY,” says your companion, who’s covered in it.', 'It goes through you. Not past you, THROUGH you. You’re going to be tasting cold ham for a week.'],
+		['Offer him a room with breakfast', ['charm', 13], 'He thinks it over and holds up three fingers, and you settle on two breakfasts. He’s still there today, and he pays in advance, so he’s actually the best guest they’ve got.', 'He takes the offer as an insult, and then he takes a bite out of you.'],
 	] },
-	cage: { ad: 'WANTED: somebody to guard my wicker man until Friday. Not the bees.', pay: 55, hours: 8, hurts: 40, text: 'It’s a man made out of wicker, as tall as a house, with a door in his stomach. The villagers couldn’t be friendlier. They’d just like to know if you happen to be unmarried, by any chance, and they’ve already baked something with your name on it.', options: [
+	cage: { ad: 'WANTED: somebody to guard our wicker man until Friday. Unmarried, if possible.', pay: 55, hours: 8, hurts: 40, text: 'It’s a man made out of wicker, as tall as a house, with a door in his stomach. The villagers couldn’t be friendlier. They’d just like to know if you happen to be unmarried, by any chance, and they’ve already baked something with your name on it.', options: [
 		['Guard it from the OUTSIDE', null, 'They invite you in eleven times. It’s so much warmer in there, they say. It’s going to be MUCH warmer.\n\nYou stay right where you are. On Friday they pay you, a little disappointed, and burn the salad instead.'],
-		['Go in for a minute. It’s raining', ['strength', 14], 'You hear the bolt. You hear the singing. And then they hear you, coming out through the left leg.\n\nThey pay you in full, on the understanding that you’ll never talk about it.', 'You get out. The bees get in.'],
+		['Go in for a minute. It’s raining', ['strength', 14], 'You hear the bolt. You hear the singing. And then they hear you, coming out through the left leg.\n\nThey pay you in full, on the understanding that you’ll never talk about it.', 'You get out in the end. But they’d put a beehive in there with you, for good luck, and the bees come along.'],
 	] },
 	dance: { ad: 'Town has forbidden DANCING. Barn, midnight. Bring shoes.', pay: 60, hours: 5, hurts: 20, text: 'Forty teenagers are standing around in a barn, in a circle, staring at the floor, while the reverend is outside in the dark writing down names.\n\n“From the oldest of times,” says the boy in the middle, “people danced.” Then he looks at you. “Somebody has to go first.”', options: [
 		['Go first', ['dexterity', 12], 'You kick off your Sunday shoes, and after that it all gets a bit blurry. There was a tractor, there was glitter, and at some point the reverend himself was in the middle of the circle, and he was better than all of you.', 'You go first, and then you go through the floor. But they’re laughing now, and somebody is laughing with one foot, and then with both.'],
-		['Talk to the reverend', ['charm', 14], '“There is a time to every purpose,” you say. “A time to mourn. And a time to dance.” It’s right there in his own book, so he looks it up. He’d always turned the page at that part.', 'He shows you HIS list. You’re on it.'],
+		['Talk to the reverend', ['charm', 14], '“There is a time to every purpose,” you say. “A time to mourn. And a time to dance.” It’s right there in his own book, so he looks it up. He’d always turned the page at that part.', 'The reverend shows you his list, with the names of everybody who’s going to be punished. You’re at the top of it.'],
 	] },
-	gum: { ad: 'I HAVE COME HERE TO CHEW GUM AND CATCH THIEVES. I am out of gum. Need partner.', pay: 80, hours: 3, text: 'He has shoulders like a wardrobe, and he’s holding out a pair of dark glasses. “Put them on.”\n\n“Why?”\n\n“PUT THEM ON!”\n\nIt takes the two of you eight minutes to reach an agreement on that, and it costs you a tooth each. Then you put them on. Every sign in the market says OBEY, and the cheese seller doesn’t have any skin.', options: [
-		['Help him with the cheese seller', 'fight:bandits', 'You come out of it covered in cheddar. “They live,” says the big man, breathing hard. “They really do.” He gives you half of the reward and half of the gum.', 'You didn’t have enough gum.'],
+	gum: { ad: 'I HAVE COME HERE TO CHEW GUM AND CATCH THIEVES. I am out of gum. Need partner.', pay: 80, hours: 3, text: 'He has shoulders like a wardrobe, and he’s holding out a pair of dark glasses. “Put them on.”\n\n“Why?”\n\n“PUT THEM ON!”\n\nIt takes the two of you eight minutes to reach an agreement on that, and it costs you a tooth each. Then you put them on, and through the glasses you can see what’s really there. Every sign in the market says OBEY, and the cheese seller doesn’t have any skin.', options: [
+		['Help him with the cheese seller', 'fight:bandits', 'You come out of it covered in cheddar. “They live,” says the big man, breathing hard. “They really do.” He gives you half of the reward and half of the gum.', 'The cheese seller has friends, and you leave the market a lot faster than you came. “I told you,” says the big man. “I’m all out of gum.”'],
 		['Take the glasses off again. Slowly', null, 'It’s just cheese. It’s just some guy. “You’ll be back,” says the one with the shoulders, and he pays you for the eight minutes.'],
 	] },
 	bees: { ad: 'BLACK KNIGHT will not let anybody over the ford. Have asked nicely.', pay: 75, hours: 3, hurts: 20, where: ['forest', 'east', 'hills', 'plains'], text: '“None shall pass,” says the Black Knight.\n\nThe ford is about as deep as a dinner plate, so you could just walk around him. But he’d notice, and you can tell that it would break his heart.', options: [
@@ -37,7 +43,7 @@ export const JOBS = {
 		['Ask what HE wants to pass', ['charm', 13], 'He actually has to think about that one. He’s been standing here for eleven years. “The time?” he says.\n\nSo you teach him how to play cards, and by the time you leave, he’s letting anybody through who can beat him at it. That’s everybody.', '“NONE,” says the Black Knight, “shall pass.” You’d been hoping for more of a conversation.'],
 	] },
 	baby: { ad: 'Babysitter needed. One evening. He is a VERY good boy. Pays well. Pays really well.', pay: 90, hours: 6, hurts: 40, text: 'He’s five years old, in a black suit and a little cap, and when he looks at you, all of the candles behind him go out.\n\n“It’s all for you, Damien!” calls somebody from the roof.\n\nThe parents are already in the carriage, and they’re driving pretty fast.', options: [
-		['Read him a story', ['charm', 13], 'You read him the one about the caterpillar who’s always hungry, and he listens with his mouth wide open. “Again,” he says, in four voices.\n\nBy the ninth time through he’s fast asleep, with his thumb in his mouth and the number of the beast behind his ear. You turn down the lamp.', 'He doesn’t like the story. The story doesn’t like you.'],
+		['Read him a story', ['charm', 13], 'You read him the one about the caterpillar who’s always hungry, and he listens with his mouth wide open. “Again,” he says, in four voices.\n\nBy the ninth time through he’s fast asleep, with his thumb in his mouth and the number of the beast behind his ear. You turn down the lamp.', 'He doesn’t like the story. He looks at the bookshelf, and then the bookshelf falls on you, all by itself.'],
 		['Set up paint cans on the stairs, just in case', ['intelligence', 13], 'Around midnight two burglars show up. They come up the stairs, and then they go down the stairs, and along the way they get to know an iron, a blowtorch, and a spider.\n\nThe boy laughs his head off, just like any other kid. It’s the first time, says his mother, and she starts to cry.', 'You’d forgotten about the third can. More precisely, you’d forgotten WHERE you hung the third can.'],
 	] },
 	piano: { ad: 'MOVERS. One piano. One staircase. Fair pay.', pay: 50, hours: 4, hurts: 35, text: 'It’s a very long staircase, a hundred and thirty-one steps of it, and the house is at the top. At the bottom are you, the piano, a thin man, and a fat man with a tiny mustache.\n\n“This is a fine mess,” says the fat man, although nothing has even happened yet.', options: [
@@ -65,7 +71,7 @@ export const JOBS = {
 		['Correct the four hundred pages', ['constitution', 13], 'You start by putting in some commas. Around page two hundred there’s something like a plot, and by the end it’s about a boy who only ever wanted his father to come out of that room.\n\nIt’s pretty good, actually. In the spring somebody buys it.', 'All work and no play makes you a dull hero. All work and no play makes you a dull hero. All work'],
 	] },
 	pig: { ad: 'SHEEPDOG TRIALS on Saturday. My dog is sick. I have a pig.', pay: 55, hours: 6, hurts: 15, where: ['plains', 'east', 'hills'], text: 'The farmer is tall and hardly says a thing. The pig is small and says quite a lot, mostly to the sheep. He asks them how they’re doing today. He says please.\n\nEverybody in the stands is laughing.', options: [
-		['Teach the pig the password', ['intelligence', 12], '“Baa-ram-ewe,” says the pig.\n\nAnd the sheep line up, and walk through the gate two by two, as if they were on their way to church, and there isn’t a sound from the stands.\n\n“That’ll do, pig,” says the farmer. He turns away for a moment, because he’s got something in his eye. So does everybody else.', 'It was “ewe”, not “you”. The sheep take it personally.'],
+		['Teach the pig the password', ['intelligence', 12], '“Baa-ram-ewe,” says the pig.\n\nAnd the sheep line up, and walk through the gate two by two, as if they were on their way to church, and there isn’t a sound from the stands.\n\n“That’ll do, pig,” says the farmer. He turns away for a moment, because he’s got something in his eye. So does everybody else.', 'You get one word of it wrong, and it turns out to be a very bad word. The sheep take it personally, and they run right over you.'],
 		['Dress up as a dog', ['charm', 15], 'You come in second, and nobody can explain it. The pig comes in first.', 'You come in last. They give you a biscuit, and it’s not even a pink one.'],
 	] },
 	sixth: { ad: 'My son says that he sees dead people. Is this normal?', pay: 60, hours: 3, text: 'He’s sitting in a tent that he’s made out of a red blanket.\n\n“They don’t know that they’re dead,” he whispers. “They only see what they want to see.”\n\nYou look at your companion. You look at your own hands. When was the last time that anybody held a door open for you?', options: [
@@ -78,15 +84,15 @@ export const JOBS = {
 	] },
 	heist: { ad: 'Eleven people wanted. We have ten.', pay: 120, hours: 9, hurts: 40, where: ['east', 'desert', 'hills', 'sky'], text: '“You’d need at least a dozen guys doing a combination of cons,” says a man with very good hair. The other man with very good hair is eating.\n\nThe plan is up on the wall, and it involves three casinos, a Chinese acrobat, and a power cut. You’re box number eleven, and all it says in the box is: LOOK TRUSTWORTHY.', options: [
 		['Look trustworthy', ['charm', 14], 'You stand next to a door and look trustworthy, and it’s the hardest thing that you’ve ever done with your face.\n\nAfterwards you all stand in front of a fountain together, and nobody says anything, and then, one after the other, they walk away. It was the best night of your life, and the only part of it that you saw was a door.', 'The guard looks at you. “You look VERY trustworthy,” he says. It sounds a lot like a question.'],
-		['Say that you’re the inside man. For the casino', ['intelligence', 14], '“We know,” says the first one. “That’s step nine.” And he hands you the envelope that he’d already prepared for it.', '“We know,” says the first one. It wasn’t step nine.'],
+		['Say that you’re the inside man. For the casino', ['intelligence', 14], '“We know,” says the first one. “That’s step nine.” And he hands you the envelope that he’d already prepared for it.', '“We know,” says the first one. “We just wanted to hear you say it.” Then they throw you into the fountain.'],
 	] },
 	fluke: { ad: 'Whale stuck in the bay. Children very sad. Bring rope, or a song.', pay: 70, hours: 5, where: ['north', 'east', 'surf'], text: 'He’s lying behind the breakwater, black and white, with a fin that’s flopped over to one side, and there’s a boy sitting on the rocks, playing the harmonica for him.\n\nOn the other side of that wall is the whole sea.', options: [
 		['Lead him to the wall, and raise one arm', ['charm', 13], 'You stand on the rocks. The boy starts running. You raise one arm, for no other reason than that it feels like the thing to do.\n\nAnd he jumps. He jumps right over you, and for a moment there’s nothing else in the whole world but a whale, and a million drops of water with the sun in them.\n\nThen he’s out. The boy keeps waving for a long time.', 'You raise one arm, and he jumps. He doesn’t jump quite OVER you.'],
 		['Take the wall apart', ['strength', 13], 'It’s nowhere near as beautiful, and it works just as well. The whale swims out through the gap, giving you a slightly surprised look on the way.', 'One of the stones falls on your foot. It’s also the only one that moves.'],
 	] },
 	tomb: { ad: 'Archaeologist (f), two crossbows, seeks somebody to hold the torch.', pay: 90, hours: 8, hurts: 40, where: ['desert', 'north', 'range', 'horns', 'forest'], text: 'She does a handstand on the edge of a cliff, just because she can. Then she jumps, grabs a ledge, and works her way up along it using nothing but her arms.\n\n“Coming?” she calls down.\n\nYou look around for some stairs. There are stairs.\n\nInside the hall are three levers, a block that you can push, and a tiger.', options: [
-		['The block, onto the plate', ['intelligence', 13], '“Hm,” she says. It’s a small sound, and a very satisfied one. A door swings open and plays five notes.\n\nYou walk out of there with an idol, and then she goes home and locks her butler in the freezer. You didn’t ask.', 'It was the other plate.'],
-		['The tiger', 'fight:wolves', 'It wasn’t a tiger. It was three wolves behind a tiger. “That’s new,” she says.', 'It wasn’t a tiger.'],
+		['The block, onto the plate', ['intelligence', 13], '“Hm,” she says. It’s a small sound, and a very satisfied one. A door swings open and plays five notes.\n\nYou walk out of there with an idol, and then she goes home and locks her butler in the freezer. You didn’t ask.', 'You push the block onto a plate. It was the other plate. This is the one that opens the cage with the tiger in it.'],
+		['The tiger', 'fight:wolves', 'It wasn’t a tiger. It was three wolves behind a tiger. “That’s new,” she says.', 'It wasn’t a tiger. It was three wolves behind a tiger, and you leave through the window.'],
 	] },
 	dinner: { ad: 'Dead uncle must attend party. Two days. Sunglasses provided.', pay: 80, hours: 10, where: ['east', 'surf', 'desert'], text: 'His name is Bernard, and he’s wearing sunglasses and a smile. He’s been dead since Friday, and his two nephews have tied his shoelaces to their own.\n\n“Everybody LOVES him,” says the first one. “They just can’t find out.”', options: [
 		['Sit next to him, and wave with his arm', ['dexterity', 13], 'He dances. He goes water-skiing. He wins at cards, twice. By the end of the evening three different people have told you that he’s never been such good company.', 'The arm comes a bit further than you’d planned.'],
@@ -97,7 +103,7 @@ export const JOBS = {
 		['Sing along', ['constitution', 12], 'You sing with him until the sun comes up, and it turns out that in all that time nobody had ever taken the harmony. He goes to bed in his lamp, hoarse and happy.', 'You sing along. By four in the morning there are two people under the table.'],
 	] },
 	mirror: { ad: 'Do not say his name five times in front of the mirror. My brother is at four.', pay: 75, hours: 2, hurts: 40, text: 'The brother is standing in the bathroom with a big grin on his face. The mirror is all fogged up, and something behind it is humming.\n\n“Don’t,” says everybody.\n\nHe takes a breath.', options: [
-		['Put a sandwich in his mouth', ['speed', 12], '“Cammmph,” says the brother.\n\nYou wait. The mirror waits. Then a hand with a hook slowly comes out of the glass, takes the other half of the sandwich, and goes back in.', 'You’re too slow. It’s mostly bees.'],
+		['Put a sandwich in his mouth', ['speed', 12], '“Cammmph,” says the brother.\n\nYou wait. The mirror waits. Then a hand with a hook slowly comes out of the glass, takes the other half of the sandwich, and goes back in.', 'You’re too slow. He says it for the fifth time, and a man with a hook for a hand steps out of the mirror, together with about nine thousand bees.'],
 		['Say a different name, five times', ['intelligence', 13], 'You go with the tax collector, and he’s there immediately, in a towel, and very surprised about it. The one behind the mirror takes a good look at him and decides to leave it at that. Even he has limits.', 'You pick the wrong one. This one has a striped suit and green hair, and wants to get married.'],
 	] },
 	garden: { ad: 'HEDGE TRIMMER. Must be good with hands. Must HAVE hands.', pay: 50, hours: 5, hurts: 15, where: ['east', 'plains', 'surf'], text: 'The last gardener had scissors for fingers, she tells you, and he was an artist. There’s a dinosaur, and a ballet dancer, and a hand, and all of them are made out of leaves. Then something happened, and he went up to live in the castle, and ever since then it’s snowed here at Christmas.\n\n“It never used to snow,” says the old lady.', options: [
@@ -110,7 +116,7 @@ export const JOBS = {
 	] },
 	photo: { ad: 'PET DETECTIVE on holiday. Dolphin gone. Substitute wanted.', pay: 75, hours: 4, where: ['east', 'surf', 'north'], text: 'There’s an empty pool, and a sad trainer, and on the floor there’s one little orange stone that fell out of a ring. Eleven people own a ring like that, and all eleven of them once lost the same game.\n\n“Alllrighty then,” you hear yourself say.', options: [
 		['Look at the laces', ['intelligence', 14], 'LACES OUT, somebody has written on the wall of an attic. Four hundred times.\n\nYou find the dolphin in a bathtub, and he’s fine, he’s even put on a little weight. As for how you figured out who did it, you’re never going to talk about that, because it hasn’t aged well.', 'You accuse the mayor’s wife. It wasn’t the mayor’s wife.'],
-		['Ask the other animals', ['charm', 13], 'You ask a parrot, a skunk and a very old turtle, and you do it with your entire face. People stop and stare.\n\nThe skunk had known the whole time.', 'The skunk answers.'],
+		['Ask the other animals', ['charm', 13], 'You ask a parrot, a skunk and a very old turtle, and you do it with your entire face. People stop and stare.\n\nThe skunk had known the whole time.', 'The skunk answers, the only way that a skunk knows how.'],
 	] },
 	bus: { ad: 'DRIVER NEEDED. Stagecoach to the coast. MUST NOT SLOW DOWN.', pay: 95, hours: 3, hurts: 50, where: ['east', 'surf', 'plains', 'desert'], text: 'They weren’t kidding. There’s a barrel of black powder under the stagecoach, and somebody has rigged it so that it blows up as soon as the horses go any slower than a gallop. There are fourteen passengers on board. The driver has fainted, and the reins are in the hands of a young woman who lost her license for galloping.\n\n“So, quick quiz,” says a voice from a speaking tube, and it’s enjoying itself way too much. “What do you do?”\n\nUp ahead there’s a bridge. Well, there’s most of a bridge.', options: [
 		['Tell her to go FASTER', ['speed', 14], 'Fourteen passengers scream, and so do six horses. The stagecoach goes up, and it stays up for much longer than a stagecoach should, and then it comes down on the other side, on all four wheels, and nobody will ever be able to explain that to you.\n\nEverybody gets off over a plank, one after the other, at a gallop. “You know,” says the young woman, when it’s all over and you’re lying on the ground in each other’s arms, “these things never last.”', 'You make it over, but your stomach doesn’t. Everybody gets off in time, though, and then the stagecoach goes into a parked ship.'],
@@ -118,7 +124,7 @@ export const JOBS = {
 	] },
 	island: { ad: 'PRISON ISLAND TAKEN OVER BY ANGRY GENERAL. Seeking chemist and old man.', pay: 100, hours: 6, hurts: 45, where: ['surf', 'east', 'north'], text: 'A general has locked himself up in the old prison on the island with eighty-one tourists and some bottles, and in the bottles there are green glass pearls, all lined up on a string, and if you drop just one of them, you can say goodbye to the whole bay.\n\nSo they’re sending a nervous chemist who collects old records, and an elegant old man with a beard, who’s the only person who ever got out of there. They’ve let him have a haircut and a nice suit first. He insisted.\n\n“I’ll do my best,” says the chemist. The old man sighs at that, and he sighs for quite a while.', options: [
 		['Follow the old man in through the furnace', ['dexterity', 14], 'He rolls underneath the flames, because he counted the rhythm of them thirty years ago and never forgot it. Then he opens the door for you from the inside. “Welcome,” he says, and he says it as if he owned the place.\n\nBy sunrise the pearls are safe, and the chemist is on his knees out on the pier with a green torch in each hand, waving at absolutely everybody. The old man? Oh, he drowned. Terrible. Washed right out to sea. You say so to everybody who asks, and somewhere behind you a boat leaves very quietly.', 'He counted. You didn’t. Your eyebrows will grow back.'],
-		['Talk to the general', ['charm', 15], 'It turns out that he never wanted to hurt anybody. He had men who died, and nobody ever wrote to their families, and he sent letters about it for years, and nobody answered those, either.\n\nSo you sit down with him, and you write to the families, all of them, and it takes until morning. Then he hands you the bottles, very carefully, one at a time.', 'He’d listen to you. The two captains behind him wouldn’t, and they’re the ones with the boots.'],
+		['Talk to the general', ['charm', 15], 'It turns out that he never wanted to hurt anybody. He had men who died, and nobody ever wrote to their families, and he sent letters about it for years, and nobody answered those, either.\n\nSo you sit down with him, and you write to the families, all of them, and it takes until morning. Then he hands you the bottles, very carefully, one at a time.', 'The general would listen to you. The two captains behind him wouldn’t, and they kick you all the way back to the boat.'],
 	] },
 	horror: { ad: 'Cabin in the woods to let. Cheap. Please do not read the book in the cellar.', pay: 90, hours: 9, hurts: 45, where: ['forest', 'hills', 'horns', 'north'], text: 'So there’s a cabin, and in the cabin there’s a trapdoor with a chain on it, and under the trapdoor there’s a cellar, and in the cellar there’s a book, and the book is bound in something that has an ear.\n\nAll the landlord wants is for somebody to spend one single night in there, so that he can put in the ad that somebody has.', options: [
 		['Do not read the book', ['constitution', 13], 'You don’t read it. It calls out to you, and it has a really nice voice, and it says there’s a chapter in there about you.\n\nAt five in the morning it says “please”. You still don’t read it. When the sun comes up, you’re holding hands with a deer head on the wall, and it’s laughing, and so are you. But you haven’t read it.', 'You read it. Only the first word, though. And then you sort of mumble the last bit. Nobody ever remembers the last bit.'],
@@ -131,7 +137,7 @@ export const PARCELS = [
 	['a briefcase with a golden light in it', 'He opens it, and his whole face glows. “Is that what I think it is?” asks your companion. It is, and it’s beautiful, and nobody ever tells you what it is.'],
 	['a leg lamp', 'FRAGILE, it says on the crate. “That must be Italian,” says the man. He puts it right in the window, where the whole street can see it, and his wife gives you a look. You’ll be hearing from her.'],
 	['a very quiet child', 'He wears a leather glove, and he holds your hand the whole way there. At the door he turns around. “Bye,” he says. It’s the only word he’s got, and it’s enough.'],
-	['forty pizzas', 'They’re cold, and you’re four days late. There’s an open drain in front of the house, and a green hand with three fingers comes up out of it. “Dude,” says somebody down below. “Thirty minutes or FREE.” He pays you anyway.'],
+	['forty pizzas', 'They’re cold by now. There’s an open drain in front of the house, and a green hand with three fingers comes up out of it. “Dude,” says somebody down below. “It’s supposed to be thirty minutes or FREE.” But he’s in a good mood, because it’s pizza.'],
 	['a letter that was sent in the wrong year', '“We’ve had this for seventy years,” you say, “with exact instructions.” She reads it standing in the rain, and she looks as if she’d been hit by lightning. Then she kisses the nearest person, who happens to be your companion.'],
 	['a volleyball net', 'He looks at the net, and then he looks out at the sea for a while. “Thank you,” he says. He doesn’t say what for.'],
 	['one ring', '“Put it on the table,” says the old man, and he won’t touch it. “Is it secret? Is it safe?” You kind of wanted to go in the other direction with it. You’d already given it a name.'],
@@ -171,7 +177,7 @@ scene('board', {
 		const b = g.board;
 		return [
 			...b.jobs.map((id) => ({ t: { ghosts: 'The strange neighborhood', cage: 'WANTED: one strong person', wish: 'Found: one lamp', piano: 'MOVERS wanted' }[id] ?? `“${JOBS[id].ad.split(/[.:?]/)[0].trim()}”`, note: `up to ${pay(g, JOBS[id].pay)} gold`, do: () => ((g.job = id), (g.jobs ??= []).push(id), b.jobs.splice(b.jobs.indexOf(id), 1), pass(g, Math.min(10, JOBS[id].hours))), to: 'job' })),
-			{ t: `Take the parcel to ${placeById[b.to]?.name}`, when: () => b.to && !g.parcel, note: `${pay(g, 25 + b.km * 0.7)} gold when you get there`, do: () => ((g.parcel = { to: b.to, what: b.what, pay: pay(g, 25 + b.km * 0.7) }), note(g, `You have: ${PARCELS[b.what][0]}, for ${placeById[b.to].name}.`, 'good'), (b.to = '')), to: 'board' },
+			{ t: `Take the parcel to ${placeById[b.to]?.name}`, when: () => b.to && !g.parcel, note: `${pay(g, 25 + b.km * 0.7)} gold if you’re there within ${days(due(b.km))}. 25% extra within ${days(early(b.km))}`, do: () => ((g.parcel = { to: b.to, what: b.what, pay: pay(g, 25 + b.km * 0.7), quick: hours(g) + early(b.km), due: hours(g) + due(b.km), late: hours(g) + 2 * due(b.km) }), note(g, `You have: ${PARCELS[b.what][0]}, for ${placeById[b.to].name}.`, 'good'), (b.to = '')), to: 'board' },
 			{ t: `Hunt: ${HUNT[b.hunt]?.split('.')[0]}`, when: () => Boolean(b.hunt), note: `${huntPay(g)} gold`, fight: b.hunt, do: () => ((g.bill = huntPay(g)), pass(g, 5)), to: 'hunt.done', ran: 'hunt.ran' },
 			{ t: 'Done', to: 'spot' },
 		];
@@ -196,26 +202,26 @@ scene('job.won', { title: 'A job', enter: (g) => gold(g, pay(g, JOBS[g.job].pay 
 scene('job.lost', { title: 'A job', enter: (g) => (hurt(g, typeof JOBS[g.job].options[g.how][1] === 'string' ? 15 : (JOBS[g.job].hurts ?? 30)), gold(g, pay(g, 15))), text: (g) => `${JOBS[g.job].options[g.how][3]}\n\nThey give you a little something for your trouble. It’s not much, considering how much trouble it was.`, options: back });
 /** For the town screen: the parcel, when you are in the right place. */
 export const parcel = (g) => ({ t: `Deliver ${PARCELS[g.parcel?.what ?? 0][0]}`, when: () => g.parcel?.to === g.at, to: 'parcel' });
-scene('parcel', { title: 'Special delivery', enter: (g) => { gold(g, g.parcel.pay); g.delivered = g.parcel.what; g.parcel = null; }, text: (g) => PARCELS[g.delivered][1], options: back });
+scene('parcel', { title: 'Special delivery', enter: (g) => { const n = parcelShare(g); if (n !== 1) note(g, n > 1 ? 'You were fast: 25% extra.' : n ? 'You’re late: only half of the money.' : 'You’re much too late: no money.', n > 1 ? 'good' : 'bad'); if (n) gold(g, Math.round(g.parcel.pay * n)); g.delivered = g.parcel.what; g.parcel = null; }, text: (g) => PARCELS[g.delivered][1], options: back });
 
 // ---------------------------------------------------------------- down into the mine
 
 scene('mine.1', {
 	title: 'The upper halls',
-	text: 'You leave the daylight behind you. There’s a table in every hall, and dinner is still on every one of them, and by now the soup has grown a skin. One of the chairs is lying on its side.\n\nIn the third hall somebody is actually sitting at the table, all the way at the end. He’s very pale, and very friendly, and he stops at the belt.\n\n“I can’t lie to you about your chances,” he says. There’s something white on his chin, like milk. “But you have my sympathies.”',
+	text: 'You leave the daylight behind you. There’s a table in every hall, and dinner is still on every one of them, and by now the soup has grown a skin. One of the chairs is lying on its side.\n\nIn the third hall somebody is actually sitting at the table, all the way at the end. He’s very pale, and very friendly, and below the belt there’s nothing left of him at all. It doesn’t seem to bother him.\n\n“I can’t lie to you about your chances,” he says. There’s something white on his chin, like milk. “But you have my sympathies.”',
 	options: [
 		{ t: 'Ask him what it is', to: 'mine.what' },
 		{ t: 'Ask him whether there is another way', roll: ['charm', 13], to: 'mine.way', no: 'mine.what' },
 		{ t: 'Walk around the table, along the wall', to: 'mine.2' },
 	],
 });
-scene('mine.what', { title: 'The upper halls', text: '“A perfect organism,” he says. “I admire its purity. No conscience, no remorse, no hobbies.”\n\n“You admire it.”\n\n“I’m a mine clerk,” he says. “All I ever get to see is turnips.”', options: [{ t: 'Go on', to: 'mine.2' }] });
-scene('mine.way', { title: 'The upper halls', enter: (g) => give(g, 'potion'), text: '“You could go the way the cat went,” he says, and points.\n\nBehind the oven there’s a hatch, and behind the hatch there’s a cupboard with a red cross on it that nobody has gotten around to emptying. A ginger cat is sitting inside, looking at you as if all of this were YOUR fault. It’s the only one down here who survived, and also the only one who did everything right.', options: [{ t: 'Take the cat up, then go on', do: (g) => pass(g, 2), to: 'mine.2' }] });
+scene('mine.what', { title: 'The upper halls', text: '“A perfect organism,” he says. “I admire its purity. No conscience, no remorse, no hobbies.”\n\n“You admire it.”\n\n“I’m a mine clerk,” he says. “I count buckets. It’s the first interesting thing that’s ever happened down here.”', options: [{ t: 'Go on', to: 'mine.2' }] });
+scene('mine.way', { title: 'The upper halls', enter: (g) => give(g, 'potion'), text: '“You could take the way that the cat always takes,” he says, and points.\n\nBehind the oven there’s a hatch, and behind the hatch there’s a cupboard with a red cross on it that nobody has gotten around to emptying. A ginger cat is sitting inside, looking at you as if all of this were YOUR fault. It’s the only one down here who survived, and also the only one who did everything right.', options: [{ t: 'Take the cat up, then go on', do: (g) => pass(g, 2), to: 'mine.2' }] });
 scene('mine.2', {
 	title: 'The long hall',
 	text: (g) => `There are pillars on both sides of you, going on for as far as the lamp can reach, and it’s so quiet down here that you can hear ${name(g)} blink.
 
-On the floor lies a skin. It’s as long as you are, and as thin as the skin of an onion, and it’s still wet.
+On the floor lies a skin that something has shed, like a snake does. It’s as long as you are, and as thin as the skin of an onion, and it’s still wet.
 
 “It’s getting bigger,” says ${name(g)}. “They told us it was about this high.” The hand stops at the knee.
 
@@ -226,7 +232,7 @@ Somewhere up ahead, there’s a drum in the deep. No, hang on. That’s not a dr
 		{ t: 'Run', roll: ['speed', 13], to: 'mine.3', no: 'mine.heard' },
 	],
 });
-scene('mine.heard', { title: 'The long hall', enter: (g) => health(g, -14), text: 'You knock over a suit of armor, and it falls into a well, and it’s a deep one, so it keeps on falling, hitting every side on the way down, and then a bucket on a chain, and then, somehow, a second suit of armor.\n\n“Fool of a Took,” says your companion, who has no idea what that means either.\n\nThen something goes past you in the dark. It only brushes against you. It wants to see how you run.', options: [{ t: 'Go on, faster', to: 'mine.3' }] });
+scene('mine.heard', { title: 'The long hall', enter: (g) => health(g, -14), text: 'You knock over a suit of armor, and it falls into a well, and it’s a deep one, so it keeps on falling, hitting every side on the way down, and then a bucket on a chain, and then, somehow, a second suit of armor.\n\n“Well, now it knows that we’re here,” says your companion.\n\nThen something goes past you in the dark, and one of its claws catches you on the way. It isn’t attacking yet. It wants to see how you run.', options: [{ t: 'Go on, faster', to: 'mine.3' }] });
 scene('mine.3', { title: 'The edge', text: 'The hall ends at the shaft. There’s a platform with a railing, and parked on it is a big yellow machine that the dwarves use for lifting carts. It has two legs, two arms, and a seat for somebody with strong nerves.\n\n“I can drive that,” you say.\n\n“Can you?”\n\nWell, it has two levers, and a sign that says CAUTION. How hard could it be?', options: [
 	{ t: 'Get into the loader', roll: ['strength', 14], to: 'mine.loader', no: 'xeno.shaft' },
 	{ t: 'Climb down the ladder like a normal person', to: 'xeno.shaft' },
@@ -243,7 +249,7 @@ scene('climb.1', {
 	title: 'The field of swords',
 	text: (g) => `The path goes right through the middle of the swords, and it’s snowing upward.
 
-There are people standing between the blades, and you can see the snow through them. There’s a knight with no head, or rather, he does have one, but he’s holding it under his arm. There’s a woman with a bow. Two brothers. An entire marching band. Every one of them went up there before you did.
+There are people standing between the blades, and you can see the snow through them, because they’re ghosts. There’s a knight with no head, or rather, he does have one, but he’s holding it under his arm. There’s a woman with a bow. Two brothers. An entire marching band. Every one of them went up there before you did.
 
 “Turn around,” says the headless one, not unkindly. “We were better than you, and there were more of us.”
 
@@ -261,11 +267,11 @@ scene('climb.2', {
 	title: 'The ledge',
 	text: (g) => `By now the path is about as wide as your foot. On your left there’s rock, and on your right there’s weather.
 
-Somewhere above you, somebody clears his throat, and it sounds like somebody very big. Then you look up, and it isn’t somebody at all. It’s about a third of the mountain, and it’s made of snow, and it has only just started to lean.
+Somewhere above you, somebody clears his throat, and it sounds like somebody very big. Then you look up, and it isn’t somebody at all. It’s snow, about a third of the mountain’s worth of it, and it’s only just hanging on. One loud noise, and all of it comes down on you.
 
 “Nobody,” whispers ${name(g)}, “say anything.”
 
-Something in your bag is ticking. It’s an egg timer. You have no idea why you own an egg timer.`,
+Something in your bag is ticking. It’s an egg timer, and it’s about to ring. You have no idea why you own an egg timer.`,
 	options: [
 		{ t: 'Run along the ledge', roll: ['speed', 14], to: 'climb.3', no: 'climb.buried' },
 		{ t: 'Press yourself against the rock, and hold on', roll: ['strength', 14], to: 'climb.3', no: 'climb.buried' },
@@ -282,7 +288,7 @@ scene('climb.3', {
 
 Only what you take with you.
 
-Somebody is standing at the far end. ${is(g, 'bard') ? 'You take a step back, because you’ve never seen anybody so beautiful in your life.' : 'It’s wearing your boots.'} It lifts its head, and it has your face, and it looks tired.
+That’s what the old stories say about this cave: you meet yourself in here. And somebody is standing at the far end. ${is(g, 'bard') ? 'You take a step back, because you’ve never seen anybody so beautiful in your life.' : 'It’s wearing your boots.'} It lifts its head, and it has your face, and it looks tired.
 
 “You don’t have to do this,” it says. “Nobody would know.”`,
 	options: [
@@ -298,7 +304,7 @@ scene('climb.4', {
 	title: 'The last bridge',
 	text: `There’s a stone bridge, about as narrow as a table, and there’s nothing at all underneath it. In the middle stands an old man in gray, with a staff, and a hat that has seen better weather.
 
-“YOU SHALL NOT—” he begins. Then he puts on his glasses. “Oh. You’re not him. I do beg your pardon. I’ve been waiting for somebody with a whip, you see. It’s been years.”
+“YOU SHALL NOT—” he begins. Then he puts on his glasses. “Oh. You’re not him. I do beg your pardon. I’m supposed to stop a demon on this bridge, you see. A big one, on fire, with a whip. I’ve been waiting for years, and he’s late.”
 
 He scoots over to make room for you, or as much room as a bridge like that has to offer.
 
@@ -308,5 +314,5 @@ He scoots over to make room for you, or as much room as a bridge like that has t
 		{ t: 'Sit down with him, and rest for as long as he lets you', do: (g) => { rest(g, 0.5); note(g, 'Half of your health and magic is back.', 'good'); }, to: 'climb.rest' },
 	],
 });
-scene('climb.wizard', { title: 'The last bridge', enter: (g) => { rest(g); note(g, 'Health and magic are full.', 'good'); }, text: '“I’d be of no help to you whatsoever,” says the old man. “I always leave shortly before things get difficult. It’s something of a habit.”\n\nBut he puts his hand on your head, and it feels like somebody has opened a window in there.\n\n“And now,” he says, suddenly in a great hurry, “look to the east at dawn on the—no. That was somebody else, too.”', options: [{ t: 'Climb the last steps', to: 'peak' }] });
+scene('climb.wizard', { title: 'The last bridge', enter: (g) => { rest(g); note(g, 'Health and magic are full.', 'good'); }, text: '“I’d be of no help to you whatsoever,” says the old man. “I always leave shortly before things get difficult. It’s something of a habit.”\n\nBut he puts his hand on your head, and it feels like somebody has opened a window in there.\n\n“And now I really have to go,” he says, suddenly in a great hurry, and you can see it on your companion’s face, too: so it’s about to get difficult.', options: [{ t: 'Climb the last steps', to: 'peak' }] });
 scene('climb.rest', { title: 'The last bridge', text: 'He blows a smoke ring, and then he blows a little ship right through the middle of it, and the two of you just sit there for a while with your legs dangling over the edge of the world.\n\n“Is it going to be all right?” you ask.\n\n“I have no idea,” says the old man cheerfully. “And that’s the only encouraging thing I can tell you.”', options: [{ t: 'Climb the last steps', to: 'peak' }] });

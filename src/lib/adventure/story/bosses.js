@@ -1,6 +1,6 @@
 // The five bosses, Cid and the Citadel, the three reasons for the dragon's rage,
 // Crom's Gate, the dragon herself, and what became of everybody.
-import { arrive, bard, clue, crowd, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, names, NEEDED, note, onward, party, pass, pick, price, QUESTS, scene, several, size, sleep, take, VISITS } from '../game.js';
+import { arrive, bard, clue, crowd, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, missed, names, NEEDED, note, onward, party, pass, pick, price, QUESTS, scene, several, size, sleep, take, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 import { CLASSES, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
@@ -44,7 +44,7 @@ scene('xeno.shaft', {
 	title: 'The main shaft',
 	text: (g) => `It’s dark down here, and warm, and something is dripping. When you stop to listen, the dripping stops, too.
 
-${name(g)} is holding a small box that goes “beep” whenever something moves. It goes “beep”. Then it goes “beep beep”.
+${name(g)} is holding a small box from the dwarves that goes “beep” whenever something moves nearby. It goes “beep”. Then it goes “beep beep”.
 
 “It’s nine meters away.” “Eight.” “Six.” “That can’t be right. That’s inside the room.”
 
@@ -146,7 +146,7 @@ scene('term.give', {
 		if (g.hero.armor.id === 'xeno') g.flags.kept = true;
 		else g.hero.armor = { id: CLASSES[g.hero.cls].armor, up: Math.max(0, g.hero.armor.up - 1) };
 	},
-	text: (g) => `He puts all of it on, right there in the road. There’s no way that any of it should fit him. It looks fantastic.${g.flags.kept ? ' The black armor is the only thing he gives back. “It is a mimetic problem,” he says, and you nod, as if you had any idea what that means.' : ''}
+	text: (g) => `He puts all of it on, right there in the road. There’s no way that any of it should fit him. It looks fantastic.${g.flags.kept ? ' The black armor is the only thing he gives back. “This armor is alive,” he says. “It does not like me,” and you nod, as if you’d known that the whole time.' : ''}
 
 Then he takes your sunglasses out of your bag. You didn’t even know you owned sunglasses.
 
@@ -170,7 +170,7 @@ scene('term.smelter', {
 	text: 'So you run. You steal a cart, and you take it down a canal, and he’s right behind you on a bigger cart, and you go flying through the gilded gate without even wiping your feet.\n\nThen you’re out of road. All that’s left is an iron bridge, and underneath it a whole lake of gold, bubbling away so hot that your eyebrows curl.\n\nHe walks out onto the bridge. It’s a pretty narrow bridge. He’s a pretty heavy man.',
 	options: [{ t: 'Now', note: 'he starts at half of his health', fight: 'terminator', edge: { health: 0.5 }, do: (g) => (g.flags.thumb = true), to: 'term.won' }],
 });
-const keepOr = (id, label) => [{ t: `Take the ${label}, and leave your ${'old weapon'}`, note: (g) => `you have: ${WEAPONS[g.hero.weapon.id].name}, ${WEAPONS[g.hero.weapon.id].dice.join('d')}. This one: ${WEAPONS[id].dice.join('d')}`, do: (g) => give(g, id), to: 'road.on' }, { t: 'Keep your own, and sell his in the next village', do: (g) => gold(g, 700), to: 'road.on' }];
+const keepOr = (id, label) => [{ t: `Take the ${label}, and leave your ${'old weapon'}`, note: (g) => `you have: ${WEAPONS[g.hero.weapon.id].name}, ${WEAPONS[g.hero.weapon.id].dice.join('d')}. This one: ${WEAPONS[id].dice.join('d')}${WEAPONS[id].spread ? `, split between up to ${WEAPONS[id].spread} enemies` : ''}`, do: (g) => give(g, id), to: 'road.on' }, { t: 'Keep your own, and sell his in the next village', do: (g) => gold(g, 700), to: 'road.on' }];
 scene('term.won', {
 	title: 'He won’t be back',
 	text: (g) => `${g.flags.thumb ? 'He goes down into the gold, slowly, without making a sound. The last thing you see of him is his hand, and the last thing the hand does is this: thumbs up.\n\nNobody can explain why you’re all crying.' : 'It takes a long time to stop. Even when there’s almost nothing left of it, the almost nothing keeps crawling after you, until ' + name(g) + ' drops an anvil on it. “You are terminated,” says ' + name(g) + ', and you get the feeling that somebody’s been saving that one up.'}
@@ -221,11 +221,11 @@ scene('trump.won', {
 		give(g, 'delta');
 		note(g, 'The wall is gone. All roads are faster now.', 'good');
 	},
-	text: `The golf cart gets smaller and smaller, but you can still hear him for a long, long time. “The biggest win,” says the wind. “Nobody’s ever won like that.”
+	text: `He’s driving off to the north. The golf cart gets smaller and smaller, but you can still hear him for a long, long time. “The biggest win,” says the wind. “Nobody’s ever won like that.”
 
 Then the wall falls over. Nobody even touched it. It just stopped believing in itself.
 
-Four people with painted faces step out of the bushes, or possibly they were the bushes. “We’ve been stuck behind that thing for a month,” says the first one, and gives you a small whistle. “Any time. Anywhere. We were never here.”
+Four people with painted faces step out of the bushes, or possibly they were the bushes. “We’ve been stuck behind that thing for a month,” says the first one, and gives you a small whistle. “Blow it when you’re in a fight, and we’ll come and help. Once. We were never here.”
 
 Then they go back to being bushes. You walk over and take a really close look, and they’re just bushes.`,
 	options: onroad,
@@ -253,7 +253,7 @@ Something’s off about the air in the tree in front of you. It’s bent, just s
 });
 scene('pred.mud', { title: 'The East Forest', text: 'It’s cold, and it gets into absolutely everything. You’re not just lying in a ditch now. You ARE the ditch.\n\nThe air climbs down from the tree and walks past you, so close that you could reach out and touch it. The three dots go left, and then they go right. You hear a clicking sound, and it sounds confused.\n\nThen it turns its back on you.', options: [{ t: 'Strike', note: 'it can’t see you: you go first', fight: 'predator', edge: { first: true, health: 0.85 }, to: 'pred.won' }] });
 scene('pred.cloak', { title: 'The East Forest', text: 'You put it on, and now you’re invisible. So you stand there, being invisible, and the three red dots are still right there on your forehead.\n\nIt can see heat. You’re very warm. You’re getting warmer by the second, actually.\n\nThen it switches off its own cloak, probably just to be polite, and now that you’ve seen what’s under there, you wish it hadn’t.', options: [{ t: 'Fight', fight: 'predator', to: 'pred.won' }] });
-scene('pred.drop', { title: 'The East Forest', enter: (g) => (g.flags.predGone = true), text: 'You put your weapons on the ground, take a step back, and show it your empty hands.\n\nIt clicks. It comes closer, close enough that you can see yourself in the mask: small, orange, and mostly heart.\n\nThen it makes a sound that’s an awful lot like a sigh, and it’s gone. The birds need a moment. Then one of them finishes its word.\n\n“That’s it?” says your companion. “There’s no sport in us?” You’re both a little hurt, to be honest.', options: onroad });
+scene('pred.drop', { title: 'The East Forest', enter: (g) => (g.flags.predGone = true), text: 'You put your weapons on the ground, take a step back, and show it your empty hands.\n\nIt clicks. It comes closer, close enough that you can see yourself in the mask: small, orange, and mostly heart.\n\nThen it makes a sound that’s an awful lot like a sigh, and it’s gone. The birds need a moment. Then one of them finishes its word.\n\nIt only hunts people who can fight back, and it’s decided that you can’t.\n\n“That’s it?” says your companion. “There’s no sport in us?” You’re both a little hurt, to be honest.', options: onroad });
 scene('pred.chopper', { title: 'The East Forest', text: 'It echoes through the whole forest. CHOPPER, chopper, chopper.\n\nNobody says anything for a bit.\n\n“What’s a chopper?” asks your companion.\n\nYou have no idea. There isn’t a chopper. There’s never been a chopper. But now it knows exactly where you are.', options: [{ t: 'Fight', fight: 'predator', edge: { surprised: true }, to: 'pred.won' }] });
 scene('pred.won', {
 	title: 'The East Forest',
@@ -262,11 +262,11 @@ scene('pred.won', {
 
 It bleeds, all right. It’s bleeding green, and the green glows. Then it takes off the mask, and you wish it hadn’t done that, either.
 
-“You’re one ugly—” says ${name(g)}, and then it laughs, in your companion’s voice, and starts pushing buttons on its arm. The buttons are counting down.
+“You’re one ugly—” says ${name(g)}, and then it laughs, in your companion’s voice, and starts pushing buttons on its arm. The buttons are counting down. It’s a bomb.
 
 You run, and you jump, and behind you a whole piece of the forest turns into a very bright morning.
 
-When it’s over, there’s a small cannon lying in the grass. It climbs up your arm, makes itself comfortable on your shoulder, and looks wherever you look. It fires at a pine cone. All you did was think about the pine cone.`,
+When it’s over, there’s a small cannon lying in the grass, and it’s the thing that the three red dots came from. It climbs up your arm, makes itself comfortable on your shoulder, and looks wherever you look. It fires at a pine cone. All you did was think about the pine cone.`,
 	options: onroad,
 });
 
@@ -307,7 +307,7 @@ scene('cid', {
 	title: 'The Champagne Supernova',
 	text: `He’s got goggles on his forehead, a cigarette behind each ear, and a cotton ball in each ear, too.
 
-“Fourth time,” he says into the table. “That’s the fourth time since lunch. Today was gonna be the day, he says. It was gonna be the day YESTERDAY.”
+“Fourth time,” he says into the table. “They’ve played that song for the fourth time since lunch. They only know the one.”
 
 This is Cid, and he owns the only airship that’s allowed to land at the Citadel. He can’t fly it with that song stuck in his head, though. He did try. He ended up flying to the beat.
 
@@ -359,7 +359,7 @@ visit('citadel', 7, { t: 'Fly back down to Port Nakatomi', do: (g) => (pass(g, 4
 visit('citadel', 1, { when: (g) => g.motive === 'tunnel' && !g.flags.tunnelTold, t: 'Ask about the red line through the mountain', do: (g) => ((g.flags.tunnelTold = true), clue(g, 'bedroom', 'An engineer of the Citadel: the railroad tunnel under the Horns goes straight through a big, warm cave with a round dent in the floor. They noted it as “vacant”.')), to: 'why.tunnel' });
 visit('citadel', 1, { when: (g) => g.motive !== 'tunnel' && !g.flags.tunnelTold, t: 'Ask about the red line through the mountain', do: (g) => (g.flags.tunnelTold = true), to: 'why.nottunnel' });
 visit('citadel', 1, { when: (g) => g.motive === 'tunnel' && g.flags.tunnelTold && g.flags.tunnel !== 'closed' && g.flags.tunnelDay !== g.day, t: 'Tell them to close the tunnel', roll: ['charm', 16], to: 'why.closed', no: 'why.meeting' });
-scene('why.tunnel', { title: 'The Engineers’ Spire', text: '“Our masterpiece!” says the engineer. “Forty kilometers, straight through. It saves us nine minutes.”\n\nHe rolls out the plans for you. Right in the middle, exactly on the line, somebody has drawn a big cave and scribbled a note next to it. WARM, says the note. ROUND DENT IN FLOOR, 30 M. SOME SCALES. VACANT AT TIME OF SURVEY.\n\n“Vacant,” you say.\n\n“She was out,” says the engineer. “I mean, IT was.” He looks at the plan again, and you can watch it arriving in his face from a long way off, like a train.\n\n“They go every twenty minutes,” he says, very quietly. “With a whistle.”', options: [{ t: 'Say that they have to close it', roll: ['charm', 16], to: 'why.closed', no: 'why.meeting' }, { t: 'Leave it. It’s a very good tunnel', to: 'town' }] });
+scene('why.tunnel', { title: 'The Engineers’ Spire', text: '“Our masterpiece!” says the engineer. “Forty kilometers, straight through. It saves us nine minutes.”\n\nHe rolls out the plans for you. Right in the middle, exactly on the line, somebody has drawn a big cave and scribbled a note next to it. WARM, says the note. ROUND DENT IN FLOOR, 30 M. SOME SCALES. VACANT AT TIME OF SURVEY.\n\nIt’s the dragon’s bedroom. They’ve built a railroad through the dragon’s bedroom.\n\n“Vacant,” you say.\n\n“She was out,” says the engineer. “I mean, IT was.” He looks at the plan again, and you can watch it arriving in his face from a long way off, like a train.\n\n“They go every twenty minutes,” he says, very quietly. “With a whistle.”', options: [{ t: 'Say that they have to close it', roll: ['charm', 16], to: 'why.closed', no: 'why.meeting' }, { t: 'Leave it. It’s a very good tunnel', to: 'town' }] });
 scene('why.nottunnel', { title: 'The Engineers’ Spire', text: '“Our masterpiece!” says the engineer. “Forty kilometers, straight through. We asked her first, of course.”\n\n“You ASKED her?”\n\n“In writing. She wanted it a little further to the left, and no whistles between ten and six. Very reasonable, really.” He shows you the contract, and it’s signed with a single claw. “Whatever she’s so angry about,” says the engineer, “we checked, and then we checked again. It isn’t us.”', options: back });
 scene('why.closed', { title: 'The Engineers’ Spire', enter: (g) => ((g.flags.tunnel = 'closed'), (g.flags.tunnelDay = g.day), note(g, 'The last train has gone through the mountain.', 'big')), text: 'You ask them to picture it. You’re asleep in your own bed, where you’ve been sleeping for four hundred years. And then, every twenty minutes, through the wall, over your pillow, and out the other side:\n\n“Choo choo,” says ' + 'the youngest engineer, and claps a hand over his mouth.\n\nNobody moves. Then the oldest one walks over to the big lever on the wall, which hasn’t been touched since the grand opening, and takes off his hat.\n\nFar below, for the first time in a year, it’s quiet inside the mountain.', options: back });
 scene('why.meeting', { title: 'The Engineers’ Spire', enter: (g) => ((g.flags.tunnelDay = g.day), pass(g, 5)), text: 'They take it very seriously. They form a committee, and the committee forms a working group, and after five hours the working group comes to the conclusion that nine minutes are nine minutes.\n\n“Come back tomorrow,” whispers the youngest one, once you’re outside. “They’re always softer on another day.”', options: back });
@@ -396,9 +396,9 @@ scene('why.share', { title: 'The last camp', text: '“Up?” says the dwarf wit
 
 visit('crom', 1, { t: 'Walk up to the woman between the fires', to: 'gate' });
 const DOUBT = {
-	fire: 'the old town of Port Nakatomi is burning', donut: 'an innkeeper in Port Nakatomi misses his cat', miri: 'in Stars Hollow nobody sleeps', wedding: 'a pig is looking for a singer at Bodhi Beach',
-	gang: 'a boy in Shermer is playing all by himself', willy: 'in Goondock Cove they’re packing boxes', mango: 'on an island to the east somebody orange is stuck in a fence',
-	boys: 'in Santa Casper they’re running out of wall for the posters', shark: 'a captain in Port Zissou is looking for one fish', trees: 'in Endor Hollow the forest is hitting back', road: 'a woman in Bartertown has a wagon full of milk that isn’t milk',
+	fire: 'the old town of Port Nakatomi is burning', donut: 'an innkeeper in Port Nakatomi misses his cat', miri: 'in Stars Hollow nobody sleeps', wedding: 'Prince Mastro still needs a singer at Bodhi Beach',
+	gang: 'a boy in Shermer is playing all by himself', willy: 'in Goondock Cove they’re packing boxes', mango: 'on an island east of Kapa an animal is stuck in a fence',
+	boys: 'in Santa Casper people keep disappearing', shark: 'a captain in Port Zissou is looking for one fish', trees: 'in Endor Hollow the forest is hitting back', road: 'a woman with an iron arm is looking for fighters in Bartertown',
 };
 scene('gate', {
 	title: 'Crom’s Gate',
@@ -408,7 +408,7 @@ scene('gate', {
 		if (!g.bosses.xenomorph) missing.push('“The black key is in the Mines of the Black Dwarves. Something’s sitting on it. It has two mouths.”');
 		if (!g.bosses.karen) missing.push('“The silver key is in Bayside, down in the harbor. She’d like to speak to you.”');
 		const left = NEEDED - done(g);
-		if (left > 0) missing.push(`“And ${['', 'one more place has', 'two more places have'][left] ?? 'three places have'} to sing your name, or she won’t even bother getting up for you. I hear that ${Object.keys(QUESTS).filter((q) => g.quests[q] !== 'done' && g.quests[q] !== 'lost').slice(0, 3).map((q) => DOUBT[q]).join(', and that ')}.”`);
+		if (left > 0) missing.push(`“And ${['', 'one more place has', 'two more places have'][left] ?? 'three places have'} to sing your name, or she won’t even bother getting up for you. I hear that ${Object.keys(QUESTS).filter((q) => g.quests[q] !== 'done' && !missed(g, q)).slice(0, 3).map((q) => DOUBT[q]).join(', and that ')}.”`);
 		return `There’s a tired woman standing between the fires. Her dress is orange, and much too thin for this weather, and her hair is about as big as a hedge. Behind her is a gate, but no wall to go with it.
 
 She looks at you, and her eyes are completely white.
@@ -425,7 +425,7 @@ visit('crom', 5, { look: (g) => (g.flags.gateOpen ? 'The path is open. It goes u
 const TALK = {
 	thief: (g) => `“I took something,” says Ferris, and he starts laying it all out on the snow: a spoon, a doorknob, half a map, your own purse. “From everybody we met. I was gonna give it all back at the end. And then I thought, what if we don’t get to the end?”\n\nHe looks up at the peak. “Life moves pretty fast,” says Ferris. “If you don’t stop and look around once in a while, somebody burns it.”${g.flags.goondock || g.quests.willy === 'done' ? '\n\nHe does hang on to the coin with the three holes. You pretend that you didn’t see it.' : ''}`,
 	cleric: () => 'Brother Carlton is praying. There’s quite a lot of arm in it.\n\nWhen he’s done, he comes and sits down next to you. “You know why I dance?” he says. “I was never any good at the sad ones. I’d be standing there with the family, and I wouldn’t have any words for them. So one day I danced instead, and an old widow laughed. She hadn’t laughed in a year.” He looks up at the mountain. “I don’t have a dance for that,” says Carlton. Then he gets back on his feet and starts working on one.',
-	wizard: () => '“So I counted,” says Willow. “And in all the books, somebody has to die on the last page. And it’s usually the friend.” She’s drawing circles in the snow with one finger, and they’re glowing. “So I just wanted to say, if I go all black in the eyes, and, you know, start floating, you should talk about the yellow crayon.”\n\n“What yellow crayon?”\n\n“You’ll know,” says Willow.',
+	wizard: () => '“So I counted,” says Willow. “And in all the books, somebody has to die on the last page. And it’s usually the friend.” She’s drawing circles in the snow with one finger, and they’re glowing. “So I just wanted to say, if I go all black in the eyes, and, you know, start floating, please don’t fight me. Talk to me about the yellow crayon.”\n\n“What yellow crayon?”\n\n“On my first day of school I broke the yellow crayon,” says Willow, “and I was too scared to tell anybody, and I cried. That’s me. That’s who’s in there. Just remind me.”',
 	paladin: () => 'Dame Sarah is doing pull-ups on a branch, just like she has every morning and every evening since you met her.\n\n“I had a dream once,” she says, without stopping. “A fence. Children on the other side. Then a light. I’ve been getting ready for that light my whole life.” She drops down and looks at the peak, and for a moment she smiles. “It’s only a dragon,” she says. “I’m so relieved.”',
 };
 scene('camp', {
@@ -556,16 +556,16 @@ const CARDS = [
 	(g) => (g.flags.miri === 'saved' ? ['Miri', 'taught painting in Stars Hollow for the rest of her life, in the daytime, right next to the window. She still goes through a lot of tomato soup. You check every time.'] : g.flags.miri === 'killed' ? ['Stars Hollow', 'sleeps well. Nobody there can tell you why the last house in the village still has a candle in the window every night. There’s nobody in it. It smells like goat.'] : ['Miri', 'was never found out. Stars Hollow gave up on nights altogether, and now they do everything in the morning. She feels terrible about it.']),
 	(g) => (g.flags.miri ? ['The Goat', g.flags.miri === 'saved' ? 'went back to normal after eleven weeks. On Sundays he sits for her. He’s asked to be painted from his good side, because he’s still red on the other one.' : 'has fourteen children, and they’re all learning to write. So far it’s only one word, and it’s your name.'] : null),
 	(g) => (g.pal ? ['Your Goat', `was offered a medal. He ate it. ${g.flags.goatPeace ? 'He gets letters from the other one now. Nobody can read them, but he always screams at the same spot, so that must be the good part.' : 'There’s a statue of him in the square, and it’s missing a boot, because he ate that, too.'} He still comes by for a can now and then, and he still doesn’t knock.`] : null),
-	(g) => (g.quests.fire === 'done' ? ['Port Nakatomi', 'was rebuilt, in stone this time. The guard with no shoes got new shoes. They threw him a party, in a tall building. He didn’t go.'] : ['Port Nakatomi', 'is still burning a little. People come from all over to see it.']),
+	(g) => (missed(g, 'fire') ? ['Port Nakatomi', 'has a very big park now, right around the tower. Nobody who used to live there goes for walks in it.'] : g.quests.fire === 'done' ? ['Port Nakatomi', 'was rebuilt, in stone this time. The guard with no shoes got new shoes. They threw him a party, in a tall building. He didn’t go.'] : ['Port Nakatomi', 'is still burning a little. People come from all over to see it.']),
 	(g) => (g.flags.karl === 'given' ? null : g.flags.donut ? ['Donut', 'went back to the inn as a legend and told everybody that she’d done it all by herself. Nobody had the nerve to ask about the clean shirt.'] : g.flags.soap ? ['Donut', 'hasn’t forgotten about the biscuit. Every year, on that exact day, you find something in your left shoe.'] : g.quests.donut === 'done' ? ['Donut', 'is Queen of the sewers, and of most of the street. The rats pay taxes. She calls them “the interns”.'] : ['The rats', 'have a mayor now, and he’s doing a pretty good job. The buses are on time.']),
 	(g) => (g.quests.wedding === 'done' ? ['Prince Mastro', bard(g) ? 'became a better man, all because of your hair. He opened a home for pigs. He lives in it.' : 'got married again, and again. He still sings your song at every single one of them, although he only knows the part with his name in it.'] : null),
-	(g) => (g.quests.gang === 'done' ? ['Mikey, Dusty, Luke and Bill', 'still play every Thursday. ' + (several(g) ? `There are ${['two', 'three', 'four'][size(g) - 2]} heroes in their game called ${names(g)}. All of them are level ${g.hero.level}.` : `There’s a hero in their game called ${g.hero.name}. Level ${g.hero.level}.`) + ' There’s a fifth chair at the table, and nobody’s allowed to put a coat on it.'] : g.quests.gang ? ['Mikey', 'kept playing alone for a long time. Then one day he moved the screen out of the way, looked at the three empty chairs, and went out to look for them himself. That’s another story, though, and it’s longer than yours.'] : null),
+	(g) => (g.flags.billLate ? ['Bill', 'came back to the table after a year, on a wooden leg that Dusty had carved for him. His character has one, too. It can do things that no leg should be able to do. He never took the short way again.'] : g.quests.gang === 'done' ? ['Mikey, Dusty, Luke and Bill', 'still play every Thursday. ' + (several(g) ? `There are ${['two', 'three', 'four'][size(g) - 2]} heroes in their game called ${names(g)}. All of them are level ${g.hero.level}.` : `There’s a hero in their game called ${g.hero.name}. Level ${g.hero.level}.`) + ' There’s a fifth chair at the table, and nobody’s allowed to put a coat on it.'] : g.quests.gang ? ['Mikey', 'kept playing alone for a long time. Then one day he moved the screen out of the way, looked at the three empty chairs, and went out to look for them himself. That’s another story, though, and it’s longer than yours.'] : null),
 	(g) => (g.flags.play || g.seen['gang.play'] ? ['Kevin the elf', 'made it to level four, and is believed to have opened a bakery.'] : null),
 	(g) => (g.seen['willy.fair'] ? ['The Inferno', 'was seen off Port Zissou, and off Kapa, and once, by a very drunk man, going over the moon. There’s always somebody at the wheel, with two good eyes. The golf course was never built.'] : g.seen['willy.out'] ? ['Goondock Cove', g.flags.goondock ? 'is still there, and they’ve put your name on a bench. If you look at it from the side, it says something else.' : 'is a golf course with eighteen holes. On the fourteenth, when the wind is just right, you can hear a bone piano.'] : ['Goondock Cove', 'was mowed on Monday.']),
-	(g) => (g.quests.boys === 'done' ? ['The Hotel Desert California', 'is run by a girl named Star. You can check out any time you like, and you can also leave. The Frog brothers do the security. Nothing has happened since, and they’re ready for it.'] : null),
+	(g) => (g.quests.boys === 'done' ? ['The Hotel Desert California', 'is run by a girl named Star. You can check out any time you like, and you can also leave. The Frog brothers do the security. Nothing has happened since, and they’re ready for it.'] : missed(g, 'boys') ? ['Santa Casper', 'took down all of the posters. There’s a wall with names on it now, and the Frog brothers paint it fresh every spring.'] : null),
 	(g) => (g.quests.shark === 'done' ? ['Captain Steve', g.flags.shark === 'free' ? (g.flags.ned === 'told' ? 'still goes out every Tuesday, with Ned. They never catch anything, and they’ve never been so happy about it.' : 'named the new boat after Ned. When people ask him who that was, he says: “My son.” He says it as often as he can.') : 'sold the ship and moved inland. Some nights he gets up, turns off the lamp, and waits for something.'] : null),
-	(g) => (g.quests.trees === 'done' ? ['The Tallest Stump', 'has a small green thing growing right in the middle of it. The small green thing has a fence, and the fence has a guard. He’s orange, and he doesn’t take breaks.'] : null),
-	(g) => (g.quests.road === 'done' ? ['Furiosa', 'planted the first tree on the rock herself. There’s a sign on it that says NOBODY’S. The water is always on.'] : null),
+	(g) => (g.quests.trees === 'done' ? ['The Tallest Stump', 'has a small green thing growing right in the middle of it. The small green thing has a fence, and the fence has a guard. He’s orange, and he doesn’t take breaks.'] : missed(g, 'trees') ? ['Endor Hollow', 'has a very good view now. Somebody small and orange stands up on the biggest stump every morning and says one word: “Unless.”'] : null),
+	(g) => (g.quests.road === 'done' ? ['Furiosa', 'planted the first tree on the rock herself. There’s a sign on it that says NOBODY’S. The water is always on.'] : missed(g, 'road') ? ['Furiosa', 'got them across, without you. Four of the five. She doesn’t talk about it, and when she hears your name, she doesn’t say anything either.'] : null),
 	(g) => (g.flags.sicilian ? ['The Sicilian', 'is a professor now. His first lecture was called “Why I Was Right”. It’s still going on.'] : null),
 	(g) => (has(g, 'mango') ? ['Mango', 'goes running along the coast road every morning. Travelers say that she always looks back once, to see if you’re coming. You’re always coming.'] : g.quests.mango === 'lost' ? ['Mango', 'still stands on the dock some evenings, orange, in the rain.'] : null),
 	(g) => (g.bosses.karen ? ['Kra(cked-out) Karen', 'has filed a complaint. It’s four thousand pages long, and the last one is just a very long sniff.'] : null),

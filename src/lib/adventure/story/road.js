@@ -33,7 +33,7 @@ end('bridge.honest', 'He looks at you for a long time.\n\n“Nobody ever says th
 end('bridge.thrown', 'You go up, and then you go over.\n\nLuckily it turns out that the gorge isn’t all that deep, and that there’s a mattress down there. “I’m old,” he calls down to you. “I’m not a MONSTER.”', (g) => health(g, -18), 'Climb up on the other side');
 
 meet('spaniard', ['east', 'forest', 'surf', 'plains'], {
-	text: 'At the top of a cliff sits a man with a thin mustache and a very good sword. He helps you up the last meter, and then he waits, very politely, until you’ve caught your breath.\n\n“You seem a decent fellow,” he says. “I hate to kill you.”\n\n“You seem a decent fellow. I hate to die.”\n\nHe looks at your hand and counts the fingers, and then he looks disappointed. He always looks disappointed after five.',
+	text: 'At the top of a cliff sits a man with a thin mustache and a very good sword. He helps you up the last meter, and then he waits, very politely, until you’ve caught your breath.\n\n“You seem a decent fellow,” he says. “I hate to kill you.”\n\n“You seem a decent fellow. I hate to die.”\n\nHe looks at your hand and counts the fingers, and there are only five, and he’s disappointed. He’s looking for somebody with six.',
 	options: [
 		{ t: 'Fight him, with your left hand', roll: ['dexterity', 14], to: 'spaniard.left', no: 'spaniard.lost' },
 		{ t: 'Ask him about the fingers', to: 'spaniard.story' },
@@ -79,7 +79,7 @@ meet('mission', ['plains', 'desert', 'hills', 'east'], {
 	options: [{ t: 'Give them something', cost: 40, to: 'mission.gave' }, { t: 'Say that you’re on a mission, too', to: 'mission.too' }],
 });
 end('mission.gave', '“The band,” says the tall one, taking off his hat, “thanks you.”\n\nThen you hear it: hooves, and a lot of them. Forty riders of the city watch come charging over the hill, and behind them comes a marching club, and behind them comes a woman with a flamethrower.\n\n“That’s for us,” says the other one. Off they go, down the hill, through a barn, through a second barn, and straight through the market of the next town, and after that you’ve got the road all to yourself.', (g) => { if (g.trip) g.trip.left = Math.max(0, g.trip.left - 60); });
-end('mission.too', '“From who?”\n\n“The king.”\n\nThey look at each other, and the tall one shakes his head, full of pity. “That’s one below,” he says.');
+end('mission.too', '“From who?”\n\n“The king.”\n\nThey look at each other, and the tall one shakes his head, full of pity. “We’re working for HIS boss,” he says.');
 
 meet('agents', ['forest', 'north', 'range', 'desert'], {
 	text: 'A man and a woman are standing in a field with lamps, in the middle of the day.\n\n“Three circles in the wheat,” says the man. “Cattle, with no blood in them. Lights in the sky. I want to believe.”\n\n“It’s a dragon,” says the woman.\n\n“That’s what they WANT us to think.”\n\n“There’s a dragon,” she says. “I can see it from here.”',
@@ -105,14 +105,14 @@ end('almanac.back', 'You push, and something in your back goes “crack”.\n\n�
 end('almanac.ask', '“Garbage,” says the old man happily, and goes straight for your bag. He takes your oldest sandwich and an apple core, and then he pours the rest of your water over them.\n\n“Your future hasn’t been written yet,” he tells you. “No one’s has. So make it a good one.”\n\nYou take that with you, since it’s about the only thing he’s left you.', (g) => learn(g, 'intelligence'));
 
 meet('devil', ['plains', 'forest', 'desert'], {
-	text: 'It’s midnight, or at least it feels like it. Where two roads cross stands a man in a very good suit, with a contract and a violin made of gold.\n\n“I bet you,” he says, “that I can play better than you. If you win, this is yours. If you don’t...” He shows you the contract. The small print is moving.',
+	text: 'It’s midnight, or at least it feels like it. Where two roads cross stands a man in a very good suit, with small horns, a contract, and a violin made of gold. It’s the devil. He’s looking for a soul to steal, he says, and he’s way behind this month.\n\n“I bet you that I can play better than you,” says the devil. “If you win, you get the golden violin. If you lose, I get your soul.” He shows you the contract. The small print is moving.',
 	options: [
 		{ t: 'Take the bet', roll: ['charm', 16], to: 'devil.won', no: 'devil.lost' },
 		{ t: 'Read the small print', roll: ['intelligence', 14], to: 'devil.print', no: 'devil.tired' },
 		{ t: 'Walk by, whistling', to: 'devil.no' },
 	],
 });
-end('devil.won', 'He goes first, and it’s like hot oil. A band of demons joins in, and somebody even brought a smoke machine.\n\n“Well, you’re pretty good, old son,” you say. “But sit down in that chair right there, and let me show you how it’s done.”\n\nHe lays the golden violin down at your feet. It’s much too heavy to actually play, but the next goldsmith you show it to starts crying.', (g) => gold(g, 300));
+end('devil.won', 'The devil goes first, with fire coming out of his fingertips, and a whole band of demons joins in. It’s really good.\n\n“Well, you’re pretty good, old son,” you say. “But sit down in that chair right there, and let me show you how it’s done.”\n\nAnd you do. When you’re done, the devil bows his head, because he knows that he’s been beaten, and he lays the golden violin down on the ground at your feet. It’s much too heavy to actually play, so you sell it to the next goldsmith.', (g) => gold(g, 300));
 end('devil.lost', 'You play, and even the crickets stop, and not in a good way.\n\n“It’s only your soul,” says the man, folding up the paper. “You won’t even notice at first.” Then he takes another look at you in the moonlight and frowns. “There’s hardly any wear on this,” he says. “Have you even used it?” So he takes some of your blood instead.', (g) => health(g, -Math.round(figures(g.hero).maxHp * 0.3)));
 end('devil.print', (g) => 'Clause 9: the devil has to leave town if anybody corrects his Latin.\n\nYou correct his Latin.\n\nHe turns purple. Then he turns into a goat' + (g.flags.goat ? ', and you take three steps back, purely out of habit' : '') + '. Then he turns into smoke, and his very good suit drops onto the road with a purse still in it.', (g) => (gold(g, 140), learn(g, 'intelligence')));
 end('devil.tired', 'You read, and you’re still reading when the sun comes up. “Take your TIME,” says the man, who doesn’t have any. At the first ray of light he’s gone, and now you’ll never find out what clause 40 was about.', (g) => pass(g, 8));
@@ -154,7 +154,7 @@ meet('egg-pet', null, {
 	options: [{ t: 'Press the left button', to: 'egg-pet.fed' }, { t: 'Leave it', to: 'egg-pet.left' }],
 });
 end('egg-pet.fed', (g) => `You feed it, you clean it, you turn off the light, and it goes to sleep, and just like that you have a responsibility that you never asked for.\n\nTwo hours later it beeps. Four hours later it beeps. ${name(g)} takes the night shift. In the morning it has wings, and it waves once, and then it’s gone.\n\nYou look at each other, both of you completely exhausted, and strangely proud.`, (g) => (pass(g, 6), learn(g, 'constitution')));
-end('egg-pet.left', 'You walk on. The beeping gets quieter, and then it stops.\n\nIt’s stopped for good, and you both know it, and nobody says a word until the evening.');
+end('egg-pet.left', 'You walk on. The beeping gets quieter, and then it stops.\n\nThe very small animal has died, and you both know it, and nobody says a word until the evening.');
 
 meet('doors', ['plains', 'desert', 'surf', 'east'], {
 	text: (g) => 'Out here in the middle of the wasteland there’s a stage, with three doors on it, and lights, and a man with very white teeth.\n\n“Behind one of these doors,” he says, “is a PRIZE! Behind the other two is a goat.”\n\n' + (g.flags.goat ? 'You flinch at the word, but you' : 'You') + ' pick the first door. He opens the third one, and a goat looks out. Just a regular one' + (g.flags.goat ? ', thankfully' : '') + '.\n\n“Do you want to SWITCH?” says the man with the teeth.',
@@ -214,11 +214,11 @@ night('camp2', 12, {
 // ---------------------------------------------------------------- the Labyrinth
 
 meet('owl', ['forest', 'east'], {
-	text: 'A white owl is sitting on a branch, looking at you. You blink, and now it’s a man with enormous hair, a riding crop, and pants that leave no question open.\n\nHe lets a glass ball roll over the back of his hand, and in the ball you can see walls, and stairs, and a clock with thirteen hours on it.\n\n“You have something that I want,” says the Goblin King. “Or I have something that you want. I can never remember how it goes. It’s the hair.”',
+	text: 'A white owl is sitting on a branch, looking at you. You blink, and now it’s a man with enormous hair, a riding crop, and pants that leave no question open.\n\nHe lets a glass ball roll over the back of his hand, and in the ball you can see walls, and stairs, and a clock with thirteen hours on it.\n\n“I’m the Goblin King,” he says, “and I have a labyrinth, and nobody ever comes to visit. Take this, and it’ll show you the way.”',
 	options: [{ t: '“You have no power over me”', to: 'owl.power' }, { t: 'Take the ball', do: (g) => (g.flags.labyrinth = true), to: 'owl.ball' }],
 }, { when: (g) => !g.flags.labyrinth });
 end('owl.power', 'He looks at you, deeply hurt, and the ball falls and pops like a soap bubble.\n\n“You were supposed to say that at the END,” he says. And then there’s only an owl, and it’s forgotten which way it was going to fly.', (g) => learn(g, 'charm'));
-end('owl.ball', 'It’s a peach.\n\n“Thirteen hours,” says the Goblin King, from everywhere at once. “It’s a long way to travel, and time is short.”\n\nThere’s a place on your map now, in the East Forest, that wasn’t there before, and every time you look, it’s drawn itself in a different spot.', (g) => note(g, 'New on the map: the Labyrinth.', 'good'));
+end('owl.ball', 'You take the ball, and in your hand it turns into a peach.\n\n“Thirteen hours,” says the Goblin King, from everywhere at once. “It’s a long way to travel, and time is short.”\n\nThere’s a place on your map now, in the East Forest, that wasn’t there before, and every time you look, it’s drawn itself in a different spot.', (g) => note(g, 'New on the map: the Labyrinth.', 'good'));
 SPOTS.labyrinth = {
 	1: { look: '“’Allo,” says a very small voice. It belongs to a worm with blue hair and a scarf. “Come inside, and meet the missus.”' },
 	2: { look: (g) => (g.flags.danced ? 'The throne is empty, except for somebody small who’s fallen asleep on it with a helmet over their face.' : 'The Goblin King is draped across his throne like a coat. Around him there are a hundred goblins, some chickens, and a baby in striped pajamas, who seems to be in charge.') },
@@ -238,7 +238,7 @@ visit('labyrinth', 5, { when: (g) => !g.flags.stench, t: 'Walk over the stones',
 scene('lab.stones', { title: 'The Bog of Eternal Stench', enter: (g) => ((g.flags.stench = 'dry'), gold(g, 130)), text: 'You go from stone to stone on your tiptoes, holding your nose with both hands, and behind you every single stone goes under with a remark.\n\nOn the other side, a small knight with an eye patch, riding a large dog, salutes you. “None may pass without my permission!” he says. So you ask him for his permission. He’s so moved that he gives you his life savings.', options: [{ t: 'Breathe', to: 'town' }] });
 scene('lab.stench', { title: 'The Bog of Eternal Stench', enter: (g) => ((g.flags.stench = 'wet'), note(g, 'You smell. For good. Charm -1. Animals keep their distance.', 'bad'), (g.hero.stats.charm -= 1)), text: 'One foot. It was only one foot.\n\nNobody says anything. ' + 'Your companion moves over to the other side of the path, and stays there until the end of the story.', options: [{ t: 'Say that it isn’t that bad', to: 'town' }] });
 visit('labyrinth', 4, { when: (g) => !g.flags.hands, t: '“Down”', do: (g) => ((g.flags.hands = true), pass(g, 3)), to: 'lab.down' });
-scene('lab.down', { title: 'The oubliette', enter: (g) => gold(g, 55), text: '“She chose DOWN?” says a hand.\n\nYou fall, and then it’s dark. This is the kind of place where you put people so that you can forget about them, and all over the floor there’s everything they had in their pockets while they were being forgotten.\n\nBehind a broom closet there’s a door. It leads into another broom closet. The second one leads out.', options: [{ t: 'Get out', to: 'town' }] });
+scene('lab.down', { title: 'The oubliette', enter: (g) => gold(g, 55), text: '“DOWN?” says one of the hands. “Nobody ever says down!”\n\nYou fall, and then it’s dark. This is the kind of place where you put people so that you can forget about them, and all over the floor there’s everything they had in their pockets while they were being forgotten.\n\nBehind a broom closet there’s a door. It leads into another broom closet. The second one leads out.', options: [{ t: 'Get out', to: 'town' }] });
 
 // ---------------------------------------------------------------- the Temple of the Crescent Moon
 
@@ -249,14 +249,14 @@ meet('hat', ['desert', 'plains', 'horns'], {
 end('hat.book', '“The breath of God,” it says, in small, tidy handwriting. “Only the penitent man will pass. The word of God: only in the footsteps. The path of God: only in the leap.”\n\nUnder that there’s a drawing of a canyon with a door in it, and one of a cup. Next to the cup it says: MILK. EGGS. CALL HENRY.');
 SPOTS.crescent = {
 	1: { look: (g) => (g.flags.trial > 0 ? 'The blades are stuck, and you know where to duck.' : 'A stone face, forty meters high, with a door in it. The hallway behind the door is full of spider webs and hats, and there isn’t a hole in any of the hats. The holes are lower down.') },
-	2: { look: (g) => (g.flags.trial > 1 ? 'You know how it’s spelled now.' : 'A floor made of stones, with a letter on each of them. Here and there one is missing, and you can see just how far down it goes.') },
+	2: { look: (g) => (g.flags.trial > 1 ? 'You know how it’s spelled now.' : 'A floor made of stones, with a letter on each of them. “The word of God,” said the diary, so you have to spell his name with your feet: Jehovah. Step on a wrong letter, and it breaks. Here and there one is already missing, and you can see just how far down it goes.\n\nThe only question is what it starts with. This temple is very old, and they wrote Latin here.') },
 	3: { look: 'You hold your torch over the edge. The floor is moving.\n\n“Snakes,” you say. Why did it have to be snakes?\n\n“Asps,” says your companion. “Very dangerous. You go first.”' },
 	4: { look: 'The lid is open. BACK AT FIVE, says a sign, in handwriting that’s three thousand years old and very tired.' },
 	5: { look: (g) => (g.flags.trial > 2 ? 'There’s a bridge. You’ve thrown sand on it. You’re still not going to look down.' : 'The path ends. In front of you there’s nothing for thirty meters, and then the path goes on as if that were normal.') },
 	6: { look: (g) => (g.flags.trial > 3 ? 'The knight is reading. He lifts one hand without looking up.' : g.flags.trial > 2 ? 'A small room full of candles, and full of cups: golden ones, silver ones, some with stones as big as eggs. In the middle sits a knight, seven hundred years old, who tries to raise his sword at you and falls over.\n\n“You must choose,” he says from the floor. “But choose wisely.”' : 'You can see candlelight on the other side of the gap.') },
 };
-visit('crescent', 1, { when: (g) => !g.flags.trial, t: 'Walk in with your head held high', do: (g) => health(g, -35), to: 'temple.proud' });
-visit('crescent', 1, { when: (g) => !g.flags.trial, t: 'Kneel', do: (g) => (g.flags.trial = 1), to: 'temple.kneel' });
+visit('crescent', 1, { when: (g) => !g.flags.trial, t: 'Walk in with your head held high, like a hero', do: (g) => health(g, -35), to: 'temple.proud' });
+visit('crescent', 1, { when: (g) => !g.flags.trial, t: 'Go in on your knees, like the penitent man', do: (g) => (g.flags.trial = 1), to: 'temple.kneel' });
 scene('temple.proud', { title: 'The breath of God', text: 'You feel a little breeze on the back of your neck. It takes your hat, and some hair, and a little bit of whatever it is that you keep under your hair.\n\nOnly the penitent man will pass. You’re feeling pretty penitent now.', options: [{ t: 'Go back out, and try it again, lower', to: 'town' }] });
 scene('temple.kneel', { title: 'The breath of God', text: 'You kneel, and something goes “swish” exactly where you’d been keeping your head. So you roll, and a second one goes “swish”, and you didn’t even know that there was a second one.\n\n“How did you know about the second one?” asks your companion.\n\n“I slipped,” you say.', options: [{ t: 'Go on', to: 'town' }] });
 visit('crescent', 2, { when: (g) => g.flags.trial === 1, t: 'Step on the J', do: (g) => health(g, -25), to: 'temple.j' });
