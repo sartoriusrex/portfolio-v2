@@ -533,7 +533,7 @@ all of these are done, in any order:
 2. one win at Hearts and one at Solitaire (`noteGameWon`),
 3. at least one run of each of the other 5 games (`PLAY_GAMES`; pressing Start counts,
    `noteGamePlayed`),
-4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (21 today) page secrets
+4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (26 today) page secrets
    (`noteSecret`). Cheat codes don't count.
 
 `checkOlympus()` runs after every note. When the last one lands, it stores `unlocked`
@@ -697,8 +697,7 @@ the About page's red eyes (Roll hint), the Cat Facts box.
 
 Some codes are phrases nobody would guess, so a few pages hide a nudge. Pop-culture
 codes are hinted on the main pages (home, about, contact); game codes on the Roll pages.
-Not every code has a hint (no hint on purpose: Konami, Turtles, Lost Woods, `idclip`, `iddt`, the money
-codes, `goat`, `boo`, the Deus codes).
+Not every code has a hint (no hint on purpose: Lost Woods, `idclip`, `iddt`, `goat`, `boo`, the Deus codes).
 
 Mechanisms:
 
@@ -727,6 +726,9 @@ Mechanisms:
 | `iddqd` | Nebula Swarm: the Paused screen |
 | `blacksheepwall` | Noodle Maze: the console note (`about`) |
 | `dejavu` | Home, About, Contact, 404, Changelog: a black cat crosses the screen, then does it again; on one page load in five; clicking it says "meow" the first time, "...huh...*deja vu* 🐇" the second (`black-cat.js`, `?cat` forces it). The last two words of the "Follow the white rabbit" console line are a code too |
+| `motherlode` | The arcade: a coin on the carpet |
+| Turtles | Channel 3: the video tape "4 Bros + Pizza" |
+| Konami | The gray box: a math notebook on the cartridges |
 | `glurpglurp` | This is an outrage: the little pixel TV beside the cat (the code itself works everywhere) |
 
 The exact wording changes often. The source of truth is the page itself plus the

@@ -27,7 +27,7 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 	background="#17202e"
 >
 	<style set:html={fontFace}></style>
-	<main class="kid">
+	<main class="kid" data-cheat-hint-after>
 		<h1 class="roll-sr-only">Blow on it</h1>
 		<div class="set">
 			<div class="room" aria-hidden="true"><i class="room__back"></i><i class="room__desk"></i></div>
@@ -50,6 +50,8 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 					</div>
 					<div class="tv__chin" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
 				</div>
+				<div class="shelf">
+				<button type="button" class="book" data-reveal-label="a notebook" data-cheat-hint="Math, page 12: “30 LIVES!!! up, up, down, down, le…” The rest is erased. Mom was here." aria-label="A math notebook"><span>Math</span></button>
 				<ul class="row" aria-label="Cartridges">
 					{
 						others.map((c) => (
@@ -63,6 +65,7 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 						))
 					}
 				</ul>
+				</div>
 			</div>
 		</div>
 		<div class="box" id="kid-box">
@@ -77,7 +80,7 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 					<button type="button" id="tv-power" aria-pressed="true">Power</button>
 					<button type="button" id="kid-reset">Reset</button>
 				</div>
-				<button type="button" class="note" id="kid-blow">Blow here</button>
+				<button type="button" class="note" id="kid-blow" data-secret="don’t stop">Blow here</button>
 			</div>
 		</div>
 		<p class="say" id="tv-say" role="status">Pick a cartridge. Or blow on this one.</p>
@@ -220,6 +223,41 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 	}
 
 	/* They stand like books. */
+	.shelf {
+		min-width: 0;
+	}
+
+	.book {
+		position: relative;
+		z-index: 1;
+		display: block;
+		width: 100%;
+		max-width: 176px;
+		height: 44px;
+		padding: 14px 0 0;
+		border: 0;
+		background: none;
+		color: #fff;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.book span {
+		display: block;
+		height: 30px;
+		border-block: 4px solid #b8323c;
+		border-left: 12px solid #7e1d28;
+		box-sizing: border-box;
+		background: repeating-linear-gradient(#f4efdc 0 2px, #cfc8b0 2px 3px);
+		color: #7e1d28;
+		line-height: 22px;
+		rotate: -1.5deg;
+	}
+
+	.book:hover span {
+		filter: brightness(1.15);
+	}
+
 	.row {
 		display: flex;
 		align-items: end;
@@ -272,6 +310,7 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 
 	.spine:focus-visible,
 	.cart:focus-visible,
+	.book:focus-visible,
 	.box button:focus-visible {
 		outline: 3px solid #fff;
 		outline-offset: 3px;
@@ -430,6 +469,18 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 		pointer-events: none;
 	}
 
+	.box :global(.monster) {
+		position: absolute;
+		z-index: 3;
+		bottom: 88px;
+		left: 35%;
+		width: 192px;
+		margin-left: -96px;
+		image-rendering: pixelated;
+		image-rendering: crisp-edges;
+		pointer-events: none;
+	}
+
 	.say {
 		position: relative;
 		z-index: 1;
@@ -457,22 +508,27 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 	/* No room for both sides: the controller is under the bed. */
 	@media (max-width: 760px) and (min-height: 481px) {
 		.kid {
-			--side: 124px;
-			--tv: min(100vw - 164px, (var(--high) - 382px) * 1.28);
+			--side: 148px;
+			--tv: min(100vw - 182px, (var(--high) - 382px) * 1.28);
 			padding-inline: 10px;
 		}
 
 		.top {
 			grid-template-columns: var(--tv) var(--side);
-			gap: 14px;
+			gap: 10px;
 		}
 
 		.pad {
 			display: none;
 		}
 
+		.row li:last-child {
+			rotate: none;
+			translate: none;
+		}
+
 		.spine {
-			width: 38px;
+			width: 34px;
 			height: 146px;
 			padding: 7px 4px 10px;
 			border-left-width: 3px;

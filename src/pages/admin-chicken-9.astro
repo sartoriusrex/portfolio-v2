@@ -145,12 +145,14 @@ const EXTRA: Record<string, string[]> = {
 	],
 	'woodgrain-channel-three': [
 		'A living room with a wooden console. The cartridges are games (src/lib/games.js, "on"): Paddle Fury and Dust Bunnies, which have no side of the die of their own. They are links: the first one is in the console, the others are stacked next to the TV. Pointing at one puts it on the TV (src/scripts/roll/woodgrain-channel-three.js).',
-		'Space Cousin and Tax Return ’79 are only jokes, three lines each. Power turns the TV off and on, TV Type makes it black and white. No secrets.',
+		'Space Cousin and Tax Return ’79 are only jokes, three lines each. Power turns the TV off and on, TV Type makes it black and white.',
+		'Secret "channel-13": the dial on the TV can be turned, one channel per click (3 to 13, then 2). Most channels are static, a few say something. Channel 13 shows this very room from behind, with somebody in front of the TV, who turns around. After 9 seconds the dial jumps back to 3.',
 	],
 	'dusty-cartridge-breath': [
 		'A kid\'s desk with a gray box (src/scripts/roll/dusty-cartridge-breath.js). Moth Season is in the box, Rotten Eggs stands next to the TV; neither has a side of the die of its own (src/lib/games.js, "on"). One click opens them, whatever the TV shows.',
 		'The TV shows a mess at first. The yellow note ("Blow here") fixes it on the second try; Power off and on breaks it again. Reset does nothing useful.',
-		'999 in 1, Homework and Dad’s Golf are only jokes, three lines each. No secrets.',
+		'999 in 1, Homework and Dad’s Golf are only jokes, three lines each.',
+		'Secret "box-dust": keep blowing after the game works. After eight more puffs a dust monster comes out of the box, sneezes, and goes back to bed. The picture is a mess again.',
 	],
 	'grumpy-henhouse-fizz': [
 		'A hen lays eggs that burst into a cross of stink (src/scripts/roll/grumpy-henhouse-rules.js). It is a cartridge of the gray box ("Blow on it"). No side of the die.',
@@ -195,6 +197,7 @@ const EXTRA: Record<string, string[]> = {
 	'sticky-carpet-tokens': [
 		'A row of cabinets. The ones that work are links to games (src/lib/games.js, "on"): Nebula Swarm and Midnight Crumbs, which have no side of the die of their own. Their screens play a little show (src/scripts/roll/sticky-carpet-tokens.js), and the best score of any level is below.',
 		'Two cabinets are out of order: they eat your franc and say so. Only jokes, not secrets.',
+		'Secret "arcade-carpet": the loose corner of the carpet, bottom right. A click lifts it for a few seconds, and somebody made of chewing gum asks if it is still 1988.',
 	],
 	'moonlit-larder-scamper': [
 		'Maze chase: eat every crumb to get to the next pantry. Mazes are made anew every time: the same on both sides, no dead ends, one tunnel (src/scripts/roll/moonlit-larder-rules.js).',
@@ -463,6 +466,9 @@ const HINTS: [string, string, string, string][] = [
 	['This is an outrage', 'Left of Donut: a little pixel TV with antennae on a crate, a brownish-green boar with a human-like face on its screen', 'Button (data-cheat-hint), shivers for a second on hover and focus → "Tune in to watch the latest Death Watch Extreme Dungeon Mayhem. Special guests incoming!" (the title in italics: *asterisks* in a hint text).', 'glurpglurp'],
 	['This is an outrage', 'Developer console', 'A trading card in ASCII: only "Uzi Jesus", the tagline (half censored) and "Level 140" are readable.', 'heyzoos'],
 	['This is an outrage', 'In the wall above the TV: an ornate ASCII door, invisible until the pointer (or Tab) is on it', 'Button (data-cheat-hint) → "Psamathe?"', 'iwkym'],
+	['The arcade', 'A gold coin on the carpet, bottom left', 'Button (data-cheat-hint) → "In a suburb where everybody has a green diamond over their head, one word made you rich."', 'motherlode'],
+	['Channel 3', 'The video tape "4 Bros + Pizza" (on phones it lies under the TV)', 'Button (data-cheat-hint) → "Four brothers, one pizza. Their first video game gave you more lives if you said “BA BA” to it. Then up, down, and so on."', 'turtles'],
+	['Blow on it', 'A math notebook on top of the cartridges', 'Button (data-cheat-hint) → "Math, page 12: “30 LIVES!!! up, up, down, down, le…” The rest is erased. Mom was here."', 'konami'],
 	['Changelog', 'Developer console', 'One line: "Gotta catch\'em all!". Code: src/scripts/secrets/console-hints.js.', 'ichooseyou'],
 	['Changelog', 'The very bottom of the page', 'A small yellow US road sign that lights up for a second every 5 to 10 s. Button → "Roads? Where we\'re going..." at the top.', 'wedontneedroads'],
 	['About and The duel', 'The wizard\'s staff', 'Button (data-hint-top: the text shows at the top of the page) → "Go back to the shadow!"', 'youshallnotpass'],
@@ -475,7 +481,7 @@ const HINTS: [string, string, string, string][] = [
 const HINT_NOTES = [
 	'Hint buttons (data-cheat-hint, src/scripts/secrets/hints.js; not plain data-hint, which the Pixel Smudge paint page uses for its tool tips; not the dragon balls or the Contact tape, which have their own scripts) open the same card as the Roll hints, without a link. The card never mentions the T box, on purpose: visitors find it themselves.',
 	'blacksheepwall outlines hint spots in their own color: data-cheat-hint buttons automatically, other spots and hidden lines via data-reveal="hint" / "hidden-text" (label: data-reveal-label). They are not page secrets (they don\'t count toward Deus Mode), so they no longer carry data-secret.',
-	'No hints (on purpose): konami, turtles, lostwoods, idclip, iddt, money, goat, boo, the Deus codes.',
+	'No hints (on purpose): lostwoods, idclip, iddt, goat, boo, the Deus codes.',
 ];
 
 // Deus Mode unlock: src/lib/achievements.js (localStorage "secrets.olympus").

@@ -48,6 +48,9 @@ export const SECRETS = [
 	'clackers-vx', // keyboard: type V and X
 	'home-d20', // home: beat the arcade's high score, which brings the golden d20
 	'dragon-balls', // all over the site: find all seven (balls.js), which brings the dragon
+	'arcade-carpet', // arcade: lift the loose corner of the carpet
+	'channel-13', // Channel 3: turn the TV's dial to 13
+	'box-dust', // gray box: blow on the cartridge far too often
 ];
 export const SECRET_COUNT = SECRETS.length;
 
@@ -81,6 +84,9 @@ export const SECRET_PAGES = {
 	'dialup-bomb': 'dial-up-time-capsule',
 	'clackers-vx': 'split-ortho-clackers',
 	'home-d20': 'index',
+	'arcade-carpet': 'sticky-carpet-tokens',
+	'channel-13': 'woodgrain-channel-three',
+	'box-dust': 'dusty-cartridge-breath',
 };
 
 /** The main-site pages a secret can be on ("upstairs" on the iddt map), in map order. */

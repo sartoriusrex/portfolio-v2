@@ -4,7 +4,8 @@
 
 import { drawNumber } from './moonlit-larder-art.js';
 import { drawBunny, drawSock, drawVacuum } from './cosmic-dustbunny-art.js';
-import { beep, bounce, fill, g, H, say, tvSet, W, words } from './tv-set.js';
+import { noteSecret } from '../../lib/achievements.js';
+import { beep, bounce, fill, g, H, say, still, tvSet, W, words } from './tv-set.js';
 
 /** What each cartridge shows. t: seconds. @type {Record<string, (t: number) => void>} */
 const SHOWS = {
@@ -56,7 +57,102 @@ const DUDS = {
 	taxes: ['Fun for the whole accounting department.', 'Page 1 of 340. There is no page 2.', 'It wants to know about 1978, too.'],
 };
 
-const tv = tvSet({ shows: SHOWS, duds: DUDS });
+// ---------- the dial ----------
+
+/** What the channels say. The others are only static. @type {Record<number, string>} */
+const CHANNELS = {
+	2: 'Channel 2. A test card. It has been testing since 1974.',
+	3: 'Channel 3. The game is still here.',
+	5: 'Channel 5. Static. A good one, though.',
+	7: 'Channel 7. Static. Somebody is talking, very far away.',
+	8: 'Channel 8. The weather: indoors.',
+	11: 'Channel 11. Static. For a moment it sounded like your name.',
+	12: 'Channel 12. You don’t have to turn it any further.',
+};
+const ODD = 13;
+const ODD_LASTS = 9; // seconds
+let channel = 3;
+let since = 0;
+let back = 0;
+
+const snowy = () => {
+	for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x += 3) fill(['#141414', '#3c3c3c', '#6e6e6e'][Math.floor(Math.random() * 3)], x, y, 3, 3);
+};
+/** This room, from behind: the TV, and in the TV the room again. Somebody sits in front of it. */
+function thisRoom(/** @type {number} */ sec) {
+	const room = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ k, /** @type {number} */ deep) => {
+		const box = (color, bx, by, w, h) => fill(color, x + bx * k, y + by * k, Math.ceil(w * k), Math.ceil(h * k));
+		box('#4a3a2a', 0, 0, 128, 66);
+		for (let i = 0; i < 128; i += 16) box('#544330', i, 0, 7, 66);
+		box('#2c2019', 0, 66, 128, 30);
+		box('#7d4a24', 14, 54, 100, 14);
+		box('#a56d3b', 36, 12, 56, 42);
+		box('#17120f', 40, 16, 40, 32);
+		box('#8d8478', 83, 18, 5, 5);
+		if (deep) room(x + 42 * k, y + 18 * k, k * 0.28, deep - 1);
+		else box('#9ab8b0', 42, 18, 36, 28);
+	};
+	room(0, 0, 1, 2);
+	// You.
+	const turned = sec > 4.5;
+	fill('#171019', 42, 78, 44, 18);
+	fill('#171019', 50, 54, 28, 26);
+	fill('#221826', 53, 52, 22, 4);
+	if (turned) {
+		fill('#e8e0d0', 56, 64, 5, 5);
+		fill('#e8e0d0', 67, 64, 5, 5);
+		fill('#000000', 58, 66, 2, 2);
+		fill('#000000', 69, 66, 2, 2);
+	}
+	for (let y = 1; y < H; y += 3) fill('rgb(0 0 0 / 0.28)', 0, y, W, 1);
+	if (still() || Math.floor(sec * 2) % 2) fill('#e0281e', 6, 6, 4, 4);
+	g.fillStyle = '#e8e8e8';
+	g.font = '16px VT323, monospace';
+	g.textAlign = 'left';
+	g.fillText('LIVE', 13, 13);
+}
+const tv = tvSet({
+	shows: SHOWS,
+	duds: DUDS,
+	over(home) {
+		if (!home || channel === 3) return false;
+		if (channel === ODD) thisRoom((performance.now() - since) / 1000);
+		else if (channel === 2) {
+			['#c8c8c8', '#c8c832', '#32c8c8', '#32c832', '#c832c8', '#c83232', '#3232c8'].forEach((c, i) => fill(c, i * 18.3, 0, 19, 70));
+			fill('#101010', 0, 70, W, 26);
+			words('PLEASE STAND BY', 87);
+		} else snowy();
+		return true;
+	},
+	switched: () => tune(3),
+});
+
+const dial = document.getElementById('tv-dial');
+function tune(/** @type {number} */ to) {
+	clearTimeout(back);
+	channel = to;
+	since = performance.now();
+	dial.querySelector('b').textContent = String(to);
+	dial.setAttribute('aria-label', `Channel ${to}. Turn the dial.`);
+}
+dial.addEventListener('click', () => {
+	beep(1100, 0.02);
+	beep(700, 0.02, 0.04);
+	if (!tv.isOn()) return say('Click. The TV is off, but the dial is fun.');
+	tune(channel === 13 ? 2 : channel + 1);
+	tv.draw();
+	if (channel !== ODD) return say(CHANNELS[channel] ?? `Channel ${channel}. Static.`);
+	say('Channel 13. It’s this room. That’s you, from behind. So who is holding the camera?');
+	beep(98, 1.6, 0.1);
+	beep(104, 1.6, 0.1);
+	noteSecret('channel-13', { zeusAfter: 11000 });
+	back = window.setTimeout(() => {
+		beep(1100, 0.02);
+		tune(3);
+		tv.draw();
+		say('The dial jumps back to 3. Better not to turn around.');
+	}, ODD_LASTS * 1000);
+});
 
 const colorButton = document.getElementById('tv-color');
 colorButton.addEventListener('click', () => {

@@ -20,7 +20,7 @@ const [first, ...pile] = [...games, ...duds];
 const tapes = [
 	{ title: 'Aerobics', old: false },
 	{ title: 'Moon landing', old: true },
-	{ title: 'Do not erase', old: false },
+	{ title: '4 Bros + Pizza', old: false, hint: 'Four brothers, one pizza. Their first video game gave you more lives if you said “BA BA” to it. Then up, down, and so on.' },
 	{ title: 'Our wedding', old: true },
 	{ title: 'Bowling ’80', old: false },
 ];
@@ -34,13 +34,23 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 	background="#2a1a10"
 >
 	<style set:html={fontFace}></style>
-	<main class="den">
+	<main class="den" data-cheat-hint-after>
 		<h1 class="roll-sr-only">Channel 3</h1>
 		<div class="set">
 			<div class="room" aria-hidden="true"><i class="room__back"></i><i class="room__floor"></i></div>
 			<div class="top">
 				<ul class="tapes" aria-label="Video tapes">
-					{tapes.map((v) => <li><span>{v.old ? <s>{v.title}</s> : v.title}</span></li>)}
+					{
+						tapes.map((v) =>
+							v.hint ? (
+								<li class="tape--hint">
+									<button type="button" data-reveal-label="a tape" data-cheat-hint={v.hint}><span>{v.title}</span></button>
+								</li>
+							) : (
+								<li><span>{v.old ? <s>{v.title}</s> : v.title}</span></li>
+							),
+						)
+					}
 				</ul>
 				<div class="tv">
 					<svg class="antenna" viewBox="0 0 240 88" aria-hidden="true">
@@ -55,10 +65,10 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 					<div class="tv__glass">
 						<canvas id="tv-screen" width="128" height="96" role="img" aria-label="The TV shows what is on the cartridge"></canvas>
 					</div>
-					<div class="tv__side" aria-hidden="true">
-						<span class="tv__dial"><b>3</b></span>
-						<span class="tv__dial tv__dial--small"></span>
-						<span class="tv__holes"></span>
+					<div class="tv__side">
+						<button type="button" class="tv__dial" id="tv-dial" data-secret="turn the dial" aria-label="Channel 3. Turn the dial."><b>3</b></button>
+						<span class="tv__dial tv__dial--small" aria-hidden="true"></span>
+						<span class="tv__holes" aria-hidden="true"></span>
 					</div>
 				</div>
 				<ul class="pile" aria-label="Cartridges">
@@ -321,6 +331,17 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 		font-size: 1.5rem;
 	}
 
+	button.tv__dial {
+		flex: none;
+		padding: 0;
+		font-family: inherit;
+		cursor: pointer;
+	}
+
+	button.tv__dial:hover {
+		border-color: #fff;
+	}
+
 	.tv__dial b {
 		font-weight: 400;
 	}
@@ -378,6 +399,22 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 		font-size: 1.15rem;
 		line-height: 1;
 		white-space: nowrap;
+	}
+
+	.tape--hint button {
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.tape--hint:hover span {
+		background: #fff6dc;
 	}
 
 	.tapes li:nth-child(even) span {
@@ -446,7 +483,9 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 
 	.spine:focus-visible,
 	.cart:focus-visible,
-	.switch:focus-visible {
+	.switch:focus-visible,
+	.tv__dial:focus-visible,
+	.tape--hint button:focus-visible {
 		outline: 3px solid #fff;
 		outline-offset: 3px;
 	}
@@ -589,7 +628,8 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 		}
 
 		.tv__side {
-			display: none;
+			flex-basis: 56px;
+			padding-inline: 2px;
 		}
 	}
 
@@ -605,8 +645,26 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 			gap: 12px;
 		}
 
+		/* Only the one tape is left, on the shelf under the TV. */
 		.tapes {
+			grid-column: 1 / -1;
+			justify-self: center;
+			order: 3;
+			width: 220px;
+			margin-top: -8px;
+		}
+
+		.tapes li:not(.tape--hint) {
 			display: none;
+		}
+
+		.tapes .tape--hint {
+			height: 44px;
+		}
+
+		.tape--hint span {
+			display: grid;
+			place-items: center;
 		}
 
 		.spine {
@@ -636,6 +694,7 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 	@media (max-width: 500px) {
 		.den {
 			padding-inline: 10px;
+			padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 		}
 
 		.tv {
@@ -646,8 +705,29 @@ const colors = (label: string[]) => `--label:${label[0]};--stripe:${label[1]}`;
 			padding: 8px;
 		}
 
+		.tv {
+			flex-direction: column;
+			gap: 6px;
+		}
+
 		.tv__side {
+			flex: none;
+			flex-direction: row;
+			padding: 3px 10px;
+		}
+
+		.tv__dial--small {
 			display: none;
+		}
+
+		.tv__holes {
+			align-self: center;
+			height: 24px;
+		}
+
+		.tv__dial {
+			width: 44px;
+			height: 44px;
 		}
 
 		.antenna {
