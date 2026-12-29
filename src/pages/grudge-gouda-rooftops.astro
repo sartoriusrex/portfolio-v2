@@ -6,7 +6,7 @@ import RetroGame from '../components/RetroGame.astro';
 <Roll
 	slug="grudge-gouda-rooftops"
 	description="Cheese Feud: two raccoons on the roofs of an old town, one old grudge, and cheese that explodes."
-	about="Cheese Feud: you are the raccoon with the red scarf, on the left. The one with the blue scarf started it. Press Start (or Enter), then take turns throwing cheese. Up and down (or W and S) change the angle, left and right (A and D) the power, and Space throws. Hold a key to go faster. Or pull on the game itself: the further from your raccoon, the stronger the throw. The wind pushes every wheel: the arrow at the top shows where it blows and how fast, and so does the smoke from the chimneys. Cheese takes a bite out of every house it hits, so if something is in the way, make a hole. You both have HP. A direct hit costs 50, cheese close by 15 to 40, every crumb that flies into somebody 4, and a fall a bit more the deeper it is. Your own cheese hurts you, too. Knock your rival out, and you move on to the next town with some of your HP back. Every HP your rival loses is worth 10 points, and a quick knockout up to 500 more. Your rival learns from every miss. So can you. Pick a level first: easy (150 HP, a light breeze), medium (100), hard (100; knock out 5 rivals to win) or impossible (60, and no help works). At 10,000 points you get all your HP back, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	about="Cheese Feud: you are the raccoon with the red scarf, on the left. The one with the blue scarf started it. Press Start (or Enter), then take turns throwing cheese. Up and down (or W and S) change the angle, left and right (A and D) the power, and Space throws. Hold a key to go faster. Or pull on the game itself: the further from your raccoon, the stronger the throw. The wind pushes every wheel: the arrow at the top shows where it blows and how fast, and so does the smoke from the chimneys. Cheese takes a bite out of every house it hits, so if something is in the way, make a hole. You both have HP. A direct hit costs 50, cheese close by 15 to 40, every crumb that flies into somebody 4, and a fall a bit more the deeper it is. Your own cheese hurts you, too. Knock your rival out, and you move on to the next town with some of your HP back. Every HP your rival loses is worth 10 points, and a quick knockout up to 500 more. Your rival learns from every miss. So can you. Pick a level first: easy (150 HP, a light breeze), medium (120), hard (100; knock out 5 rivals to win) or impossible (60, and no help works). At 10,000 points you get all your HP back, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
 	background="#05050C"
 >
 	<RetroGame
@@ -19,13 +19,13 @@ import RetroGame from '../components/RetroGame.astro';
 		picture="the roofs of an old town in the evening, with mountains behind it. A raccoon with a red scarf stands on the left, one with a blue scarf on the right. An arrow and a number in mph at the top show the wind. A bar under each of them shows their HP. Score, HP and round are written below the game."
 		notes={{
 			easy: '150 HP, a light breeze, and a rival who learns slowly.',
-			medium: '100 HP and some wind.',
+			medium: '120 HP and some wind.',
 			hard: '100 HP, more wind, and a rival with a better aim. Knock out 5 of them to win.',
 			impossible: '60 HP. After a minute, your rival stops waiting for you.',
 		}}
 		stats={[
 			['score', 'Score', '0'],
-			['lives', 'HP', '100'],
+			['lives', 'HP', '120'],
 			['round', 'Round', '1'],
 		]}
 		pads={[

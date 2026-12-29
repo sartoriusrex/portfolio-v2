@@ -28,8 +28,8 @@ const BONUS = [500, 300, 200, 100];
 	how much of that is left for the next one; wind: the strongest there is, in mph.
 */
 export const LEVEL = {
-	easy: { hp: 150, heal: 60, rival: 60, off: 34, learns: 0.9, wind: 10 },
-	medium: { hp: 100, heal: 40, rival: 80, off: 24, learns: 0.85, wind: 18 },
+	easy: { hp: 150, heal: 60, rival: 50, off: 42, learns: 0.93, wind: 10 },
+	medium: { hp: 120, heal: 50, rival: 60, off: 32, learns: 0.9, wind: 18 },
 	hard: { hp: 100, heal: 60, rival: 80, off: 16, learns: 0.82, wind: 26 },
 	impossible: { hp: 60, heal: 0, rival: 100, off: 6, learns: 0.5, wind: 34 },
 };
