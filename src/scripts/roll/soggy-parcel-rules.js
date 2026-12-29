@@ -31,7 +31,7 @@ const DOG = { every: 8, nose: 1, out: 3 };
 export const LEVEL = {
 	easy: { lives: 5, speed: 0.52, grows: 1.07, cars: 0, clock: 60, shorter: 0.96, dive: 0, dog: 3 },
 	medium: { lives: 3, speed: 0.66, grows: 1.1, cars: 0, clock: 45, shorter: 0.95, dive: 0.1, dog: 2 },
-	hard: { lives: 3, speed: 1, grows: 1.1, cars: 1, clock: 35, shorter: 0.94, dive: 0.5, dog: 1 },
+	hard: { lives: 3, speed: 1.3, grows: 1.12, cars: 2, clock: 26, shorter: 0.94, dive: 0.7, dog: 1 },
 	impossible: { lives: 1, speed: 1.7, grows: 1, cars: 2, clock: 20, shorter: 1, dive: 1, dog: 1 },
 };
 export const WIN_STREET = 3; // finishing this street on hard wins
