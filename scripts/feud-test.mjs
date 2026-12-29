@@ -40,7 +40,7 @@ function play(level, seed, { off = 14, learns = 0.6, think = 4, most = 600, ...o
 		if (s.phase !== 'aim') at = s.t + think;
 		const before = s.score;
 		update(s, 1 / 60);
-		assert.ok(s.score >= before && s.lives >= 0 && s.wheels.length < 5);
+		assert.ok(s.score >= before && s.hp >= 0 && s.hp <= s.most && s.foe >= 0 && s.wheels.length < 5);
 	}
 	return s;
 }
@@ -64,7 +64,7 @@ const idle = play('impossible', 2, { think: 1e9, most: 90 });
 assert.ok(idle.state === 'over' && idle.t > 59 && idle.t < 80, 'after a minute on impossible the rival stops waiting');
 
 const safe = play('hard', 1, { off: 0, think: 1e9, most: 90, help: { ...NO_HELP, safe: () => true } });
-assert.ok(safe.lives === 3, 'safe');
+assert.ok(safe.hp === 100, 'safe');
 // Somebody who never throws: the rival waits, too, so make them throw into their own roof.
 const bad = (o) => {
 	const s = newRun('impossible', { rand: seeded(2), ...o }); // the wind blows away from you: your own cheese doesn't come back
@@ -78,5 +78,7 @@ for (const buff of ['Toughness', 'Good Health', 'Big Burp']) {
 }
 assert.ok(bad({ paddle: true }).batted || bad({ paddle: true }).beaten, 'paddle');
 const shield = bad({ help: { ...NO_HELP, safe: () => true } });
-assert.ok(shield.lives === 1 && !shield.won, 'the shield saves, but wins nothing');
+assert.ok(shield.hp === 1 && shield.state === 'running', 'the shield: it hurts, but the last HP stays');
+const zeus = bad({ help: { ...NO_HELP, safe: () => true, deus: () => true } });
+assert.equal(zeus.hp, zeus.most, 'Deus Mode: nothing hurts');
 console.log('ok');

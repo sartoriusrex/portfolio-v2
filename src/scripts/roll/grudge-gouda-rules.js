@@ -2,7 +2,7 @@
 // other, in turns. No page in here, so scripts/feud-test.mjs can play it. The page is
 // grudge-gouda-rooftops.js.
 
-import { addPoints, DOOM_AT, loseLife, NO_HELP } from './retro-rules.js';
+import { DOOM_AT, EXTRA_LIFE_AT, NO_HELP } from './retro-rules.js';
 
 export const W = 320;
 export const H = 200;
@@ -14,32 +14,40 @@ const BLAST = 12;
 const NEAREST = 105; // the rival is at least this far away
 const BODY = 7; // a raccoon is a circle, more or less
 const STEP = 1 / 60;
-/** For the 1st, 2nd, 3rd throw at the same rival, then for all others. */
-const POINTS = [1000, 700, 500, 300];
+/** What it costs, in HP: cheese in the face; cheese close by (from, down to); one crumb. */
+const DIRECT = 50;
+const CLOSE = [40, 15];
+const CRUMB = 4;
+/** A fall: HP for every pixel, from this many pixels on, and never more than this. */
+const FALL = { each: 0.7, from: 5, most: 25 };
+/** 10 points for every HP the rival loses, and for a knockout with 2, 3, 4 throws, or more: */
+const BONUS = [500, 300, 200, 100];
 
 /*
-	The levels. off: how far off the rival's first throw is (in degrees and points of power, roughly); learns:
+	The levels. hp: yours; heal: what a won round gives back; rival: the rival's HP. off: how far off the rival's first throw is (in degrees and points of power, roughly); learns:
 	how much of that is left for the next one; wind: the strongest there is, in mph.
 */
 export const LEVEL = {
-	easy: { lives: 5, off: 34, learns: 0.9, wind: 10 },
-	medium: { lives: 3, off: 24, learns: 0.85, wind: 18 },
-	hard: { lives: 3, off: 10, learns: 0.66, wind: 26 },
-	impossible: { lives: 1, off: 6, learns: 0.5, wind: 34 },
+	easy: { hp: 150, heal: 60, rival: 60, off: 34, learns: 0.9, wind: 10 },
+	medium: { hp: 100, heal: 40, rival: 80, off: 24, learns: 0.85, wind: 18 },
+	hard: { hp: 100, heal: 60, rival: 80, off: 16, learns: 0.82, wind: 26 },
+	impossible: { hp: 60, heal: 0, rival: 100, off: 6, learns: 0.5, wind: 34 },
 };
-export const WIN_ROUND = 5; // hitting this rival on hard wins
+export const WIN_ROUND = 5; // knocking out this rival on hard wins
 
 /**
  * @param {string} level
  * @param {{ rand?: () => number, help?: typeof NO_HELP, tell?: (what: string, x?: any) => void, held?: Set<string>, lives?: number, paddle?: boolean }} [o]
  */
 export function newRun(level, { rand = Math.random, help = NO_HELP, tell = () => {}, held = new Set(), lives = 0, paddle = false } = {}) {
+	// A lost life (or a spare one) is a third of your HP here.
+	const hp = Math.round(LEVEL[level].hp * (1 + Math.min(0, lives) / 3));
 	/** @type {any} */
 	const s = {
 		level, rand, help, tell, held, paddle,
-		t: 0, n: 1, beaten: 0, score: 0, lives: Math.max(1, LEVEL[level].lives + lives), extraGiven: false,
+		t: 0, n: 1, beaten: 0, score: 0, hp, most: LEVEL[level].hp, foe: 0, foeMost: LEVEL[level].rival, extraGiven: false,
 		houses: [], holes: [], you: null, rival: null, wind: 0, gold: false,
-		angle: 50, power: 55, hold: {}, wheels: [], phase: 'aim', wait: 0, next: '', loser: '',
+		angle: 50, power: 55, hold: {}, wheels: [], crumbs: [], phase: 'aim', wait: 0, next: '', loser: '',
 		throws: 0, off: 0, batted: false, town: 0,
 		state: 'running', won: false,
 	};
@@ -51,11 +59,13 @@ export const doomed = (s) => s.level === 'impossible' && s.t >= DOOM_AT;
 
 function newTown(s) {
 	const { rand } = s;
-	const { off, wind } = LEVEL[s.level];
+	const { off, wind, rival } = LEVEL[s.level];
 	s.town += 1;
 	s.houses = [];
 	s.holes = [];
 	s.wheels = [];
+	s.crumbs = [];
+	s.foe = rival;
 	const hill = rand() * 6.3; // towns go up and down
 	for (let x = 0; x < W; ) {
 		let w = 28 + Math.floor(rand() * 14);
@@ -64,14 +74,14 @@ function newTown(s) {
 		s.houses.push({ x, w, top: Math.round(H - high), look: Math.floor(rand() * 1000) });
 		x += w;
 	}
-	const stand = (/** @type {any} */ b) => ({ x: Math.round(b.x + b.w / 2), y: b.top - BODY });
+	const stand = (/** @type {any} */ b) => ({ x: Math.round(b.x + b.w / 2), y: b.top - BODY, vy: 0, fell: 0 });
 	s.you = stand(s.houses[rand() < 0.5 ? 0 : 1]);
 	// The rival: any roof that is far enough away, but not about where the last one stood.
 	const far = s.houses.filter((b) => b.x + b.w / 2 - s.you.x >= NEAREST);
 	const fresh = far.filter((b) => !s.rival || Math.abs(b.x + b.w / 2 - s.rival.x) > 45);
 	const list = fresh.length ? fresh : far;
 	const home = list[Math.floor(rand() * list.length)];
-	home.top = Math.round(limit(home.top + 18 - rand() * 60, 66, 172)); // a tower, or a shed
+	home.top = Math.round(limit(home.top + 18 - rand() * 60, 66, 160)); // a tower, or a shed
 	s.rival = stand(home);
 	s.wind = Math.round((rand() * 2 - 1) * wind);
 	// Both can be hit, or the wind eases until they can. (Not even without wind: another town.)
@@ -124,8 +134,9 @@ function tryOut(s, from, to, dir, angle, power) {
 export function solve(s, from, to, dir) {
 	let best = { miss: 1e9, angle: 45, power: 60 };
 	const start = Math.floor(s.rand() * 8);
-	for (let i = 0; i < 8; i++) {
-		const angle = 38 + ((i + start) % 8) * 5;
+	for (let i = 0; i < 10; i++) {
+		// The last two are for getting out of a hole.
+		const angle = 38 + (i < 8 ? (i + start) % 8 : i) * 5;
 		for (let power = 30; power <= 100; power += 0.75) {
 			const { miss } = tryOut(s, from, to, dir, angle, power);
 			if (miss < best.miss) best = { miss, angle, power };
@@ -193,19 +204,55 @@ function pause(s, wait, next) {
 }
 const blast = (s, w) => BLAST + (w.mine ? (s.help.is('Big Gulp') ? 6 : 0) + (s.help.deus() ? 10 : 0) : 0);
 
-function rivalOut(s, w, n) {
-	const points = n * (s.gold ? 2 : 1);
+function rivalOut(s, own) {
+	const points = BONUS[limit(s.throws - 2, 0, 3)] * (s.gold ? 2 : 1);
 	s.beaten += 1;
 	s.loser = 'rival';
-	addPoints(s, points);
-	s.tell('hit', { x: s.rival.x, y: s.rival.y, n: points, own: !w.mine });
 	s.wheels = [];
+	addPoints(s, points);
+	s.tell('hit', { x: s.rival.x, y: s.rival.y, n: points, own });
 	pause(s, 1.8, 'round');
+}
+/** Like in the other games, but what 10,000 points bring is all of your HP. */
+function addPoints(s, n) {
+	s.score += n * s.help.points();
+	if (s.extraGiven || s.level === 'impossible' || s.score < EXTRA_LIFE_AT) return;
+	s.extraGiven = true;
+	s.hp = s.most;
+	s.tell('life');
+}
+
+/** how: direct, close, crumb or fall. own: by their own cheese. */
+function hurt(s, who, n, how, own = false) {
+	if (s.loser) return; // already flying
+	const me = who === s.you;
+	if (me && s.help.deus()) return;
+	const lost = Math.min(n, me ? s.hp : s.foe);
+	if (me) s.hp -= lost;
+	else s.foe -= lost;
+	// Invulnerable: it hurts, but the last HP stays.
+	if (me && !s.hp && s.help.safe()) s.hp = 1;
+	s.tell('hurt', { x: who.x, y: who.y, n: lost, how, me, left: me ? s.hp : s.foe });
+	if (!me) {
+		addPoints(s, lost * 10 * (s.gold ? 2 : 1));
+		if (!s.foe) rivalOut(s, own);
+		return;
+	}
+	if (how === 'direct' && s.help.is('Second Wind')) s.off *= 1.5;
+	if (s.hp) return;
+	if (s.help.once('Good Health', 'One more try, on the house.') || s.help.spareLife()) {
+		s.hp = Math.ceil(s.most / 2);
+		return;
+	}
+	s.loser = 'you';
+	s.wheels = [];
+	s.tell('caught', { x: who.x, y: who.y, own });
+	pause(s, 1.8, 'over');
 }
 
 /** A wheel is about to get you. True: it doesn't. */
 function saved(s, w) {
-	if (s.help.safe()) {
+	if (s.help.deus()) {
 		s.tell('bounce');
 		return true;
 	}
@@ -216,26 +263,62 @@ function saved(s, w) {
 	}
 	if (s.help.once('Toughness', 'You barely felt that one.')) return true;
 	if (w.mine || !s.help.once('Big Burp', 'Return to sender.')) return false;
-	rivalOut(s, w, 300);
+	hurt(s, s.rival, DIRECT, 'direct');
 	return true;
 }
 
 function boom(s, w) {
 	const r = blast(s, w);
-	s.holes.push({ x: w.x, y: w.y, r });
+	const reach = r + BODY - 3;
 	s.wheels = s.wheels.filter((x) => x !== w);
 	s.tell('boom', { x: w.x, y: w.y, r });
-	if (near(w, s.rival) < r + BODY - 3) return rivalOut(s, w, w.mine ? POINTS[Math.min(3, s.throws - 1)] : 200);
-	if (near(w, s.you) < r + BODY - 3) {
-		if (saved(s, w)) return s.phase === 'wait' || after(s, w);
-		loseLife(s);
-		s.loser = 'you';
-		s.wheels = [];
-		s.tell('caught', { x: s.you.x, y: s.you.y, own: w.mine });
-		return pause(s, 1.8, s.lives > 0 ? 'again' : 'over');
+	const struck = [s.rival, s.you].filter((who) => near(w, who) < reach);
+	if (struck.includes(s.you) && saved(s, w)) return s.loser || after(s, w); // no hole, either
+	// Not too deep under somebody's feet: they have to be able to throw out of it.
+	const deep = Math.min(w.y, ...struck.map((who) => who.y + BODY + 10 - r));
+	s.holes.push({ x: w.x, y: deep, r });
+	for (let i = 0; i < 10; i++) {
+		const a = -Math.PI * (0.05 + 0.9 * s.rand());
+		const v = 45 + s.rand() * 75;
+		s.crumbs.push({ x: w.x, y: deep, vx: Math.cos(a) * v, vy: Math.sin(a) * v, left: 1.4, skip: struck, mine: w.mine });
 	}
-	if (w.mine) s.tell('missed', { by: Math.round(w.x - s.rival.x) });
+	for (const who of struck) {
+		const d = near(w, who);
+		const own = w.mine === (who === s.you);
+		if (d < BODY + 2) hurt(s, who, DIRECT, 'direct', own);
+		else hurt(s, who, Math.round(CLOSE[0] + ((CLOSE[1] - CLOSE[0]) * (d - BODY - 2)) / (reach - BODY - 2)), 'close', own);
+	}
+	if (s.loser) return;
+	if (w.mine && !struck.includes(s.rival)) s.tell('missed', { by: Math.round(w.x - s.rival.x) });
 	after(s, w);
+}
+
+/** Crumbs fly, and whoever has no roof left under them comes down. True: all quiet. */
+function settle(s, dt) {
+	for (const c of s.crumbs) {
+		c.left -= dt;
+		c.vy += GRAVITY * dt;
+		c.x += c.vx * dt;
+		c.y += c.vy * dt;
+		const who = [s.you, s.rival].find((x) => !c.skip.includes(x) && near(c, x) < BODY + 1);
+		if (who) hurt(s, who, CRUMB, 'crumb', c.mine === (who === s.you));
+		if (who || solid(s, c.x, c.y)) c.left = 0;
+	}
+	s.crumbs = s.crumbs.filter((c) => c.left > 0);
+	let quiet = !s.crumbs.length;
+	for (const who of [s.you, s.rival]) {
+		if (!solid(s, who.x, who.y + BODY) && who.y < H - BODY) {
+			quiet = false;
+			who.vy += 260 * dt;
+			who.y += who.vy * dt;
+			who.fell += who.vy * dt;
+		} else if (who.fell) {
+			const { fell } = who;
+			who.vy = who.fell = 0;
+			if (fell >= FALL.from) hurt(s, who, Math.round(Math.min(FALL.most, fell * FALL.each)), 'fall');
+		}
+	}
+	return quiet;
 }
 /** Whose turn it is once a wheel is gone. */
 function after(s, w) {
@@ -251,13 +334,9 @@ function go(s) {
 		s.phase = 'aim';
 		return s.tell('turn');
 	}
-	if (next === 'again') {
-		newTown(s);
-		if (s.help.is('Second Wind')) s.off *= 1.6;
-		return s.tell('again');
-	}
 	if (next === 'round' && !(s.level === 'hard' && s.n === WIN_ROUND)) {
 		s.n += 1;
+		s.hp = Math.min(Math.max(s.hp, s.most), s.hp + LEVEL[s.level].heal);
 		newTown(s);
 		return s.tell('cleared');
 	}
@@ -270,14 +349,12 @@ export function update(s, dt) {
 	if (s.state !== 'running') return;
 	const { held, help } = s;
 	s.t += dt;
+	const quiet = settle(s, dt * (help.slow() < 0.6 ? 0.45 : 1));
 	if (s.phase === 'wait') {
 		s.wait -= dt;
-		if (s.wait <= 0) go(s);
+		if (s.wait <= 0 && (quiet || s.loser)) go(s);
 		return;
 	}
-	// Whoever has no roof left comes down with it.
-	for (const who of [s.you, s.rival]) if (!solid(s, who.x, who.y + BODY)) who.y = Math.min(H - BODY, who.y + 70 * dt);
-
 	if (s.phase === 'aim') {
 		for (const key of Object.keys(TURN)) {
 			if (!held.has(key)) continue;

@@ -506,7 +506,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Midnight Crumbs | clear maze 5 | cats almost twice as fast as you |
 | Dust Bunnies | clear room 5 | every bunny flies at you |
 | Moth Season | get through night 5 | six moths at a time dive at once |
-| Cheese Feud | hit 5 rivals | the rival never misses, and doesn't wait for a turn |
+| Cheese Feud | knock out 5 rivals | the rival never misses, and doesn't wait for a turn |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -561,14 +561,15 @@ the visitor has found):
 | Midnight Crumbs | always huge, no lost lives |
 | Dust Bunnies | faster shots that go through, no lost lives |
 | Moth Season | endless slippers that hit everything nearby, no holes |
-| Cheese Feud | the path is shown, bigger explosions, no lost lives |
+| Cheese Feud | the path is shown, bigger explosions, nothing hurts |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
 
 The shield only means that nobody dies. Two games ask for more than waiting: in Banana Raptor Sprint
 hits still cost health (never the last point), and after 5 minutes on hard only full health wins; in
-Moth Season a moth that got through comes back until a slipper hits it.
+Moth Season a moth that got through comes back until a slipper hits it. In Cheese Feud you lose HP, but
+never the last one.
 
 Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
 impossible.

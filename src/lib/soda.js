@@ -86,7 +86,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'your time counts 10% less',
 	},
 	'Good Health': {
-		[FEUD]: 'one more try when your lives are gone',
+		[FEUD]: 'one more try when your HP is gone',
 		[MOTHS]: 'one more try when the sweater is gone',
 		[BUNNIES]: 'one more try when your lives are gone',
 		[CRUMBS]: 'one more try when your lives are gone',
@@ -123,7 +123,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'one burp turns a card over in every pile',
 	},
 	'Second Wind': {
-		[FEUD]: 'after a lost life, your rival is further off the mark',
+		[FEUD]: 'after a direct hit on you, your rival is further off the mark',
 		[MOTHS]: 'after a hole, the other moths wait 2 seconds longer',
 		[BUNNIES]: 'you’re safe for 2 seconds longer after a lost life',
 		[CRUMBS]: 'you’re safe for 2 seconds after a lost life',
