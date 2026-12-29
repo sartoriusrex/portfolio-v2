@@ -226,13 +226,14 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			// Hall of Fame: the best score from each game's own list.
 			// low: true where a lower score is better (time to win, points taken).
 			// lost: how a game that wasn't won reads (only when there is no win to show).
-			type Run = { score: number; at: number; deus?: boolean; slow?: boolean; gold?: boolean; lost?: boolean; quit?: boolean; cards?: number; level?: string; games?: number[]; won?: boolean; tricks?: number };
+			type Run = { score: number; at: number; deus?: boolean; slow?: boolean; gold?: boolean; code?: boolean; lost?: boolean; quit?: boolean; cards?: number; level?: string; games?: number[]; won?: boolean; tricks?: number };
 			const GAMES: { slug: string; name: string; show: (n: number, e: Run) => string; low?: boolean; lost?: (e: Run) => string }[] = [
 				{ slug: 'banana-raptor-sprint', name: 'Banana Raptor Sprint', show: (n) => `${n.toFixed(1)} s` },
 				{ slug: 'paddle-fury-twentyone', name: 'Paddle Fury', show: (n, e) => (e.games ? `${e.won ? 'won' : 'lost'} ${e.games.join('–')}` : n >= 21 ? '21 (a WIN!)' : `${n} of 21`) },
 				{ slug: 'labyrinth-noodle-crawl', name: 'Noodle Maze', show: (n) => `${n} snacks` },
 				{ slug: 'nebula-swarm-gauntlet', name: 'Nebula Swarm', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'moonlit-larder-scamper', name: 'Midnight Crumbs', show: (n) => `${n.toLocaleString('en-US')} pts` },
+				{ slug: 'soggy-parcel-boulevard', name: 'Hop to It', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'cosmic-dustbunny-roundup', name: 'Dust Bunnies', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'itchy-sweater-vigil', name: 'Moth Season', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'grudge-gouda-rooftops', name: 'Cheese Feud', show: (n) => `${n.toLocaleString('en-US')} pts` },
@@ -292,8 +293,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				const score = document.createElement('td');
 				// ⚡ = made in Deus Mode, with a little divine help; ⏱ = in Bullet Time; 🏓 = with the Golden Paddle.
 				score.textContent = top ? (top.lost && g.lost ? g.lost(top) : g.show(top.score, top)) : '–';
-				if (top) score.append(levelMark(top), (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') + (top.gold ? ' 🏓' : ''));
-				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time', top?.gold && 'the Golden Paddle'].filter(Boolean);
+				if (top) score.append(levelMark(top), (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') + (top.gold ? ' 🏓' : '') + (top.code ? ' 🚗' : ''));
+				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time', top?.gold && 'the Golden Paddle', top?.code && 'a cheat code'].filter(Boolean);
 				if (helps.length) score.title = `Made in ${helps.join(' and ')}`;
 				const when = document.createElement('td');
 				when.textContent = top ? new Date(top.at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'not played';

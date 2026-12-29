@@ -8,18 +8,18 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 const LOOKS: Record<string, [string, string]> = {
 	'nebula-swarm-gauntlet': ['#1b2f7a', '#39ff14'],
 	'moonlit-larder-scamper': ['#6a2c74', '#ffb54a'],
+	'soggy-parcel-boulevard': ['#1f5c38', '#74e08a'],
 };
 const cabinets = gamesOn('sticky-carpet-tokens').map((g) => ({ ...g, look: LOOKS[g.slug] ?? ['#333366', '#00ffff'] }));
 const broken = [
 	{ title: 'Ladder Trouble', note: 'OUT OF ORDER', small: 'the big ape is on vacation', look: ['#7a2430', '#ff6b6b'] },
-	{ title: 'Hop to It', note: 'OUT OF ORDER', small: 'the frog did not make it', look: ['#1f5c38', '#74e08a'] },
 ];
 ---
 
 <Roll
 	slug="sticky-carpet-tokens"
 	description="The arcade: a dark room, a loud carpet, and a row of cabinets. Pick one and play."
-	about="The arcade: every cabinet that works is a game. Click one (or Tab to it and press Enter) to play. The ones with a note on them are out of order and keep your coin, so don't. More of them get fixed now and then. Your best scores light up above the cabinets."
+	about="The arcade: every cabinet that works is a game. Click one (or Tab to it and press Enter) to play. The one with a note on it is out of order and keeps your coin, so don't. More of them get fixed now and then. Your best scores light up above the cabinets."
 	background="#0b0714"
 >
 	<style set:html={fontFace}></style>

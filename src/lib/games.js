@@ -12,6 +12,7 @@ export const games = [
 	{ slug: 'velvet-deck-patience', title: 'Solitaire', on: 'enormous-butter-seal', file: 'SOL.EXE', size: '52 KB' },
 	{ slug: 'labyrinth-noodle-crawl', title: 'Noodle Maze', on: 'green-glass-terminal', file: 'NOODLE.EXE', size: '24,576' },
 	{ slug: 'moonlit-larder-scamper', title: 'Midnight Crumbs', on: 'sticky-carpet-tokens', file: 'CRUMBS.EXE', size: '' },
+	{ slug: 'soggy-parcel-boulevard', title: 'Hop to It', on: 'sticky-carpet-tokens', file: 'HOP.EXE', size: '' },
 	{ slug: 'cosmic-dustbunny-roundup', title: 'Dust Bunnies', on: 'woodgrain-channel-three', file: 'BUNNIES.EXE', size: '' },
 	{ slug: 'itchy-sweater-vigil', title: 'Moth Season', on: 'dusty-cartridge-breath', file: 'MOTHS.EXE', size: '' },
 	{ slug: 'grudge-gouda-rooftops', title: 'Cheese Feud', on: 'green-glass-terminal', file: 'FEUD.BAS', size: '29,434' },

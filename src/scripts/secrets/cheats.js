@@ -105,7 +105,11 @@ async function run(code) {
 	starting = true;
 	try {
 		const ran = (DOORS[code] ?? (await load()).EFFECTS[code])() === true;
-		if (ran) noteCheat(BADGE_NAME[code] ?? code);
+		if (ran) {
+			noteCheat(BADGE_NAME[code] ?? code);
+			// Some codes also do something in a game (retro-game.js, codes).
+			dispatchEvent(new CustomEvent('cheatran', { detail: code }));
+		}
 		return ran;
 	} catch (error) {
 		console.error(error);
