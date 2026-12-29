@@ -23,6 +23,7 @@ const MOTHS = 'itchy-sweater-vigil';
 const FEUD = 'grudge-gouda-rooftops';
 const CATS = 'drowsy-cushion-parade';
 const EGGS = 'grumpy-henhouse-fizz';
+const HOP = 'soggy-parcel-boulevard';
 const HEARTS = 'queen-spade-heartbreak';
 const SOLITAIRE = 'velvet-deck-patience';
 
@@ -32,6 +33,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'your rival learns more slowly',
 		[CATS]: 'the clock runs more slowly',
 		[EGGS]: 'weasels, foxes and badgers are slower',
+		[HOP]: 'traffic, the river and the clock are 12% slower',
 		[MOTHS]: 'the moths are 12% slower',
 		[BUNNIES]: 'the bunnies and the sock are 12% slower',
 		[CRUMBS]: 'the cats are 12% slower',
@@ -46,6 +48,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'the first cheese that hits you doesn’t hurt',
 		[CATS]: 'the first cat you wake goes back to sleep',
 		[EGGS]: 'the first one to catch you only gets a few feathers',
+		[HOP]: 'the first thing that gets you is only a bump',
 		[MOTHS]: 'the first moth can’t bite through',
 		[BUNNIES]: 'the first hit doesn’t hurt',
 		[CRUMBS]: 'the first cat that gets you doesn’t hurt',
@@ -60,6 +63,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'you aim 10% faster',
 		[CATS]: 'the clock runs 10% slower',
 		[EGGS]: 'the hen walks 10% faster',
+		[HOP]: 'you hop 10% faster',
 		[MOTHS]: 'you throw and aim 10% faster',
 		[BUNNIES]: 'you turn and fly 10% faster',
 		[CRUMBS]: 'the mouse is 10% faster',
@@ -73,6 +77,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'your cheese makes bigger holes',
 		[CATS]: 'your first cushion opens a bigger patch',
 		[EGGS]: 'your eggs stink one tile further',
+		[HOP]: 'you land on logs and hippos from further away',
 		[MOTHS]: 'your slippers are bigger',
 		[BUNNIES]: 'your shots are bigger',
 		[CRUMBS]: 'you eat crumbs from one step away',
@@ -86,6 +91,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: '10% more points',
 		[CATS]: '10% more points',
 		[EGGS]: '10% more points',
+		[HOP]: '10% more points',
 		[MOTHS]: '10% more points',
 		[BUNNIES]: '10% more points',
 		[CRUMBS]: '10% more points',
@@ -101,6 +107,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'one more try when your HP is gone',
 		[CATS]: 'one more try when your lives are gone',
 		[EGGS]: 'one more try when your lives are gone',
+		[HOP]: 'one more try when your lives are gone',
 		[MOTHS]: 'one more try when the sweater is gone',
 		[BUNNIES]: 'one more try when your lives are gone',
 		[CRUMBS]: 'one more try when your lives are gone',
@@ -115,6 +122,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'some rivals are golden and count double',
 		[CATS]: 'one cushion in every room is golden: 500 points',
 		[EGGS]: 'two more gifts under the hay',
+		[HOP]: 'cookies and parcels count double',
 		[MOTHS]: 'some moths are golden and count double',
 		[BUNNIES]: 'some bunnies are golden and count double',
 		[CRUMBS]: 'some crumbs count double',
@@ -129,6 +137,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'you burp the first cheese that hits you back at your rival',
 		[CATS]: 'you burp the first cat you wake out of the room',
 		[EGGS]: 'when somebody catches you, you burp everybody nearby out of the yard, once',
+		[HOP]: 'the first thing that gets you is burped away, with everybody on the road',
 		[MOTHS]: 'the first moth that gets through is burped away, with all the others',
 		[BUNNIES]: 'the first hit gets burped away, with everything near you',
 		[CRUMBS]: 'the first cat that gets you is burped home, with the others around you',
@@ -144,6 +153,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'after a direct hit on you, your rival is further off the mark',
 		[CATS]: '30 more seconds for every cat you wake',
 		[EGGS]: '5 safe seconds after a lost life, not 2.5',
+		[HOP]: '10 more seconds on the clock after a lost life',
 		[MOTHS]: 'after a hole, the other moths wait 2 seconds longer',
 		[BUNNIES]: 'you’re safe for 2 seconds longer after a lost life',
 		[CRUMBS]: 'you’re safe for 2 seconds after a lost life',
@@ -156,6 +166,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'you see the first half of your throw',
 		[CATS]: 'three cats are marked for you in every room',
 		[EGGS]: 'you see which bale the hatch is under',
+		[HOP]: 'you see which hippos dive, and the dog before it comes out',
 		[MOTHS]: 'you see where the moths are headed',
 		[BUNNIES]: 'you see where your shots will go',
 		[CRUMBS]: 'you see where every cat wants to go',
@@ -171,6 +182,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'your rival aims worse',
 		[CATS]: 'two cats fewer in every room',
 		[EGGS]: 'nobody follows you',
+		[HOP]: 'no dog waits behind a door',
 		[MOTHS]: 'the moths need a second longer to find the wool',
 		[BUNNIES]: 'the sock shoots further off the mark',
 		[CRUMBS]: 'the cats take a wrong turn now and then',
@@ -184,6 +196,7 @@ export const SODA_EFFECTS = {
 		[FEUD]: 'you aim more slowly, 10% fewer points, and hiccups',
 		[CATS]: 'the clock runs faster, 10% fewer points, and hiccups',
 		[EGGS]: 'the hen walks more slowly, 10% fewer points, and hiccups',
+		[HOP]: 'slower hops, 10% fewer points, and hiccups',
 		[MOTHS]: 'slower throws, 10% fewer points, and hiccups',
 		[BUNNIES]: 'a slower vacuum cleaner, 10% fewer points, and hiccups',
 		[CRUMBS]: 'a slower mouse, 10% fewer points, and hiccups',

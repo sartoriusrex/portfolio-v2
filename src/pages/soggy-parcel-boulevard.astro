@@ -1,0 +1,55 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="soggy-parcel-boulevard"
+	description="Hop to It: a kangaroo, a bag full of mail, and between them and five front doors a busy road and a river."
+	about="Hop to It: you are a kangaroo, and you bring the mail. Press Start (or Enter), then hop with the arrow keys (or W A S D). One press is one hop; a key you hold hops on. On a phone, tap anywhere to hop ahead, swipe to hop to a side, or use the buttons. First the road: tractors, bikes, cars, a truck full of cheese, and the tram. Then the river, where you have to land on something: logs carry you along, and so do hippos, but some of them dive, and bubbles tell you when. Don't let the river take you out of the picture. On the other side are five front doors. Bring a letter to each one before the clock runs out: 100 points, and 5 for every second left. Hedges and doors that have their letter only stop you. When you see a nose behind a door, wait: a dog comes out. A cookie at a door is worth 200, and a lost parcel on a log is worth 300 if you get it to a door. All five doors: 500 points and the next street, which is faster and has a shorter clock. Pick a level first: easy (5 lives), medium (3), hard (3; finish 3 streets to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="Hop to It"
+		tagline="The mail must go through. So must you."
+		width={208}
+		height={224}
+		beside={140}
+		tap
+		picture="a street, seen from above. At the bottom the post office, then a road with five lanes, a strip of grass, a river with logs and hippos, and at the top five front doors in a hedge. A kangaroo with a mailbag hops up from the bottom. Above it all: letters to go, and the clock. Score, lives and street are written below the game."
+		notes={{
+			easy: 'Five lives, slow traffic, and hippos who stay awake.',
+			medium: 'Three lives. Every street is faster than the one before.',
+			hard: 'Three lives, more traffic, a dog, and hippos who dive. Finish 3 streets to win.',
+			impossible: 'One life. After a minute, the logs sink, too.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['street', 'Street', '1'],
+		]}
+		pads={[
+			{
+				label: 'Hop',
+				areas: "'. up .' 'left down right'",
+				buttons: [
+					['up', '▲', 'Up'],
+					['left', '◀', 'Left'],
+					['right', '▶', 'Right'],
+					['down', '▼', 'Down'],
+				],
+			},
+		]}
+		empty="The mailbag is full."
+		back={{ href: '/sticky-carpet-tokens.html', text: 'Back to the arcade' }}
+		colors={{ main: '#74e08a', light: '#fff0a8', dark: '#1f5c38', deep: '#122a1e' }}
+	>
+		<Fragment slot="controls">
+			Hop: <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. Touch: tap to hop ahead, swipe for the sides, or the buttons. Pause: <kbd>Esc</kbd>.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/soggy-parcel-boulevard.js';
+</script>

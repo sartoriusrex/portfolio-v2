@@ -1,9 +1,10 @@
 // The arcade: what plays on the cabinets' screens while nobody does, the best scores, and the
-// two cabinets that are out of order. Which games stand here: lib/games.js (on). A new one
+// cabinet that is out of order. Which games stand here: lib/games.js (on). A new one
 // needs a show below and its colors on the page.
 
 import { vault } from '../../lib/vault.js';
 import { drawCat, drawCheese, drawMouse } from './moonlit-larder-art.js';
+import { drawGround, drawLog, drawRide, drawRoo } from './soggy-parcel-art.js';
 import { siteSoundOff } from '../site-sound.js';
 import { noteSecret } from '../../lib/achievements.js';
 import { tone } from '../secrets/fx.js';
@@ -58,6 +59,21 @@ const SHOWS = {
 		const tail = Math.floor(t * 5) % 2;
 		drawMouse(g, x, 39, there ? 1 : 3, tail, { size: there ? 1 : 1.6, gold: !there });
 		['duchess', 'slink', 'mitts'].forEach((id, i) => drawCat(g, id, there ? x - 18 - i * 13 : x - 20 - i * 13, 39, { look: { x: there ? 1 : -1, y: 0 }, mood: there ? '' : 'scared' }));
+	},
+	'soggy-parcel-boulevard'(g, t) {
+		drawGround(g, 'river', -2, W, t);
+		drawLog(g, ((t * 9) % 100) - 36, -2, 34);
+		drawGround(g, 'grass', 14, W, 0);
+		drawGround(g, 'road', 30, W, 0);
+		drawGround(g, 'road', 46, W, 0);
+		drawGround(g, 'walk', 62, W, 0);
+		// She looks, lets one pass, and hops over; then somebody else has mail.
+		const lap = t % 5;
+		const hops = Math.max(0, Math.min(3, (lap - 1.6) / 0.35));
+		const k = hops % 1;
+		drawRide(g, 'car', Math.floor(t / 5), 80 - lap * 60, 46, 24, true);
+		drawRide(g, 'cheese', 0, lap * 44 - 170, 30, 40, false);
+		drawRoo(g, 'up', 24, 58 - Math.floor(hops) * 15 - k * 15, { up: Math.sin(k * Math.PI) * 5 });
 	},
 };
 
