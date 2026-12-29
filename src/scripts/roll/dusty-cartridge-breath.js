@@ -6,7 +6,8 @@ import { drawGrandma, drawMoth, drawSlipper, drawSweater } from './itchy-sweater
 import { drawEgg, drawFoe, drawGrass, drawHay, drawHen, drawPost, drawStink } from './grumpy-henhouse-art.js';
 import { drawNumber } from './moonlit-larder-art.js';
 import { siteSoundOff } from '../site-sound.js';
-import { tone } from '../secrets/fx.js';
+import { noteSecret } from '../../lib/achievements.js';
+import { noise, tone } from '../secrets/fx.js';
 import { beep, bounce, fill, g, H, say, still, tvSet, W, words } from './tv-set.js';
 
 /** What each cartridge shows. t: seconds. @type {Record<string, (t: number) => void>} */
@@ -74,7 +75,7 @@ const DUDS = {
 // ---------- blowing ----------
 
 const PUFFS = 2; // until it works
-const OFTEN = ['It works. Don’t touch it.', 'That’s spit. You know that, right?', 'You are getting dizzy.'];
+const OFTEN = ['It works. Don’t touch it.', 'That’s spit. You know that, right?', 'You are getting dizzy.', 'It still works. You can stop.', 'Something in there moved.', 'Something in there breathes in.', 'It is still breathing in.'];
 let puffs = 0;
 let more = 0;
 const tv = tvSet({
@@ -95,24 +96,72 @@ const tv = tvSet({
 			}
 		return true;
 	},
-	switched: (on) => on && (puffs = 0),
+	switched: (on) => on && (puffs = more = 0),
 });
 
 const box = document.getElementById('kid-box');
-function dust() {
+function dust(many = 14, far = 1) {
 	if (still()) return;
-	for (let i = 0; i < 14; i++) {
+	for (let i = 0; i < many; i++) {
 		const bit = document.createElement('i');
 		bit.className = 'fluff';
 		box.append(bit);
-		bit.animate([{ transform: 'none', opacity: 0.9 }, { transform: `translate(${(Math.random() - 0.5) * 260}px, ${-30 - Math.random() * 110}px)`, opacity: 0 }], { duration: 700 + Math.random() * 700, easing: 'ease-out' }).onfinish = () => bit.remove();
+		bit.animate([{ transform: 'none', opacity: 0.9 }, { transform: `translate(${(Math.random() - 0.5) * 260 * far}px, ${(-30 - Math.random() * 110) * far}px)`, opacity: 0 }], { duration: 700 + Math.random() * 700, easing: 'ease-out' }).onfinish = () => bit.remove();
 	}
 }
+
+// ---------- too much ----------
+
+const MONSTER = ['.....g..g...g...', '...ggGggGgggg...', '..gGgggggggGgg..', '.gggggggggggggg.', '.ggwwwggggwwwgg.', 'gggwkwggggwkwggg', 'gGgwwwggggwwwggg', 'gggggggnngggggGg', 'ggggggmmmmgggggg', '.gGggggmmgggggg.', 'gggggggggggggGgg', '.g.gg.gggg.gg.g.'];
+const SHUT = { 4: '.gggggggggggggg.', 5: 'gggkkkggggkkkggg', 6: 'gGgggggggggggggg', 8: 'gggggmmmmmmggggg', 9: '.gGgmmmmmmmmggg.' };
+const FUR = { g: '#9a948a', G: '#c4beb2', w: '#ffffff', k: '#17151a', n: '#d88a8a', m: '#3a2226' };
+let awake = false;
+function sneeze() {
+	awake = true;
+	const c = document.createElement('canvas');
+	[c.width, c.height] = [16, 12];
+	c.className = 'monster';
+	const paint = (/** @type {boolean} */ shut) => {
+		const p = c.getContext('2d');
+		p.clearRect(0, 0, 16, 12);
+		MONSTER.forEach((row, y) => [...((shut && SHUT[y]) || row)].forEach((k, x) => k !== '.' && ((p.fillStyle = FUR[k]), p.fillRect(x, y, 1, 1))));
+	};
+	paint(false);
+	box.append(c);
+	if (!still()) c.animate([{ transform: 'translateY(70%) scale(0.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'ease-out' });
+	say('Ah… ahh…');
+	if (!siteSoundOff()) for (let i = 0; i < 3; i++) tone({ freq: 160 + i * 70, to: 220 + i * 90, type: 'triangle', at: 0.5 + i * 0.45, dur: 0.3, vol: 0.12 });
+	setTimeout(() => {
+		paint(true);
+		say('ACHOO!');
+		dust(70, 3.4);
+		if (!still()) box.animate([0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420 });
+		if (!siteSoundOff()) noise({ dur: 0.5, vol: 0.35, type: 'bandpass', freq: 1800, to: 300 });
+		puffs = 0; // all of the dust is back where it was
+		tv.draw();
+		noteSecret('box-dust', { zeusAfter: 7000 });
+	}, 2000);
+	setTimeout(() => {
+		paint(false);
+		say('“Bless me,” it says, and goes back to bed. Now the game is dusty again.');
+	}, 3200);
+	setTimeout(() => {
+		const gone = () => {
+			c.remove();
+			awake = false;
+			more = 0;
+		};
+		if (still()) return gone();
+		c.animate([{ transform: 'none' }, { transform: 'translateY(70%) scale(0.4)', opacity: 0 }], { duration: 600, easing: 'ease-in', fill: 'forwards' }).onfinish = gone;
+	}, 5200);
+}
+
 document.getElementById('kid-blow').addEventListener('click', () => {
+	if (awake) return;
 	dust();
 	if (!siteSoundOff()) for (let i = 0; i < 9; i++) tone({ freq: 900 + Math.random() * 1500, type: 'sawtooth', at: i * 0.035, dur: 0.05, vol: 0.02 });
 	if (!tv.isOn()) return say('It would help to turn it on.');
-	if (puffs >= PUFFS) return say(OFTEN[more++ % OFTEN.length]);
+	if (puffs >= PUFFS) return more < OFTEN.length ? say(OFTEN[more++]) : sneeze();
 	puffs += 1;
 	say(puffs < PUFFS ? 'Phhhh. Almost. Once more.' : 'PHHHHHH. There it is! Nobody knows why that works.');
 	if (puffs === PUFFS) [523, 659, 784].forEach((f, i) => beep(f, 0.08, 0.35 + i * 0.08));

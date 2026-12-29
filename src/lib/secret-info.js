@@ -27,4 +27,7 @@ export const SECRET_INFO = {
 	'alert-ring': 'System alert: open ring.exe on the desktop (Nub takes it: "Mine! Mine! Mine!").',
 	'dialup-bomb': 'Dial-up: click the little ticking bomb at the bottom (a city bus jumps a gap in the highway).',
 	'clackers-vx': 'Keyboard: type V and X right after each other (VX gas; costs a life, unless you picked up the giant needle there).',
+	'arcade-carpet': 'Arcade: lift the loose corner of the carpet (somebody has lived there since 1988).',
+	'channel-13': 'Channel 3: turn the dial on the TV until 13 (ten clicks; it shows a room you know).',
+	'box-dust': 'Blow on it: keep blowing after the game works (ten times in all; something in the box sneezes back).',
 };
