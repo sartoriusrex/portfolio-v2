@@ -64,7 +64,8 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   keys: Record<string, string>,
  *   press: (s: any, key: string) => void,
  *   swipes?: boolean,
- *   aim?: (s: any, x: number, y: number, fire: boolean) => void,
+ *   aim?: (s: any, x: number, y: number, fire: boolean, down: boolean) => void,
+ *   worth?: (s: any) => boolean,
  *   repeats?: boolean,
  *   hello: (s: any) => string,
  *   title: (s: any) => string,
@@ -79,7 +80,9 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   retro-rules.js, held: the keys that are down.
  *   tell(what, x) says what happened: plays sounds[what]; what it returns is read out loud.
  *   'over' ends the run. keys: key (lowercase) → name; the buttons' names are the same ones.
- *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed.
+ *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed. down: it
+ *   still is.
+ *   worth: false if a long run was only waiting: no gold for that.
  *   repeats: a key that stays down keeps pressing.
  *   reached: "maze 3", after the points.
  */
@@ -207,7 +210,7 @@ export function retroGame(game) {
 		cancelAnimationFrame(raf);
 		const before = bestOn(loadScores(), level)?.score ?? 0;
 		recordScore();
-		runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
+		runEnded(level, clock.ms(), s.won || (clock.ms() >= 60000 && (game.worth?.(s) ?? true)));
 		const points = `${score().toLocaleString('en-US')} points`;
 		const best = score() > before ? 'New best!' : `Best: ${before.toLocaleString('en-US')}`;
 		$('over-title').textContent = game.title(s);
@@ -301,7 +304,7 @@ export function retroGame(game) {
 		const point = (/** @type {PointerEvent} */ e, fire = false) => {
 			if (state !== 'running' || /** @type {Element} */ (e.target).closest('button')) return;
 			const r = canvas.getBoundingClientRect();
-			game.aim(s, ((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height, fire);
+			game.aim(s, ((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height, fire, e.buttons === 1);
 		};
 		box.addEventListener('pointermove', (e) => point(e));
 		box.addEventListener('pointerdown', (e) => {

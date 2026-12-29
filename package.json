@@ -11,7 +11,7 @@
     "check": "astro check",
     "check:knot": "node scripts/check-knot.mjs",
     "check:cheats": "node scripts/check-cheats.mjs",
-    "check:games": "node scripts/crumbs-test.mjs && node scripts/bunnies-test.mjs && node scripts/moths-test.mjs"
+    "check:games": "node scripts/crumbs-test.mjs && node scripts/bunnies-test.mjs && node scripts/moths-test.mjs && node scripts/feud-test.mjs"
   },
   "author": "Dennis Mai",
   "license": "ISC",

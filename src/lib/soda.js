@@ -20,12 +20,14 @@ const NOODLE = 'labyrinth-noodle-crawl';
 const CRUMBS = 'moonlit-larder-scamper';
 const BUNNIES = 'cosmic-dustbunny-roundup';
 const MOTHS = 'itchy-sweater-vigil';
+const FEUD = 'grudge-gouda-rooftops';
 const HEARTS = 'queen-spade-heartbreak';
 const SOLITAIRE = 'velvet-deck-patience';
 
 /** What each buff does in each game. No entry: nothing. @type {Record<string, Record<string, string>>} */
 export const SODA_EFFECTS = {
 	Reflexes: {
+		[FEUD]: 'your rival learns more slowly',
 		[MOTHS]: 'the moths are 12% slower',
 		[BUNNIES]: 'the bunnies and the sock are 12% slower',
 		[CRUMBS]: 'the cats are 12% slower',
@@ -37,6 +39,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'the clock runs 12% slower',
 	},
 	Toughness: {
+		[FEUD]: 'the first cheese that hits you doesn’t hurt',
 		[MOTHS]: 'the first moth can’t bite through',
 		[BUNNIES]: 'the first hit doesn’t hurt',
 		[CRUMBS]: 'the first cat that gets you doesn’t hurt',
@@ -48,6 +51,7 @@ export const SODA_EFFECTS = {
 		[HEARTS]: 'up to 5 points off every hand you sip through',
 	},
 	Pep: {
+		[FEUD]: 'you aim 10% faster',
 		[MOTHS]: 'you throw and aim 10% faster',
 		[BUNNIES]: 'you turn and fly 10% faster',
 		[CRUMBS]: 'the mouse is 10% faster',
@@ -58,6 +62,7 @@ export const SODA_EFFECTS = {
 		[NOODLE]: 'the noodle is 10% faster. Good luck',
 	},
 	'Big Gulp': {
+		[FEUD]: 'your cheese makes bigger holes',
 		[MOTHS]: 'your slippers are bigger',
 		[BUNNIES]: 'your shots are bigger',
 		[CRUMBS]: 'you eat crumbs from one step away',
@@ -68,6 +73,7 @@ export const SODA_EFFECTS = {
 		[NOODLE]: 'you eat snacks from one step away',
 	},
 	Refresh: {
+		[FEUD]: '10% more points',
 		[MOTHS]: '10% more points',
 		[BUNNIES]: '10% more points',
 		[CRUMBS]: '10% more points',
@@ -80,6 +86,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'your time counts 10% less',
 	},
 	'Good Health': {
+		[FEUD]: 'one more try when your HP is gone',
 		[MOTHS]: 'one more try when the sweater is gone',
 		[BUNNIES]: 'one more try when your lives are gone',
 		[CRUMBS]: 'one more try when your lives are gone',
@@ -91,6 +98,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'on hard: one more time through the stock',
 	},
 	Luck: {
+		[FEUD]: 'some rivals are golden and count double',
 		[MOTHS]: 'some moths are golden and count double',
 		[BUNNIES]: 'some bunnies are golden and count double',
 		[CRUMBS]: 'some crumbs count double',
@@ -102,6 +110,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'your next deal is a kind one',
 	},
 	'Big Burp': {
+		[FEUD]: 'you burp the first cheese that hits you back at your rival',
 		[MOTHS]: 'the first moth that gets through is burped away, with all the others',
 		[BUNNIES]: 'the first hit gets burped away, with everything near you',
 		[CRUMBS]: 'the first cat that gets you is burped home, with the others around you',
@@ -114,6 +123,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'one burp turns a card over in every pile',
 	},
 	'Second Wind': {
+		[FEUD]: 'after a direct hit on you, your rival is further off the mark',
 		[MOTHS]: 'after a hole, the other moths wait 2 seconds longer',
 		[BUNNIES]: 'you’re safe for 2 seconds longer after a lost life',
 		[CRUMBS]: 'you’re safe for 2 seconds after a lost life',
@@ -123,6 +133,7 @@ export const SODA_EFFECTS = {
 		[SLALOM]: 'you’re safe for 2 seconds longer after a crash',
 	},
 	'Sharp Eyes': {
+		[FEUD]: 'you see the first half of your throw',
 		[MOTHS]: 'you see where the moths are headed',
 		[BUNNIES]: 'you see where your shots will go',
 		[CRUMBS]: 'you see where every cat wants to go',
@@ -135,6 +146,7 @@ export const SODA_EFFECTS = {
 		[SOLITAIRE]: 'you see the next card in the stock',
 	},
 	'Sour Face': {
+		[FEUD]: 'your rival aims worse',
 		[MOTHS]: 'the moths need a second longer to find the wool',
 		[BUNNIES]: 'the sock shoots further off the mark',
 		[CRUMBS]: 'the cats take a wrong turn now and then',
@@ -145,6 +157,7 @@ export const SODA_EFFECTS = {
 		[HEARTS]: 'the others play a random card now and then',
 	},
 	[COLA_BUFF]: {
+		[FEUD]: 'you aim more slowly, 10% fewer points, and hiccups',
 		[MOTHS]: 'slower throws, 10% fewer points, and hiccups',
 		[BUNNIES]: 'a slower vacuum cleaner, 10% fewer points, and hiccups',
 		[CRUMBS]: 'a slower mouse, 10% fewer points, and hiccups',
