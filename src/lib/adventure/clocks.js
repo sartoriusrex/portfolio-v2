@@ -14,7 +14,7 @@
 
 /** @type {Record<string, { quick: number, slow: number, late?: number, danger?: string, from: string, with?: string, news: [number, string][] }>} */
 export const CLOCKS = {
-	fire: { quick: 3, slow: 24, late: 72, danger: 'before the old town has burned down', from: 'The mayor of Port Nakatomi pays everybody who helped with the fire.', news: [
+	fire: { quick: 3, slow: 24, late: 72, danger: 'to save the old town', from: 'The mayor of Port Nakatomi pays everybody who helped with the fire.', news: [
 		[6, 'News from Port Nakatomi: the fire has reached another street. They need every pair of hands.'],
 		[36, 'News from Port Nakatomi: half of the old town is gone. If nobody helps soon, there’ll be nothing left to save.'],
 		[72, 'News from Port Nakatomi: the old town has burned down. You’re too late to save it.'],
@@ -33,18 +33,18 @@ export const CLOCKS = {
 		[168, 'News from the East Forest: hunters have found Bill. You’re too late to help him.'],
 	] },
 	willy: { quick: 48, slow: 240, from: 'You count what you’ve carried out of Willy’s ship.', news: [[72, 'News from Goondock Cove: the Fettuccinis have started to dig under their restaurant. They’re after the treasure, too.']] },
-	boys: { quick: 48, slow: 144, late: 240, danger: 'before nobody in the hotel is left to save', from: 'The people you’ve saved pay you.', news: [
+	boys: { quick: 48, slow: 144, late: 240, danger: 'to save the people who disappeared', from: 'The people you’ve saved pay you.', news: [
 		[48, 'News from Santa Casper: somebody else has disappeared.'],
 		[144, 'News from Santa Casper: four more people have disappeared. Whoever is still alive won’t be for long!'],
 		[240, 'News from Santa Casper: there’s nobody left on the posters who could still be saved.'],
 	] },
 	shark: { quick: 48, slow: 240, from: 'Captain Steve pays you.', news: [[96, 'News from Port Zissou: the bank wants the captain’s ship. He’s running out of money.']] },
-	trees: { quick: 36, slow: 96, late: 144, danger: 'before the old wood is gone', from: 'The lumberjacks pay you.', news: [
+	trees: { quick: 36, slow: 96, late: 144, danger: 'to save the old wood', from: 'The lumberjacks pay you.', news: [
 		[36, 'News from Endor Hollow: the machine has started to cut down the old wood.'],
 		[96, 'News from Endor Hollow: more than half of the old wood is gone. Somebody has to stop that machine NOW!'],
 		[144, 'News from Endor Hollow: the old wood is gone. You’re too late to save it.'],
 	] },
-	road: { quick: 24, slow: 72, late: 72, danger: 'before Furiosa leaves without you', from: 'Furiosa pays you.', news: [
+	road: { quick: 24, slow: 72, late: 72, danger: 'until Furiosa leaves without you', from: 'Furiosa pays you.', news: [
 		[36, 'News from Bartertown: riders are asking about five women. Furiosa can’t wait much longer!'],
 		[72, 'News from Bartertown: a wagon full of milk left in the middle of the night. Furiosa has gone without you.'],
 	] },
