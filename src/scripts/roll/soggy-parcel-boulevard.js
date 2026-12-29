@@ -185,6 +185,8 @@ retroGame({
 	keys: { arrowup: 'up', w: 'up', ' ': 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' },
 	press,
 	swipes: 'once',
+	// A slow swipe is one hop, too: only a finger that rests hops on.
+	swiping: (s) => (s.since = s.t),
 	tap: 'up',
 	codes: { howdoyouturnthison: hotRod },
 	// Standing at the post office isn't worth gold.

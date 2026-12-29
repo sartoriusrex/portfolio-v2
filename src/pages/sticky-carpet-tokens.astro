@@ -9,6 +9,7 @@ const LOOKS: Record<string, [string, string]> = {
 	'nebula-swarm-gauntlet': ['#1b2f7a', '#39ff14'],
 	'moonlit-larder-scamper': ['#6a2c74', '#ffb54a'],
 	'soggy-parcel-boulevard': ['#1f5c38', '#74e08a'],
+	'bargain-burrow-bubbles': ['#8a4a1c', '#ffb04a'],
 };
 const cabinets = gamesOn('sticky-carpet-tokens').map((g) => ({ ...g, look: LOOKS[g.slug] ?? ['#333366', '#00ffff'] }));
 const broken = [

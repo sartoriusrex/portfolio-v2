@@ -5,6 +5,7 @@
 import { vault } from '../../lib/vault.js';
 import { drawCat, drawCheese, drawMouse } from './moonlit-larder-art.js';
 import { drawGround, drawLog, drawRide, drawRoo } from './soggy-parcel-art.js';
+import { drawBubble, drawEarth, drawMole, drawPest, drawPotato, drawPuff, drawTop, drawTrench } from './bargain-burrow-art.js';
 import { siteSoundOff } from '../site-sound.js';
 import { noteSecret } from '../../lib/achievements.js';
 import { tone } from '../secrets/fx.js';
@@ -59,6 +60,22 @@ const SHOWS = {
 		const tail = Math.floor(t * 5) % 2;
 		drawMouse(g, x, 39, there ? 1 : 3, tail, { size: there ? 1 : 1.6, gold: !there });
 		['duchess', 'slink', 'mitts'].forEach((id, i) => drawCat(g, id, there ? x - 18 - i * 13 : x - 20 - i * 13, 39, { look: { x: there ? 1 : -1, y: 0 }, mood: there ? '' : 'scared' }));
+	},
+	'bargain-burrow-bubbles'(g, t) {
+		for (let y = 1; y < 5; y++) for (let x = 0; x < 4; x++) drawEarth(g, x, y);
+		drawTop(g, W);
+		drawTrench(g, 8, 40, 56, 40);
+		drawTrench(g, 24, 20, 24, 40);
+		drawPotato(g, 40, 49);
+		// Four puffs, and up it goes.
+		const lap = t % 5;
+		const puffs = Math.max(0, Math.min(4, Math.floor((lap - 1) / 0.5)));
+		const up = Math.max(0, lap - 3);
+		const x = 54 - Math.min(lap, 1) * 8;
+		drawPest(g, 'slug', x, 40 - up * 34, { left: true, step: puffs ? 0 : Math.floor(t * 6) % 2 });
+		if (puffs) drawBubble(g, x, 40 - up * 34, 5 + puffs * 2.4);
+		if (puffs < 4 && lap > 1 && lap % 0.5 < 0.2) drawPuff(g, 14, 40, [1, 0], 24);
+		drawMole(g, 'right', 13, 40);
 	},
 	'soggy-parcel-boulevard'(g, t) {
 		drawGround(g, 'river', -2, W, t);

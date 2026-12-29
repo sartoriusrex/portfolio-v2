@@ -64,6 +64,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   keys: Record<string, string>,
  *   press: (s: any, key: string) => void,
  *   swipes?: boolean | 'once',
+ *   swiping?: (s: any) => void,
  *   codes?: Record<string, (s: any) => boolean>,
  *   tap?: string,
  *   aim?: (s: any, x: number, y: number, fire: boolean, down: boolean) => void,
@@ -84,7 +85,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   tell(what, x) says what happened: plays sounds[what]; what it returns is read out loud.
  *   'over' ends the run. keys: key (lowercase) → name; the buttons' names are the same ones.
  *   swipes: a finger anywhere on the screen steers (up, down, left, right); 'once': a long swipe
- *   is still one press. tap: the key that a short tap presses then.
+ *   is still one press, and swiping says that the finger still moves. tap: the key that a short tap presses then.
  *   codes: cheat codes that do something in this game, during a run (not on impossible). They
  *   return false if not now.
  *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed. down: it
@@ -292,7 +293,7 @@ export function retroGame(game) {
 	if (game.swipes) {
 		steerAnywhere({
 			running: () => state === 'running',
-			steer: (dir) => (game.swipes === 'once' && held.has(dir)) || press(dir),
+			steer: (dir) => (game.swipes === 'once' && held.has(dir) ? game.swiping?.(s) : press(dir)),
 			letGo: (dir) => held.delete(dir),
 			tap:
 				game.tap &&
@@ -426,7 +427,7 @@ export function retroGame(game) {
 	function codeMark() {
 		const span = document.createElement('span');
 		span.title = 'Scored with a cheat code';
-		span.innerHTML = '<span aria-hidden="true"> 🚗</span><span class="roll-sr-only"> (cheat code)</span>';
+		span.innerHTML = '<span aria-hidden="true"> 🤫</span><span class="roll-sr-only"> (cheat code)</span>';
 		return span;
 	}
 	function renderScores(list = loadScores()) {

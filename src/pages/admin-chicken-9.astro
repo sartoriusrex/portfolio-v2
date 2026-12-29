@@ -154,13 +154,22 @@ const EXTRA: Record<string, string[]> = {
 		'999 in 1, Homework and Dad’s Golf are only jokes, three lines each.',
 		'Secret "box-dust": keep blowing after the game works. After eight more puffs a dust monster comes out of the box, sneezes, and goes back to bed. The picture is a mess again.',
 	],
+	'bargain-burrow-bubbles': [
+		'A mole digs through a garden and throws out slugs and chili beetles (src/scripts/roll/bargain-burrow-rules.js). It is a cabinet in the arcade. No side of the die.',
+		'← ↑ ↓ → or W A S D dig, Space blows bubbles (held: again and again). Phones: a finger drags anywhere, a tap blows, or the buttons. Esc or P pauses.',
+		'Bubbles: four puffs and it floats away; a bubble leaks. 200 to 500 points by depth, a beetle from the side double. Potatoes: wobble once nothing is below and the mole is gone, then fall: 1,000 for one, 2,500 for two, 4,000, 6,000, 8,000. After two potatoes a golden carrot (400 + 200 per garden) for 12 s. New earth 10, garden 500. Extra life at 10,000, not on impossible.',
+		'Levels: easy = 5 lives, medium = 3, hard = 3; clearing garden 3 wins. Every garden is 5 to 8% faster than the one before, without an end, with more of them (up to 8). After 45 s in one garden they get faster and faster. The last one leaves after 7 s. Impossible = 1 life; from 60 s on they never stop coming through the earth (npm run check:games plays it with a bot).',
+		'Deus Mode: one puff is enough, nothing hurts. Invulnerable: no lost lives, but whenever something gets the mole, somebody it threw out moves back in. Bullet time: everybody else at 45%. Golden Paddle: one save per garden. A lost life: one less at the start. A spare life: one more try.',
+		'The code idclip (typed while paused, or in the T box): for 10 seconds the mole runs through earth, potatoes and everybody in it, once per run; the score gets a 🤫.',
+		'A minute of play only pays gold if somebody was thrown out. Won on hard → the Goat after 2.2 s. Scores: localStorage "bargain-burrow-bubbles.scores". ?debug → window.retroDebug (skip(seconds), almost()).',
+	],
 	'soggy-parcel-boulevard': [
 		'A kangaroo brings the mail across a road and a river to five doors (src/scripts/roll/soggy-parcel-rules.js). It is a cabinet in the arcade. No side of the die.',
 		'← ↑ ↓ → or W A S D hop, Space hops ahead, too. One press is one hop; held, it hops on after a third of a second. Phones: a tap hops ahead, a swipe hops that way, or the buttons. Esc or P pauses.',
 		'Points: 10 per new row, 100 per letter and 5 per second left, cookie 200, parcel 300, street 500. Extra life at 10,000, not on impossible. Hedges and full doors only stop you.',
 		'Levels: easy = 5 lives, medium = 3, hard = 3 and more traffic; finishing street 3 wins. Every street is 7 to 10% faster than the one before, without an end, with a shorter clock (down to 15 s), more hippos who dive and, from some street on, a dog behind a door (nose first, then it bites). Impossible = 1 life; from 60 s on everything is 2.5 times as fast and the logs sink (npm run check:games plays it with a bot).',
 		'Deus Mode: she hops on water, nothing hurts, no clock. Invulnerable: no lost lives, but whenever something gets her one letter comes back and that door is open again. Bullet time: traffic, river and clock at 45%. Golden Paddle: one save per street. A lost life: one less at the start. A spare life: one more try.',
-		'The code howdoyouturnthison (typed while paused, or in the T box) sends a hot rod through: the road is empty for 10 seconds, once per run; the score gets a 🚗.',
+		'The code howdoyouturnthison (typed while paused, or in the T box) sends a hot rod through: the road is empty for 10 seconds, once per run; the score gets a 🤫.',
 		'A minute of play only pays gold if at least one letter arrived. Won on hard → the Goat after 2.2 s. Scores: localStorage "soggy-parcel-boulevard.scores". ?debug → window.retroDebug (skip(seconds), almost(), river()).',
 	],
 	'grumpy-henhouse-fizz': [
@@ -204,7 +213,7 @@ const EXTRA: Record<string, string[]> = {
 		'Won on hard → the Goat after 2.2 s. Scores: localStorage "cosmic-dustbunny-roundup.scores". ?debug → window.retroDebug (skip(seconds), almost(), sock()).',
 	],
 	'sticky-carpet-tokens': [
-		'A row of cabinets. The ones that work are links to games (src/lib/games.js, "on"): Nebula Swarm, Midnight Crumbs and Hop to It, which have no side of the die of their own. Their screens play a little show (src/scripts/roll/sticky-carpet-tokens.js), and the best score of any level is below.',
+		'A row of cabinets. The ones that work are links to games (src/lib/games.js, "on"): Nebula Swarm, Midnight Crumbs, Hop to It and Dirt Cheap, which have no side of the die of their own. Their screens play a little show (src/scripts/roll/sticky-carpet-tokens.js), and the best score of any level is below.',
 		'One cabinet is out of order: it eats your franc and says so. Only a joke, not a secret.',
 		'Secret "arcade-carpet": the loose corner of the carpet, bottom right. A click lifts it for a few seconds, and somebody made of chewing gum asks if it is still 1988.',
 	],
@@ -290,6 +299,7 @@ const GAME_NAMES: Record<string, string> = {
 	'drowsy-cushion-parade': 'Sleeping Cats',
 	'grumpy-henhouse-fizz': 'Rotten Eggs',
 	'soggy-parcel-boulevard': 'Hop to It',
+	'bargain-burrow-bubbles': 'Dirt Cheap',
 	'queen-spade-heartbreak': 'Hearts',
 	'velvet-deck-patience': 'Solitaire',
 };
@@ -403,7 +413,7 @@ const tree: Item[] = [
 const CHEATS: [string, string][] = [
 	['↑ ↑ ↓ ↓ ← → ← → B A', 'Hadouken: a pixel fighter throws a fireball (phones: the pad in the T box, or swipe the arrows and tap twice).'],
 	['iddqd', 'It rains fire for 8 s.'],
-	['idclip', 'Clipford the paperclip on / off.'],
+	['idclip', 'Clipford the paperclip on / off. In Dirt Cheap, the mole also runs through the earth and everybody in it for 10 seconds, once per run (not on impossible); the score gets a 🤫.'],
 	['thereisnocowlevel', '"There is no cow level." … "...but there is a goat." (a goat trots by and bleats)'],
 	['motherlode / showmethemoney', 'A shower of franc coins (both count as one cheat for the badge). The first time also 999 gold for Ye Olde Shoppe, once for both codes together, until the secrets are reset or the site forgets the visitor.'],
 	['xyzzy', '"Nothing happens." then the page flips upside down.'],
@@ -412,7 +422,7 @@ const CHEATS: [string, string][] = [
 	['boo', 'Jump scare.'],
 	['blacksheepwall', 'StarCraft\'s fog of war lifted, on THIS page ("what is hidden right here"; iddt is "where to go"). Every secret gets a pulsing green dashed outline and a "secret · …" tag (data-secret), every cheat-code hint spot a cyan dotted one, "hint · …" (data-cheat-hint, or data-reveal="hint": the four-star ball, the Contact tape and tape player, the duel ticker), and every hidden hint line a pink one, "hidden text · …" (data-reveal="hidden-text": the Raptor select-to-see line, which turns pink and readable, the Nebula pause tip, the System alert P.S.); the hidden Home link lights up yellow ("way out"). Toast: "The fog lifts: 2 secrets and 1 hint on this page." plus "Also one in the console." where the page logs a hint (html data-console-hint: Home, About, Noodle Maze). A key in the top-right lists the kinds, the console note, and anything that is on the page but not on screen right now ("Not on screen now: hidden text · on the Paused screen"). Only outlines and labels: nothing is opened. 8 s, Esc or a click ends it (the click still reaches the page).'],
 	['iddt', 'Doom\'s automap: "where to go". 1st typing: dungeon map of the 20 Roll pages, found rooms lit and linked, "you are here", unfound rooms "???", "7 of 20 found.". 2nd typing (while the map is open, or within 20 s of closing it, so phones can type it again in the T box): each room also shows its secrets, gold ◆ found and dim ◇ not yet; a room not found yet shows only a ? per secret (no name); "Secrets: 5 of 21 found." and an "Upstairs" row for Home, About and 404 (links). 3rd typing: the secrets go again (Doom\'s 3rd IDDT). Screen readers: each room reads its counts ("secrets: 1 of 2 found") while shown, and the switch is announced. Always counts as the same cheat. Which page each secret is on: SECRET_PAGES in src/lib/achievements.js (see the list under Deus Mode).'],
-	['howdoyouturnthison', 'A pixel hot-rod hatchback drives across the bottom: honk, wheelie, backfire, exhaust (motion off: parked for 3 s, "Vroom."). In Hop to It, a hot rod also clears the road for 10 seconds, once per run (not on impossible); the score gets a 🚗.'],
+	['howdoyouturnthison', 'A pixel hot-rod hatchback drives across the bottom: honk, wheelie, backfire, exhaust (motion off: parked for 3 s, "Vroom."). In Hop to It, a hot rod also clears the road for 10 seconds, once per run (not on impossible); the score gets a 🤫.'],
 	['abacabb', 'The next of three 16-bit finishing moves on a stone temple arena, with cartoon pixel blood on the "glass" (localStorage "secrets.kombat" remembers which): 1. Hornet (yellow spear ninja, "COME HERE!") harpoons Glacier (blue ice ninja), yanks him in, blows him to chunks → FATALITY. 2. Lotus (red-headband monk, "HIIYAAA!") flying-kicks Slither (green lizard ninja) into the screen edge, splat → FATALITY. 3. Kragg (four-armed giant) rips the head and spine off Stormhat (straw-hat lightning monk), stomps the body → FLAWLESS VICTORY! ~7–8 s each; Esc or a click ends it; motion off: a still final frame.'],
 	['kaioken', 'A pixel martial artist (orange gi, blue undershirt, spiky black hair) crouches, screams "KAI-OH-KEN!" (big pixel text; a 7 KB voice clip, /sounds/kaioken.mp3, made with Piper TTS from the public-domain "john" voice and fetched only when the cheat runs; falls back to a synthesized shout if it fails to load), bulks up in three stages inside a giant blue flame aura with rising sparks and floating rocks, the screen shakes, a deep roar rises, then the aura bursts, and he stands there panting in a softly pulsing leftover glow ("Power level: Over 9000!") before it all fades. ~7.7 s; Esc or a click ends it; motion off: a still of the powered-up pose in the aura for 3 s.'],
 	['iwanttoplayagame', 'The screen dims; a creepy clown (white face, red spiral cheeks, red nose, ruffled collar, black suit, big red shoes) pedals in from the right on a tiny squeaky bike, stops, turns his head, then the whole bike, to stare at you with glowing red eyes ("I want to play a game…"), a beat of silence… then he pops into confetti with a party horn ("Just kidding. You win!") and the dark lifts. ~6 s; Esc or a click ends it; motion off: him staring, still, then the dark lifts without confetti.'],

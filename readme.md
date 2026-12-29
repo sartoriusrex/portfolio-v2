@@ -201,7 +201,7 @@ The slots are `src/lib/rolls.js`:
 | 12 | dial-up-time-capsule | The web, circa 2003 | old-web link list |
 | 13 | alphabet-kazoo-orchestra | Alphabet orchestra | keyboard synth |
 | 14 | liquid-neon-lava | Liquid neon | WebGL fluid toy |
-| 15 | sticky-carpet-tokens | The arcade | a row of cabinets: Nebula Swarm, Midnight Crumbs and Hop to It |
+| 15 | sticky-carpet-tokens | The arcade | a row of cabinets: Nebula Swarm, Midnight Crumbs, Hop to It and Dirt Cheap |
 | 16 | goat-chased-slalom | Goat Slalom | **game** |
 | 17 | split-ortho-clackers | Nyquist | split keyboard |
 | 18 | velvet-deck-patience | Solitaire | **game** (win counts for Olympus) |
@@ -358,7 +358,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | BABA ↑↓ BA ←→ BA | four turtles share a pizza; an extra life (badge name: `turtles`) | `pad-codes.js` → `scenes/turtles.js` |
 | ↑←↓← | lost in a foggy wood, then on to a Roll page not found yet (badge name: `lostwoods`). Off on the pages that use the arrow keys (`ARROW_PAGES`: the games, paint, keyboard). No code of any kind works while the adventure is open (`screenTaken`) | `pad-codes.js` → `scenes/woods.js` |
 | `iddqd` | rain of fire | `cheats.js` |
-| `idclip` | Clipford the paperclip on/off | `cheats.js` → `paperclip.js` |
+| `idclip` | Clipford the paperclip on/off; in Dirt Cheap the mole also runs through the earth and everybody in it for 10 seconds, once per run (score marked 🤫) | `cheats.js` → `paperclip.js` |
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
 | `motherlode` / `showmethemoney` | shower of franc coins, and 999 gold for the shop, once for both codes together (`claimCoins` in `lib/purse.js`; one badge slot: `money`) | `cheats.js` |
 | `xyzzy` | "Nothing happens." then the page flips | `cheats.js` |
@@ -367,7 +367,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `boo` | jump scare | `cheats.js` → `ambient.js` |
 | `blacksheepwall` | StarCraft's fog lifted, on **this page** ("what's hidden right here"): outlines every secret (green), cheat-code hint spot (cyan) and hidden hint line (pink, shown while on), lights up the hidden Home link, toast + key with counts, "Also in the console", and what isn't on screen right now | `classics.js` |
 | `iddt` | Doom's automap, **where to go**: 1st = dungeon map of the 20 Roll pages; 2nd (map open, or within 20 s of closing it) = plus each room's secrets (◆ found, ◇ not yet, `?` in unfound rooms) and an "Upstairs" row; 3rd = secrets off again | `classics.js` |
-| `howdoyouturnthison` | pixel hot-rod drives by; in Hop to It it also clears the road for 10 seconds, once per run (`codes` in `retro-game.js`, score marked 🚗) | `classics.js` |
+| `howdoyouturnthison` | pixel hot-rod drives by; in Hop to It it also clears the road for 10 seconds, once per run (`codes` in `retro-game.js`, score marked 🤫) | `classics.js` |
 | `whosyourdaddy` / `poweroverwhelming` | 1 minute of Deus Mode, 15-min cooldown (badge slot: `deus`) | `classics.js` |
 | `abacabb` | the next of three 16-bit finishing moves | `kombat.js` |
 | `kaioken` | pixel martial artist powers up in a blue flame aura | `showtime.js` |
@@ -510,6 +510,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Sleeping Cats | finish 3 rooms | all cats wake up |
 | Rotten Eggs | get out of 3 yards | everybody runs at the hen, through hay, too |
 | Hop to It | finish 3 streets | everything 2.5 times as fast, and the logs sink |
+| Dirt Cheap | clear 3 gardens | nobody stops for the earth anymore |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -568,6 +569,7 @@ the visitor has found):
 | Sleeping Cats | ears show where the cats are, and none wakes up |
 | Rotten Eggs | 9 eggs that stink across the yard, the hatch is shown, nothing hurts |
 | Hop to It | hop on water, nothing hurts, no clock |
+| Dirt Cheap | one puff is enough, nothing hurts |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -576,7 +578,7 @@ The shield only means that nobody dies. Two games ask for more than waiting: in 
 hits still cost health (never the last point), and after 5 minutes on hard only full health wins; in
 Moth Season a moth that got through comes back until a slipper hits it. In Cheese Feud you lose HP, but
 never the last one. In Sleeping Cats a cat you wake moves elsewhere, and the cushions around it fall back. In Rotten Eggs
-whoever catches you brings a friend. In Hop to It one letter comes back, and its door is open again.
+whoever catches you brings a friend. In Hop to It one letter comes back, and its door is open again. In Dirt Cheap somebody you threw out moves back in.
 
 Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
 impossible.
@@ -774,6 +776,7 @@ our own.
 | Minesweeper (numbers, marks) | Sleeping Cats: our own cushions, cats and fish, and rooms without guessing |
 | Bomberman (bombs in a cross, soft blocks, a hidden way out) | Rotten Eggs: our own hen, foes, farmyard and eggs |
 | Frogger (a road, a river, five places to go) | Hop to It: our own kangaroo, mail, traffic and hippos |
+| Dig Dug (digging, foes who come through the earth, things that fall on them) | Dirt Cheap: our own mole, garden, pests, soap bubbles and potatoes |
 | Blowing on cartridges | the gray box |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
@@ -895,7 +898,7 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
   Canvases have `role="img"` with a description, and scores/status are also in text.
 - **Mobile.** Roll pages use `viewport-fit=cover` and `env(safe-area-inset-*)` for
   anything pinned to an edge. `bringIntoView` scrolls a game fully on screen when a run
-  starts. In Rotten Eggs, Midnight Crumbs, Hop to It and Noodle Maze a finger steers from anywhere on the
+  starts. In Rotten Eggs, Midnight Crumbs, Hop to It, Dirt Cheap and Noodle Maze a finger steers from anywhere on the
   screen (`steerAnywhere`), only during a run; a tap on a button or link still
   presses it. Full screen only
   works from inside a gesture (`fullscreen.js`, iPhone Safari
