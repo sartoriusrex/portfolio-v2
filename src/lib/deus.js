@@ -189,6 +189,7 @@ const POWERS = [
 	['drowsy-cushion-parade', 'Sleeping Cats', 'cats have ears that stick out, and never wake up'],
 	['grumpy-henhouse-fizz', 'Rotten Eggs', '9 eggs at a time that stink across the whole yard, you see the hatch, nothing hurts you'],
 	['soggy-parcel-boulevard', 'Hop to It', 'you hop on water, traffic can’t stop you, no clock'],
+	['bargain-burrow-bubbles', 'Dirt Cheap', 'one puff is enough, nothing hurts, you see who is about to come through the earth'],
 	['queen-spade-heartbreak', 'Hearts', 'Q♠ costs you 0'],
 	['velvet-deck-patience', 'Solitaire', 'divine hints'],
 	['liquid-neon-lava', 'Liquid Neon', 'extra knobs and your own colors'],

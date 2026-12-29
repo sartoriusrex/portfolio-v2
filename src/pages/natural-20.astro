@@ -234,6 +234,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				{ slug: 'nebula-swarm-gauntlet', name: 'Nebula Swarm', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'moonlit-larder-scamper', name: 'Midnight Crumbs', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'soggy-parcel-boulevard', name: 'Hop to It', show: (n) => `${n.toLocaleString('en-US')} pts` },
+				{ slug: 'bargain-burrow-bubbles', name: 'Dirt Cheap', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'cosmic-dustbunny-roundup', name: 'Dust Bunnies', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'itchy-sweater-vigil', name: 'Moth Season', show: (n) => `${n.toLocaleString('en-US')} pts` },
 				{ slug: 'grudge-gouda-rooftops', name: 'Cheese Feud', show: (n) => `${n.toLocaleString('en-US')} pts` },
@@ -293,7 +294,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				const score = document.createElement('td');
 				// ⚡ = made in Deus Mode, with a little divine help; ⏱ = in Bullet Time; 🏓 = with the Golden Paddle.
 				score.textContent = top ? (top.lost && g.lost ? g.lost(top) : g.show(top.score, top)) : '–';
-				if (top) score.append(levelMark(top), (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') + (top.gold ? ' 🏓' : '') + (top.code ? ' 🚗' : ''));
+				if (top) score.append(levelMark(top), (top.deus ? ' ⚡' : '') + (top.slow ? ' ⏱' : '') + (top.gold ? ' 🏓' : '') + (top.code ? ' 🤫' : ''));
 				const helps = [top?.deus && 'Deus Mode', top?.slow && 'Bullet Time', top?.gold && 'the Golden Paddle', top?.code && 'a cheat code'].filter(Boolean);
 				if (helps.length) score.title = `Made in ${helps.join(' and ')}`;
 				const when = document.createElement('td');

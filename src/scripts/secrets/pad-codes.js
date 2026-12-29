@@ -18,6 +18,7 @@ const ARROW_PAGES = new Set([
 	'drowsy-cushion-parade',
 	'grumpy-henhouse-fizz',
 	'soggy-parcel-boulevard',
+	'bargain-burrow-bubbles',
 	'crayon-static-easel',
 	'goat-chased-slalom',
 	'labyrinth-noodle-crawl',

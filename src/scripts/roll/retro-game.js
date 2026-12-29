@@ -426,7 +426,7 @@ export function retroGame(game) {
 	function codeMark() {
 		const span = document.createElement('span');
 		span.title = 'Scored with a cheat code';
-		span.innerHTML = '<span aria-hidden="true"> 🚗</span><span class="roll-sr-only"> (cheat code)</span>';
+		span.innerHTML = '<span aria-hidden="true"> 🤫</span><span class="roll-sr-only"> (cheat code)</span>';
 		return span;
 	}
 	function renderScores(list = loadScores()) {

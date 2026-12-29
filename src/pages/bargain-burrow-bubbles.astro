@@ -1,0 +1,59 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="bargain-burrow-bubbles"
+	description="Dirt Cheap: a mole buys a garden for next to nothing, and finds out who else lives in it."
+	about="Dirt Cheap: you are a mole, and the garden was a bargain. Press Start (or Enter), then dig with the arrow keys (or W A S D), and blow soap bubbles with Space. On a phone, drag a finger anywhere on the screen to dig and tap to blow (with a second finger, too), or use the buttons. Four puffs, and whoever is in the bubble floats away; stop too soon and the bubble leaks. While they sit in one, they can't hurt you. Slugs only crawl. Chili beetles spit fire to the left and right, and get hot cheeks first. Both can go straight through the earth: then you only see their eyes. The deeper they are, the more they are worth (200 to 500), and a beetle counts double if you blow from the side. Dig under a potato and get away: it wobbles, then falls, and mashes everybody below. One is worth 1,000 points, two 2,500, three 4,000. After two potatoes, a golden carrot grows in the middle. The last one of them runs away if you let it. A garden without pests: 500 points and the next one, where everybody is faster. Take too long, and they hurry. Pick a level first: easy (5 lives), medium (3), hard (3; clear 3 gardens to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="Dirt Cheap"
+		tagline="The garden was a bargain. Now you know why."
+		width={208}
+		height={224}
+		beside={164}
+		picture="a garden, cut open like a cake. On top grass and a sign that says sold, below it four layers of earth with tunnels and big potatoes. A mole with a straw hat digs through it, and slugs and red beetles live there. At the top: how many of them are left. Score, lives and garden are written below the game."
+		notes={{
+			easy: 'Five lives, and two sleepy slugs to begin with.',
+			medium: 'Three lives. In every garden they are faster, and there are more of them.',
+			hard: 'Three lives, and they know where you are. Clear 3 gardens to win.',
+			impossible: 'One life. After a minute, the earth doesn’t stop them anymore.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['garden', 'Garden', '1'],
+		]}
+		pads={[
+			{
+				label: 'Dig',
+				areas: "'. up .' 'left down right'",
+				buttons: [
+					['up', '▲', 'Up'],
+					['left', '◀', 'Left'],
+					['right', '▶', 'Right'],
+					['down', '▼', 'Down'],
+				],
+			},
+			{
+				label: 'Bubbles',
+				areas: "'puff puff' 'puff puff'",
+				buttons: [['puff', '🫧', 'Blow bubbles']],
+			},
+		]}
+		empty="Nobody has complained yet."
+		back={{ href: '/sticky-carpet-tokens.html', text: 'Back to the arcade' }}
+		colors={{ main: '#ffb04a', light: '#c8f4ff', dark: '#8a4a1c', deep: '#2c1810' }}
+	>
+		<Fragment slot="controls">
+			Dig: <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. Bubbles: <kbd>Space</kbd>. Touch: drag anywhere on the screen to dig, tap for bubbles, or the buttons. Pause: <kbd>Esc</kbd>.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/bargain-burrow-bubbles.js';
+</script>
