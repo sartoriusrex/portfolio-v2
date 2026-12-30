@@ -182,6 +182,7 @@ const EFFECTS = [
 	['grumpy-henhouse-fizz', 'Rotten Eggs', 'weasels, foxes, badgers and the clock at 45%'],
 	['soggy-parcel-boulevard', 'Hop to It', 'traffic, the river and the clock at 45%'],
 	['bargain-burrow-bubbles', 'Dirt Cheap', 'slugs, beetles and their fire at 45%'],
+	['prickly-pillow-uprising', 'Pillow Fort', 'the hedgehog, the cat and everything that falls at 45%'],
 ];
 
 /**

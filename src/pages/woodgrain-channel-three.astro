@@ -8,6 +8,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 const LABELS: Record<string, [string, string]> = {
 	'paddle-fury-twentyone': ['#1f8fa8', '#7df0ff'],
 	'cosmic-dustbunny-roundup': ['#b04a8c', '#ffc4e6'],
+	'prickly-pillow-uprising': ['#6a4ab8', '#fff0b0'],
 };
 const games = gamesOn('woodgrain-channel-three').map((g) => ({ id: g.slug, title: g.title, href: `/${g.slug}.html`, label: LABELS[g.slug] ?? ['#666666', '#dddddd'] }));
 const duds = [

@@ -9,7 +9,7 @@ import { bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from '.
 import { paddleMark } from './golden-paddle.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
 import { canMark } from './drinks.js';
-import { bringIntoView, isTouch, steerAnywhere, wireTouchPause } from './touch.js';
+import { bringIntoView, isTouch, slideAnywhere, steerAnywhere, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { slowMark } from './slow-mark.js';
@@ -67,10 +67,12 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   swiping?: (s: any) => void,
  *   codes?: Record<string, (s: any) => boolean>,
  *   tap?: string,
+ *   slide?: (s: any, o: { to?: number, by?: number }) => void,
  *   aim?: (s: any, x: number, y: number, fire: boolean, down: boolean) => void,
  *   worth?: (s: any) => boolean,
  *   pick?: (s: any, x: number, y: number, other: boolean) => void,
  *   repeats?: boolean,
+ *   smooth?: number,
  *   hello: (s: any) => string,
  *   title: (s: any) => string,
  *   reached: (s: any) => string,
@@ -88,11 +90,15 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   is still one press, and swiping says that the finger still moves. tap: the key that a short tap presses then.
  *   codes: cheat codes that do something in this game, during a run (not on impossible). They
  *   return false if not now.
+ *   slide: something moves sideways: the mouse is at x (to), or a finger anywhere on the screen
+ *   went so far (by), in the canvas's pixels. A click or a short tap presses the key in tap.
  *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed. down: it
  *   still is.
  *   worth: false if a long run was only waiting: no gold for that.
  *   pick: a click or a tap, when it is over. other: the right button, or a long tap.
  *   repeats: a key that stays down keeps pressing.
+ *   smooth: for things that fly: update runs once per picture (dt is never more than 1/60), as often
+ *   as the screen shows one, and every pixel of the canvas is divided into so many.
  *   reached: "maze 3", after the points.
  */
 export function retroGame(game) {
@@ -105,6 +111,9 @@ export function retroGame(game) {
 	const box = $('game');
 	const canvas = /** @type {HTMLCanvasElement} */ ($('canvas'));
 	const ctx = canvas.getContext('2d');
+	const [WIDE, HIGH] = [canvas.width, canvas.height];
+	const fine = game.smooth ?? 1;
+	if (fine > 1) Object.assign(canvas, { width: WIDE * fine, height: HIGH * fine });
 	const pads = $('pads');
 	const overlays = { start: $('start'), paused: $('paused'), over: $('over') };
 	const resumeButton = $('resume-button');
@@ -158,11 +167,28 @@ export function retroGame(game) {
 	let last = 0;
 	let acc = 0;
 	let time = 0;
+	/** What a picture usually takes, and how far the game is behind the clock, in seconds. */
+	let usual = STEP;
+	let behind = 0;
+	/** Browsers round their clocks, and pictures come late: steps of the same size look smoother. */
+	function evenly(/** @type {number} */ dt) {
+		if (dt > 0.05) {
+			behind = 0;
+			return dt;
+		}
+		usual += (dt - usual) * 0.05;
+		behind += dt;
+		const step = Math.max(0, usual + (behind - usual) * 0.1);
+		behind -= step;
+		return step;
+	}
 	const score = () => Math.round(s.score);
 	const clock = playClock();
 
 	function busy(/** @type {boolean} */ on) {
 		held.clear();
+		// What slides goes farther than the mouse: two of them would only confuse.
+		if (game.slide) canvas.style.cursor = on ? 'none' : '';
 		clock.run(on);
 		soda.run(on);
 		if (on) holdQuiet(slug);
@@ -241,15 +267,16 @@ export function retroGame(game) {
 	}
 	function frame(/** @type {number} */ now) {
 		if (state !== 'running') return;
-		const dt = Math.min(0.1, (now - last) / 1000);
-		acc += dt;
+		const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+		acc += game.smooth ? evenly(dt) : dt;
 		time += dt;
 		last = now;
 		if (deusActive() || invulnerable()) s.deus = true;
 		if (bulletTimeActive()) s.slowed = true;
-		while (acc >= STEP && state === 'running') {
-			update(s, STEP);
-			acc -= STEP;
+		while ((game.smooth ? acc > 0 : acc >= STEP) && state === 'running') {
+			const step = Math.min(acc, STEP);
+			update(s, step);
+			acc -= step;
 		}
 		if (state !== 'running') return;
 		updateText();
@@ -258,6 +285,7 @@ export function retroGame(game) {
 	}
 	const render = () => {
 		ctx.imageSmoothingEnabled = false;
+		ctx.setTransform(fine, 0, 0, fine, 0, 0);
 		game.draw(ctx, s, { running: state === 'running', time, still: motionIsOff(), slow: bulletTimeActive() });
 	};
 
@@ -304,11 +332,29 @@ export function retroGame(game) {
 		});
 	}
 
+	if (game.slide) {
+		const scale = () => WIDE / canvas.getBoundingClientRect().width;
+		// From the middle, the mouse only needs two thirds of the way to a wall.
+		const mouse = (/** @type {number} */ x) => WIDE / 2 + (x - WIDE / 2) * 1.5;
+		const tap = () => {
+			press(game.tap);
+			held.delete(game.tap);
+		};
+		// A finger only needs a good half of the way: phones are narrow.
+		slideAnywhere({ running: () => state === 'running', slide: (dx) => game.slide(s, { by: dx * scale() * 1.8 }), tap });
+		document.addEventListener('pointermove', (e) => {
+			if (e.pointerType === 'mouse' && state === 'running') game.slide(s, { to: mouse((e.clientX - canvas.getBoundingClientRect().left) * scale()) });
+		});
+		box.addEventListener('pointerdown', (e) => {
+			if (e.pointerType === 'mouse' && !e.button && state === 'running' && !/** @type {Element} */ (e.target).closest('button')) tap();
+		});
+	}
+
 	if (game.aim) {
 		const point = (/** @type {PointerEvent} */ e, fire = false) => {
 			if (state !== 'running' || /** @type {Element} */ (e.target).closest('button')) return;
 			const r = canvas.getBoundingClientRect();
-			game.aim(s, ((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height, fire, e.buttons === 1);
+			game.aim(s, ((e.clientX - r.left) / r.width) * WIDE, ((e.clientY - r.top) / r.height) * HIGH, fire, e.buttons === 1);
 		};
 		box.addEventListener('pointermove', (e) => point(e));
 		box.addEventListener('pointerdown', (e) => {
@@ -326,7 +372,7 @@ export function retroGame(game) {
 			down = null;
 			if (state !== 'running') return;
 			const r = canvas.getBoundingClientRect();
-			game.pick(s, ((x - r.left) / r.width) * canvas.width, ((y - r.top) / r.height) * canvas.height, other);
+			game.pick(s, ((x - r.left) / r.width) * WIDE, ((y - r.top) / r.height) * HIGH, other);
 		};
 		box.addEventListener('pointerdown', (e) => {
 			if (state !== 'running' || e.button === 1 || !e.isPrimary || /** @type {Element} */ (e.target).closest('button')) return;
@@ -464,6 +510,28 @@ export function retroGame(game) {
 	updateText();
 	renderScores();
 	render();
+
+	// How smooth is it on this screen? Only in development: ?fps
+	if (import.meta.env.DEV && new URLSearchParams(location.search).has('fps')) {
+		const meter = document.createElement('pre');
+		meter.style.cssText = 'position:fixed;z-index:99;top:8px;left:8px;margin:0;padding:8px 10px;background:#000;color:#7f7;font:14px/1.5 monospace;pointer-events:none';
+		document.body.append(meter);
+		/** @type {number[]} */
+		let gaps = [];
+		let before = 0;
+		const look = (/** @type {number} */ now) => {
+			if (before) gaps.push(now - before);
+			before = now;
+			if (gaps.reduce((a, b) => a + b, 0) > 2000) {
+				const list = [...gaps].sort((a, b) => a - b);
+				const half = list[list.length >> 1];
+				meter.textContent = `pictures per second: ${Math.round(1000 / (list.reduce((a, b) => a + b, 0) / list.length))}\nlate pictures:       ${Math.round((100 * list.filter((g) => g > half * 1.6).length) / list.length)}%\nlongest wait:        ${Math.round(list[list.length - 1])} ms\n${state === 'running' ? 'playing' : 'not playing'}`;
+				gaps = [];
+			}
+			requestAnimationFrame(look);
+		};
+		requestAnimationFrame(look);
+	}
 
 	if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
 		/** @type {any} */ (window).retroDebug = {

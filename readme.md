@@ -196,7 +196,7 @@ The slots are `src/lib/rolls.js`:
 | 7 | green-glass-terminal | C:\> | DOS terminal: riddles, questions, jokes |
 | 8 | strider-pixel-ranger | Strider | pixel art |
 | 9 | outraged-velvet-pasha | This is an outrage | Donut, a grumpy Persian cat in ASCII |
-| 10 | woodgrain-channel-three | Channel 3 | an old console: Paddle Fury and Dust Bunnies |
+| 10 | woodgrain-channel-three | Channel 3 | an old console: Paddle Fury, Dust Bunnies and Pillow Fort |
 | 11 | velvet-thunder-trumpet | Exclusive footage | rickroll |
 | 12 | dial-up-time-capsule | The web, circa 2003 | old-web link list |
 | 13 | alphabet-kazoo-orchestra | Alphabet orchestra | keyboard synth |
@@ -370,7 +370,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `howdoyouturnthison` | pixel hot-rod drives by; in Hop to It it also clears the road for 10 seconds, once per run (`codes` in `retro-game.js`, score marked 🤫) | `classics.js` |
 | `whosyourdaddy` / `poweroverwhelming` | 1 minute of Deus Mode, 15-min cooldown (badge slot: `deus`) | `classics.js` |
 | `abacabb` | the next of three 16-bit finishing moves | `kombat.js` |
-| `kaioken` | pixel martial artist powers up in a blue flame aura | `showtime.js` |
+| `kaioken` | pixel martial artist powers up in a blue flame aura; in Pillow Fort no pillow stops the hedgehog for 10 seconds, once per run (score marked 🤫) | `showtime.js` |
 | `iwanttoplayagame` | a creepy clown on a tiny bike stares at you, then confetti | `showtime.js` |
 | `bullettime` | 15 minutes of Bullet Time, 30-min cooldown | `bullet.js` |
 | `glurpglurp` | an orange hamster meets a giant bare foot | `glurp.js` |
@@ -511,6 +511,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Rotten Eggs | get out of 3 yards | everybody runs at the hen, through hay, too |
 | Hop to It | finish 3 streets | everything 2.5 times as fast, and the logs sink |
 | Dirt Cheap | clear 3 gardens | nobody stops for the earth anymore |
+| Pillow Fort | take down 3 forts | faster every second, and half a trampoline |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -570,6 +571,7 @@ the visitor has found):
 | Rotten Eggs | 9 eggs that stink across the yard, the hatch is shown, nothing hurts |
 | Hop to It | hop on water, nothing hurts, no clock |
 | Dirt Cheap | one puff is enough, nothing hurts |
+| Pillow Fort | the floor is soft, no pillow stops the hedgehog |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -578,7 +580,7 @@ The shield only means that nobody dies. Two games ask for more than waiting: in 
 hits still cost health (never the last point), and after 5 minutes on hard only full health wins; in
 Moth Season a moth that got through comes back until a slipper hits it. In Cheese Feud you lose HP, but
 never the last one. In Sleeping Cats a cat you wake moves elsewhere, and the cushions around it fall back. In Rotten Eggs
-whoever catches you brings a friend. In Hop to It one letter comes back, and its door is open again. In Dirt Cheap somebody you threw out moves back in.
+whoever catches you brings a friend. In Hop to It one letter comes back, and its door is open again. In Dirt Cheap somebody you threw out moves back in. In Pillow Fort up to five pillows are back.
 
 Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
 impossible.
@@ -777,6 +779,7 @@ our own.
 | Bomberman (bombs in a cross, soft blocks, a hidden way out) | Rotten Eggs: our own hen, foes, farmyard and eggs |
 | Frogger (a road, a river, five places to go) | Hop to It: our own kangaroo, mail, traffic and hippos |
 | Dig Dug (digging, foes who come through the earth, things that fall on them) | Dirt Cheap: our own mole, garden, pests, soap bubbles and potatoes |
+| Breakout (a ball, a paddle, a wall) | Pillow Fort: our own hedgehog, trampoline, pillows and cat |
 | Blowing on cartridges | the gray box |
 | DVD screensaver | Cat saver |
 | Rickroll | Exclusive footage |
@@ -899,7 +902,7 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
 - **Mobile.** Roll pages use `viewport-fit=cover` and `env(safe-area-inset-*)` for
   anything pinned to an edge. `bringIntoView` scrolls a game fully on screen when a run
   starts. In Rotten Eggs, Midnight Crumbs, Hop to It, Dirt Cheap and Noodle Maze a finger steers from anywhere on the
-  screen (`steerAnywhere`), only during a run; a tap on a button or link still
+  screen (`steerAnywhere`), in Pillow Fort it slides the trampoline (`slideAnywhere`), only during a run; a tap on a button or link still
   presses it. Full screen only
   works from inside a gesture (`fullscreen.js`, iPhone Safari
   mostly can't).

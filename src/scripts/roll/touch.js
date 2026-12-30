@@ -36,9 +36,61 @@ const MOVED = 10; // px: less is a tap, or a finger that isn't quite still
 const REACH = 18; // px: the middle of the pad follows a finger that goes farther
 const AGAIN = 20; // px: farther the same way says it again
 const TAP = 260; // ms
+const SLOW_TAP = 700; // ms, where a finger that rests can't mean anything else
 const EDGE = 12; // px: swipes from there belong to the phone (back)
 const OWN = ':is(.rg-pads, .nm-pad) button, input, select, textarea, dialog, [role="dialog"], .type-box';
 const PRESS = 'a, button, label, summary';
+
+/**
+ * Slide something sideways with a finger anywhere on the screen, so that nobody has to cover it.
+ * A tap on a button still presses it, but a drag from there slides, too. During a run the page doesn't scroll (as in steerAnywhere).
+ * @param {{ running: () => boolean, slide: (dx: number) => void, tap?: () => void }} o
+ *   dx: how far the finger went since the last time, in CSS pixels. tap: a short tap, or a second finger.
+ */
+export function slideAnywhere({ running, slide, tap }) {
+	document.documentElement.dataset.finger = '';
+	/** @type {{ id: number, x: number, fromX: number, fromY: number, at: number, moved: boolean, button: boolean } | null} */
+	let finger = null;
+	const find = (/** @type {TouchEvent} */ e) => [...e.changedTouches].find((t) => t.identifier === finger?.id);
+	document.addEventListener(
+		'touchstart',
+		(e) => {
+			if (finger && ![...e.touches].some((t) => t.identifier === finger.id)) finger = null;
+			const on = /** @type {Element} */ (e.target);
+			if (!running() || screenTaken() || on.closest(OWN)) return;
+			const t = e.changedTouches[0];
+			if (t.clientX < EDGE || t.clientX > innerWidth - EDGE) return;
+			const button = Boolean(on.closest(PRESS));
+			if (e.cancelable && !button) e.preventDefault(); // no zooming, no click
+			if (finger) return button || tap?.();
+			finger = { id: t.identifier, x: t.clientX, fromX: t.clientX, fromY: t.clientY, at: e.timeStamp, moved: false, button };
+		},
+		{ passive: false },
+	);
+	document.addEventListener(
+		'touchmove',
+		(e) => {
+			const t = find(e);
+			if (!t) return;
+			if (Math.hypot(t.clientX - finger.fromX, t.clientY - finger.fromY) >= MOVED) finger.moved = true;
+			// On a button, a finger that isn't quite still is a tap: that stays a click.
+			if (finger.button && !finger.moved) return;
+			if (e.cancelable) e.preventDefault();
+			if (running()) slide(t.clientX - finger.x);
+			finger.x = t.clientX;
+		},
+		{ passive: false },
+	);
+	document.addEventListener('touchend', (e) => {
+		if (!find(e)) return;
+		const tapped = !finger.moved && !finger.button && e.timeStamp - finger.at < SLOW_TAP;
+		finger = null;
+		if (tapped && running()) tap?.();
+	});
+	document.addEventListener('touchcancel', (e) => {
+		if (find(e)) finger = null;
+	});
+}
 
 /**
  * Steer with a finger anywhere on the screen: where it goes down is the middle of an arrow pad

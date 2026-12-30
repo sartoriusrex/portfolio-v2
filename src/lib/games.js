@@ -15,6 +15,7 @@ export const games = [
 	{ slug: 'soggy-parcel-boulevard', title: 'Hop to It', on: 'sticky-carpet-tokens', file: 'HOP.EXE', size: '' },
 	{ slug: 'bargain-burrow-bubbles', title: 'Dirt Cheap', on: 'sticky-carpet-tokens', file: 'MOLE.EXE', size: '' },
 	{ slug: 'cosmic-dustbunny-roundup', title: 'Dust Bunnies', on: 'woodgrain-channel-three', file: 'BUNNIES.EXE', size: '' },
+	{ slug: 'prickly-pillow-uprising', title: 'Pillow Fort', on: 'woodgrain-channel-three', file: 'FORT.EXE', size: '' },
 	{ slug: 'itchy-sweater-vigil', title: 'Moth Season', on: 'dusty-cartridge-breath', file: 'MOTHS.EXE', size: '' },
 	{ slug: 'grudge-gouda-rooftops', title: 'Cheese Feud', on: 'green-glass-terminal', file: 'FEUD.BAS', size: '29,434' },
 	{ slug: 'drowsy-cushion-parade', title: 'Sleeping Cats', on: 'enormous-butter-seal', file: 'CATS.EXE', size: '9 KB' },

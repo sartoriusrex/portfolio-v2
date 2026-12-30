@@ -1,0 +1,58 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="prickly-pillow-uprising"
+	description="Pillow Fort: a rolled-up hedgehog, a trampoline, and a fort made of pillows that has to go before bedtime."
+	about="Pillow Fort: somebody built a fort out of all the pillows in the house, and a hedgehog volunteered to take it down. Press Start (or Enter), move the trampoline with the mouse or the arrow keys (or A and D), and send the hedgehog off with a click or Space. On a phone, slide a finger anywhere on the screen and tap to send it off, or use the buttons. The edge of the trampoline sends the hedgehog to the side, the middle sends it up. Pillows are worth 10 points and more the higher they are. Quilted ones need two hits, wooden trunks never break. Some pillows hide something, so catch it: a wider trampoline, two more hedgehogs, tea that slows everything down, honey that makes the hedgehog stick, or a biscuit (200 points). Don't catch the hot iron: it shrinks the trampoline. From the second fort on, a cat walks along the clothesline (100 points, and it will remember). A fort that is down is worth 500 points, and the next one is faster. Take too long, and the hedgehog hurries. Pick a level first: easy (5 lives), medium (3), hard (3; take down 3 forts to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="Pillow Fort"
+		tagline="It has to go before bedtime. The hedgehog volunteered."
+		width={220}
+		height={224}
+		beside={164}
+		tap
+		picture="a living room wall. At the top a fort made of colorful pillows, at the bottom a small trampoline, and in between a rolled-up hedgehog that bounces back and forth. Above it all: how many pillows are left. Score, lives and fort are written below the game."
+		notes={{
+			easy: 'Five lives, a wide trampoline, and a hedgehog with time.',
+			medium: 'Three lives. Every fort is faster than the one before.',
+			hard: 'Three lives, a small trampoline, a fast hedgehog. Take down 3 forts to win.',
+			impossible: 'One life. After a minute, you won’t even see the hedgehog.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['fort', 'Fort', '1'],
+		]}
+		pads={[
+			{
+				label: 'Trampoline',
+				areas: "'left right' 'left right'",
+				buttons: [
+					['left', '◀', 'Left'],
+					['right', '▶', 'Right'],
+				],
+			},
+			{
+				label: 'Hedgehog',
+				areas: "'fire fire' 'fire fire'",
+				buttons: [['fire', '🦔', 'Send the hedgehog off']],
+			},
+		]}
+		empty="The fort still stands."
+		back={{ href: '/woodgrain-channel-three.html', text: 'Back to Channel 3' }}
+		colors={{ main: '#ff9ab4', light: '#fff0b0', dark: '#7450c0', deep: '#241a3a' }}
+	>
+		<Fragment slot="controls">
+			Trampoline: mouse, <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. Hedgehog: click or <kbd>Space</kbd>. Touch: slide a finger anywhere on the screen, tap to send it off, or the buttons. Pause: <kbd>Esc</kbd>.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/prickly-pillow-uprising.js';
+</script>
