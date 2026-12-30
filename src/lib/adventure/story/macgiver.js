@@ -28,16 +28,16 @@ The bartender looks up, looks at you, and very slowly shakes her head.`,
 		{ t: 'Say that you’ll think about it', to: 'spot' },
 	],
 });
-scene('giver.bar', { title: 'Cloud Nine', text: '“He’s the best there is,” she says. “He got eleven people out of a volcano with a tablecloth. I was the tablecloth’s owner.”\n\nShe polishes a glass. “But the last three who hired him went up against something big, and all three told me the same thing. One moment he’s standing next to you, and the next moment there’s just a door swinging.” She puts the glass down. “He always sends a card.”', options: [{ t: 'Go back to him', to: 'giver.talk' }, { t: 'Leave it', to: 'spot' }] });
+scene('giver.bar', { title: 'Cloud Nine', text: '“He’s the best there is,” she says. “He got eleven people out of a volcano with a tablecloth. It was my tablecloth.”\n\nShe polishes a glass. “But the last three who hired him went up against something big, and all three told me the same thing. One moment he’s standing next to you, and the next moment there’s just a door swinging.” She puts the glass down. “He always sends a card.”', options: [{ t: 'Go back to him', to: 'giver.talk' }, { t: 'Leave it', to: 'spot' }] });
 scene('giver.hired', { title: 'MacGiver', art: 'giver', text: 'He empties his pockets onto the bar to see what he’s got: a paper clip, half a candle, a roll of silver tape, two batteries that he calls “the twins”, and a photo of himself.\n\n“That’s way too much,” he says, and leaves the photo. Behind him the coffee machine starts to purr. It makes the best coffee anybody in the Citadel has ever had, and it does it until exactly four minutes after he’s out the door.', options: back('Off you go') });
 
 /** What he says before he runs from a boss. His back is the one that he uses for the others. */
 const EXCUSES = {
 	xenomorph: '“Is it warm in here?” says MacGiver. “I think I’ve left a candle on.” In a mine, everybody can hear you run.',
-	karen: '“She wants to speak to the manager,” says MacGiver. “I’ll go and get him.” He doesn’t mean it the way you’ve meant it.',
+	karen: '“She wants to speak to the manager,” says MacGiver. “I’ll go and get him.” There isn’t a manager.',
 	terminator: 'MacGiver looks at the large man, and at his paper clip, and at the large man. “My grandmother’s being born today,” he says.',
-	trump: '“I’d love to,” says MacGiver, “but I promised to help somebody build a door.” He’s over the horizon before anybody can ask where.',
-	predator: '“Three red dots,” says MacGiver. “That’s an allergy. I should have that looked at.” You’ve never seen anybody run through a jungle without making a sound.',
+	trump: '“I’d love to,” says MacGiver, “but I promised somebody that I’d help him with his wall.” He’s over the horizon before anybody can ask where.',
+	predator: 'Three red dots appear on MacGiver’s chest. “That’s an allergy,” he says. “I should have that looked at.” You’ve never seen anybody run through a jungle without making a sound.',
 	mosk: '“Rockets,” says MacGiver, “are more of an outdoor thing for me.” Above you, the hatch falls shut.',
 	dragon: 'MacGiver looks up. And up. “You know,” he says, “I’ve never told you about my back.” He’s sitting on the dwarf’s sled before he’s finished the sentence, and he’s built a sail for it out of his jacket.',
 };

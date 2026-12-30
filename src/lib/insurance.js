@@ -7,7 +7,7 @@ export const POLICIES = [
 	{ id: 'worm', name: 'Worm insurance', text: 'Pays if you’re eaten by a worm the size of a train, in the desert or anywhere else.' },
 	{ id: 'piano', name: 'Piano insurance', text: 'Pays if you have to carry a piano up a staircase for somebody.' },
 	{ id: 'presidents', name: 'President insurance', text: 'Pays if you’re robbed on the road by four former presidents.' },
-	{ id: 'goat', name: 'Colored goat insurance', text: 'Pays if a goat attacks you, but only if it’s an unusual color.' },
+	{ id: 'goat', name: 'Unusual goat insurance', text: 'Pays if a goat attacks you, but only if it’s an unusual color.' },
 	{ id: 'city', name: 'Flying city insurance', text: 'Pays if you fall off a city. The city has to be flying at the time.' },
 	{ id: 'dragon', name: 'Second dragon insurance', text: 'Pays if you’re killed by a dragon for the second time. The first time is considered normal.' },
 	{ id: 'pirates', name: 'Pirate insurance', text: 'Pays if you’re attacked by pirates. Parrots are extra.' },
@@ -41,4 +41,4 @@ const FORMS = [
 	'They ask for two witnesses who aren’t related to you, and for a photo of the witnesses watching',
 ];
 /** The letter. @param {{ covered: number, deductible: number, paid: number }} c */
-export const letter = (id, c, n = 0) => `Your ${POLICIES.find((p) => p.id === id)?.name.toLowerCase()} from Ye Olde Shoppe covers this! ${FORMS[n % FORMS.length]}. Covered: ${c.covered} gold. Deductible: ${c.deductible} gold. So there are ${c.paid} gold in your purse at Ye Olde Shoppe now, and the policy is used up.`;
+export const letter = (id, c, n = 0) => `Your ${POLICIES.find((p) => p.id === id)?.name.toLowerCase()} from Ye Olde Shoppe covers this! ${FORMS[n % FORMS.length]}. Covered: ${c.covered} gold. Deductible: ${c.deductible} gold. That leaves ${c.paid} gold, which is in your purse at Ye Olde Shoppe now, and the policy is used up.`;

@@ -115,7 +115,7 @@ scene('mosk.meet', {
 	title: 'The bunker',
 	text: (g) => `It’s a room full of concrete. There’s one bed, there are nineteen screens on the wall, and he’s on all of them.
 
-In front of them stands a fat, bald man in a black uniform. He’s designed it himself, and the last four buttons have given up. This is Nazi Elon Mosk. He used to be the richest man in the country, and people liked his carts. Then he told everybody which people he thinks should be in charge, and that it’s people like him, and what should happen to the others, and after that nobody came to his parties anymore. So he moved down here, and he’s waiting for the country to apologize.
+In front of them stands a fat, bald man in a black uniform. He’s designed it himself, and the last four buttons have given up. This is Nazi Elon Mosk. He used to be the richest man in the country, and people liked his carts. Then he told everybody that people like him should be in charge, and what should happen to everybody else, and after that nobody came to his parties anymore. So he moved down here, and he’s waiting for the country to apologize.
 
 “You’re here to worship me,” he says. “I should warn you first. I have a black belt in MMA.”
 
@@ -158,7 +158,7 @@ function coin(g) {
 	g.coin = d >= 10;
 	gold(g, g.coin ? all : -Math.floor(all / 2));
 }
-scene('coin', { title: 'Moskcoin', text: (g) => (g.coin ? pick(g, ['The number goes up. Nobody knows why. A man in a hoodie hugs you, and tells you never to sell.', 'It’s doubled overnight, because somebody has drawn a dog on it.', 'It goes up and up. “I’m a genius,” says everybody at the counter, at the same time.']) : pick(g, ['The number goes down. Nobody knows why. “This is good for Moskcoin,” says a man in a hoodie, and his voice breaks.', 'Half of it is gone, because somebody has said something at a dinner party.', 'Overnight somebody has sold a lot of it. It turns out that it was the inventor’s broom account.'])), options: [{ t: 'Back to the counter', to: 'spot' }, { t: 'Leave', to: 'town' }] });
+scene('coin', { title: 'Moskcoin', text: (g) => (g.coin ? pick(g, ['The number goes up. Nobody knows why. A man in a hoodie hugs you, and tells you never to sell.', 'It’s doubled overnight, because somebody has drawn a dog on it.', 'It goes up and up. “I’m a genius,” says everybody at the counter, at the same time.']) : pick(g, ['The number goes down. Nobody knows why. “This is good for Moskcoin,” says a man in a hoodie, and his voice breaks.', 'Half of it is gone, because somebody has said something at a dinner party.', 'Overnight somebody has sold a lot of it. It was the inventor. He’s allowed to send one letter a week, when he’s done sweeping.'])), options: [{ t: 'Back to the counter', to: 'spot' }, { t: 'Leave', to: 'town' }] });
 scene('rocket.ready', { title: 'Hall of Engineers', text: 'It takes them one night. They take out the glue, and a statue of him, and a second statue of him, and after that it’s forty percent lighter and there’s room for people.\n\n“She’ll fly,” says the oldest engineer, and wipes her hands. “We just can’t tell you where.”', options: [{ t: 'Go and look at it', to: 'spot' }] });
 // Later: a 50% chance to come down in a new part of the world.
 scene('rocket.fly', { title: 'Up', text: (g) => `Somebody counts backwards, and then somebody sits down on your chest, and then the sky turns from blue to black, and it’s completely quiet.
