@@ -74,6 +74,19 @@ const raid = (o, level) => {
 	assert.ok(s.phase === 'raid' && s.lives === 2);
 	run(s, 3);
 	assert.ok(s.phase === 'play' && s.seated.length === 0 && s.n === 1 && s.left === 1, 'the wave goes on');
+	// A lost life doesn't end the wave, not even the last one of it.
+	const late = quiet();
+	Object.assign(late, { left: 0, seated: [0, 1, 2].map((plate) => ({ x: PLATES[0][plate], side: 0, plate })), squirrels: [squirrel(30, GROUND - 8)] });
+	late.birds = [{ x: 100, y: 30, vx: 1, drops: [250], crow: false }, { x: 60, y: 30, vx: 1, drops: [], crow: false }, { x: 90, y: 30, vx: 1, drops: [240], crow: false }];
+	run(late, 0.5);
+	press(late, 'fire');
+	assert.ok(late.phase === 'raid' && late.left === 2 && !late.asked);
+	run(late, 2.5);
+	assert.ok(late.phase === 'play' && late.cleared === 0 && late.score === 0);
+	const alone = quiet();
+	Object.assign(alone, { left: 0, nuts: [{ x: 140, y: 140, vx: 0, vy: 1 }] });
+	run(alone, 3);
+	assert.ok(alone.lives === 2 && alone.cleared === 0 && alone.phase === 'play');
 	const bat = raid({ paddle: true });
 	assert.ok(bat.phase === 'play' && bat.lives === 3 && bat.seated.length === 0 && bat.batted);
 	const deus = raid({ help: { ...NO_HELP, deus: () => true, safe: () => true } });

@@ -78,7 +78,7 @@ export function aimAt(s, x, y) {
 	s.want = Math.max(-FAR, Math.min(FAR, a));
 }
 export function press(s, key) {
-	if (key === 'fire') s.asked = true;
+	if (key === 'fire') s.asked = s.phase === 'play';
 	else s.want = null;
 }
 
@@ -129,7 +129,9 @@ function lose(s, why, side = 0) {
 	const { help } = s;
 	const free = help.safe();
 	if (!free) loseLife(s);
-	Object.assign(s, { phase: why, side, wait: why === 'raid' ? 2.4 : 1.6, over: free, asked: false });
+	// Whoever was still on the way comes back, one at least: losing a life doesn't end a wave.
+	const left = Math.max(1, s.left + s.birds.filter((b) => b.drops.length).length);
+	Object.assign(s, { phase: why, side, left, wait: why === 'raid' ? 2.4 : 1.6, over: free });
 	s.tell(why, { free, side });
 }
 /** All four plates of a side are taken. */
