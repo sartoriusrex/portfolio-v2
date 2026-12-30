@@ -72,6 +72,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   worth?: (s: any) => boolean,
  *   pick?: (s: any, x: number, y: number, other: boolean) => void,
  *   repeats?: boolean,
+ *   smooth?: number,
  *   hello: (s: any) => string,
  *   title: (s: any) => string,
  *   reached: (s: any) => string,
@@ -96,6 +97,8 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   worth: false if a long run was only waiting: no gold for that.
  *   pick: a click or a tap, when it is over. other: the right button, or a long tap.
  *   repeats: a key that stays down keeps pressing.
+ *   smooth: for things that fly: update runs once per picture (dt is never more than 1/60), as often
+ *   as the screen shows one, and every pixel of the canvas is divided into so many.
  *   reached: "maze 3", after the points.
  */
 export function retroGame(game) {
@@ -108,6 +111,9 @@ export function retroGame(game) {
 	const box = $('game');
 	const canvas = /** @type {HTMLCanvasElement} */ ($('canvas'));
 	const ctx = canvas.getContext('2d');
+	const [WIDE, HIGH] = [canvas.width, canvas.height];
+	const fine = game.smooth ?? 1;
+	if (fine > 1) Object.assign(canvas, { width: WIDE * fine, height: HIGH * fine });
 	const pads = $('pads');
 	const overlays = { start: $('start'), paused: $('paused'), over: $('over') };
 	const resumeButton = $('resume-button');
@@ -166,6 +172,8 @@ export function retroGame(game) {
 
 	function busy(/** @type {boolean} */ on) {
 		held.clear();
+		// What slides goes farther than the mouse: two of them would only confuse.
+		if (game.slide) canvas.style.cursor = on ? 'none' : '';
 		clock.run(on);
 		soda.run(on);
 		if (on) holdQuiet(slug);
@@ -244,15 +252,16 @@ export function retroGame(game) {
 	}
 	function frame(/** @type {number} */ now) {
 		if (state !== 'running') return;
-		const dt = Math.min(0.1, (now - last) / 1000);
+		const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
 		acc += dt;
 		time += dt;
 		last = now;
 		if (deusActive() || invulnerable()) s.deus = true;
 		if (bulletTimeActive()) s.slowed = true;
-		while (acc >= STEP && state === 'running') {
-			update(s, STEP);
-			acc -= STEP;
+		while ((game.smooth ? acc > 0 : acc >= STEP) && state === 'running') {
+			const step = Math.min(acc, STEP);
+			update(s, step);
+			acc -= step;
 		}
 		if (state !== 'running') return;
 		updateText();
@@ -261,6 +270,7 @@ export function retroGame(game) {
 	}
 	const render = () => {
 		ctx.imageSmoothingEnabled = false;
+		ctx.setTransform(fine, 0, 0, fine, 0, 0);
 		game.draw(ctx, s, { running: state === 'running', time, still: motionIsOff(), slow: bulletTimeActive() });
 	};
 
@@ -308,7 +318,9 @@ export function retroGame(game) {
 	}
 
 	if (game.slide) {
-		const scale = () => canvas.width / canvas.getBoundingClientRect().width;
+		const scale = () => WIDE / canvas.getBoundingClientRect().width;
+		// From the middle, the mouse only needs two thirds of the way to a wall.
+		const mouse = (/** @type {number} */ x) => WIDE / 2 + (x - WIDE / 2) * 1.5;
 		const tap = () => {
 			press(game.tap);
 			held.delete(game.tap);
@@ -316,7 +328,7 @@ export function retroGame(game) {
 		// A finger goes a little farther than it moves: phones are narrow.
 		slideAnywhere({ running: () => state === 'running', slide: (dx) => game.slide(s, { by: dx * scale() * 1.25 }), tap });
 		document.addEventListener('pointermove', (e) => {
-			if (e.pointerType === 'mouse' && state === 'running') game.slide(s, { to: (e.clientX - canvas.getBoundingClientRect().left) * scale() });
+			if (e.pointerType === 'mouse' && state === 'running') game.slide(s, { to: mouse((e.clientX - canvas.getBoundingClientRect().left) * scale()) });
 		});
 		box.addEventListener('pointerdown', (e) => {
 			if (e.pointerType === 'mouse' && !e.button && state === 'running') tap();
@@ -327,7 +339,7 @@ export function retroGame(game) {
 		const point = (/** @type {PointerEvent} */ e, fire = false) => {
 			if (state !== 'running' || /** @type {Element} */ (e.target).closest('button')) return;
 			const r = canvas.getBoundingClientRect();
-			game.aim(s, ((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height, fire, e.buttons === 1);
+			game.aim(s, ((e.clientX - r.left) / r.width) * WIDE, ((e.clientY - r.top) / r.height) * HIGH, fire, e.buttons === 1);
 		};
 		box.addEventListener('pointermove', (e) => point(e));
 		box.addEventListener('pointerdown', (e) => {
@@ -345,7 +357,7 @@ export function retroGame(game) {
 			down = null;
 			if (state !== 'running') return;
 			const r = canvas.getBoundingClientRect();
-			game.pick(s, ((x - r.left) / r.width) * canvas.width, ((y - r.top) / r.height) * canvas.height, other);
+			game.pick(s, ((x - r.left) / r.width) * WIDE, ((y - r.top) / r.height) * HIGH, other);
 		};
 		box.addEventListener('pointerdown', (e) => {
 			if (state !== 'running' || e.button === 1 || !e.isPrimary || /** @type {Element} */ (e.target).closest('button')) return;

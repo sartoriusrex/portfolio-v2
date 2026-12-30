@@ -8,8 +8,25 @@ const box = (g, color, x, y, w, h) => {
 	g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 };
 
+/** The game's canvas has three pixels for every one here: what flies may stop at each of them. */
+export const third = (/** @type {number} */ v) => Math.round(v * 3) / 3;
+/** @type {Map<string, HTMLCanvasElement>} */
+const kept = new Map();
+/** Draws something once, and from then on only copies it. */
+function copy(g, key, w, h, x, y, draw) {
+	if (!kept.has(key)) {
+		const c = document.createElement('canvas');
+		c.width = w;
+		c.height = h;
+		draw(c.getContext('2d'));
+		kept.set(key, c);
+	}
+	g.drawImage(kept.get(key), third(x), third(y));
+}
+
 /** The wall behind it all, w x h. n: which fort, for the color */
-export function drawWall(g, w, h, n = 1) {
+export const drawWall = (g, w, h, n = 1) => copy(g, `wall ${w} ${(n - 1) % 4}`, w, h, 0, 0, (c) => wall(c, w, h, n));
+function wall(g, w, h, n) {
 	const [main, stripe, dot] = [['#2b2440', '#322a4a', '#40365e'], ['#1f3038', '#263a43', '#33505a'], ['#38232e', '#432b38', '#5a3a4a'], ['#2c3222', '#353c2a', '#495239']][(n - 1) % 4];
 	box(g, main, 0, 0, w, h);
 	for (let x = 0; x < w; x += 20) box(g, stripe, x, 0, 10, h);
@@ -23,7 +40,8 @@ export function drawWall(g, w, h, n = 1) {
 const CLOTH = [['#5ac8b0', '#a4f0dc', '#2f8a78'], ['#8ad05a', '#ccf5a0', '#558f30'], ['#ffd05a', '#fff0b0', '#c08a20'], ['#ff9a5a', '#ffd0a8', '#b85a28'], ['#ff7a9a', '#ffc4d4', '#b83e62'], ['#b48aff', '#e0ccff', '#7450c0'], ['#6ab0ff', '#c0e0ff', '#3570b8']];
 export const clothOf = (/** @type {number} */ row) => CLOTH[(row - 1) % CLOTH.length];
 /** A pillow, 20 x 10. firm: needs two hits; mark: something is in it */
-export function drawPillow(g, x, y, row, { firm = false, mark = false } = {}) {
+export const drawPillow = (g, x, y, row, { firm = false, mark = false } = {}) => copy(g, `pillow ${(row - 1) % CLOTH.length} ${firm} ${mark}`, 20, 10, x, y, (c) => pillow(c, 0, 0, row, firm, mark));
+function pillow(g, x, y, row, firm, mark) {
 	const [main, light, dark] = clothOf(row);
 	box(g, dark, x + 1, y + 1, 18, 9);
 	box(g, main, x + 1, y + 1, 17, 7);
@@ -49,7 +67,8 @@ export function drawPillow(g, x, y, row, { firm = false, mark = false } = {}) {
 	}
 }
 /** A wooden trunk, 20 x 10. */
-export function drawTrunk(g, x, y) {
+export const drawTrunk = (g, x, y) => copy(g, 'trunk', 20, 10, x, y, (c) => trunk(c, 0, 0));
+function trunk(g, x, y) {
 	box(g, '#3a2010', x, y, 20, 10);
 	box(g, '#8a5a30', x + 1, y + 1, 18, 8);
 	box(g, '#b07c48', x + 1, y + 1, 18, 1);
@@ -75,13 +94,15 @@ export function drawHog(g, x, y, turn = 0, look = '') {
 		pixels(h, HOG, { ...FUR, ...(look === 'gold' && { d: '#e0a020', s: '#fff4b0' }), ...(look === 'hot' && { d: '#e03a1c', s: '#ffd84a' }) }, 0, 0);
 		hogs.set(key, c);
 	}
-	g.drawImage(hogs.get(key), Math.round(x - 5.5), Math.round(y - 5.5));
+	g.drawImage(hogs.get(key), third(x - 5.5), third(y - 5.5));
 }
 
 /** The trampoline, its middle at x, its cloth at y. dip: 0 to 1; honey: sticky */
 export function drawTrampoline(g, x, y, wide, { dip = 0, honey = false, gold = false } = {}) {
-	const x0 = Math.round(x - wide / 2);
+	const x0 = 0;
 	const w = Math.round(wide);
+	g.save();
+	g.translate(third(x - wide / 2), 0);
 	for (const lx of [x0 + 3, x0 + w - 5]) {
 		box(g, '#8a90a8', lx, y + 3, 2, 9);
 		box(g, '#c8d0e4', lx, y + 3, 1, 9);
@@ -96,12 +117,14 @@ export function drawTrampoline(g, x, y, wide, { dip = 0, honey = false, gold = f
 		box(g, '#ffffff', ex + 1, y - 1, 2, 1);
 	}
 	if (honey) for (let i = 6; i < w - 6; i += 9) box(g, '#ffb020', x0 + i, y + 3, 2, 2 + (i % 3));
+	g.restore();
 }
 
 const CAT = [['.....................b.b.', 'bb...................bbb.', '.bb.................bkbkb', '..bb..bbbbbbbbbbbbb.bbnbb', '...bbbbdbbbdbbbdbbbbbbbb.', '....bbbdbbbdbbbdbbbbbb...', '....bbbbbbbbbbbbbbbbb....', '....bb.bb......bb.bb.....', '....b...b......b...b.....']];
 CAT.push([...CAT[0].slice(0, 7), '.....bbb.......bbb......', '.....b.b.......b.b......']);
 /** The cat, its paws on the line at (x, y). */
-export function drawCat(g, x, y, left, step) {
+export const drawCat = (g, x, y, left, step) => copy(g, `cat ${left} ${step}`, 26, 10, x - 12, y - 9, (c) => cat(c, 12, 9, left, step));
+function cat(g, x, y, left, step) {
 	const rows = left ? CAT[step].map((r) => [...r.padEnd(25, '.')].reverse().join('')) : CAT[step];
 	pixels(g, rows, { b: '#ffa04a', d: '#c86a20', k: '#1a1026', n: '#ff6f9f' }, Math.round(x - 12), Math.round(y - 9));
 }
@@ -120,7 +143,8 @@ const THINGS = {
 	iron: ['....kkkkk...', '...k.....k..', '...k.....k..', '..iiiiiiiii.', '.iiiiiiiiii.', 'iiiiiiiiiii.', 'ooooooooooo.', '..o..o..o...'],
 };
 const INK = { r: '#ff5a6a', s: '#f4e0c0', d: '#8a5230', f: '#ffd8a8', k: '#1a1026', w: '#ffffff', t: '#c87a3a', p: '#7ab0ff', b: '#c08040', y: '#ffc030', h: '#e08a10', c: '#e8b060', i: '#c8d0e4', o: '#ff4a1c' };
-export function drawThing(g, what, x, y) {
+export const drawThing = (g, what, x, y) => copy(g, what, 20, 20, x - 10, y - 10, (c) => thing(c, what, 10, 10));
+function thing(g, what, x, y) {
 	const rows = THINGS[what];
 	g.fillStyle = what === 'iron' ? 'rgb(255 70 30 / 0.3)' : 'rgb(255 255 255 / 0.18)';
 	g.beginPath();

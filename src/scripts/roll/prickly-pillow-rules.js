@@ -15,7 +15,8 @@ export const TOP = 20; // where the fort starts
 export const PAD_Y = 192; // the trampoline
 export const LINE_Y = 126; // the clothesline, for the cat
 const R = 4; // the hedgehog
-const PAD_SPEED = { keys: 210, most: 640 }; // pixels per second: keys, and a mouse or a finger
+/** Pixels per second. Keys start slowly, for small steps, and are at full speed after 0.2 seconds; most: a mouse or a finger. */
+const PAD_SPEED = { from: 230, keys: 440, most: 1500 };
 const STEEP = 0.34; // never flatter than this
 export const POINTS = { row: 10, gift: 50, biscuit: 200, cat: 100, fort: 500 };
 export const GIFTS = ['wide', 'twins', 'tea', 'honey', 'biscuit', 'iron'];
@@ -64,7 +65,7 @@ export function newRun(level, { rand = Math.random, help = NO_HELP, tell = () =>
 		level, rand, help, tell, held, paddle,
 		t: 0, n: 1, popped: 0, score: 0, lives: Math.max(1, LEVEL[level].lives + lives), extraGiven: false,
 		pillows: [], gone: [], balls: [], falling: [], cat: null, catIn: 0,
-		pad: { x: W / 2, dip: 0 }, target: null, wide: false, tea: 0, honey: 0, iron: 0, wind: 0,
+		pad: { x: W / 2, dip: 0, push: 0, pushed: 0 }, target: null, wide: false, tea: 0, honey: 0, iron: 0, wind: 0,
 		tf: 0, late: false, dull: 0, batted: false, plough: 0, ploughUsed: false,
 		phase: 'play', wait: 0, state: 'running', won: false,
 	};
@@ -353,9 +354,11 @@ export function update(s, dt) {
 	// The trampoline.
 	const half = padWide(s) / 2;
 	const push = (s.held.has('right') ? 1 : 0) - (s.held.has('left') ? 1 : 0);
+	pad.pushed = push && push === pad.push ? pad.pushed + dt : 0;
+	pad.push = push;
 	if (push) {
 		s.target = null;
-		pad.x += push * PAD_SPEED.keys * help.speed() * dt;
+		pad.x += push * (PAD_SPEED.from + (PAD_SPEED.keys - PAD_SPEED.from) * Math.min(1, pad.pushed / 0.2)) * help.speed() * dt;
 	} else if (s.target !== null) {
 		const most = PAD_SPEED.most * help.speed() * dt;
 		pad.x += Math.max(-most, Math.min(most, s.target - pad.x));

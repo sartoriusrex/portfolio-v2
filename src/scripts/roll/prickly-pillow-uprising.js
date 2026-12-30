@@ -3,7 +3,7 @@ import { drawSlowBadge } from './slow-mark.js';
 import { retroGame, tone, tune } from './retro-game.js';
 import { drawNumber } from './moonlit-larder-art.js';
 import { H, landing, left, LINE_Y, newRun, PAD_Y, padWide, PH, plough, press, PW, slide, TOP, update, W, WIN_FORT } from './prickly-pillow-rules.js';
-import { clothOf, drawCat, drawHog, drawLine, drawPillow, drawThing, drawTrampoline, drawTrunk, drawWall } from './prickly-pillow-art.js';
+import { clothOf, drawCat, drawHog, drawLine, drawPillow, drawThing, drawTrampoline, drawTrunk, drawWall, third } from './prickly-pillow-art.js';
 
 /*
 	Pillow Fort: a rolled-up hedgehog bounces on a trampoline and takes down a fort made of pillows.
@@ -107,7 +107,7 @@ function draw(g, s, { running, time, still, slow }) {
 			if (hot && !still) {
 				for (let k = 1; k < 4; k++) {
 					g.fillStyle = ['#ffd84a', '#ff9500', '#ff3b1c'][k - 1];
-					g.fillRect(Math.round(b.x - b.dx * k * 5) - 2, Math.round(b.y - b.dy * k * 5) - 2, 5 - k, 5 - k);
+					g.fillRect(third(b.x - b.dx * k * 5) - 2, third(b.y - b.dy * k * 5) - 2, 5 - k, 5 - k);
 				}
 			}
 			drawHog(g, b.x, b.y, still || b.stuck !== null ? 0 : Math.floor(time * 11 + i) * (b.dx < 0 ? -1 : 1), hot ? 'hot' : help.deus() ? 'gold' : '');
@@ -122,8 +122,8 @@ function draw(g, s, { running, time, still, slow }) {
 	for (const b of s.bits) {
 		g.globalAlpha = Math.min(1, b.left * 2);
 		g.fillStyle = b.color;
-		g.fillRect(Math.round(b.x), Math.round(b.y), 3, 1);
-		g.fillRect(Math.round(b.x) + 1, Math.round(b.y) - 1, 2, 1);
+		g.fillRect(third(b.x), third(b.y), 3, 1);
+		g.fillRect(third(b.x) + 1, third(b.y) - 1, 2, 1);
 	}
 	g.globalAlpha = 1;
 	for (const p of s.pops) {
@@ -182,6 +182,7 @@ retroGame({
 	keys: { arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right', ' ': 'fire', arrowup: 'fire', w: 'fire' },
 	press,
 	slide,
+	smooth: 3,
 	tap: 'fire',
 	codes: { kaioken: plough },
 	// Holding the hedgehog isn't worth gold.

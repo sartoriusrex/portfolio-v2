@@ -33,6 +33,22 @@ const ball = (s, x, y, dx, dy, i = 0) => Object.assign(s.balls[i], { x, y, dx, d
 	assert.ok(s.pad.x < W / 2 - 40 && Math.abs(s.balls[0].x - s.pad.x - 3) < 0.01 && s.tf === 0);
 	run(s, 3);
 	assert.equal(s.pad.x, padWide(s) / 2, 'the wall holds the trampoline');
+	// The keys: a short press is a small step, a long one gets across in time.
+	held.clear();
+	run(s, 0.1);
+	const from = s.pad.x;
+	held.add('right');
+	run(s, 0.05);
+	assert.ok(s.pad.x - from < 16, `a small step: ${s.pad.x - from}`);
+	run(s, 0.5);
+	assert.equal(s.pad.x, W - padWide(s) / 2, 'from wall to wall');
+	// As fast on every screen.
+	for (const hz of [60, 75, 120, 144, 240]) {
+		const q = quiet();
+		ball(q, 60, 100, 0.6, 0.8);
+		for (let i = 0; i < hz / 4; i++) update(q, 1 / hz);
+		assert.ok(Math.abs(q.balls[0].x - 60 - 0.6 * 145 * 0.25) < 2, `${hz}: ${q.balls[0].x}`);
+	}
 	held.clear();
 	slide(s, { to: 110 });
 	run(s, 0.5);
