@@ -140,5 +140,4 @@ export function drawPuddle(g, x, y, k, color) {
 }
 /** A wrench, 9 x 9. */
 export const drawWrench = (g, x, y) => pixels(g, ['.ss...ss.', 'ss.....ss', 'ss.....ss', 'sss...sss', '.sssssss.', '...sss...', '...sdd...', '...sdd...', '...sss...'], { s: '#d8e0ee', d: '#e04a4a' }, x, y);
-export const drawFlame = (g, x, y) => pixels(g, ['...o...', '..oo...', '..oyo..', '.oyyoo.', 'ooywyo.', 'oywwyoo', 'oywwyyo', '.oyyyo.'], { o: '#ff7a2a', y: '#ffd04a', w: '#fff8d0' }, x, y);
 export const drawDrop = (g, x, y, color) => pixels(g, ['..c..', '..c..', '.ccc.', '.cwc.', 'cwccc', 'ccccc', '.ccc.'], { c: color, w: '#ffffff' }, x, y);

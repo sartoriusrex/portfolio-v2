@@ -94,7 +94,7 @@ export const SODA_EFFECTS = {
 		[HOP]: 'you land on logs and hippos from further away',
 		[MOLE]: 'your bubbles fly one tile further',
 		[FORT]: 'a wider trampoline',
-		[PIPES]: 'the water is hot two pipes earlier',
+		[PIPES]: 'the first two pipes are already there',
 		[MOTHS]: 'your slippers are bigger',
 		[BUNNIES]: 'your shots are bigger',
 		[CRUMBS]: 'you eat crumbs from one step away',

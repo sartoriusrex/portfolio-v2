@@ -2,13 +2,12 @@ import { drawPaddle } from './golden-paddle.js';
 import { drawSlowBadge } from './slow-mark.js';
 import { retroGame, tone, tune } from './retro-game.js';
 import { drawNumber } from './moonlit-larder-art.js';
-import { isTouch } from './touch.js';
-import { beside, COLS, fits, front, free, heat, lay, missing, newRun, noPipes, press, ROWS, SHOWN, update, WIN_ROOM } from './impatient-walrus-rules.js';
-import { C, drawBoiler, drawCrate, drawDrop, drawFlame, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
+import { COLS, connected, fits, front, free, goOn, heat, inRoom, lay, newRun, noPipes, press, ROWS, SHOWN, update, way, WIN_ROOM } from './impatient-walrus-rules.js';
+import { C, drawBoiler, drawCrate, drawDrop, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
 
 /*
-	Hot Water: a walrus sits in a cold bathtub, and somebody has to lay the pipes. The water gets
-	hotter in every pipe. It has no side of the die: it is a program on C:\> (green-glass-terminal).
+	Hot Water: a walrus sits in a cold bathtub, and somebody has to lay the pipes. The water has
+	to get from the boiler to the tub. It has no side of the die: it is a program on C:\> (green-glass-terminal).
 
 	- The rules and the levels: impatient-walrus-rules.js (tested by scripts/walrus-test.mjs).
 	- The pictures: impatient-walrus-art.js. Everything around the game: retro-game.js.
@@ -28,7 +27,7 @@ const sounds = {
 	no: () => tone(140, 0.08, { vol: 0.06 }),
 	soon: () => tune([660, 660], 0.16, 0.07, { vol: 0.06 }),
 	water: () => tone(180, 0.5, { to: 420, type: 'sine', vol: 0.14 }),
-	hurry: () => tone(200, 0.35, { to: 900, type: 'triangle', vol: 0.12 }),
+	connected: () => tone(200, 0.35, { to: 900, type: 'triangle', vol: 0.12 }),
 	twice: () => tune([784, 1175], 0.06, 0.1, { vol: 0.08 }),
 	bat: () => tone(1400, 0.12, { to: 700, type: 'triangle', vol: 0.16 }),
 	tape: () => tone(900, 0.2, { to: 300, type: 'sawtooth', vol: 0.06 }),
@@ -52,14 +51,10 @@ function tell(event, x, s) {
 	if (event === 'no') return `Nothing fits here: ${what(x)}.`;
 	if (event === 'soon') return 'The water comes in 5 seconds.';
 	if (event === 'water') return 'Here comes the water.';
-	if (event === 'hurry') return 'The tap is all the way open.';
+	if (event === 'connected') return 'Connected! Here comes the water.';
 	if (event === 'pipe') {
-		// Hotter sounds higher.
-		tone(260 * 2 ** Math.min(1.6, heat(s) / s.need), 0.07, { type: 'sine', vol: 0.09 });
-		if (heat(s) === s.need) {
-			tune([880, 1175], 0.07, 0.12, { vol: 0.09 });
-			return 'Hot enough! From here on, every pipe counts double.';
-		}
+		// Closer to the tub sounds higher.
+		tone(260 * 2 ** Math.min(1.6, heat(s) / 12), 0.07, { type: 'sine', vol: 0.09 });
 		return;
 	}
 	if (event === 'twice') {
@@ -70,34 +65,32 @@ function tell(event, x, s) {
 	if (event === 'magic') return 'Where this water is going, it doesn’t need pipes. For 10 seconds.';
 	if (event === 'flood') {
 		s.shake = 0.35;
-		return `${x.cold ? 'The walrus got cold water. It is not amused.' : `A flood, and the water wasn’t even hot.`} ${x.free ? 'You can’t lose, but the bathroom starts over.' : s.lives > 0 ? `Lives left: ${s.lives}.` : ''}`;
+		return `A leak, and the walrus is still cold. ${x.free ? 'You can’t lose, but the bathroom starts over.' : s.lives > 0 ? `Lives left: ${s.lives}.` : ''}`;
 	}
 	if (event === 'room') {
-		s.pops.push({ n: Math.round(x.n * s.help.points()), left: 2 });
-		return x.tub ? 'Hot water, right into the tub. The walrus sings. 1,500 extra points.' : 'Hot enough, and somehow it got to the walrus. 500 extra points.';
+		s.pops.push({ n: Math.round(x * s.help.points()), left: 2 });
+		return 'Hot water, right into the tub. The walrus sings. 1,000 extra points.';
 	}
-	if (event === 'next' || event === 'again') return `Bathroom ${s.n}: ${s.need} pipes, water in ${Math.ceil(s.dry)} seconds. ${coming(s)}`;
+	if (event === 'next' || event === 'again') return `Bathroom ${s.n}: water in ${Math.ceil(s.dry)} seconds. ${coming(s)}`;
 	if (event === 'life') return 'An extra life!';
 }
 
 /** What to do now, in a few words. */
-function advice(s, end) {
-	if (s.phase === 'done') return 'Hot enough! The walrus is happy.';
-	if (s.phase === 'hit') return s.spill?.cold ? 'Cold water! It needs more pipes first.' : 'It leaked before it was hot.';
+function advice(s, end, good) {
+	if (s.phase === 'done') return 'Hot water! The walrus is happy.';
+	if (s.phase === 'hit') return 'It leaked before it got to the tub.';
+	if (connected(s, end)) return 'Connected! Here comes the water.';
 	if (s.k >= 1) return 'The water is waiting for a pipe!';
-	const n = missing(s, end);
-	if (!n) return s.hurry ? 'Here comes the hot water!' : isTouch() ? 'Enough pipes! Now tap the tap.' : 'Enough pipes! Press F for the water.';
-	if (end.i < 0 || !free(s.tiles[end.i]) || end.used.has(end.i)) return 'Dead end! Swap one of the dry pipes.';
-	if (!fits(s, end)) return 'Doesn’t fit there. Put it anywhere else.';
-	if (!s.laid) return 'Put the next pipe on the green square.';
-	return `It fits! ${n} more ${n === 1 ? 'pipe' : 'pipes'} in one line.`;
+	if (end.i < 0 || !way(s, end.i, end.used)) return 'Dead end! Swap one of the dry pipes.';
+	if (!good) return 'Doesn’t fit there. Put it anywhere else.';
+	return s.laid < 3 ? 'It fits! Put it on the green square.' : 'It fits! On to the walrus.';
 }
 
 /** @param {CanvasRenderingContext2D} g */
 function draw(g, s, { running, time, still, slow }) {
 	const shown = (s.level === 'impossible' ? 3 : SHOWN) + (s.help.is('Sharp Eyes') ? 2 : 0);
 	const blink = still || time % 0.6 < 0.3;
-	const hue = (/** @type {number} */ n) => waterColor(n / s.need);
+	const hue = (/** @type {number} */ n) => waterColor(n / 14);
 	const now = heat(s);
 	const end = front(s);
 	const good = fits(s, end);
@@ -122,7 +115,7 @@ function draw(g, s, { running, time, still, slow }) {
 	// The tub is on top: the walrus is taller than a tile.
 	const tub = s.tiles.findIndex((t) => t.is === 'tub');
 	const [tx, ty] = xy(tub);
-	const cold = s.phase === 'hit' && s.spill?.cold;
+	const cold = s.phase === 'hit';
 	drawTub(g, tx, ty, { mood: s.phase === 'done' ? 'happy' : cold ? 'cold' : 'waits', up: !still && (s.phase === 'done' ? time % 0.4 < 0.2 : now > 0 && time % 1.6 < 0.2) ? 1 : 0, gold: s.help.deus() });
 	if (s.phase === 'done') {
 		// Steam.
@@ -135,7 +128,7 @@ function draw(g, s, { running, time, still, slow }) {
 	const last = s.flow.at(-1);
 	const [ex, ey] = xy(last.i);
 	const mouth = [ex + C / 2 + [0, C / 2, 0, -C / 2][last.to], ey + C / 2 + [-C / 2, 0, C / 2, 0][last.to]];
-	if (s.spill && !cold) drawPuddle(g, mouth[0], mouth[1], still ? 1 : Math.min(1, (2 - s.wait) * 1.6), hue(now));
+	if (s.spill) drawPuddle(g, mouth[0], mouth[1], still ? 1 : Math.min(1, (2 - s.wait) * 1.6), hue(now));
 	else if (s.phase === 'play' && s.k >= 1) {
 		// Held back, for now.
 		for (let i = 0; i < 3; i++) drawDrop(g, Math.round(mouth[0] - 7 + i * 5), Math.round(mouth[1] - 3 + (still ? 0 : ((time * 2 + i / 3) % 1) * 8)), hue(now));
@@ -153,6 +146,15 @@ function draw(g, s, { running, time, still, slow }) {
 		g.strokeStyle = ok ? '#fff27a' : '#ff6a5a';
 		g.strokeRect(x, y, C - 1, C - 1);
 		if (s.wrench > 0) drawWrench(g, x + 8, y + 8 + (still ? 0 : Math.round(Math.sin(time * 24))));
+		// A way to the tub: dots, from the end of the line.
+		const list = inRoom(s.level, s.n).way && !connected(s, end) && way(s, end.i, end.used);
+		if (list) {
+			g.fillStyle = '#ffe28a';
+			for (let n = 0; n < list.length - 1; n++) {
+				const [[a, b], [c, d]] = [xy(list[n]), xy(list[n + 1])];
+				for (let k = n ? 0 : 0.5; k < 1; k += 0.25) if (n < list.length - 2 || k < 0.5) g.fillRect(Math.round(a + (c - a) * k) + C / 2 - 1, Math.round(b + (d - b) * k) + C / 2 - 1, 2, 2);
+			}
+		}
 		// Where the line goes on: green if the next pipe fits, red if not.
 		if (end.i >= 0 && free(s.tiles[end.i]) && !end.used.has(end.i)) {
 			const [a, b] = xy(end.i);
@@ -185,27 +187,23 @@ function draw(g, s, { running, time, still, slow }) {
 	g.font = '16px VT323, monospace';
 	g.textAlign = 'center';
 	g.textBaseline = 'middle';
-	g.fillStyle = s.phase === 'play' && missing(s, end) && !good ? '#ffb0a0' : '#c8f0b0';
-	if (running) g.fillText(advice(s, end), W / 2, FLOOR + 7);
+	g.fillStyle = s.phase !== 'done' && !good && !connected(s, end) ? '#ffb0a0' : '#c8f0b0';
+	if (running) g.fillText(advice(s, end, good), W / 2, FLOOR + 7);
 
-	// The bar: how hot it is (copper: pipes without water), how many are missing, and the clock.
-	drawFlame(g, 5, 8);
-	const wide = 118;
-	g.fillStyle = '#050a0e';
-	g.fillRect(16, 7, wide + 2, 10);
-	for (let i = 0; i < s.need; i++) {
-		const [a, b] = [Math.round((i / s.need) * wide), Math.round(((i + 1) / s.need) * wide)];
-		g.fillStyle = i < now ? hue(i + 1) : i < s.need - missing(s, end) ? '#93501f' : '#1c2c38';
-		g.fillRect(17 + a, 8, Math.max(1, b - a - 1), 8);
+	// The bar: when the water comes.
+	if (running && s.phase === 'play' && s.dry <= 0 && s.plug <= 0 && s.magic <= 0 && !connected(s, end)) {
+		drawDrop(g, 6, 9, '#ff8a7a');
+		g.textAlign = 'left';
+		g.fillStyle = '#ff8a7a';
+		g.fillText('The water is running!', 17, 13);
 	}
-	drawNumber(g, missing(s, end), 150, 7, now >= s.need ? '#ff9a4a' : '#ffffff', 2);
 	if (s.phase === 'play' && s.dry > 0) {
-		drawDrop(g, 172, 8, '#5ab4ff');
-		drawNumber(g, Math.ceil(s.dry), 190, 7, s.dry <= 5 && blink ? '#ff8a7a' : '#8fd0ff', 2);
+		drawDrop(g, 6, 9, '#5ab4ff');
+		drawNumber(g, Math.ceil(s.dry), 24, 7, s.dry <= 5 && blink ? '#ff8a7a' : '#8fd0ff', 2);
 	} else if (s.plug > 0) {
-		drawPaddle(g, 172, 8);
-		drawNumber(g, Math.ceil(s.plug), 190, 7, '#ffd84a', 2);
-	} else if (s.magic > 0) drawNumber(g, Math.ceil(s.magic), 190, 7, '#9aff8a', 2);
+		drawPaddle(g, 6, 8);
+		drawNumber(g, Math.ceil(s.plug), 24, 7, '#ffd84a', 2);
+	} else if (s.magic > 0) drawNumber(g, Math.ceil(s.magic), 24, 7, '#9aff8a', 2);
 	for (const p of s.pops) {
 		const [x, y] = p.i === undefined ? [LEFT + (COLS * C) / 2 - C / 2, H / 2 - 10] : xy(p.i);
 		const size = p.i === undefined ? 4 : 2;
@@ -244,7 +242,7 @@ retroGame({
 	tell,
 	keys: {
 		arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
-		' ': 'fire', enter: 'fire', f: 'fast',
+		' ': 'fire', enter: 'fire',
 	},
 	press,
 	aim(s, x, y) {
@@ -258,22 +256,18 @@ retroGame({
 	codes: { wedontneedroads: noPipes },
 	// Sitting around is fine, but it isn't worth gold.
 	worth: (s) => s.cleared > 0,
-	hello: (s) => `Bathroom 1. Lay ${s.need} pipes from the boiler, water in ${Math.ceil(s.dry)} seconds. The arrow keys move, Space lays the next pipe, F opens the tap. ${coming(s)}${s.paddle ? ' The Golden Paddle holds one leak per bathroom.' : ''}`,
+	hello: (s) => `Bathroom 1. Connect the boiler to the tub before the water comes. The arrow keys move, Space lays the next pipe. ${coming(s)}${s.paddle ? ' The Golden Paddle holds one leak per bathroom.' : ''}`,
 	title: (s) => (s.won ? 'Bath time!' : 'Cold feet'),
 	reached: (s) => `bathroom ${s.n}`,
 	share: (points, s) => `I ran ${s.cleared} hot ${s.cleared === 1 ? 'bath' : 'baths'} for a walrus and got ${points} 🦭🛁 in Hot Water. No tip. Your turn.`,
 	goat: 'Three hot baths, and not one for the Goat. It gets in anyway.',
 	debug: {
-		/** A line of pipes, one short of hot. */
+		/** All but the last pipe. */
 		almost(s) {
-			for (let n = heat(s) + front(s).long; n < s.need - 1; n++) {
-				const f = front(s);
-				const ways = [0, 1, 2, 3].filter((d) => d !== f.from).map((d) => ({ d, i: beside(f.i, d) }));
-				const best = ways.filter(({ i }) => i >= 0 && s.tiles[i].is === 'floor' && !f.used.has(i)).sort((a, b) => ways.length && ((a.i % COLS) - (b.i % COLS)))[0];
-				if (!best || s.tiles[f.i].is !== 'floor') return;
-				Object.assign(s.tiles[f.i], { is: 'pipe', kind: (1 << f.from) | (1 << best.d) });
-			}
+			for (let n = 0; n < 40 && (way(s, front(s).i, front(s).used)?.length ?? 0) > 2; n++) goOn(s);
 		},
+		/** The last one, too. */
+		last: goOn,
 	},
 });
 /** The tile at a place in the picture, or -1. */

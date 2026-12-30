@@ -6,21 +6,20 @@ import RetroGame from '../components/RetroGame.astro';
 <Roll
 	slug="impatient-walrus-plumbing"
 	description="Hot Water: a walrus in a cold bathtub, a boiler at the other end of the bathroom, and a pile of pipes in the wrong order."
-	about="Hot Water: a walrus sits in a cold bathtub, and you are the plumber. Press Start (or Enter), and lay pipes from the red boiler before the water comes. The next pipe is the one in the yellow frame on the right, and you can't choose: if it fits, put it on the green square, where your line ends. If that square is red, it doesn't fit, so put it anywhere else. In the first bathroom, the clock waits for your first pipe. Click or tap a tile to lay it, or move with the arrow keys and press Space. You can swap a pipe that is still dry for the next one, but that costs 25 points and a moment with the wrench. The water gets hotter in every pipe it runs through. Once the bar at the top is full, it is hot enough, and it may leak wherever it likes: the bathroom is done, for 500 points. If it runs into the tub, that's 1,000 more. But if it leaks or gets to the walrus too early, you lose a life, and the bathroom starts over. Every pipe is worth 50 points, 100 once the water is hot, and 200 extra when it runs through the same crossing a second time. If your pipes are ready, press F (or the tap button): the water runs fast, and pipes are worth half as much again. Crates of rubber ducks are in the way, and nobody will move them. In every bathroom, the water is faster than in the one before. Pick a level first: easy (5 lives), medium (3), hard (3; finish 3 bathrooms to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	about="Hot Water: a walrus sits in a cold bathtub, and you are the plumber. Press Start (or Enter), and connect the red boiler to the bathtub with pipes before the water runs out of the last one. The next pipe is the one in the yellow frame on the right, and you can't choose. If the square where your line ends is green, it fits: put it there. If the square is red, it doesn't, so put it anywhere else. Click or tap a tile to lay the pipe, or move with the arrow keys and press Space. On easy, and in the first bathrooms on medium, a dotted line shows a way to the tub. You can swap a pipe that is still dry for the next one, but that costs 25 points and a moment with the wrench. In the first bathroom, the clock waits for your first pipe (not on impossible). Once your line is connected, the water rushes through by itself, and pipes are worth half as much again: 50 points each, and 200 extra when the water runs through the same crossing a second time. A bathroom is worth 1,000. If the water leaks before it gets to the tub, you lose a life, and the bathroom starts over. Crates of rubber ducks are in the way, and nobody will move them. In every bathroom, the water is faster and the tub is farther away. Pick a level first: easy (5 lives), medium (3), hard (3; finish 3 bathrooms to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
 	background="#05050C"
 >
 	<RetroGame
 		title="Hot Water"
-		tagline="Lay one line of pipes from the boiler before the water comes. The walrus has been waiting since Tuesday."
+		tagline="Connect the boiler to the bathtub before the water leaks. The walrus has been waiting since Tuesday."
 		tap
 		width={275}
 		height={254}
-		beside={86}
-		picture="a bathroom floor from above, 9 by 8 tiles. A red boiler stands on one of them, a walrus in a bathtub on another, and copper pipes are laid between them. The column on the right shows the next pipes, the bar at the top how hot the water is. Score, lives and bathroom are written below the game."
+		picture="a bathroom floor from above, 9 by 8 tiles. A red boiler stands on one of them, a walrus in a bathtub on another, and copper pipes are laid between them. The column on the right shows the next pipes, the bar at the top when the water comes. Score, lives and bathroom are written below the game."
 		notes={{
 			easy: 'Five lives, slow water, and nothing in the way at first.',
-			medium: 'Three lives. In every bathroom, the water is faster.',
-			hard: 'Three lives, fast water, more pipes, more ducks. Finish 3 bathrooms to win.',
+			medium: 'Three lives. In every bathroom, the water is faster and the tub farther away.',
+			hard: 'Three lives, fast water, a long way, more ducks. Finish 3 bathrooms to win.',
 			impossible: 'One life. After a minute, the pipes can’t take it anymore. Neither can you.',
 		}}
 		stats={[
@@ -28,19 +27,13 @@ import RetroGame from '../components/RetroGame.astro';
 			['lives', 'Lives', '3'],
 			['room', 'Bathroom', '1'],
 		]}
-		pads={[
-			{
-				label: 'The tap',
-				areas: "'fast'",
-				buttons: [['fast', '🚰', 'Open the tap all the way']],
-			},
-		]}
+		pads={[]}
 		empty="The walrus is still waiting."
 		back={{ href: '/green-glass-terminal.html', text: 'Back to C:\\>' }}
 		colors={{ main: '#7ac8ff', light: '#ffe0b0', dark: '#a04a28', deep: '#14283a' }}
 	>
 		<Fragment slot="controls">
-			Lay the pipe in the yellow frame: click, tap or <kbd>Space</kbd>. Move: <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>. Fast water: <kbd>F</kbd> or 🚰. Pause: <kbd>Esc</kbd>.
+			Lay the pipe in the yellow frame: click, tap or <kbd>Space</kbd>. Move: <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>. Pause: <kbd>Esc</kbd>.
 		</Fragment>
 	</RetroGame>
 </Roll>
