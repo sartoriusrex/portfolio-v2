@@ -21,6 +21,7 @@ export const games = [
 	{ slug: 'prickly-pillow-uprising', title: 'Pillow Fort', on: 'woodgrain-channel-three', file: 'FORT.EXE', size: '', goal: 2500 },
 	{ slug: 'itchy-sweater-vigil', title: 'Moth Season', on: 'dusty-cartridge-breath', file: 'MOTHS.EXE', size: '', goal: 6000 },
 	{ slug: 'grudge-gouda-rooftops', title: 'Cheese Feud', on: 'green-glass-terminal', file: 'FEUD.BAS', size: '29,434', goal: 3000 },
+	{ slug: 'impatient-walrus-plumbing', title: 'Hot Water', on: 'green-glass-terminal', file: 'HOTWATER.EXE', size: '31,744', goal: 5000 },
 	{ slug: 'drowsy-cushion-parade', title: 'Sleeping Cats', on: 'enormous-butter-seal', file: 'CATS.EXE', size: '9 KB', goal: 6000 },
 	{ slug: 'grumpy-henhouse-fizz', title: 'Rotten Eggs', on: 'dusty-cartridge-breath', file: 'EGGS.EXE', size: '', goal: 3000 },
 ];

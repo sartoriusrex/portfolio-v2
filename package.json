@@ -13,7 +13,7 @@
     "check:cheats": "node scripts/check-cheats.mjs",
     "check:olympus": "node scripts/olympus-test.mjs",
     "check:references": "node scripts/check-references.mjs",
-    "check:games": "node scripts/shop-test.mjs && node scripts/crumbs-test.mjs && node scripts/bunnies-test.mjs && node scripts/moths-test.mjs && node scripts/feud-test.mjs && node scripts/cats-test.mjs && node scripts/eggs-test.mjs && node scripts/hop-test.mjs && node scripts/mole-test.mjs && node scripts/fort-test.mjs && node scripts/in-between-test.mjs"
+    "check:games": "node scripts/shop-test.mjs && node scripts/crumbs-test.mjs && node scripts/bunnies-test.mjs && node scripts/moths-test.mjs && node scripts/feud-test.mjs && node scripts/cats-test.mjs && node scripts/eggs-test.mjs && node scripts/hop-test.mjs && node scripts/mole-test.mjs && node scripts/fort-test.mjs && node scripts/in-between-test.mjs && node scripts/walrus-test.mjs"
   },
   "author": "Dennis Mai",
   "license": "ISC",

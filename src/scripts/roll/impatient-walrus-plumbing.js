@@ -1,0 +1,257 @@
+import { drawPaddle } from './golden-paddle.js';
+import { drawSlowBadge } from './slow-mark.js';
+import { retroGame, tone, tune } from './retro-game.js';
+import { drawNumber } from './moonlit-larder-art.js';
+import { beside, COLS, front, free, heat, lay, newRun, noPipes, press, ROWS, SHOWN, update, WIN_ROOM } from './impatient-walrus-rules.js';
+import { C, drawBoiler, drawCrate, drawDrop, drawFlame, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
+
+/*
+	Hot Water: a walrus sits in a cold bathtub, and somebody has to lay the pipes. The water gets
+	hotter in every pipe. It has no side of the die: it is a program on C:\> (green-glass-terminal).
+
+	- The rules and the levels: impatient-walrus-rules.js (tested by scripts/walrus-test.mjs).
+	- The pictures: impatient-walrus-art.js. Everything around the game: retro-game.js.
+*/
+
+const LEFT = 3;
+const TOP = 26;
+const QUEUE = LEFT + COLS * C + 7;
+const W = QUEUE + C + 5;
+const H = TOP + ROWS * C + 3;
+const xy = (/** @type {number} */ i) => [LEFT + (i % COLS) * C, TOP + Math.floor(i / COLS) * C];
+
+const sounds = {
+	lay: () => tone(420, 0.05, { to: 300, vol: 0.08 }),
+	swap: () => tune([200, 150, 260], 0.06, 0.06, { type: 'sawtooth', vol: 0.06 }),
+	no: () => tone(140, 0.08, { vol: 0.06 }),
+	soon: () => tune([660, 660], 0.16, 0.07, { vol: 0.06 }),
+	water: () => tone(180, 0.5, { to: 420, type: 'sine', vol: 0.14 }),
+	hurry: () => tone(200, 0.35, { to: 900, type: 'triangle', vol: 0.12 }),
+	twice: () => tune([784, 1175], 0.06, 0.1, { vol: 0.08 }),
+	bat: () => tone(1400, 0.12, { to: 700, type: 'triangle', vol: 0.16 }),
+	tape: () => tone(900, 0.2, { to: 300, type: 'sawtooth', vol: 0.06 }),
+	burp: () => tone(140, 0.45, { to: 60, type: 'sawtooth', vol: 0.14 }),
+	magic: () => tune([392, 523, 659, 880], 0.06, 0.1, { type: 'triangle', vol: 0.12 }),
+	flood: () => tune([440, 370, 290, 200], 0.1, 0.14, { type: 'triangle', vol: 0.16 }),
+	room: () => tune([392, 523, 659, 523, 659, 784, 1047], 0.09, 0.13, { type: 'triangle', vol: 0.14 }),
+	life: () => tune([523, 659, 784, 1047], 0.08, 0.1, { vol: 0.1 }),
+};
+
+const NAMES = { 5: 'up and down', 10: 'left and right', 3: 'up and right', 6: 'right and down', 12: 'down and left', 9: 'left and up', 15: 'a crossing' };
+const place = (/** @type {number} */ i) => `Row ${Math.floor(i / COLS) + 1}, column ${(i % COLS) + 1}`;
+const what = (t) => ({ floor: 'empty', box: 'a crate of ducks', boiler: 'the boiler', tub: 'the walrus' })[t.is] ?? `a pipe, ${NAMES[t.kind]}${t.wet ? ', full of water' : ''}`;
+const coming = (s) => `Next: ${NAMES[s.queue[0].kind]}, then ${NAMES[s.queue[1].kind]}.`;
+
+/** Numbers that float up, and what a screen reader says. */
+function tell(event, x, s) {
+	if (event === 'move') return `${place(x)}: ${what(s.tiles[x])}.`;
+	if (event === 'lay') return coming(s);
+	if (event === 'swap') return `Swapped, for ${s.score ? '25 points' : 'nothing'}. ${coming(s)}`;
+	if (event === 'no') return `Nothing fits here: ${what(x)}.`;
+	if (event === 'soon') return 'The water comes in 5 seconds.';
+	if (event === 'water') return 'Here comes the water.';
+	if (event === 'hurry') return 'The tap is all the way open.';
+	if (event === 'pipe') {
+		// Hotter sounds higher.
+		tone(260 * 2 ** Math.min(1.6, heat(s) / s.need), 0.07, { type: 'sine', vol: 0.09 });
+		if (heat(s) === s.need) {
+			tune([880, 1175], 0.07, 0.12, { vol: 0.09 });
+			return 'Hot enough! From here on, every pipe counts double.';
+		}
+		return;
+	}
+	if (event === 'twice') {
+		s.pops.push({ i: x.i, n: Math.round(x.n * s.help.points()), left: 1.2 });
+		return 'Twice through the same crossing!';
+	}
+	if (event === 'bat') return 'The Golden Paddle holds the water back for 6 seconds. Once per bathroom.';
+	if (event === 'magic') return 'Where this water is going, it doesn’t need pipes. For 10 seconds.';
+	if (event === 'flood') {
+		s.shake = 0.35;
+		return `${x.cold ? 'The walrus got cold water. It is not amused.' : `A flood, and the water wasn’t even hot.`} ${x.free ? 'You can’t lose, but the bathroom starts over.' : s.lives > 0 ? `Lives left: ${s.lives}.` : ''}`;
+	}
+	if (event === 'room') {
+		s.pops.push({ n: Math.round(x.n * s.help.points()), left: 2 });
+		return x.tub ? 'Hot water, right into the tub. The walrus sings. 1,500 extra points.' : 'Hot enough, and somehow it got to the walrus. 500 extra points.';
+	}
+	if (event === 'next' || event === 'again') return `Bathroom ${s.n}: ${s.need} pipes, water in ${Math.ceil(s.dry)} seconds. ${coming(s)}`;
+	if (event === 'life') return 'An extra life!';
+}
+
+/** @param {CanvasRenderingContext2D} g */
+function draw(g, s, { running, time, still, slow }) {
+	const shown = (s.level === 'impossible' ? 3 : SHOWN) + (s.help.is('Sharp Eyes') ? 2 : 0);
+	const blink = still || time % 0.6 < 0.3;
+	const hue = (/** @type {number} */ n) => waterColor(n / s.need);
+	const now = heat(s);
+	g.fillStyle = '#0c141c';
+	g.fillRect(0, 0, W, H);
+
+	g.save();
+	if (s.shake > 0 && !still) g.translate(Math.round(Math.sin(time * 70) * 2), 0);
+	s.tiles.forEach((t, i) => {
+		const [x, y] = xy(i);
+		drawFloor(g, x, y, (i + Math.floor(i / COLS)) % 2 === 1);
+		if (t.is === 'pipe') drawPipe(g, x, y, t.kind, t.gold);
+		else if (t.is === 'box') drawCrate(g, x, y);
+		else if (t.is === 'boiler') drawBoiler(g, x, y, t.kind, still ? 0 : Math.floor(time * 5) % 2);
+	});
+	s.flow.forEach((f, n) => {
+		const [x, y] = xy(f.i);
+		const last = n === s.flow.length - 1;
+		if (n) drawWater(g, x, y, f.from, f.to, last ? s.k : 1, hue(n));
+		else if (s.dry <= 0) drawWater(g, x, y, -1, f.to, last ? s.k : 1, hue(0));
+	});
+	// The tub is on top: the walrus is taller than a tile.
+	const tub = s.tiles.findIndex((t) => t.is === 'tub');
+	const [tx, ty] = xy(tub);
+	const cold = s.phase === 'hit' && s.spill?.cold;
+	drawTub(g, tx, ty, { mood: s.phase === 'done' ? 'happy' : cold ? 'cold' : 'waits', up: !still && (s.phase === 'done' ? time % 0.4 < 0.2 : now > 0 && time % 1.6 < 0.2) ? 1 : 0, gold: s.help.deus() });
+	if (s.phase === 'done') {
+		// Steam.
+		for (let i = 0; i < 6; i++) {
+			const k = ((still ? 0 : time * 0.6) + i / 6) % 1;
+			g.fillStyle = `rgba(255 255 255 / ${0.55 * (1 - k)})`;
+			g.fillRect(Math.round(tx + 3 + ((i * 7) % 20) + Math.sin(k * 6 + i) * 2), Math.round(ty + 8 - k * 20), 3, 3);
+		}
+	}
+	const end = s.flow.at(-1);
+	const [ex, ey] = xy(end.i);
+	const mouth = [ex + C / 2 + [0, C / 2, 0, -C / 2][end.to], ey + C / 2 + [-C / 2, 0, C / 2, 0][end.to]];
+	if (s.spill && !cold) drawPuddle(g, mouth[0], mouth[1], still ? 1 : Math.min(1, (2 - s.wait) * 1.6), hue(now));
+	else if (s.phase === 'play' && s.k >= 1) {
+		// Held back, for now.
+		for (let i = 0; i < 3; i++) drawDrop(g, Math.round(mouth[0] - 7 + i * 5), Math.round(mouth[1] - 3 + (still ? 0 : ((time * 2 + i / 3) % 1) * 8)), hue(now));
+	}
+
+	if (running && s.phase === 'play') {
+		const [x, y] = xy(s.at);
+		const ok = free(s.tiles[s.at]);
+		if (ok && s.wrench <= 0) {
+			g.globalAlpha = 0.5;
+			drawPipe(g, x, y, s.queue[0].kind, s.queue[0].gold);
+			g.globalAlpha = 1;
+		}
+		g.lineWidth = 2;
+		g.strokeStyle = ok ? '#fff27a' : '#ff6a5a';
+		g.strokeRect(x, y, C - 1, C - 1);
+		if (s.wrench > 0) drawWrench(g, x + 8, y + 8 + (still ? 0 : Math.round(Math.sin(time * 24))));
+		// Where the water would run out.
+		const f = front(s);
+		if (f.i >= 0 && f.i !== s.at && free(s.tiles[f.i]) && !f.used.has(f.i) && blink) {
+			const [a, b] = xy(f.i);
+			g.lineWidth = 1;
+			g.strokeStyle = '#8fd0ff';
+			g.strokeRect(a + 3.5, b + 3.5, C - 8, C - 8);
+		}
+	}
+	g.restore();
+
+	// The next pipes: the first one is the one in your hand.
+	for (let n = 0; n < shown; n++) {
+		const y = TOP + n * 29 + (n ? 6 : 0);
+		if (y + C > H) break;
+		g.globalAlpha = n ? 0.8 : 1;
+		g.fillStyle = n ? '#182632' : '#3a5a70';
+		g.fillRect(QUEUE, y, C, C);
+		drawPipe(g, QUEUE, y, s.queue[n].kind, s.queue[n].gold);
+		g.globalAlpha = 1;
+		if (n) continue;
+		g.lineWidth = 2;
+		g.strokeStyle = '#fff27a';
+		g.strokeRect(QUEUE - 1, y - 1, C + 2, C + 2);
+	}
+
+	// The bar: how hot it is, how much is missing, and the clock.
+	drawFlame(g, 5, 8);
+	const wide = 118;
+	g.fillStyle = '#050a0e';
+	g.fillRect(16, 7, wide + 2, 10);
+	for (let i = 0; i < s.need; i++) {
+		const [a, b] = [Math.round((i / s.need) * wide), Math.round(((i + 1) / s.need) * wide)];
+		g.fillStyle = i < now ? hue(i + 1) : '#1c2c38';
+		g.fillRect(17 + a, 8, Math.max(1, b - a - 1), 8);
+	}
+	drawNumber(g, Math.max(0, s.need - now), 150, 7, now >= s.need ? '#ff9a4a' : '#ffffff', 2);
+	if (s.phase === 'play' && s.dry > 0) {
+		drawDrop(g, 172, 8, '#5ab4ff');
+		drawNumber(g, Math.ceil(s.dry), 190, 7, s.dry <= 5 && blink ? '#ff8a7a' : '#8fd0ff', 2);
+	} else if (s.plug > 0) {
+		drawPaddle(g, 172, 8);
+		drawNumber(g, Math.ceil(s.plug), 190, 7, '#ffd84a', 2);
+	} else if (s.magic > 0) drawNumber(g, Math.ceil(s.magic), 190, 7, '#9aff8a', 2);
+	for (const p of s.pops) {
+		const [x, y] = p.i === undefined ? [LEFT + (COLS * C) / 2 - C / 2, H / 2 - 10] : xy(p.i);
+		const size = p.i === undefined ? 4 : 2;
+		const w = String(p.n).length * 4 * size + 8;
+		const up = still ? 0 : (2 - p.left) * 10;
+		const px = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, x + C / 2));
+		g.fillStyle = 'rgb(8 14 20 / 0.8)';
+		g.fillRect(Math.round(px - w / 2), Math.round(y - up) - 4, w, 5 * size + 8);
+		drawNumber(g, p.n, px, Math.round(y - up), '#fff4b0', size);
+	}
+	if (!running) return;
+	if (s.paddle && !s.batted) drawPaddle(g, 212, 8);
+	if (slow) drawSlowBadge(g, W - 48, 8);
+}
+
+const ARROWS = ['up', 'right', 'down', 'left'];
+retroGame({
+	slug: 'impatient-walrus-plumbing',
+	newRun: (level, o) => Object.assign(newRun(level, o), { pops: [], shake: 0, holds: 0, held: o?.held ?? new Set() }),
+	update(s, dt) {
+		update(s, dt);
+		s.shake -= dt;
+		for (const p of s.pops) p.left -= dt;
+		s.pops = s.pops.filter((p) => p.left > 0);
+		// An arrow that stays down goes on.
+		const down = ARROWS.find((k) => s.held.has(k));
+		s.holds = down ? s.holds + dt : 0;
+		if (s.holds > 0.3) {
+			s.holds -= 0.08;
+			press(s, down);
+		}
+	},
+	draw,
+	stats: (s, level) => ({ room: level === 'hard' ? `${s.n} of ${WIN_ROOM}` : String(s.n) }),
+	sounds,
+	tell,
+	keys: {
+		arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
+		' ': 'fire', enter: 'fire', f: 'fast',
+	},
+	press,
+	aim(s, x, y) {
+		const i = tileAt(x, y);
+		if (i >= 0) s.at = i;
+	},
+	pick(s, x, y) {
+		const i = tileAt(x, y);
+		if (i >= 0) lay(s, i);
+	},
+	codes: { wedontneedroads: noPipes },
+	// Sitting around is fine, but it isn't worth gold.
+	worth: (s) => s.cleared > 0,
+	hello: (s) => `Bathroom 1. Lay ${s.need} pipes from the boiler, water in ${Math.ceil(s.dry)} seconds. The arrow keys move, Space lays the next pipe, F opens the tap. ${coming(s)}${s.paddle ? ' The Golden Paddle holds one leak per bathroom.' : ''}`,
+	title: (s) => (s.won ? 'Bath time!' : 'Cold feet'),
+	reached: (s) => `bathroom ${s.n}`,
+	share: (points, s) => `I ran ${s.cleared} hot ${s.cleared === 1 ? 'bath' : 'baths'} for a walrus and got ${points} 🦭🛁 in Hot Water. No tip. Your turn.`,
+	goat: 'Three hot baths, and not one for the Goat. It gets in anyway.',
+	debug: {
+		/** A line of pipes, one short of hot. */
+		almost(s) {
+			for (let n = heat(s) + front(s).long; n < s.need - 1; n++) {
+				const f = front(s);
+				const ways = [0, 1, 2, 3].filter((d) => d !== f.from).map((d) => ({ d, i: beside(f.i, d) }));
+				const best = ways.filter(({ i }) => i >= 0 && s.tiles[i].is === 'floor' && !f.used.has(i)).sort((a, b) => ways.length && ((a.i % COLS) - (b.i % COLS)))[0];
+				if (!best || s.tiles[f.i].is !== 'floor') return;
+				Object.assign(s.tiles[f.i], { is: 'pipe', kind: (1 << f.from) | (1 << best.d) });
+			}
+		},
+	},
+});
+/** The tile at a place in the picture, or -1. */
+function tileAt(x, y) {
+	const [a, b] = [Math.floor((x - LEFT) / C), Math.floor((y - TOP) / C)];
+	return a >= 0 && b >= 0 && a < COLS && b < ROWS ? b * COLS + a : -1;
+}
