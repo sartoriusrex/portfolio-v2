@@ -7,6 +7,7 @@ import '../src/lib/adventure/story/index.js';
 import { choose, destinations, fare, newGame, onward, travel, view } from '../src/lib/adventure/game.js';
 import * as G from '../src/lib/adventure/game.js';
 import { cleanStones as stonesOnly } from '../src/lib/adventure/graves.js';
+import { route } from '../src/lib/adventure/story/dark.js';
 import { SPOTS } from '../src/lib/adventure/story/towns.js';
 import { placeById } from '../src/lib/adventure/world.js';
 import { works } from '../src/lib/adventure/saves.js';
@@ -677,6 +678,100 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	assert.ok(new Set(Object.keys(SPOTS).flatMap((at) => Object.entries(SPOTS[at]).filter(([, s]) => s.shop?.includes('potion')).map(([n]) => G.tag(g, 'potion', 40, at, n)))).size > 2, 'prices differ');
 	G.give(g, 'sixpack');
 	assert.deepEqual([g.hero.items.soda, g.hero.items.sixpack], [6, undefined]);
+}
+
+// The dark places in the mines, and the night (issue #124).
+{
+	const fresh = (seed = 5, others = []) => {
+		const g = newGame({ name: 'Ann', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed, others });
+		g.at = 'golden-mines';
+		g.hero.items.torch = 3;
+		G.go(g, 'town');
+		return g;
+	};
+	const tap = (g, re, more) => {
+		const n = view(g).options.findIndex((o) => re.test(o.t) && !o.off);
+		assert.ok(n >= 0, `${g.scene}: no ${re} in ${view(g).options.map((o) => o.t).join(' / ')}`);
+		choose(g, n, more);
+	};
+	const ways = { left: /^Go left/, middle: /^Straight/, right: /^Go right/ };
+	// The clues lead to the last fork, where every light goes out. Without light there are no clues.
+	for (let seed = 1; seed < 30; seed++) {
+		const g = fresh(seed);
+		tap(g, /^A hole with a sign/);
+		tap(g, /^Light a torch/);
+		assert.equal(g.hero.items.torch, 2);
+		for (const [n, scene] of [[0, 'deep.1'], [1, 'deep.2']]) {
+			assert.equal(g.scene, scene);
+			assert.match(view(g).text, new RegExp(route(g)[n] === 'middle' ? 'middle' : route(g)[n]));
+			tap(g, ways[route(g)[n]]);
+		}
+		assert.equal(g.scene, 'deep.3');
+		assert.match(g.news.map((x) => x.t).join(' '), /torch goes out/);
+		assert.doesNotMatch(view(g).text, /left|right|middle/);
+		tap(g, ways[['left', 'middle', 'right'].find((w) => w !== route(g)[2])]);
+		assert.equal(g.scene, 'deep.lost');
+		assert.ok(!g.flags.bunker && G.unlit(g, 'golden-mines').includes(7), 'still black on the map');
+	}
+	assert.ok(new Set(Array.from({ length: 60 }, (_, i) => route(fresh(i)).join())).size > 12, 'another way in every game');
+	for (const others of [[], [{ name: 'Bob', cls: 'cleric', rolls: [2, 2, 2, 2, 2, 2] }]]) {
+		const g = fresh(3, others);
+		delete g.hero.items.torch;
+		tap(g, /^A hole with a sign/);
+		assert.ok(!view(g).options.some((o) => /torch|lamp/.test(o.t)));
+		g.lamp = true;
+		assert.ok(view(g).options.some((o) => /leg lamp/.test(o.t)));
+		delete g.lamp;
+		tap(g, /^Go in without/);
+		assert.match(view(g).text, /You can’t see anything/);
+		G.go(g, 'mosk.door');
+		assert.deepEqual(G.unlit(g, 'golden-mines'), []);
+		tap(g, /^Climb down/);
+		tap(g, /^Fight/);
+		assert.equal(g.after.fight, 'mosk');
+		const was = [G.deeds(g), G.purse(g)];
+		g.battle.them.forEach((x) => (x.hp = 0));
+		g.battle.over = 'won';
+		choose(g, 0);
+		assert.equal(g.scene, 'mosk.won');
+		assert.ok(G.purse(g) >= was[1] + 100000 && G.deeds(g) === was[0] + 1 && G.has(g, 'rocketkey'));
+		// The rocket: 3,300,000 gold, or a lot of luck with Moskcoin.
+		Object.assign(g, { at: 'citadel', spot: 1 });
+		G.go(g, 'spot');
+		assert.ok(view(g).options.find((o) => /rocket repaired/.test(o.t)).off);
+		g.spot = 2;
+		let days = 0;
+		while (!view(g).options.find((o) => /Moskcoin/.test(o.t)).off && days < 3000) tap(g, /Moskcoin/), G.go(g, 'spot'), (days += 1);
+		G.party(g).forEach((h) => (h.gold = 3300000));
+		g.spot = 1;
+		G.go(g, 'spot');
+		tap(g, /rocket repaired/);
+		tap(g, /./);
+		tap(g, /big button/);
+		assert.deepEqual([g.scene, g.flags.rocket], ['rocket.fly', 'flown']);
+	}
+	// The night shift: with light you find it, and without light you can't see in the fight.
+	const g = fresh(4);
+	g.at = 'black-mines';
+	G.go(g, 'town');
+	assert.deepEqual(G.unlit(g, 'black-mines'), [8]);
+	tap(g, /^The tunnel without/);
+	tap(g, /^Go in without/);
+	tap(g, /^Fight/);
+	assert.ok(g.battle.us.every((x) => x.state.blind > 0));
+	g.battle = null;
+	G.go(g, 'town');
+	tap(g, /^The tunnel without/);
+	tap(g, /^Light a torch/);
+	assert.deepEqual(G.unlit(g, 'black-mines'), []);
+	G.go(g, 'gloom.found');
+	tap(g, /^Put it on/);
+	assert.equal(figures(g.hero).takes, 0.6);
+	// Softly dark and light again, and more bandits in between.
+	const at = (hour) => G.darkness({ hour });
+	assert.deepEqual([at(12), at(17), at(21), at(3), at(7)], [0, 0, 1, 1, 0]);
+	for (let h = 0; h < 24; h++) assert.ok(Math.abs(at(h) - at((h + 1) % 24)) <= 0.5, `too sudden at ${h}`);
+	assert.ok(!G.byNight({ hour: 8, flags: {} }, 20, 'walk') && G.byNight({ hour: 15, flags: {} }, 45, 'walk') && !G.byNight({ hour: 22, flags: {} }, 45, 'boat'));
 }
 
 console.log(`ok: ${fights} fights with every action, and the special rules`);

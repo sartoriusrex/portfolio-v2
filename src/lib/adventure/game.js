@@ -24,6 +24,7 @@
 //   do: (g) => {}        what it changes            roll: ['charm', 14], no: 'scene if you fail'
 //   fight: 'bandits', edge: {} | (g) => {}, ran: 'scene if you run'   (to: the scene if you win)
 
+import { LOCAL } from './local-maps.js';
 import { act, actions, die, figures, matesOf, newHero, now, random, startBattle, ODD } from './combat.js';
 import { AMBUSHES, ARMOR, bonus, CLASSES, FIGHTS, FOES, GEAR, ITEMS, WEAPONS } from './rules.js';
 import { CLOCKS, late, share, start, tick, verdict } from './clocks.js';
@@ -48,7 +49,7 @@ export const QUESTS = {
 	gang: 'Mikey’s missing friends', willy: 'Two-Eyed Willy’s treasure', mango: 'The island', boys: 'The boys of Santa Casper',
 	shark: 'The captain’s shark', trees: 'The Tallest Stump', road: 'The five who walked out',
 };
-export const BOSSES = { xenomorph: 'The Mines of the Black Dwarves', karen: 'Bayside harbor', terminator: 'The large man', trump: 'The Wall', predator: 'Three red dots' };
+export const BOSSES = { xenomorph: 'The Mines of the Black Dwarves', karen: 'Bayside harbor', terminator: 'The large man', trump: 'The Wall', predator: 'Three red dots', mosk: 'The man in the bunker' };
 /** So many side quests, and both keys, before the way up to the dragon opens. */
 export const NEEDED = 3;
 export const MOTIVES = ['egg', 'hoard', 'tunnel'];
@@ -120,7 +121,7 @@ export const crowd = (g) => (several(g) ? size(g) > 2 : g.hero.cls === 'bard');
 /** With several heroes, whatever happens to one ability says whose it is. */
 export const note = (g, t, c) => void g.news.push({ t: several(g) && /^(Strength|Intelligence|Constitution|Charm|Dexterity|Speed) [+-]\d/.test(t) ? `${g.hero.name}: ${t}` : t, c });
 export const done = (g) => Object.values(g.quests).filter((q) => q === 'done').length;
-export const deeds = (g) => done(g) + ['terminator', 'trump', 'predator'].filter((b) => g.bosses[b]).length;
+export const deeds = (g) => done(g) + ['terminator', 'trump', 'predator', 'mosk'].filter((b) => g.bosses[b]).length;
 export const keys = (g) => ['xenomorph', 'karen'].filter((b) => g.bosses[b]).length;
 
 /** What all of them have together. */
@@ -252,6 +253,18 @@ export function clue(g, id, text) {
 // ---------------------------------------------------------------- time
 
 export const night = (g) => g.hour >= 21 || g.hour < 6;
+/** How dark it is outside, from 0 to 1: softly from 6 pm to 9 pm, and light again from 4 am to 7 am. */
+export const darkness = (g) => (g.hour >= 21 || g.hour < 4 ? 1 : g.hour >= 18 ? (g.hour - 17) / 4 : g.hour < 7 ? (7 - g.hour) / 4 : 0);
+/** The spots on a place's map that nobody has seen with light yet (story/dark.js). @returns {number[]} */
+export const unlit = (g, id) => Object.entries(LOCAL[id]?.dark ?? {}).filter(([, flag]) => !g.flags[flag]).map(([n]) => Number(n));
+/** Would this ride be on the road at night? Trains and boats are safe. */
+export function byNight(g, km, ride) {
+	if (['train', 'boat'].includes(ride)) return false;
+	const hours = roadHours(g, km, ride);
+	const all = Math.max(1, Math.round(hours + 9 * Math.floor(hours / 10)));
+	for (let h = 1; h <= all; h++) if (night({ hour: (g.hour + h) % 24 })) return true;
+	return false;
+}
 export function pass(g, hours) {
 	for (const t of tick(g, () => move(g, hours))) note(g, t, 'bad');
 }
@@ -391,10 +404,12 @@ function encounter(g) {
 	// What the visitor did elsewhere on the site (story/echoes.js).
 	const odd = g.site?.length && !['train', 'boat'].includes(t.ride) ? ENCOUNTERS.filter((e) => e.odd && g.site.includes(e.odd) && !g.seen[e.scene]) : [];
 	if (odd.length && random(g) < 0.25) return pick(g, odd).scene;
-	if (random(g) < 0.5 * RIDES[t.ride].risk) {
+	// At night there are a third more ambushes, and mostly they're bandits. Not on trains and boats.
+	const late = night(g) && !['train', 'boat'].includes(t.ride);
+	if (random(g) < 0.5 * RIDES[t.ride].risk * (late ? 4 / 3 : 1)) {
 		const list = AMBUSHES.filter((m) => m.where.includes(region) && (m.id !== 'rabbit' || !g.flags.rabbit) && m.id !== g.lastFight);
 		if (list.length) {
-			g.lastFight = g.ambush = pick(g, list).id;
+			g.lastFight = g.ambush = pick(g, late ? [...list, ...list.filter((m) => m.id === 'bandits').flatMap((m) => [m, m])] : list).id;
 			return 'road.ambush';
 		}
 	}
@@ -597,7 +612,7 @@ function fightOn(g, n, more) {
 	pass(g, 1);
 	if (b.over === 'ran') return void go(g, ran);
 	if (b.tamed) g.flags.tamed = true;
-	if (['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'trumpmaga', 'predator'].includes(fight)) {
+	if (['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'trumpmaga', 'predator', 'mosk'].includes(fight)) {
 		g.bosses[fight.startsWith('trump') ? 'trump' : fight] = true;
 		grow(g, `${b.them[0].name} is beaten.`);
 		const { bounty, from } = FIGHTS[fight];

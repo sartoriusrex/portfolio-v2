@@ -2,11 +2,11 @@
 // screen on the terminal page (screen.js), in letters. Runs as a full-screen
 // program of the terminal (src/scripts/terminal/programs.js explains ctx).
 import { condition, figures, friends, now as turnOf } from '../../lib/adventure/combat.js';
-import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
+import { BOSSES, darkness, deeds, front, hand, keys, newGame, night, party, QUESTS, revive, several, unlit, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { errands } from '../../lib/adventure/story/journal.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
-import { textMap, textPlace } from '../../lib/adventure/maps.js';
+import { nightfall, textMap, textPlace } from '../../lib/adventure/maps.js';
 import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
 import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById } from '../../lib/adventure/world.js';
@@ -243,10 +243,12 @@ export async function adventure(ctx) {
 	};
 	const chars = (rows) => rows.map((r) => runs(r));
 	function drawMap(p, cols) {
-		if (p.map !== 'world') return chars(textPlace(p.map));
+		const dark = darkness(g);
+		const sky = dark ? [line(night(g) ? 'It’s night.' : g.hour < 12 ? 'The sun is coming up.' : 'It’s getting dark.', C.dim)] : [];
+		if (p.map !== 'world') return [...(LOCAL[p.map].rock ? [] : sky), ...chars(nightfall(textPlace(p.map, unlit(g, p.map)), LOCAL[p.map].rock ? 0 : dark))];
 		const marks = p.travel ? Object.fromEntries(now.opts.filter((o) => o.place).map((o) => [o.place, o.key])) : undefined;
 		const m = textMap(undefined, { cols: Math.min(cols, 100), here: g.at, marks, lit: now.opts[chosen]?.place, graves: graves(g, saves) });
-		return [...chars(m.rows), ...(p.all ? wrap(m.list.map((l) => `${l.n} ${l.name}`).join('   '), cols).map((t) => line(t, C.dim)) : [])];
+		return [...sky, ...chars(nightfall(m.rows, dark)), ...(p.all ? wrap(m.list.map((l) => `${l.n} ${l.name}`).join('   '), cols).map((t) => line(t, C.dim)) : [])];
 	}
 	function draw({ cols }) {
 		const w = Math.min(cols - 1, 90);

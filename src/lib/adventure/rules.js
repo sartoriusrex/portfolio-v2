@@ -66,6 +66,7 @@ export const ARMOR = {
 	brigandine: { name: 'Members Only jacket', ac: 14, takes: 0.9, price: 280 },
 	fireproof: { name: 'Fireproof overalls', ac: 14, takes: 0.9, burn: 0.5, price: 0, note: 'Halves burn damage. From the general store.' },
 	mithril: { name: 'Mithril & Lace', ac: 16, takes: 0.8, price: 950 },
+	nightshift: { name: 'The Night Shift', ac: 16, takes: 0.6, price: 0, note: 'Black dwarf armor. 40% of all damage stays outside.' },
 	xeno: { name: 'Xenomorph armor', ac: 16, takes: 0.25, speed: 2, price: 0, note: 'Only a quarter of all damage gets through. Speed +2.' },
 };
 
@@ -75,6 +76,7 @@ export const GEAR = {
 	lipstick: { name: 'The girlfriend’s lipstick', note: 'Charm goes to 100%.' },
 	laser: { name: 'Shoulder laser', note: 'Fires by itself every round, as strong as the Boomstick.' },
 	mango: { name: 'Mango the velociraptor', note: 'An extra attack every time you attack. Speed +4.' },
+	rocketkey: { name: 'Keys to a broken rocket', note: 'It was Nazi Elon Mosk’s. The engineers in the Citadel could repair it.' },
 	coin: { name: 'Lucky d20', note: 'Reroll one die, once.' },
 };
 
@@ -184,7 +186,9 @@ export const FOES = {
 	leveler: { name: 'The Leveler', ac: 15, hit: 6, health: 170, dice: [3, 8], speed: 6, machine: true },
 	warboy: { name: 'Pale boy with silver teeth', ac: 12, hit: 5, health: 30, dice: [2, 6], speed: 14 },
 	oldjoe: { name: 'The old man with the mask', ac: 15, hit: 6, health: 110, dice: [2, 10], speed: 7 },
+	grue: { name: 'Grue', ac: 13, hit: 6, health: 70, dice: [2, 8], speed: 13 },
 	// Bosses
+	mosk: { name: 'Nazi Elon Mosk', ac: 13, hit: 6, health: 250, dice: [2, 10], speed: 5, hits: 2, boss: true, special: { name: 'Rocket science', every: 3, dice: [3, 12], all: true, fire: true } },
 	xenomorph: { name: 'Xenomorph', ac: 15, hit: 7, health: 230, dice: [2, 10], speed: 17, hits: 2, boss: true, special: { name: 'The second mouth', every: 3, dice: [5, 10] }, acid: true },
 	karen: { name: 'Kra(cked-out) Karen', ac: 14, hit: 7, health: 280, dice: [2, 8], speed: 12, hits: 3, boss: true, water: true, special: { name: 'I want to speak to your god', every: 3, dice: [2, 12], all: true } },
 	terminator: { name: 'The Terminator', ac: 16, hit: 7, health: 260, dice: [3, 10], speed: 9, hits: 1, boss: true, machine: true, special: { name: 'Shotgun', every: 2, dice: [4, 10] } },
@@ -241,6 +245,8 @@ export const FIGHTS = {
 	trumpmaga: { foes: ['trump', 'noname', 'kar'], risk: 0.25, bounty: 80, from: WALL },
 	trumpalone: { foes: ['trump', 'kar'], risk: 0.25, bounty: 100, from: WALL },
 	predator: { foes: ['predator'], risk: 0.4, bounty: 140, from: 'The hunters of Hemingway had put a price on its head, and they pay it to you.' },
+	mosk: { foes: ['mosk'], risk: 0.45, bounty: 140, from: 'The Golden Dwarves pay you for what was living under their floor.' },
+	grues: { foes: ['grue', 'grue'], risk: 0.3 },
 	dwarves: { foes: ['dwarf', 'dwarf', 'dwarf'], risk: 0.3 },
 	boys: { foes: ['vampire', 'vampire', 'vampire', 'vampire'], risk: 0.3 },
 	maxhotel: { foes: ['hotelier'], risk: 0.35 },

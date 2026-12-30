@@ -1,4 +1,4 @@
-// Pixel pictures for the adventure's big moments (issue #77): the five bosses,
+// Pixel pictures for the adventure's big moments (issue #77): the bosses,
 // the dragon and the ending. Each one is drawn by code, 192 x 108 pixels with
 // (0, 0) in the middle, at t seconds. picture() puts one on the page; it stands
 // still when animations are paused.
@@ -369,12 +369,96 @@ function ending(g, t, { who = ['thief', 'cleric'], tamed = false, still = false,
 	spots(26, 6, (x, y, i) => rect(g, '#fff4d8', x + Math.sin(t + i) * 2, y));
 }
 
-const ART = { xenomorph, karen, terminator, trump, trumpalone: trump, trumpmaga: trump, predator, dragon, ending };
+/** A man in a bunker who likes himself. Nineteen screens, one rocket, and a uniform that is too small. */
+function mosk(g, t) {
+	bands(g, [['#2b2a30', 26], ['#34333a', 46], ['#1f1e23', 36]]);
+	for (let i = 0; i < 9; i++) rect(g, '#26252b', L + i * 23, T, 1, 72);
+	// The screens, and he is on all of them.
+	for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) {
+		const [x, y] = [L + 5 + i * 17, T + 5 + j * 15];
+		const on = Math.floor(t * 3 + i * 5 + j * 3) % 17 !== 0;
+		rect(g, '#121116', x, y, 15, 12);
+		rect(g, on ? (i + j) % 2 ? '#3d6f8f' : '#8f3d45' : '#1b1a20', x + 1, y + 1, 13, 10);
+		if (on) (oval(g, '#e9b99a', x + 7, y + 6, 3, 3), rect(g, '#121116', x + 4, y + 9, 7, 2));
+	}
+	// The rocket, behind a window. It leans, and it smokes a little.
+	rect(g, '#56555e', 42, -50, 46, 66);
+	rect(g, '#10243a', 45, -47, 40, 60);
+	poly(g, '#e6e6ea', [57, 13, 62, -26, 68, -38, 73, -25, 69, 14]);
+	poly(g, '#c93440', [62, -26, 68, -38, 73, -25]);
+	poly(g, '#c93440', [57, 13, 51, 13, 58, 0]);
+	poly(g, '#c93440', [69, 14, 76, 13, 70, 1]);
+	oval(g, '#3d6f8f', 67, -14, 3, 3);
+	for (let i = 0; i < 4; i++) {
+		const k = (t * 0.35 + i / 4) % 1;
+		oval(g, k < 0.5 ? '#8d8c96' : '#5b5a64', 62 + Math.sin(i * 2 + t) * 3, 10 - k * 34, 3 + k * 5, 2 + k * 3);
+	}
+	rect(g, '#2b2a30', L, 40, W, 14);
+	const b = Math.round(Math.sin(t * 2.2));
+	// A lot of him, in black, and the last buttons have given up.
+	oval(g, '#17161b', -8, 44 + b, 44, 31);
+	poly(g, '#17161b', [-48, 54, -40, 18 + b, -20, 8 + b, 6, 8 + b, 26, 18 + b, 34, 54]);
+	poly(g, '#efe9df', [-14, 30 + b, -2, 30 + b, 3, 54, -19, 54]);
+	oval(g, '#e9b99a', -8, 45 + b, 6, 7);
+	for (let i = 0; i < 3; i++) rect(g, '#d8b24a', -9, 14 + i * 5 + b, 3, 2);
+	// The black belt, with the price tag still on it.
+	rect(g, '#050506', -44, 46 + b, 74, 5);
+	rect(g, '#ffffff', 14, 50 + b + Math.round(Math.sin(t * 3)), 9, 5);
+	rect(g, '#c93440', 16, 52 + b + Math.round(Math.sin(t * 3)), 5, 1);
+	// Medals he gave himself.
+	for (let i = 0; i < 5; i++) (rect(g, ['#c93440', '#3d6f8f', '#d8b24a'][i % 3], 8 + (i % 3) * 5, 18 + Math.floor(i / 3) * 7 + b, 3, 3), oval(g, '#d8b24a', 9 + (i % 3) * 5, 22 + Math.floor(i / 3) * 7 + b, 1, 1));
+	// Fists up, the way he saw it in a film.
+	for (const s of [-1, 1]) {
+		const y = 16 + Math.round(Math.sin(t * 5 + s) * 3);
+		line(g, '#17161b', 10, [-8 + s * 34, 28 + b, -8 + s * 45, 36, -8 + s * 38, y + 6]);
+		oval(g, '#e9b99a', -8 + s * 38, y, 6, 6);
+		for (let i = 0; i < 3; i++) rect(g, '#c58f73', -11 + s * 38 + i * 3, y - 3, 1, 4);
+	}
+	// A bald head, polished, on two chins.
+	oval(g, '#d9a486', -8, 6 + b, 18, 8);
+	oval(g, '#e9b99a', -8, -10 + b, 18, 19);
+	oval(g, '#d9a486', -8, 6 + b, 11, 4);
+	oval(g, '#fbe2d0', -15, -22 + b, 5, 3);
+	for (const s of [-1, 1]) {
+		oval(g, '#e9b99a', -8 + s * 18, -8 + b, 3, 4);
+		oval(g, '#ffffff', -8 + s * 7, -11 + b, 4, 3);
+		rect(g, '#26303d', -9 + s * 7 + Math.round(Math.sin(t * 0.8)), blink(t) ? -11 + b : -12 + b, 3, blink(t) ? 1 : 3);
+		line(g, '#8a5c43', 1, [-8 + s * 3, -15 + b, -8 + s * 12, -17 + b]);
+	}
+	rect(g, '#d9a486', -10, -7 + b, 4, 5);
+	const talk = Math.max(1, Math.abs(Math.sin(t * 6)) * 3);
+	poly(g, '#7b2f30', [-15, 1 + b, 1, -1 + b, 0, 1 + b + talk, -12, 2 + b + talk]);
+}
+
+/** Two of them, or that's what the eyes say. */
+function grues(g, t) {
+	bands(g, [['#07070b', 50], ['#0a0a10', 58]]);
+	spots(22, 6, (x, y) => rect(g, '#12121b', x, y, 6, 1));
+	for (const [x, y, k] of [[-40, -4, 0], [38, 4, 1.7]]) {
+		const b = Math.sin(t * 1.3 + k) * 2;
+		oval(g, '#0f0f18', x, y + 14 + b, 40, 36);
+		const open = 7 + Math.abs(Math.sin(t * 0.8 + k)) * 9;
+		oval(g, '#2a0f16', x, y + 18 + b, 28, open);
+		for (let i = 0; i < 9; i++) {
+			const h = Math.sqrt(1 - ((i - 4) / 4.8) ** 2) * open;
+			poly(g, '#cfcabb', [x - 26 + i * 6, y + 18 - h + b, x - 21 + i * 6, y + 18 - h + b, x - 23 + i * 6, y + 25 - h + b]);
+			poly(g, '#cfcabb', [x - 26 + i * 6, y + 18 + h + b, x - 21 + i * 6, y + 18 + h + b, x - 23 + i * 6, y + 12 + h + b]);
+		}
+		for (const s of [-1, 1]) {
+			oval(g, '#ffd23f', x + s * 12, y - 12 + b, 6, blink(t + k) ? 0.5 : 4);
+			if (!blink(t + k)) rect(g, '#07070b', x + s * 12 - 1, y - 15 + b, 2, 7);
+		}
+	}
+}
+
+const ART = { mosk, grues, xenomorph, karen, terminator, trump, trumpalone: trump, trumpmaga: trump, predator, dragon, ending };
 const SAY = {
 	xenomorph: 'A long black head with two mouths, dripping, in a mine.', karen: 'A giant woman with a very certain haircut and tentacles rises from the harbor, holding a complaint.',
 	terminator: 'A very large man in leather. Half of his face is metal, and one eye glows red.', trump: 'A man with yellow hair and a very long tie waves his small hands in front of a wall with gaps in it.',
 	predator: 'A masked hunter with dreadlocks in the jungle, and three red dots.', dragon: 'The black dragon on her peak, wings spread, looking straight at you.', ending: 'Fists in the air on a snowy peak, and the sun comes up.',
 };
+SAY.mosk = 'A fat, bald man in a tight black uniform holds up his fists. Behind him are screens with his own face on them, and a leaning rocket.';
+SAY.grues = 'Darkness. Two pairs of yellow eyes, and a lot of teeth.';
 SAY.trumpalone = SAY.trumpmaga = SAY.trump;
 export const hasArt = (id) => id in ART;
 

@@ -310,6 +310,30 @@ export const SPOT_ART = {
 			p.rect(ex - 2, ey - 6, 4, 1, 'pink');
 		}
 	},
+	armor: (p, x, y, w, h) => {
+		const [cx, cy] = [Math.round(x + w / 2), Math.round(y + h / 2)];
+		p.rect(cx - 12, cy - 17, 24, 2, 'bark');
+		p.rect(cx - 1, cy - 15, 2, 4, 'stone');
+		p.oval(cx, cy - 8, 5, 5, 'ink');
+		p.rect(cx - 3, cy - 8, 7, 1, 'gold');
+		p.rect(cx - 13, cy - 3, 26, 6, 'ink');
+		p.rect(cx - 8, cy - 3, 16, 17, 'ink');
+		for (const j of [0, 5, 10]) p.rect(cx - 7, cy + j, 14, 1, 'stone');
+		p.rect(cx - 5, cy + 2, 6, 2, 'white');
+		for (const s of [-12, 8]) p.rect(cx + s, cy - 3, 5, 1, 'stone');
+	},
+	bunker: (p, x, y, w, h) => {
+		const [cx, cy] = [Math.round(x + w / 2), Math.round(y + h / 2)];
+		p.rect(cx - 26, cy - 14, 52, 28, 'stone');
+		p.rect(cx - 24, cy - 12, 48, 24, 'dark');
+		for (let i = 0; i < 6; i++) p.rect(cx - 22 + i * 6, cy - 10, 5, 4, i % 2 ? 'shallow' : 'red');
+		p.rect(cx - 22, cy + 3, 14, 6, 'rock');
+		p.rect(cx - 22, cy + 3, 4, 6, 'white');
+		p.rect(cx + 15, cy - 6, 6, 15, 'white');
+		p.rect(cx + 16, cy - 9, 4, 3, 'red');
+		p.rect(cx + 13, cy + 5, 2, 5, 'red');
+		p.rect(cx + 21, cy + 5, 2, 5, 'red');
+	},
 	nest: (p, x, y, w, h) => {
 		for (let a = 0; a < 60; a++) p.rect(x + w / 2 + Math.cos(a) * (w * 0.2 + (a % 7) * 3), y + h / 2 + Math.sin(a) * (h * 0.2 + (a % 5) * 4), 4, 2, a % 2 ? 'ink' : 'marsh');
 		const [cx, cy] = [x + w / 2, y + h / 2];

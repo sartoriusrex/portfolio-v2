@@ -4,7 +4,7 @@
 //   shop: [things]    buys (its own shelf: no two stores in a town have the same), and smith: true upgrades what you have
 //   look: 'words'     what you find there; more: options of its own
 import { stoneHere } from '../graves.js';
-import { clue, destinations, fare, give, go, gold, health, is, mate, missed, night, note, over, pass, pick, price, rest, RIDES, roadHours, scene, SCENES, sleep, tag, travel, VISITS } from '../game.js';
+import { byNight, clue, destinations, fare, give, go, gold, health, is, mate, missed, night, note, over, pass, pick, price, rest, RIDES, roadHours, scene, SCENES, sleep, tag, travel, VISITS } from '../game.js';
 import { LOCAL } from '../local-maps.js';
 import { ARMOR, CLASSES, ITEMS, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
@@ -197,6 +197,8 @@ const GOSSIP = [
 	(g) => (g.quests.willy ? null : 'They say Two-Eyed Willy hid his treasure under Goondock Cove. They say it every year. You’d think somebody would go look.'),
 	(g) => (g.quests.mango ? null : 'East of Kapa there’s an island that isn’t on any of the maps. Somebody was breeding something out there. Very expensive fences.'),
 	(g) => (g.quests.boys ? null : 'People go missing in Santa Casper. The two brothers with the comic book store know who’s doing it, but they’re fourteen, so nobody’s asked them.'),
+	(g) => (g.flags.nightshift ? null : 'The night shift of the Black Dwarves had the best armor in the country. Then one day they came up without it. It’s still down there, in the tunnel without lamps. Take a torch, or two.'),
+	(g) => (g.bosses.mosk ? null : 'Somebody’s giving speeches under the Golden Mines at night, and nobody’s there to hear them. My cousin went to look. You need a torch, and even that goes out right before the end, and then you’ve only got your ears. He says the man down there is swimming in gold.'),
 	(g) => (g.quests.shark ? null : 'There’s a captain in Port Zissou who’s looking for one particular fish. His whole crew has gone home. He pays in hats.'),
 	(g) => (g.quests.trees ? null : 'The lumberjacks in Endor Hollow have boarded up their windows. They say the forest is hitting back.'),
 	(g) => (g.quests.road ? null : 'There’s a woman with an iron arm in Bartertown, behind the dome, and she’s looking for fighters. She won’t say what for. It’s got something to do with her milk wagon, and there isn’t any milk in it.'),
@@ -346,12 +348,12 @@ scene('travel', {
 });
 scene('ride', {
 	title: (g) => `To ${placeById[g.going.id].name}`,
-	text: (g) => `${blurb(g, g.going.id)}\n\nIt’s ${g.going.km} kilometers by road.${g.flags.horse && g.going.id === 'swamp' ? ' Your horse looks at the map, and then it looks at you.' : ''}`,
+	text: (g) => `${blurb(g, g.going.id)}\n\nIt’s ${g.going.km} kilometers by road.${g.flags.horse && g.going.id === 'swamp' ? ' Your horse looks at the map, and then it looks at you.' : ''}${night(g) ? '\n\nIt’s night, and that’s when the bandits work. You could sleep somewhere first, and leave in the morning.' : g.hour >= 16 ? '\n\nIt’ll be dark soon, and that’s when the bandits work.' : ''}`,
 	options: (g) => [
 		...g.going.rides.map((r) => {
 			const hours = roadHours(g, g.going.km, r);
 			const days = hours > 10 ? `about ${Math.max(1, Math.round((hours + 9 * Math.floor(hours / 10)) / 24 * 2) / 2)} days` : `about ${Math.max(1, Math.round(hours))} hours`;
-			return { t: r === 'horse' && g.flags.horse ? 'On your own horse' : RIDES[r].t, note: `${days}. ${r === 'horse' && g.flags.horse ? 'Free.' : RIDES[r].about}`, cost: fare(g, g.going.km, r), do: () => travel(g, g.going.id, r) };
+			return { t: r === 'horse' && g.flags.horse ? 'On your own horse' : RIDES[r].t, note: `${days}. ${r === 'horse' && g.flags.horse ? 'Free.' : RIDES[r].about}${byNight(g, g.going.km, r) ? ' Partly at night.' : ''}`, cost: fare(g, g.going.km, r), do: () => travel(g, g.going.id, r) };
 		}),
 		{ t: 'By DeLorean', note: 'where you’re going, you don’t need roads', when: () => found(g, 'wedontneedroads'), roll: ['speed', 10], do: () => (g.leave = 'roll'), to: 'town', no: 'ride.delorean' },
 		{ t: 'Say the magic word', when: () => found(g, 'xyzzy'), to: 'ride.xyzzy' },

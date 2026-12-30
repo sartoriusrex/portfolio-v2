@@ -285,6 +285,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.olympus` | `{secrets, played, won, terminal, unlocked, zeusPending}` | `lib/achievements.js` |
 | `adventure.saves` | `{v, slots: [game or null, ×3], wins: {class: times}, graves: [where heroes died], sound: on or off}` | `lib/adventure/saves.js` |
 | `adventure.at` | ms of the last save (kept 3 months from then) | `lib/adventure/saves.js` |
+| `adventure.rocket` | when Elon Mosk’s rocket was first flown (ms), for the badge | `lib/adventure/wins.js` |
 | `secrets.deus` | `{until}`, `{paused: msLeft}` or `{forever: true}` (admin, or a win as the Ventriloquist) | `lib/deus.js` |
 | `secrets.deusCheat` | `{at}`: last Deus cheat (cooldown) | `lib/deus.js` |
 | `secrets.bulletTime` | `{until}` / `{paused: msLeft}` / `{ended}` | `lib/bullet-time.js` |
@@ -857,6 +858,15 @@ the whole game). Nothing may be sold for more than it costs anywhere. In `ITEMS`
 screens ask who: `friends()` in `combat.js`), `foe` is a state for one enemy, with its rounds for ordinary enemies, `bosses`
 and the `dragon`, `pack` is several of something else, `carry` does nothing in a fight. A new item needs a store, and if
 it is good in a fight, a line in `sensible()`. An enemy with `blinds` can blind one of the party.
+
+The dark places in the mines and the rocket are in `story/dark.js`. A spot that stays black on the map until somebody has been
+in there with light is in `dark` in `LOCAL` (spot number: flag), and `unlit()` says which ones are still black. Light is a
+`torch` from a store or `g.lamp` (the leg lamp). The way to the bunker is different in every game (`route()`). The badge for the
+rocket is `adventure.rocket` (`wins.js`), so it stays when the saved game is deleted.
+
+Night is from 9 pm to 6 am (`night()`), and `darkness()` fades the maps in and out around it (not in mines and caves). At
+night there are a third more ambushes on the road, mostly bandits, but not on trains and boats (`encounter()`), and
+`byNight()` warns on the travel screen.
 
 ### The adventure's admin pages
 

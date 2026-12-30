@@ -200,7 +200,7 @@ if (process.send) {
 	});
 } else {
 	const games = Number(process.argv[2] ?? 24);
-	const cores = Math.max(1, Math.min(8, availableParallelism() - 2));
+	const cores = Math.max(1, Math.min(12, availableParallelism() - 4));
 	const all = [];
 	await Promise.all(Array.from({ length: cores }, (_, c) => new Promise((done) => {
 		const p = fork(self);

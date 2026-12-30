@@ -7,7 +7,7 @@
 
 import './screen.css';
 import { condition, figures, friends, now } from '../../lib/adventure/combat.js';
-import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
+import { BOSSES, darkness, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, unlit, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { errands } from '../../lib/adventure/story/journal.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
@@ -131,7 +131,10 @@ export function openAdventure({ onClose } = {}) {
 
 	/** Drawing the big maps takes a moment, so they are kept. @type {Record<string, any>} */
 	const pictures = {};
-	const picture = (id) => (pictures[id] ??= id === 'world' ? worldPicture() : LOCAL[id] && !id.startsWith('region:') ? placePicture(id) : regionPicture(id.slice(7)));
+	const picture = (id) => {
+		const dark = LOCAL[id] ? unlit(g, id) : [];
+		return (pictures[`${id}${dark}`] ??= id === 'world' ? worldPicture() : LOCAL[id] && !id.startsWith('region:') ? placePicture(id, dark) : regionPicture(id.slice(7)));
+	};
 	/**
 	 * A map with a pin. tap(id): a place or spot was tapped.
 	 * @returns {{ box: HTMLElement, pin: (id?: string) => void }}
@@ -139,7 +142,7 @@ export function openAdventure({ onClose } = {}) {
 	function map(id, { here, tap, names = true } = {}) {
 		const p = picture(id);
 		const canvas = /** @type {HTMLCanvasElement} */ (el('canvas', { role: 'img', 'aria-label': `Map: ${p.title}` }));
-		paint(canvas, p, { zoom: 2, names, here, graves: graves(g, saves) });
+		paint(canvas, p, { zoom: 2, names, here, graves: graves(g, saves), dark: LOCAL[id]?.rock ? 0 : darkness(g) });
 		const mark = el('span', { cls: 'tale-pin', 'aria-hidden': 'true' });
 		mark.hidden = true;
 		const inner = el('div', { cls: `tale-map-inner${id === 'world' ? ' wide' : ''}` }, canvas, mark);

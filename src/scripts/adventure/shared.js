@@ -8,6 +8,7 @@ import { allStones, epitaph } from '../../lib/adventure/graves.js';
 import { hearing, hello, play } from './sounds.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 import { writeSaves } from '../../lib/adventure/saves.js';
+import { noteRocket } from '../../lib/adventure/wins.js';
 import { remember } from '../../lib/adventure/story/echoes.js';
 import { foundSecrets } from '../../lib/achievements.js';
 import { usedCheats } from '../../lib/cheat-log.js';
@@ -53,7 +54,7 @@ export function tellGame(g, saves) {
 		delete g.flags.paddleMate;
 	}
 	// Ye Olde Shoppe: the brick phone, the rocks, and the Goat, once he is a friend.
-	for (const [k, v] of Object.entries({ phone: carries('brick'), rocks: carries('rocks') })) v ? (g[k] = true) : delete g[k];
+	for (const [k, v] of Object.entries({ phone: carries('brick'), rocks: carries('rocks'), lamp: carries('lamp') })) v ? (g[k] = true) : delete g[k];
 	insure(g);
 	if (!goatFriend()) delete g.pal;
 	else if (!g.pal) {
@@ -139,6 +140,7 @@ export function pickAndSave(saves, slot, i, more) {
 	// The helicopter came: that was the policy.
 	if (g.scene === 'flown' && old.scene !== 'flown') useZurich();
 	insured(g, old);
+	if (g.flags.rocket === 'flown') noteRocket();
 	insure(g);
 	if (saves.sound) play(g, was);
 	saves.graves = allStones(saves.graves, g.falls ?? []);

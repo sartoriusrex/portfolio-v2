@@ -158,7 +158,7 @@ export const ODD = {
 /**
  * @param {{ hero: Hero, others?: Hero[], mates?: Hero[], fight: string, quests?: number, deeds?: number, seed: number, k?: number, edge?: Record<string, any>, extras?: Record<string, any> }} o
  *   fight: an id from FIGHTS or AMBUSHES. edge: what earlier choices bring
- *   (first, surprised, health: 0.75, noSpecial, less: [kinds not there], donut, held, charge: your friends
+ *   (first, surprised, dark: your side can't see for the first rounds, health: 0.75, noSpecial, less: [kinds not there], donut, held, charge: your friends
  *   hit better; goat: the visitor's Goat comes along; phone: there is a brick phone to throw; immortal: no blow can finish a player, 'once': the first deadly one doesn't; for the dragon: karl: he and Donut fall in, grudge: she goes for you, gentle: turns with weaker fire, grounded, tired).
  */
 export function startBattle({ hero, others = [], mates = others.length ? [] : matesOf(hero.cls, hero.level), fight, quests = 0, deeds = quests, seed, k, edge = {} }) {
@@ -187,6 +187,8 @@ export function startBattle({ hero, others = [], mates = others.length ? [] : ma
 		say(b, 'A door opens in the empty air, and behind it is a flight of stairs, and down the stairs, on his back, comes a large man with long brown hair, a sleeveless black jacket and still no shoes. On his chest, riding him like a sled, sits a fluffy light brown and black cat wearing a tiara and black sunglasses. “I TOLD you they were glowing,” says Karl. Donut looks at you over the top of the sunglasses. “Still adequate, I see,” she says. “Is that a DRAGON?”', 'big');
 	}
 	if (edge.goat && !f.alone) b.us.push(goatPal(hero.level));
+	// Nobody on your side sees anything until their eyes get used to it.
+	if (edge.dark) b.us.forEach((x) => (x.state.blind = 5));
 	if (edge.held) b.them[0].state.stun = 1;
 	if (edge.grounded) b.them[0].ac -= 2;
 	if (edge.tired) b.them[0].power *= 0.93;
@@ -854,7 +856,7 @@ function decorated(hero, keys, prizes) {
 	const h = yardstick(hero.cls, hero.level, keys);
 	const w = WEAPONS[hero.weapon.id];
 	if (w.over || hero.weapon.id === 'shotgun') h.weapon.id = hero.weapon.id;
-	if (hero.armor.id === 'xeno') h.armor = { id: 'xeno', up: 0 };
+	if (['xeno', 'nightshift'].includes(hero.armor.id)) h.armor = { id: hero.armor.id, up: 0 };
 	h.gear = [...hero.gear];
 	h.spells = [...hero.spells];
 	if (prizes) for (const i of ['vial', 'growler', 'delta', 'elixir']) h.items[i] = hero.items[i] ?? 0;

@@ -6,6 +6,8 @@
 // Towns: ground, water (a side of the map: N, E, S, W), river, roads (lines of
 // squares), fill (how many ordinary houses), trees (0 to 1), wall.
 // Mines and caves: rock, floor, links (which rooms connect), pools.
+// dark: spots that stay black on the map until a flag of the game says that somebody
+// has been in there with light (story/dark.js).
 // spots: [x, y, width, height, picture, name, note]. They are numbered on the map.
 
 const cross = [[[0, 13], [43, 13]], [[22, 0], [22, 25]]];
@@ -208,7 +210,7 @@ export const LOCAL = {
 	},
 	// ------------------------------------------------------------ underground
 	'black-mines': {
-		rock: 'black', links: [[0, 1], [1, 2], [1, 3], [3, 4], [2, 4], [4, 5], [3, 6]], rails: true,
+		rock: 'black', links: [[0, 1], [1, 2], [1, 3], [3, 4], [2, 4], [4, 5], [3, 6], [0, 7]], rails: true, dark: { 8: 'gloomLit' },
 		spots: [
 			[2, 11, 6, 4, 'gate', 'The west gate', 'Speak, friend, and wipe your feet.'],
 			[12, 10, 6, 5, 'cart', 'Main shaft', 'It carries sound very well.'],
@@ -217,10 +219,11 @@ export const LOCAL = {
 			[26, 8, 6, 5, 'eggs', 'The hatchery', 'They open when you look.'],
 			[35, 9, 7, 7, 'nest', 'The nest', 'Game over, man.'],
 			[27, 20, 5, 4, 'chest', 'Paymaster’s office', 'Locked from the inside.'],
+			[3, 20, 6, 4, 'armor', 'The tunnel without lamps', 'Nobody has worked the night shift in years.'],
 		],
 	},
 	'golden-mines': {
-		rock: 'gold', links: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5], [2, 5]], rails: true, lava: true,
+		rock: 'gold', links: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5], [2, 5], [1, 6]], rails: true, lava: true, dark: { 7: 'bunker' },
 		spots: [
 			[2, 11, 6, 4, 'gate', 'The golden gate', 'It’s gilded. They’re touchy about it.'],
 			[12, 10, 7, 5, 'throne', 'The counting hall', 'Everything here has been weighed. So have you.'],
@@ -228,6 +231,7 @@ export const LOCAL = {
 			[25, 10, 7, 5, 'lava', 'The smelter', 'Molten gold. A good place to end a machine.'],
 			[36, 4, 6, 4, 'chest', 'The deep vault', 'In some games there’s an egg in here. It’s warm.'],
 			[34, 18, 6, 4, 'beds', 'The Heigh-Ho Inn', 'It is off to work they go.'],
+			[14, 20, 7, 4, 'bunker', 'A hole with a sign in front of it', 'The sign says NO.'],
 		],
 	},
 	sewers: {
