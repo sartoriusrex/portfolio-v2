@@ -848,6 +848,16 @@ From Ye Olde Shoppe (#95): `tellGame()` in `shared.js` sets `g.pal` (the Goat is
 `g.rocks` when a game is opened. A can drunk from the bag is `hero.soda`, for the next fight (`SODA_FIGHT` in
 `rules.js`). The Goat's tricks are `PRANKS` in `combat.js`; `tune()` counts him, but not sodas and the phone.
 
+`g.heli` is the Zurich Insurance Policy: after a lost boss fight (`isBoss()`) `flownOut()` runs instead of `died()`. The other
+policies pay when `claims()` (`lib/insurance.js`) sees that something has happened (`insured()` in `shared.js`).
+
+What the stores sell is `shop` in `SPOTS` (`towns.js`): every store has its own shelf, no two in a town have the same, and a
+healing potion is for sale in every region. `tag()` gives every store its own prices (up to 25% more or less, the same for
+the whole game). Nothing may be sold for more than it costs anywhere. In `ITEMS`: `aid` helps one of the party (the
+screens ask who: `friends()` in `combat.js`), `foe` is a state for one enemy, with its rounds for ordinary enemies, `bosses`
+and the `dragon`, `pack` is several of something else, `carry` does nothing in a fight. A new item needs a store, and if
+it is good in a fight, a line in `sensible()`. An enemy with `blinds` can blind one of the party.
+
 ### The adventure's admin pages
 
 The D&D adventure (#48) is too big for one section, so it gets its own admin pages, linked

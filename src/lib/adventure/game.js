@@ -167,6 +167,7 @@ function split(g, n) {
 export function give(g, id, n = 1) {
 	const h = g.hero;
 	const who = several(g) ? `${h.name} has` : 'You have';
+	if (ITEMS[id]?.pack) return give(g, ITEMS[id].pack[0], ITEMS[id].pack[1] * n);
 	if (ITEMS[id]) h.items[id] = (h.items[id] ?? 0) + n;
 	else if (GEAR[id]) h.gear.includes(id) || h.gear.push(id);
 	else if (WEAPONS[id]) h.weapon = { id, up: h.weapon.up };
@@ -275,6 +276,14 @@ export function burn(g) {
 }
 /** Prices rise while she burns things. Charm helps. */
 export const price = (g, n) => Math.max(1, Math.round((n * (1 + Math.min(8, g.burned.length) * 0.04) * (1 - Math.max(0, bonus(figures(g.hero).stats.charm)) * 0.03)) / 5) * 5);
+/** Every store has its own prices: up to a quarter more or less, the same for the whole game. */
+export function tag(g, id, base, at = g.at, spot = g.spot) {
+	g.market ??= g.seed;
+	let n = g.market;
+	for (const c of `${at}.${spot}.${id}`) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+	n ^= n >>> 15;
+	return price(g, base * (0.75 + ((n >>> 0) % 101) / 200));
+}
 
 // ---------------------------------------------------------------- travel
 
@@ -485,7 +494,7 @@ export function view(g) {
 		const you = now(b);
 		return {
 			title: 'A fight', turn: several(g) && !b.over ? you.name : '', place: g.at, news: g.news, text: '', status: { ...status, name: you.name, cls: CLASSES[you.cls].name, hp: you.hp, maxHp: you.maxHp, mp: you.mp, maxMp: you.maxMp }, fighters: { us: b.us, them: b.them }, round: b.round,
-			options: b.over ? [{ t: b.over !== 'lost' ? 'Go on' : g.heli && isBoss(g.after.fight) ? 'Everything goes dark. Wait, is that a helicopter?' : 'Everything goes dark' }] : actions(b).map((a) => ({ t: a.label, note: a.note, off: a.off, id: a.id, aim: a.aim && b.them.filter((x) => x.hp > 0).length > 1, kinds: a.kinds })),
+			options: b.over ? [{ t: b.over !== 'lost' ? 'Go on' : g.heli && isBoss(g.after.fight) ? 'Everything goes dark. Wait, is that a helicopter?' : 'Everything goes dark' }] : actions(b).map((a) => ({ t: a.label, note: a.note, off: a.off, id: a.id, aim: a.aim && b.them.filter((x) => x.hp > 0).length > 1, kinds: a.kinds, friend: a.friend })),
 		};
 	}
 	return {

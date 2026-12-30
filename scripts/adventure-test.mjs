@@ -2,11 +2,13 @@
 // middle, and the special rules. Run: node scripts/adventure-test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { act, actions, die, figures, matesOf, newHero, now, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
+import { act, actions, die, figures, friends, matesOf, newHero, now, sensible, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
 import '../src/lib/adventure/story/index.js';
 import { choose, destinations, fare, newGame, onward, travel, view } from '../src/lib/adventure/game.js';
 import * as G from '../src/lib/adventure/game.js';
 import { cleanStones as stonesOnly } from '../src/lib/adventure/graves.js';
+import { SPOTS } from '../src/lib/adventure/story/towns.js';
+import { placeById } from '../src/lib/adventure/world.js';
 import { works } from '../src/lib/adventure/saves.js';
 import { ECHOES } from '../src/lib/adventure/story/echoes.js';
 import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SODA_FIGHT, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
@@ -573,4 +575,108 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	g.falls.push({ by: 'dragon' });
 	assert.deepEqual(claims(g, was), ['dragon']);
 }
+// The things from the stores (issue #125).
+{
+	const fresh = (items, o = {}) => {
+		const b = start({ items, spells: [], gear: [] }, { fight: 'bandits', ...o });
+		b.them.forEach((x) => Object.assign(x, { hp: 9000, maxHp: 9000, hit: -90, kind: x.kind }));
+		return b;
+	};
+	const item = (b, id) => actions(b).find((a) => a.id === `item:${id}`);
+	// Who gets it: yourself, or your friend. An ordinary potion wakes nobody.
+	let b = fresh({ potion: 2, soda: 1, bigpotion: 1 });
+	const [me, pal] = b.us;
+	assert.ok(item(b, 'potion').friend);
+	(me.hp = 10), (pal.hp = 10);
+	act(b, { id: 'item:potion', target: pal.id });
+	assert.deepEqual([me.hp, pal.hp, b.items.potion], [10, 50, 1]);
+	act(b, { id: 'item:potion' });
+	assert.equal(me.hp, 50);
+	pal.hp = 0;
+	assert.deepEqual(friends(b, 'bigpotion').map((x) => x.id), ['you']);
+	// The phoenix feather: a friend, once; and you, if somebody is there to hold it.
+	b = fresh({ feather: 3 });
+	assert.ok(item(b, 'feather').off, 'nobody is dead');
+	b.us[1].hp = 0;
+	assert.ok(!item(b, 'feather').off);
+	assert.equal(sensible(b).id, 'item:feather');
+	b.them.forEach((x) => (x.state.stun = 9));
+	act(b, { id: 'item:feather' });
+	assert.equal(b.us[1].hp, 1);
+	b.us[1].hp = 0;
+	assert.ok(item(b, 'feather').off, 'once per person and fight');
+	const fall = (items, alone) => {
+		const x = fresh(items);
+		if (alone) x.us[1].hp = 0;
+		else x.us[1].ac = 99;
+		x.us[0].hp = 1;
+		x.us[0].state.poison = 1;
+		x.them.forEach((y) => (y.state.stun = 9));
+		act(x, { id: 'defend' });
+		return x;
+	};
+	b = fall({ feather: 1 });
+	assert.deepEqual([b.over, b.us[0].hp, b.items.feather], ['', 1, 0]);
+	assert.equal(fall({ feather: 1 }, true).over, 'lost', 'nobody is there to hold it');
+	assert.equal(fall({}).over, 'lost');
+	// Cures, and they last for the fight.
+	b = fresh({ antidote: 1, eyedrops: 1 });
+	Object.assign(b.us[0].state, { poison: 3, blind: 3 });
+	assert.equal(sensible(b).id, 'item:eyedrops');
+	act(b, { id: 'item:eyedrops' });
+	act(b, { id: 'item:antidote' });
+	assert.ok(!b.us[0].state.poison && !b.us[0].state.blind && b.us[0].state.nopoison && b.us[0].state.noblind);
+	// Bosses shake things off sooner, the dragon soonest.
+	const lasts = (fight, id) => {
+		const x = fresh({ [id]: 1 }, { fight });
+		x.them[0].hp = x.them[0].maxHp = 9000;
+		x.order = ['you', ...x.order.filter((i) => i !== 'you')];
+		x.turn = 0;
+		x.them.forEach((y) => (y.state.stun = 9));
+		act(x, { id: `item:${id}`, target: x.them[0].id });
+		let n = 0;
+		while (x.them[0].state[ITEMS[id].foe] && n < 9) act(x, { id: 'defend' }), (n += 1);
+		return n + 1;
+	};
+	for (const id of ['flask', 'sand', 'glue']) assert.deepEqual([lasts('bandits', id), lasts('karen', id), lasts('dragon', id)], [3, 2, 1], id);
+	// Smoke: always, but not from a boss.
+	b = fresh({ smoke: 1 });
+	act(b, { id: 'item:smoke' });
+	assert.equal(b.over, 'ran');
+	assert.ok(item(fresh({ smoke: 1 }, { fight: 'karen' }), 'smoke').off);
+	// The Goat likes Jolt.
+	b = start({ items: { soda: 1 } }, { fight: 'karen', edge: { first: true, goat: true } });
+	assert.match(act(b, { id: 'item:soda', target: 'goat' }).map((n) => n.t).join(' '), /The Goat drinks the Jolt/);
+	assert.ok(!actions(fresh({ torch: 1, sixpack: 1 })).some((a) => /torch|sixpack/.test(a.id)));
+
+	// Every store has its own shelf, nothing can be sold for more than it costs anywhere, and a healing potion is never far.
+	const g = newGame({ name: 'Ann', cls: 'bard', rolls: [1, 1, 1, 1, 1, 1], seed: 77 });
+	g.hero.gear.push('lipstick');
+	const regions = new Set();
+	const sold = new Set();
+	for (const [at, spots] of Object.entries(SPOTS)) {
+		const shelves = Object.entries(spots).filter(([, s]) => s.shop);
+		assert.equal(new Set(shelves.map(([, s]) => [...s.shop].sort().join())).size, shelves.length, `two stores in ${at} sell the same`);
+		for (const [n, s] of shelves) {
+			assert.equal(new Set(s.shop).size, s.shop.length);
+			for (const id of s.shop) {
+				const base = (ITEMS[id] ?? WEAPONS[id] ?? ARMOR[id]).price;
+				sold.add(id);
+				assert.ok(base > 0, id);
+				if (id === 'potion') regions.add(placeById[at].region);
+				for (const seed of [1, 2, 3, 77]) {
+					const p = G.tag({ ...g, seed }, id, base, at, n);
+					assert.equal(p, G.tag({ ...g, seed }, id, base, at, n));
+					if (id === 'potion') assert.ok(p >= 20, `${at}: ${p}`);
+				}
+			}
+		}
+	}
+	for (const id of Object.keys(ITEMS)) assert.ok(!ITEMS[id].price || sold.has(id), `${id} is nowhere for sale`);
+	for (const r of ['hills', 'north', 'forest', 'east', 'surf', 'plains', 'desert', 'range', 'sky', 'horns']) assert.ok(regions.has(r), `no healing potion in ${r}`);
+	assert.ok(new Set(Object.keys(SPOTS).flatMap((at) => Object.entries(SPOTS[at]).filter(([, s]) => s.shop?.includes('potion')).map(([n]) => G.tag(g, 'potion', 40, at, n)))).size > 2, 'prices differ');
+	G.give(g, 'sixpack');
+	assert.deepEqual([g.hero.items.soda, g.hero.items.sixpack], [6, undefined]);
+}
+
 console.log(`ok: ${fights} fights with every action, and the special rules`);

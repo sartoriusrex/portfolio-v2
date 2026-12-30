@@ -286,7 +286,7 @@ function toHit(b, plus, ac, better, worse) {
 
 function strike(b, x, target, { extra = null, label = '', undead = false } = {}) {
 	if (!target || target.hp <= 0) return;
-	const r = toHit(b, x.hit, target.ac, Boolean(x.state.inspired || (x.gear.includes('cloak') && !x.state.struck)), false);
+	const r = toHit(b, x.hit, target.ac, Boolean(x.state.inspired || (x.gear.includes('cloak') && !x.state.struck)), Boolean(x.state.blind));
 	x.state.struck = true;
 	const doing = `${x.name}${label ? ` (${label})` : ''} rolls ${r.d}+${x.hit} against ${target.ac}`;
 	if (x.bursts && r.d <= x.bursts) {
@@ -310,13 +310,15 @@ function blast(b, x, target) {
 	const foes = alive(b.them);
 	const hit = [target, ...foes.filter((t) => t !== target)].slice(0, x.spread);
 	// What makes a hit easier for others makes ducking harder here: two dice, and the lower one counts.
-	const caught = Boolean(x.state.inspired || (x.gear.includes('cloak') && !x.state.struck));
+	const caught = Boolean(x.state.inspired || (x.gear.includes('cloak') && !x.state.struck)) && !x.state.blind;
+	// Somebody who can’t see shoots next to it: they duck more easily.
+	const lucky = Boolean(x.state.blind) && !x.state.inspired;
 	x.state.struck = true;
 	const all = Math.max(hit.length, Math.round((roll(b, x.dice) + x.plus) * (x.boost ?? 1) * x.weak));
 	const part = all / hit.length;
 	say(b, `The ${x.weapon} goes off: ${all} damage${hit.length > 1 ? `, divided between ${hit.length} enemies` : ''}. ${hit.length > 1 ? 'Each of them has' : `${target.name} has`} to roll ${duck(x)} to duck.`);
 	for (const t of hit) {
-		const d = caught ? Math.min(die(b, 20), die(b, 20)) : die(b, 20);
+		const d = caught ? Math.min(die(b, 20), die(b, 20)) : lucky ? Math.max(die(b, 20), die(b, 20)) : die(b, 20);
 		const plus = bonus(FOES[t.kind].speed);
 		const ducks = d + plus >= duck(x);
 		hurt(b, t, ducks ? part / 2 : part, { from: `${t.name} rolls ${d}${plus < 0 ? '' : '+'}${plus} and ${ducks ? 'ducks: half,' : 'gets hit:'}` });
@@ -342,12 +344,22 @@ function laser(b, x) {
 
 // ---------------------------------------------------------------- the player
 
+/** Who can get this item now: everybody on your side who is standing, and for the phoenix feather everybody who is not. The one whose turn it is comes first. */
+export const friends = (b, item) => {
+	const list = b.us.filter((x) => !x.id.startsWith('delta') && (ITEMS[item]?.back ? x.hp <= 0 && !x.used.includes('back') : x.hp > 0));
+	return list.sort((x, y) => Number(y === now(b)) - Number(x === now(b)));
+};
+/** How somebody is doing, for that choice. @param {any} x */
+export const condition = (x) => [`${x.hp}/${x.maxHp} health`, x.maxMp && `${x.mp}/${x.maxMp} magic`, x.state.poison && 'poisoned', x.state.blind && 'can’t see', x.state.stomach && 'stomach ache'].filter(Boolean).join(', ');
+
 /**
  * What the player can do now. off: why not.
- * @param {Battle} b @returns {{ id: string, label: string, note?: string, off?: string, aim?: boolean, kinds?: Record<string, string> }[]}
+ * @param {Battle} b @returns {{ id: string, label: string, note?: string, off?: string, aim?: boolean, kinds?: Record<string, string>, friend?: boolean }[]}
+ *   friend: pick one of your own (friends() says who).
  */
 export function actions(b) {
 	const you = now(b);
+	const stuck = b.them.some((x) => FOES[x.kind].boss) ? 'not from this one' : undefined;
 	/** @type {ReturnType<typeof actions>} */
 	const list = [{ id: 'attack', label: `Attack with ${you.weapon}`, note: `${dice(you.dice, you.plus)}${you.paddle ? ', twice as hard' : ''}${you.spread ? `, divided between up to ${you.spread} enemies. Each one rolls ${duck(you)} to duck` : ''}`, aim: true }];
 	for (const s of you.spells) {
@@ -356,13 +368,21 @@ export function actions(b) {
 		list.push({ id: `spell:${s}`, label: q.name, note: `${q.mana} magic. ${q.note}`, off, aim: ['backstab', 'smite', 'ice'].includes(s), kinds: s === 'ice' ? ICE : undefined });
 	}
 	for (const [i, n] of Object.entries(bag(b, you))) {
-		if (!n || !ITEMS[i] || ITEMS[i].wield || b.brawl) continue;
-		list.push({ id: `item:${i}`, label: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, aim: i === 'vial', kinds: i === 'vial' ? { drink: 'Drink it', throw: 'Throw it at an enemy' } : undefined });
+		const q = ITEMS[i];
+		if (!n || !q || q.wield || q.pack || q.carry || b.brawl) continue;
+		if (q.aid) {
+			list.push({ id: `item:${i}`, label: `${q.name} (${n})`, note: q.note, off: q.back && !friends(b, i).length ? 'nobody to bring back' : undefined, friend: true });
+			continue;
+		}
+		if (i === 'smoke') {
+			list.push({ id: 'item:smoke', label: `${q.name} (${n})`, note: q.note, off: stuck });
+			continue;
+		}
+		list.push({ id: `item:${i}`, label: `${ITEMS[i].name} (${n})`, note: ITEMS[i].note, aim: i === 'vial' || Boolean(q.foe), kinds: i === 'vial' ? { drink: 'Drink it', throw: 'Throw it at an enemy' } : undefined });
 	}
 	if (b.edge.phone && !b.brawl) list.push({ id: 'phone', label: 'Throw the brick phone', note: `${dice(PHONE.dice)}, never misses, and whoever it hits loses a turn. Once a fight.`, off: b.phoned ? 'you’re still looking for it' : undefined, aim: true });
 	if (b.them[0].state.air && b.them[0].hp > 0) list.push({ id: 'jump', label: 'Wait for her to dive, and jump on', note: `dexterity: d20${you.dex < 0 ? '' : '+'}${you.dex} against 17. Forces her down: easier to hit, and she loses a turn.` });
 	list.push({ id: 'defend', label: 'Defend', note: 'Half damage until your next turn, and a little magic back.' });
-	const stuck = b.them.some((x) => FOES[x.kind].boss) ? 'not from this one' : undefined;
 	list.push({ id: 'run', label: 'Run', note: `d20 + speed against theirs${stuck ? '' : '.'}`, off: stuck });
 	return list;
 }
@@ -385,7 +405,10 @@ export function act(b, a) {
 		else strike(b, you, target);
 		sidekicks(b, you);
 	} else if (what === 'spell') cast(b, you, id, target, a.kind);
-	else if (what === 'item') use(b, you, id, target, a.kind);
+	else if (what === 'item') {
+		use(b, you, id, target, a.kind, a.target);
+		if (b.over) return b.news;
+	}
 	else if (what === 'defend') {
 		you.state.guard = true;
 		you.mp = Math.min(you.maxMp, you.mp + 4);
@@ -475,16 +498,67 @@ function cast(b, x, id, target, kind) {
 	}
 }
 
-function use(b, x, id, target, kind) {
+/** One of yours gets it: health, magic, a cure, or a second chance. */
+function aid(b, x, y, id) {
+	const item = ITEMS[id];
+	const own = x === y;
+	const Y = own ? you_(b, x) : y.name;
+	if (item.back) return raise(b, y, own ? '' : `${you_(b, x)} hold${players(b).length > 1 ? 's' : ''} the feather under ${y.name}’s nose.`);
+	const was = (item.cures ?? []).filter((c) => y.state[c]);
+	for (const c of item.cures ?? []) (y.state[c] = 0), (y.state[`no${c}`] = true);
+	const h = heal(y, item.heal ?? 0);
+	const m = Math.min(y.maxMp - y.mp, item.mana ?? 0);
+	y.mp += m;
+	if (y.cls === 'goat' && item.mana) {
+		y.state.wired = true;
+		return say(b, `The Goat drinks the ${item.name} in one go, and then he eats the ${id === 'soda' ? 'can' : 'rest of it'}. He looks at you as if this was the first sensible thing you’ve ever done. Next time it’s his turn, he does two things at once.`, 'good');
+	}
+	const back = [h && `${h} health`, m && `${m} magic`].filter(Boolean).join(' and ');
+	const cured = { poison: 'the poison is gone', stomach: 'the stomach ache is gone', blind: own && Y === 'You' ? 'you can see again' : `${y.name} can see again` };
+	const better = was.map((c) => cured[c]).join(', and ');
+	say(b, `${item.name}${own && Y === 'You' ? '' : ` for ${y.name}`}: ${[better, back && `${back} back`].filter(Boolean).join(', ') || (item.cures ? 'just in case' : 'nothing back')}.`, 'good');
+	if (y.cls === 'goat' && item.heal) say(b, 'He keeps the bottle. It’s his now, and it’s delicious.', 'dim');
+}
+/** The phoenix feather: 1 health, and that’s all. Once per person and fight. */
+function raise(b, y, how) {
+	y.hp = 1;
+	y.used.push('back');
+	y.state = { ...(y.state.leaves && { leaves: y.state.leaves }) };
+	say(b, `${how ? `${how} ` : ''}It goes up in a little flame, somebody sneezes, and ${y.player && players(b).length === 1 ? 'you’re' : `${y.name} is`} back from the dead. With 1 health.`, 'big');
+}
+
+/** Something thrown at one enemy. Whoever already had a turn this round has it for one more, or it would be over before it did anything. */
+function throwAt(b, id, target) {
+	const item = ITEMS[id];
+	const m = FOES[target.kind];
+	if (m.unbeatable) return say(b, `“Shh,” says ${target.name}, and catches it.`, 'dim');
+	const late = b.order.indexOf(target.id) < b.turn ? 1 : 0;
+	target.state[item.foe] = Math.max(target.state[item.foe] ?? 0, (m.dragon ? item.dragon : m.boss ? item.bosses : item.turns) + (item.foe === 'sick' ? 0 : late));
+	if (id === 'flask') {
+		target.state.venom = Math.max(target.state.venom ?? 0, 6, Math.round(target.maxHp * 0.06));
+		target.state.flask = true;
+	}
+	if (id === 'glue') target.state.glue = true;
+	say(b, { flask: `The flask breaks on ${target.name}. It smells of almonds and regret.`, sand: `“Pocket sand!” ${target.name} gets it right in the eyes.`, glue: `The glue goes all over the floor, and ${target.name} walks right into it.` }[id], 'good');
+}
+
+function use(b, x, id, target, kind, friend) {
 	const item = ITEMS[id];
 	const mine = bag(b, x);
 	if (!mine[id]) return say(b, 'You look for it in your bag. It isn’t there.', 'dim');
+	if (item.aid) {
+		const all = friends(b, id);
+		const y = all.find((f) => f.id === friend) ?? all[0];
+		if (!y) return say(b, 'Everybody is still alive. You put the feather away again.', 'dim');
+		mine[id] -= 1;
+		return aid(b, x, y, id);
+	}
+	if (id === 'smoke' && b.them.some((t) => FOES[t.kind].boss)) return say(b, 'Not from this one.', 'dim');
 	mine[id] -= 1;
-	if (item.heal || item.mana) {
-		const h = heal(x, item.heal ?? 0);
-		const m = Math.min(x.maxMp - x.mp, item.mana ?? 0);
-		x.mp += m;
-		say(b, `${item.name}: ${[h && `${h} health`, m && `${m} magic`].filter(Boolean).join(' and ') || 'nothing'} back.`, 'good');
+	if (item.foe) throwAt(b, id, target);
+	else if (id === 'smoke') {
+		say(b, 'You throw the smoke bomb on the floor. POOF. When the smoke is gone, so are you. You can still hear them coughing from the next valley.', 'big');
+		b.over = 'ran';
 	} else if (id === 'growler') {
 		say(b, 'You throw the boom growler and look away, because cool people do.', 'big');
 		alive(b.them).forEach((t) => hurt(b, t, roll(b, item.blast), { from: `${t.name}:` }));
@@ -536,13 +610,13 @@ function endRound(b) {
 	for (const t of alive(b.them)) {
 		if (!t.state.sick) continue;
 		t.state.sick -= 1;
-		hurt(b, t, t.state.venom, { from: `${t.name} is still green from that burp:` });
+		hurt(b, t, t.state.venom, { from: t.state.flask ? `The poison works on ${t.name}:` : `${t.name} is still green from that burp:` });
 	}
 	for (const x of [...b.us, ...b.them]) for (const s of ['inspired', 'blind', 'safe', 'slow']) if (x.state[s] > 0) x.state[s] -= 1;
 	for (const x of alive(b.us)) {
 		if (x.state.poison) {
 			x.state.poison -= 1;
-			hurt(b, x, 4, { from: `Poison: ${x.name} takes` });
+			hurt(b, x, Math.max(4, Math.round(x.maxHp * 0.05)), { from: `Poison: ${x.name} takes` });
 		}
 		if (x.state.stomach) {
 			x.state.stomach -= 1;
@@ -568,6 +642,15 @@ function karlsPlan(b) {
 	say(b, 'The dragon chews. It gets very quiet. Then, slowly, the end of her tail begins to wag, and takes a piece of the mountain with it.', 'big');
 }
 
+/** The last player is down, but a friend is still standing, and there is a phoenix feather in the bag. */
+function lastFeather(b) {
+	const helper = alive(b.us).find((x) => !x.id.startsWith('delta'));
+	const x = players(b).find((y) => !y.used.includes('back') && players(b).some((z) => bag(b, z).feather > 0));
+	if (!helper || !x || b.brawl) return;
+	bag(b, players(b).find((z) => bag(b, z).feather > 0)).feather -= 1;
+	raise(b, x, helper.cls === 'goat' ? 'You’re gone. The Goat goes through your bag, and finds the phoenix feather, and tries to eat it, and drops it on your nose.' : `That was it. Then ${helper.name} goes through your bag, finds the phoenix feather, and holds it under your nose.`);
+}
+
 const sum = (list, k) => list.reduce((n, x) => n + x[k], 0);
 function finish(b) {
 	if (b.over) return;
@@ -577,6 +660,7 @@ function finish(b) {
 		say(b, '“We won. Everybody is saying it. Big win.” He gets into a golf cart and leaves. His people run after it.', 'big');
 		b.them.forEach((t) => (t.hp = 0));
 	}
+	if (!alive(players(b)).length) lastFeather(b);
 	if (!alive(players(b)).length) b.over = 'lost';
 	else if (!alive(b.them).length) b.over = 'won';
 	if (b.over === 'won' && b.finisher) say(b, '“FINISH THEM!” says the voice. You have no idea how, so you bend down and give one of them a little teddy bear. “That’s not what I meant,” says the voice, a little disappointed.', 'big');
@@ -615,7 +699,11 @@ function goatTurn(b, x) {
 
 /** The companions: heal when somebody needs it, else their best attack. */
 function helper(b, x) {
-	if (x.cls === 'goat') return goatTurn(b, x);
+	if (x.cls === 'goat') {
+		// Full of Jolt: two things at once.
+		if (x.state.wired) (x.state.wired = false), goatTurn(b, x);
+		return goatTurn(b, x);
+	}
 	const foes = alive(b.them);
 	if (!foes.length) return;
 	const weakest = [...foes].sort((p, q) => p.hp - q.hp)[0];
@@ -638,7 +726,7 @@ function foeTurn(b, x) {
 		const other = pick(b, alive(b.them));
 		return void hurt(b, other, roll(b, x.dice) * Math.min(x.power, 1.5) * (x.state.loud ?? 1), { from: other === x ? `${x.name} hits itself:` : `${x.name} hits ${other.name}:` });
 	}
-	if (x.state.slow && random(b) < 0.4) return say(b, `${x.name} hops around on one foot, looking for a boot.`, 'dim');
+	if (x.state.slow && random(b) < 0.4) return say(b, x.state.glue ? `${x.name} pulls and pulls at one foot. The glue wins.` : `${x.name} hops around on one foot, looking for a boot.`, 'dim');
 	if (m.fumbles) return say(b, `${x.name} ${pick(b, ['begins with “Well, actually”, and forgets how it goes on. He’s confused.', 'does his own research. He’s now confused.', 'attacks himself in the comments. No damage.', 'tips his hat, and can’t find his head again. He’s confused.', 'yells that he’s an alpha, and then has to look up what comes after it.'])}`, 'dim');
 	const half = m.dragon && x.hp <= x.maxHp / 2 ? 1 : 0;
 	if (half && !x.state.angry) {
@@ -675,7 +763,11 @@ function foeTurn(b, x) {
 			continue;
 		}
 		hurt(b, t, roll(b, [x.dice[0] * (r.crit ? 2 : 1), x.dice[1]]) * x.power, { fire: m.fire && !m.dragon, from: `${x.name} ${r.crit ? 'CRITICALLY hits' : 'hits'} ${t.name}:` });
-		if (m.poison && t.hp > 0 && !t.state.poison && random(b) < 0.3) t.state.poison = 3;
+		if (m.poison && t.hp > 0 && !t.state.poison && !t.state.nopoison && random(b) < 0.3) t.state.poison = 3;
+		if (m.blinds && t.hp > 0 && !t.state.blind && !t.state.noblind && random(b) < 0.25) {
+			t.state.blind = 3;
+			say(b, `${x.name} ${m.blinds} ${t.player && players(b).length === 1 ? 'your' : `${t.name}’s`} eyes. ${t.player && players(b).length === 1 ? 'You' : t.name} can’t see much, and will miss more.`, 'bad');
+		}
 	}
 }
 /** Who an enemy goes for: soldiers first, then you a bit more often than your friends. */
@@ -702,14 +794,23 @@ export function sensible(b, spend = false) {
 		if (can('item:growler')) return go('item:growler');
 		if (can('item:delta')) return go('item:delta');
 	}
+	// Somebody is down, and a feather is in the bag.
+	if (low > 0.4 && can('item:feather')) return go('item:feather', { target: friends(b, 'feather')[0].id });
+	if (you.state.blind > 1 && low > 0.35 && can('item:eyedrops')) return go('item:eyedrops', { target: you.id });
+	if (you.state.poison > 1 && low < 0.6 && can('item:antidote')) return go('item:antidote', { target: you.id });
 	if (low < 0.45) {
 		if (can('spell:greatheal')) return go('spell:greatheal');
 		if (can('spell:prayer')) return go('spell:prayer');
 		if (can('spell:rewind') && low < 0.25) return go('spell:rewind');
-		if (low < 0.4 && can('item:potion')) return go('item:potion');
+		// The bottle that fits.
+		const gone = you.maxHp - you.hp;
+		if (low < 0.4) for (const i of gone > 60 ? ['bigpotion', 'potion', 'smallpotion'] : ['potion', 'smallpotion', 'bigpotion']) if (can(`item:${i}`)) return go(`item:${i}`, { target: you.id });
 		if (spend && low < 0.3 && can('item:elixir')) return go('item:elixir');
 	}
 	if (boss && can('spell:aura')) return go('spell:aura');
+	// Whoever came prepared for a boss uses it, one thing at a time.
+	const big = [...foes].sort((p, q) => q.hp - p.hp)[0];
+	if (boss || spend) for (const i of ['flask', 'sand', 'glue']) if (can(`item:${i}`) && !big.state[ITEMS[i].foe] && !FOES[big.kind].unbeatable) return go(`item:${i}`, { target: big.id });
 	if (can('spell:voice')) return go('spell:voice');
 	if (can('spell:ballad') && (foes.length > 1 || b.round % 3 === 1)) return go('spell:ballad');
 	if (can('spell:fireball') && (foes.length > 1 || you.dice[0] * you.dice[1] < 24)) return go('spell:fireball');

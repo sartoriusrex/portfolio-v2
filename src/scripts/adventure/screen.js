@@ -6,7 +6,7 @@
 // J journal, S save, W who is in front (with several heroes), ? help, Esc back.
 
 import './screen.css';
-import { figures } from '../../lib/adventure/combat.js';
+import { condition, figures, friends, now } from '../../lib/adventure/combat.js';
 import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { errands } from '../../lib/adventure/story/journal.js';
@@ -340,12 +340,15 @@ export function openAdventure({ onClose } = {}) {
 			const o = v.options[ask.i];
 			const more = ask.more;
 			if (o.kinds && !more.kind) list = Object.entries(o.kinds).map(([kind, t]) => ({ t, go: () => next(ask.i, { ...more, kind }) }));
+			else if (o.friend) list = friends(b, o.id.split(':')[1]).map((x) => ({ t: x === now(b) ? `${x.name} (you)` : x.name, note: condition(x), go: () => pick(ask.i, { ...more, target: x.id }) }));
 			else list = b.them.filter((x) => x.hp > 0).map((x) => ({ t: x.name, note: `${x.hp} health`, go: () => pick(ask.i, { ...more, target: x.id }) }));
 			list.push({ t: 'Something else', go: () => { ask = null; draw(); } });
 		} else list = v.options.map((o, i) => ({ t: o.t, note: o.note, off: o.off, go: () => next(i, {}) }));
 		function next(i, more) {
 			const o = v.options[i];
 			if (o.kinds && !more.kind) return void ((ask = { i, more }), draw());
+			// Nobody else there: no question.
+			if (o.friend && friends(b, o.id.split(':')[1]).length > 1) return void ((ask = { i, more }), draw());
 			// The kinds that hit everybody, or only you, need no enemy.
 			if (o.aim && !NO_AIM.includes(more.kind)) return void ((ask = { i, more }), draw());
 			pick(i, more);

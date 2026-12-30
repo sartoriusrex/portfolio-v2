@@ -14,9 +14,11 @@ import * as G from '../src/lib/adventure/game.js';
 import '../src/lib/adventure/story/index.js';
 import { ECHOES, remember } from '../src/lib/adventure/story/echoes.js';
 import { LOCAL } from '../src/lib/adventure/local-maps.js';
+import { ITEMS } from '../src/lib/adventure/rules.js';
 import { SPOTS } from '../src/lib/adventure/story/towns.js';
 
 const LIMIT = 4000;
+const ITEMS_ODD = ['bigpotion', 'feather', 'antidote', 'eyedrops', 'flask', 'sand', 'glue', 'smoke', 'torch'].map((id) => [ITEMS[id].name, id]);
 const CLS = ['thief', 'cleric', 'wizard', 'paladin'];
 const WHERE = { fire: 'nakatomi', boys: 'santa-casper', trees: 'endor', road: 'bartertown' };
 const pressing = (g) => [...Object.keys(WHERE).filter((q) => pressure(g, q).urgent).map((q) => WHERE[q]), ...(pressure(g, 'bill').urgent ? ['double-deuce', 'hemingway'] : [])];
@@ -156,7 +158,14 @@ function play(seed, cls) {
 			if (!jobs.length || die(r, 5) === 1 || g.hero.hp < f.maxHp * 0.5) { worked[g.at] = g.day; tap(by(/^Done$/)); } else tap(any(jobs));
 			continue;
 		}
-		if (g.scene === 'shop') { const p = by(/^Healing potion/); tap(p && (g.hero.items.potion ?? 0) < 4 ? p : by(/^Done/)); continue; }
+		if (g.scene === 'shop') {
+			const p = by(/^Healing potion/);
+			if (p && (g.hero.items.potion ?? 0) < 4) { tap(p); continue; }
+			// Whoever has gold left takes one of the other things along, now and then.
+			const more = on.filter((o) => ITEMS_ODD.some(([name, id]) => o.t === name && !g.hero.items[id]));
+			tap(more.length && g.hero.gold > 250 && die(r, 3) > 1 ? any(more) : by(/^Done/));
+			continue;
+		}
 		if (g.scene === 'smith') { tap(on.find((o) => /\+\d/.test(o.t)) ?? by(/^Done/)); continue; }
 		if (g.scene === 'gossip') { tap(die(r, 3) === 1 ? on[0] : on[1]); continue; }
 		if (g.scene === 'travel') {

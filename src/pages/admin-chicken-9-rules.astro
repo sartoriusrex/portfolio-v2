@@ -3,6 +3,9 @@
 // odds of dying, measured by playing the fights in this browser.
 import Keep from '../components/Keep.astro';
 import { figures, newHero } from '../lib/adventure/combat.js';
+import { SPOTS } from '../lib/adventure/story/towns.js';
+import { LOCAL } from '../lib/adventure/local-maps.js';
+import { placeById } from '../lib/adventure/world.js';
 import { CLOCKS } from '../lib/adventure/clocks.js';
 import { AMBUSHES, ARMOR, bossRisk, CLASSES, dragonRisk, FIGHTS, FOES, GEAR, ICE, ITEMS, MATES, PHONE, SODA_FIGHT, SPELLS, STATS, WEAPONS } from '../lib/adventure/rules.js';
 
@@ -11,6 +14,8 @@ const pc = (v: number) => `${Math.round(v * 100)}%`;
 const classes = Object.entries(CLASSES).map(([id, c]) => ({ ...c, id, f: figures(newHero('', id, [3, 4, 3, 4, 3, 4])) }));
 const foes = (list: string[]) =>
 	[...new Set(list)].map((x) => `${list.filter((y) => y === x).length > 1 ? `${list.filter((y) => y === x).length} × ` : ''}${FOES[x as keyof typeof FOES].name}`).join(', ');
+const named = (id: string) => ({ ...ITEMS, ...WEAPONS, ...ARMOR } as Record<string, { name: string }>)[id].name;
+const stores = Object.entries(SPOTS).flatMap(([at, spots]) => Object.entries(spots).filter(([, s]: any) => s.shop).map(([n, s]: any) => ({ town: placeById[at].name, store: String((LOCAL as any)[at].spots[Number(n) - 1][5]), shelf: s.shop.map(named).join(', ') })));
 const risks = (id: string) => (id === 'xenomorph' || id === 'karen' ? [0, 1, 2, 3, 4].map((q) => pc(bossRisk(q))).join(' / ') : id === 'dragon' ? `${pc(dragonRisk(3))} to ${pc(dragonRisk(10, 6, 5))}` : '');
 const fights = [
 	...AMBUSHES.map((a) => ({ id: a.id, who: foes(a.foes), goal: pc(a.risk), where: a.where.join(', ') })),
@@ -146,6 +151,15 @@ const fights = [
 			<h2>Items and prizes</h2>
 			<ul>{[...Object.values(ITEMS), ...Object.values(GEAR)].map((i: any) => <li><b>{i.name}</b>{i.price ? ` (${i.price} gold)` : ''}: {i.note}</li>)}</ul>
 
+			<h3>Stores</h3>
+			<p>Each store asks up to 25% more or less than the price above, the same for the whole game. The dragon’s fires make everything more expensive, and charm makes it cheaper. In a fight, potions, Jolt, antidotes, eye drops and the feather can go to anybody on your side.</p>
+			<div class="scroll">
+				<table>
+					<thead><tr><th>Town</th><th>Store</th><th>Sells</th></tr></thead>
+					<tbody>{stores.map((s) => <tr><td>{s.town}</td><td>{s.store}</td><td>{s.shelf}</td></tr>)}</tbody>
+				</table>
+			</div>
+
 			<h2>From Ye Olde Shoppe</h2>
 			<p>What the visitor carries on the site works in here, too. Sodas and the phone are not counted when the enemies are tuned; the Goat is.</p>
 			<ul>
@@ -170,7 +184,7 @@ const fights = [
 									<td>{f.health}</td>
 									<td>{f.hits > 1 ? `${f.hits} × ` : ''}{d(f.dice)}</td>
 									<td>{f.speed}</td>
-									<td>{[f.special && `${f.special.name} (${d(f.special.dice)}${f.special.all ? ' to everybody' : ''}, every ${f.special.every} turns)`, f.poison && 'poison', f.undead && 'undead', f.water && 'lives in water', f.unbeatable && 'cannot be beaten'].filter(Boolean).join(', ')}</td>
+									<td>{[f.special && `${f.special.name} (${d(f.special.dice)}${f.special.all ? ' to everybody' : ''}, every ${f.special.every} turns)`, f.poison && 'poison', f.blinds && 'blinds', f.undead && 'undead', f.water && 'lives in water', f.unbeatable && 'cannot be beaten'].filter(Boolean).join(', ')}</td>
 								</tr>
 							))
 						}

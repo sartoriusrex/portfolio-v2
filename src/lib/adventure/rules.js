@@ -78,11 +78,24 @@ export const GEAR = {
 	coin: { name: 'Lucky d20', note: 'Reroll one die, once.' },
 };
 
+// aid: helps one of you, whoever you pick (in a fight). turns, bosses, dragon: for how many rounds an enemy has it.
+// pack: what is really in it. carry: works by itself, or not in a fight.
 export const ITEMS = {
-	potion: { name: 'Healing potion', price: 40, heal: 40, note: 'Restores 40 health.' },
-	soda: { name: 'Jolt', price: 35, mana: 20, note: 'Restores 20 magic. All the sugar.' },
-	elixir: { name: 'Elixir of the Cockroach', price: 0, heal: 9999, mana: 9999, note: 'Restores all health and magic.' },
-	icecream: { name: 'Magic chocolate ice cream', price: 0, mana: 9999, note: 'Restores all magic, and your good spirits.' },
+	smallpotion: { name: 'Small healing potion', price: 20, heal: 15, aid: true, note: 'Restores 15 health.' },
+	potion: { name: 'Healing potion', price: 40, heal: 40, aid: true, note: 'Restores 40 health.' },
+	bigpotion: { name: 'Large healing potion', price: 90, heal: 100, aid: true, note: 'Restores 100 health.' },
+	feather: { name: 'Phoenix feather', price: 150, aid: true, back: true, note: 'Brings somebody back from the dead, with 1 health. Works once per person and fight. If you’re the one who falls and a friend is still standing, they use it on you.' },
+	soda: { name: 'Jolt', price: 35, mana: 20, aid: true, note: 'Restores 20 magic. All the sugar.' },
+	sixpack: { name: 'Six-pack of Jolt', price: 180, pack: ['soda', 6], note: 'Six cans for a little more than the price of five.' },
+	antidote: { name: 'Antidote', price: 30, aid: true, cures: ['poison', 'stomach'], heal: 10, note: 'Ends poison and stomach aches, and keeps poison away for the rest of the fight. Restores 10 health.' },
+	eyedrops: { name: 'Eye drops', price: 30, aid: true, cures: ['blind'], note: 'Whoever can’t see can see again, and nobody blinds them for the rest of the fight.' },
+	flask: { name: 'Flask of poison', price: 60, foe: 'sick', turns: 3, bosses: 2, dragon: 1, note: 'Throw it at an enemy: it’s poisoned for three rounds. Bosses get over it sooner.' },
+	sand: { name: 'Pocket sand', price: 45, foe: 'blind', turns: 3, bosses: 2, dragon: 1, note: 'Throw it in somebody’s eyes: they miss more for three rounds. Bosses blink it away sooner.' },
+	glue: { name: 'Pot of glue', price: 50, foe: 'slow', turns: 3, bosses: 2, dragon: 1, note: 'Pour it on the floor: an enemy gets stuck, and loses some of its turns for three rounds. Bosses pull free sooner.' },
+	smoke: { name: 'Smoke bomb', price: 70, note: 'You get away from a fight, and it always works. Bosses just wave the smoke away.' },
+	torch: { name: 'Torch', price: 15, carry: true, note: 'Light, for places that don’t have any.' },
+	elixir: { name: 'Elixir of the Cockroach', price: 0, heal: 9999, mana: 9999, aid: true, note: 'Restores all health and magic.' },
+	icecream: { name: 'Magic chocolate ice cream', price: 0, mana: 9999, aid: true, note: 'Restores all magic, and your good spirits.' },
 	vial: { name: 'Vial of alien blood', price: 0, note: 'One use. Drink it: nothing hurts you for 5 minutes. Throw it: 30% of an enemy’s health, then 50 a round.' },
 	growler: { name: 'Boom growler', price: 0, blast: [8, 20], note: 'A huge explosion. Hits every enemy.' },
 	delta: { name: 'Delta Force whistle', price: 0, note: 'Four soldiers fight for you for three rounds, and take the hits. Works once.' },
@@ -131,18 +144,19 @@ export const ICE = { wall: 'A wall: half of the enemies cannot reach you this ro
 /**
  * Monsters. health and dice are where the tuning starts (tune() in combat.js
  * scales them until the risk is right). risk: the chance of dying the fight aims
- * for. hits: attacks a round. fire, poison: kinds of damage. where: regions.
+ * for. hits: attacks a round. fire, poison: kinds of damage. blinds: how it gets
+ * something into your eyes, now and then. where: regions.
  */
 export const FOES = {
 	bandit: { name: 'Bandit', ac: 12, hit: 4, health: 34, dice: [2, 6], speed: 11 },
-	chief: { name: 'Bandit chief', ac: 14, hit: 5, health: 60, dice: [2, 8], speed: 12 },
-	goblin: { name: 'Goblin', ac: 12, hit: 4, health: 22, dice: [2, 4], speed: 14 },
+	chief: { name: 'Bandit chief', ac: 14, hit: 5, health: 60, dice: [2, 8], speed: 12, blinds: 'kicks dirt into' },
+	goblin: { name: 'Goblin', ac: 12, hit: 4, health: 22, dice: [2, 4], speed: 14, blinds: 'throws a handful of sand into' },
 	gremlin: { name: 'Gremlin', ac: 13, hit: 4, health: 18, dice: [2, 4], speed: 15 },
 	wolf: { name: 'Wolf in letterman jacket', ac: 13, hit: 5, health: 36, dice: [2, 6], speed: 15 },
 	spider: { name: 'Spider the size of a van', ac: 13, hit: 5, health: 70, dice: [2, 8], speed: 13, poison: true },
 	camper: { name: 'Masked camper', ac: 13, hit: 6, health: 95, dice: [2, 12], speed: 6 },
 	worm: { name: 'Graboid', ac: 14, hit: 6, health: 110, dice: [3, 8], speed: 12 },
-	mummy: { name: 'Mummy', ac: 12, hit: 5, health: 60, dice: [2, 8], speed: 6, undead: true },
+	mummy: { name: 'Mummy', ac: 12, hit: 5, health: 60, dice: [2, 8], speed: 6, undead: true, blinds: 'coughs four thousand years of dust into' },
 	surfer: { name: 'Bank robber in a president mask', ac: 13, hit: 5, health: 38, dice: [2, 6], speed: 14 },
 	crab: { name: 'Crab people', ac: 15, hit: 4, health: 30, dice: [2, 6], speed: 9, water: true },
 	thing: { name: 'Dog that is not a dog', ac: 13, hit: 6, health: 100, dice: [3, 6], speed: 13 },

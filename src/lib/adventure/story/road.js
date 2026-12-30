@@ -323,7 +323,7 @@ meet('merchant', null, {
 	options: (g) => [
 		{ t: 'Three healing potions', cost: price(g, 90), do: () => give(g, 'potion', 3), to: 'merchant.thanks' },
 		{ t: 'Three Jolts', cost: price(g, 75), do: () => give(g, 'soda', 3), to: 'merchant.thanks' },
-		{ t: 'Sell him a potion', when: () => has(g, 'potion'), do: () => (take(g, 'potion'), gold(g, 45)), to: 'merchant.thanks' },
+		{ t: 'Sell him a potion', note: '20 gold', when: () => has(g, 'potion'), do: () => (take(g, 'potion'), gold(g, 20)), to: 'merchant.thanks' },
 		{ t: 'Nothing', to: 'merchant.bye' },
 	],
 });

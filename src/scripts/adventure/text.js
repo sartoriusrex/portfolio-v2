@@ -1,7 +1,7 @@
 // The adventure in terminal mode: the same game and the same saves as the
 // screen on the terminal page (screen.js), in letters. Runs as a full-screen
 // program of the terminal (src/scripts/terminal/programs.js explains ctx).
-import { figures } from '../../lib/adventure/combat.js';
+import { condition, figures, friends, now as turnOf } from '../../lib/adventure/combat.js';
 import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { errands } from '../../lib/adventure/story/journal.js';
@@ -171,7 +171,7 @@ export async function adventure(ctx) {
 			const side = (x) => [`${x.name.padEnd(30)} ${'#'.repeat(Math.ceil((x.hp / x.maxHp) * 20)).padEnd(20, '.')} ${x.hp}/${x.maxHp}`, x.hp > 0 ? (x.side === 'us' ? C.exec : C.orange) : C.dim, true];
 			const next = (i, more) => {
 				const o = v.options[i];
-				if ((o.kinds && !more.kind) || (o.aim && !NO_AIM.includes(more.kind))) ask = { i, more };
+				if ((o.kinds && !more.kind) || (o.friend && friends(b, o.id.split(':')[1]).length > 1) || (o.aim && !NO_AIM.includes(more.kind))) ask = { i, more };
 				else pick(i, more);
 				chosen = 0;
 			};
@@ -180,7 +180,7 @@ export async function adventure(ctx) {
 			else if (ask) {
 				const { i, more } = ask;
 				const o = v.options[i];
-				opts = o.kinds && !more.kind ? Object.entries(o.kinds).map(([kind, t]) => ({ t, go: () => next(i, { ...more, kind }) })) : b.them.filter((x) => x.hp > 0).map((x) => ({ t: x.name, note: `${x.hp} health`, go: () => pick(i, { ...more, target: x.id }) }));
+				opts = o.kinds && !more.kind ? Object.entries(o.kinds).map(([kind, t]) => ({ t, go: () => next(i, { ...more, kind }) })) : o.friend ? friends(b, o.id.split(':')[1]).map((x) => ({ t: x === turnOf(b) ? `${x.name} (you)` : x.name, note: condition(x), go: () => pick(i, { ...more, target: x.id }) })) : b.them.filter((x) => x.hp > 0).map((x) => ({ t: x.name, note: `${x.hp} health`, go: () => pick(i, { ...more, target: x.id }) }));
 				opts.push({ t: 'Something else', go: () => (ask = null) });
 			} else opts = v.options.map((o, i) => ({ ...o, go: () => next(i, {}) }));
 			return { top, all, head: ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : v.turn ? `${v.turn}, it’s you. Round ${v.round}` : `A fight, round ${v.round}`, body: [...v.fighters.us.map(side), ...v.fighters.them.map(side), [' '], ...news], opts, esc, game: true };
