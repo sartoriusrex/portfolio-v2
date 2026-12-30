@@ -29,7 +29,7 @@ const LASTS = { tea: 12, honey: 14, iron: 12 };
 */
 export const LEVEL = {
 	easy: { lives: 5, speed: 120, grows: 1.06, wide: 46, less: 0.98, firm: 0, trunks: 0, gifts: 0.24, irons: 0.05 },
-	medium: { lives: 3, speed: 155, grows: 1.09, wide: 38, less: 0.97, firm: 0.06, trunks: 2, gifts: 0.2, irons: 0.15 },
+	medium: { lives: 3, speed: 145, grows: 1.08, wide: 40, less: 0.97, firm: 0.06, trunks: 2, gifts: 0.2, irons: 0.15 },
 	hard: { lives: 3, speed: 205, grows: 1.1, wide: 34, less: 0.96, firm: 0.18, trunks: 3, gifts: 0.17, irons: 0.25 },
 	impossible: { lives: 1, speed: 270, grows: 1.08, wide: 26, less: 0.96, firm: 0.4, trunks: 4, gifts: 0.08, irons: 0.6 },
 };
