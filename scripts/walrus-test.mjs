@@ -1,7 +1,7 @@
 // Checks Hot Water: bathrooms, pipes, the water, how far a bot gets on every level, and what helps.
 // Run: node scripts/walrus-test.mjs
 import assert from 'node:assert/strict';
-import { beside, COLS, connected, CROSS, exit, fits, free, front, heat, inRoom, lay, LEVEL, newRun, noPipes, open, press, reach, ROWS, update, way } from '../src/scripts/roll/impatient-walrus-rules.js';
+import { beside, check, COLS, connected, CROSS, exit, fits, free, front, heat, inRoom, lay, LEVEL, newRun, noPipes, open, press, reach, ROWS, update, way } from '../src/scripts/roll/impatient-walrus-rules.js';
 import { NO_HELP } from '../src/scripts/roll/retro-rules.js';
 
 const seeded = (a) => () => {
@@ -98,6 +98,18 @@ const line = (s, n) => {
 	// Shut off by crates.
 	for (const i of [COLS + 6, COLS + 8, 7, 2 * COLS + 7]) s.tiles[i].is = 'box';
 	assert.ok(way(s, front(s).i, front(s).used) === null && !fits(s, front(s), 10));
+}
+{
+	// Why a pipe doesn't fit.
+	const s = quiet();
+	line(s, 1);
+	const say = (kind) => check(s, front(s), kind);
+	assert.deepEqual([10, 5, 9].map(say), ['yes', 'side', 'yes']);
+	s.tiles[2].is = 'box';
+	assert.equal(say(9), 'box');
+	put(s, 1, 1, 9);
+	assert.equal(check(s, front(s), 5), 'wall');
+	assert.ok(['easy', 'medium'].every((l) => Array.from({ length: 60 }, (_, i) => newRun(l, { rand: seeded(i) })).every((r) => r.queue.every((q) => q.kind !== CROSS))), 'no bridges yet');
 }
 
 /** Goes on where the line ends; what doesn't fit goes somewhere out of the way. */

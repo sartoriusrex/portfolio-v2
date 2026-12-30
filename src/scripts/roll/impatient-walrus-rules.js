@@ -26,13 +26,14 @@ const BACK = 4; // pipes the water is burped back
 	The levels. sec: seconds the water needs per pipe, times `quick` for every later bathroom, without
 	an end; wait: before it starts, times `less`; far: tiles from the boiler to the tub, one more in
 	every bathroom, up to 11; boxes: tiles where nothing goes, one more every other bathroom; way:
-	until which bathroom a dotted line shows a way to the tub.
+	until which bathroom a dotted line shows a way to the tub; cross: there are bridges, two pipes
+	that cross and don't mix.
 */
 export const LEVEL = {
-	easy: { lives: 5, sec: 11, quick: 0.95, wait: 45, less: 0.96, far: 4, boxes: 0, way: 999 },
-	medium: { lives: 3, sec: 10, quick: 0.91, wait: 45, less: 0.94, far: 4, boxes: 1, way: 3 },
-	hard: { lives: 3, sec: 3, quick: 0.88, wait: 14, less: 0.92, far: 8, boxes: 6, way: 0 },
-	impossible: { lives: 1, sec: 1, quick: 0.8, wait: 5, less: 0.9, far: 10, boxes: 10, way: 0 },
+	easy: { lives: 5, sec: 11, quick: 0.95, wait: 45, less: 0.96, far: 4, boxes: 0, way: 999, cross: false },
+	medium: { lives: 3, sec: 10, quick: 0.91, wait: 45, less: 0.94, far: 4, boxes: 1, way: 3, cross: false },
+	hard: { lives: 3, sec: 3, quick: 0.88, wait: 14, less: 0.92, far: 8, boxes: 6, way: 0, cross: true },
+	impossible: { lives: 1, sec: 1, quick: 0.8, wait: 5, less: 0.9, far: 10, boxes: 10, way: 0, cross: true },
 };
 export const WIN_ROOM = 3; // finishing this bathroom on hard wins
 
@@ -126,7 +127,7 @@ function newRoom(s, extra = 0) {
 /** From a bag with two of everything, so that nothing is missing for long. */
 function draw(s) {
 	if (!s.bag.length) {
-		s.bag = [...PIPES, ...PIPES];
+		s.bag = [...PIPES, ...PIPES].filter((kind) => kind !== CROSS || LEVEL[s.level].cross);
 		for (let i = s.bag.length - 1; i > 0; i--) {
 			const j = Math.floor(s.rand() * (i + 1));
 			[s.bag[i], s.bag[j]] = [s.bag[j], s.bag[i]];
@@ -354,14 +355,22 @@ export function way(s, from, used = new Map()) {
 	}
 	return null;
 }
-/** Does the next pipe go on where the line ends, without shutting the tub off? */
-export function fits(s, end = front(s), kind = s.queue[0].kind) {
-	if (end.i < 0 || !free(s.tiles[end.i]) || end.used.has(end.i) || !open(kind, end.from)) return false;
+/**
+	Does the next pipe go on where the line ends? 'yes', or why not: 'stuck' (nothing goes there), 'side' (no
+	opening where the water comes from), 'wall', 'box' or 'boiler' (that's where it leads), 'end' (no way to the tub from there).
+*/
+export function check(s, end = front(s), kind = s.queue[0].kind) {
+	if (end.i < 0 || !free(s.tiles[end.i]) || end.used.has(end.i)) return 'stuck';
+	if (!open(kind, end.from)) return 'side';
 	// It may lead into pipes that are already there.
 	const tiles = s.tiles.slice();
 	tiles[end.i] = { ...tiles[end.i], is: 'pipe', kind };
 	const after = front({ ...s, tiles });
-	return connected(s, after) || way(s, after.i, after.used) !== null;
+	if (connected(s, after) || way(s, after.i, after.used)) return 'yes';
+	if (after.i < 0) return 'wall';
+	const { is } = s.tiles[after.i];
+	return is === 'box' || is === 'boiler' ? is : 'end';
 }
+export const fits = (s, end = front(s), kind = s.queue[0].kind) => check(s, end, kind) === 'yes';
 /** The line goes all the way to the tub. */
 export const connected = (s, end = front(s)) => end.i >= 0 && s.tiles[end.i].is === 'tub';

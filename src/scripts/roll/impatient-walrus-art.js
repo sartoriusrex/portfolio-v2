@@ -50,6 +50,7 @@ function arm(g, d, ink) {
 /** A pipe, C x C. kind: the sum of its open sides */
 export const drawPipe = (g, x, y, kind, gold = false) =>
 	copy(g, `pipe ${kind} ${gold}`, x, y, (c) => {
+		if (kind === 15) return drawPipe(c, 0, 0, 10, gold), drawBridge(c, 0, 0, gold);
 		const ink = gold ? GOLD : COPPER;
 		const ways = [0, 1, 2, 3].filter((d) => kind & (1 << d));
 		for (const d of ways) arm(c, d, ink);
@@ -141,3 +142,22 @@ export function drawPuddle(g, x, y, k, color) {
 /** A wrench, 9 x 9. */
 export const drawWrench = (g, x, y) => pixels(g, ['.ss...ss.', 'ss.....ss', 'ss.....ss', 'sss...sss', '.sssssss.', '...sss...', '...sdd...', '...sdd...', '...sss...'], { s: '#d8e0ee', d: '#e04a4a' }, x, y);
 export const drawDrop = (g, x, y, color) => pixels(g, ['..c..', '..c..', '.ccc.', '.cwc.', 'cwccc', 'ccccc', '.ccc.'], { c: color, w: '#ffffff' }, x, y);
+/** An arrow across one side of the tile at (x, y), into it or out of it. */
+export function drawArrow(g, x, y, side, into, color) {
+	g.save();
+	g.translate(x + M, y + M);
+	// Drawn at the upper side, pointing up; turned from there.
+	g.rotate((side * Math.PI) / 2);
+	g.translate(0, -M + 1);
+	if (into) g.scale(1, -1);
+	for (const [ink, more] of [['#0c141c', 1], [color, 0]]) {
+		g.fillStyle = ink;
+		for (let i = 0; i < 5; i++) g.fillRect(-i - 0.5 - more, i - 3 - more, 2 * i + 1 + 2 * more, 1 + 2 * more);
+	}
+	g.restore();
+}
+/** Two pipes that cross: the one from top to bottom, on its way over the other one, and its shadow. */
+export function drawBridge(g, x, y, gold = false) {
+	box(g, 'rgb(8 14 20 / 0.75)', x + M - 10, y + M - 7, 20, 14);
+	drawPipe(g, x, y, 5, gold);
+}

@@ -2,8 +2,8 @@ import { drawPaddle } from './golden-paddle.js';
 import { drawSlowBadge } from './slow-mark.js';
 import { retroGame, tone, tune } from './retro-game.js';
 import { drawNumber } from './moonlit-larder-art.js';
-import { COLS, connected, fits, front, free, goOn, heat, inRoom, lay, newRun, noPipes, press, ROWS, SHOWN, update, way, WIN_ROOM } from './impatient-walrus-rules.js';
-import { C, drawBoiler, drawCrate, drawDrop, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
+import { check, COLS, connected, CROSS, exit, front, free, goOn, heat, inRoom, lay, newRun, noPipes, press, ROWS, SHOWN, update, way, WIN_ROOM } from './impatient-walrus-rules.js';
+import { C, drawBoiler, drawCrate, drawArrow, drawBridge, drawDrop, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
 
 /*
 	Hot Water: a walrus sits in a cold bathtub, and somebody has to lay the pipes. The water has
@@ -75,15 +75,24 @@ function tell(event, x, s) {
 	if (event === 'life') return 'An extra life!';
 }
 
+/** Does the next pipe fit, and if not, why? */
+const ADVICE = {
+	yes: 'It fits! Put it on the green square.',
+	side: 'No opening at the arrow. Put it elsewhere.',
+	wall: 'Leads into the wall. Put it elsewhere.',
+	box: 'Leads into a crate. Put it elsewhere.',
+	boiler: 'Leads to the boiler. Put it elsewhere.',
+	end: 'Leads to a dead end. Put it elsewhere.',
+	stuck: 'Dead end! Swap one of the dry pipes.',
+};
 /** What to do now, in a few words. */
-function advice(s, end, good) {
+function advice(s, end, why) {
 	if (s.phase === 'done') return 'Hot water! The walrus is happy.';
 	if (s.phase === 'hit') return 'It leaked before it got to the tub.';
 	if (connected(s, end)) return 'Connected! Here comes the water.';
 	if (s.k >= 1) return 'The water is waiting for a pipe!';
 	if (end.i < 0 || !way(s, end.i, end.used)) return 'Dead end! Swap one of the dry pipes.';
-	if (!good) return 'Doesn’t fit there. Put it anywhere else.';
-	return s.laid < 3 ? 'It fits! Put it on the green square.' : 'It fits! On to the walrus.';
+	return ADVICE[why];
 }
 
 /** @param {CanvasRenderingContext2D} g */
@@ -93,7 +102,8 @@ function draw(g, s, { running, time, still, slow }) {
 	const hue = (/** @type {number} */ n) => waterColor(n / 14);
 	const now = heat(s);
 	const end = front(s);
-	const good = fits(s, end);
+	const why = check(s, end);
+	const good = why === 'yes';
 	g.fillStyle = '#0c141c';
 	g.fillRect(0, 0, W, H);
 
@@ -106,12 +116,17 @@ function draw(g, s, { running, time, still, slow }) {
 		else if (t.is === 'box') drawCrate(g, x, y);
 		else if (t.is === 'boiler') drawBoiler(g, x, y, t.kind, still ? 0 : Math.floor(time * 5) % 2);
 	});
-	s.flow.forEach((f, n) => {
+	// Where two pipes cross, the one from side to side goes below, the other one is a bridge over it.
+	const below = (/** @type {{ i: number, from: number }} */ f) => s.tiles[f.i].kind === CROSS && f.from % 2 === 1;
+	const water = (/** @type {typeof s.flow[number]} */ f, /** @type {number} */ n) => {
 		const [x, y] = xy(f.i);
 		const last = n === s.flow.length - 1;
 		if (n) drawWater(g, x, y, f.from, f.to, last ? s.k : 1, hue(n));
 		else if (s.dry <= 0) drawWater(g, x, y, -1, f.to, last ? s.k : 1, hue(0));
-	});
+	};
+	s.flow.forEach((f, n) => below(f) && water(f, n));
+	s.tiles.forEach((t, i) => t.is === 'pipe' && t.kind === CROSS && drawBridge(g, ...xy(i), t.gold));
+	s.flow.forEach((f, n) => !below(f) && water(f, n));
 	// The tub is on top: the walrus is taller than a tile.
 	const tub = s.tiles.findIndex((t) => t.is === 'tub');
 	const [tx, ty] = xy(tub);
@@ -164,6 +179,15 @@ function draw(g, s, { running, time, still, slow }) {
 			g.lineWidth = 2;
 			g.strokeStyle = `rgb(${color})`;
 			if (end.i !== s.at) g.strokeRect(a + 2, b + 2, C - 5, C - 5);
+			// Where the water comes in, and where this pipe would send it.
+			const { kind } = s.queue[0];
+			if (end.i !== s.at && why !== 'side') {
+				g.globalAlpha = 0.55;
+				drawPipe(g, a, b, kind, s.queue[0].gold);
+				g.globalAlpha = 1;
+			}
+			drawArrow(g, a, b, end.from, true, why === 'side' ? '#ff8a7a' : '#ffffff');
+			if (why !== 'side') drawArrow(g, a, b, exit(kind, end.from), false, good ? '#8dff9a' : '#ff8a7a');
 		}
 	}
 	g.restore();
@@ -188,7 +212,7 @@ function draw(g, s, { running, time, still, slow }) {
 	g.textAlign = 'center';
 	g.textBaseline = 'middle';
 	g.fillStyle = s.phase !== 'done' && !good && !connected(s, end) ? '#ffb0a0' : '#c8f0b0';
-	if (running) g.fillText(advice(s, end, good), W / 2, FLOOR + 7);
+	if (running) g.fillText(advice(s, end, why), W / 2, FLOOR + 7);
 
 	// The bar: when the water comes.
 	if (running && s.phase === 'play' && s.dry <= 0 && s.plug <= 0 && s.magic <= 0 && !connected(s, end)) {
