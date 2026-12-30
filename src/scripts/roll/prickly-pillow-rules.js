@@ -30,7 +30,7 @@ const LASTS = { tea: 12, honey: 14, iron: 12 };
 */
 export const LEVEL = {
 	easy: { lives: 5, speed: 120, grows: 1.06, hurry: [7, 0.04, 0.3], late: 60, wide: 46, less: 0.98, firm: 0, trunks: 0, gifts: 0.24, irons: 0.05 },
-	medium: { lives: 3, speed: 145, grows: 1.07, hurry: [7, 0.04, 0.35], late: 60, wide: 40, less: 0.97, firm: 0.06, trunks: 2, gifts: 0.2, irons: 0.15 },
+	medium: { lives: 3, speed: 145, grows: 1.07, hurry: [6, 0.04, 0.35], late: 55, wide: 40, less: 0.97, firm: 0.06, trunks: 2, gifts: 0.2, irons: 0.15 },
 	hard: { lives: 3, speed: 205, grows: 1.1, hurry: [4, 0.05, 0.5], late: 45, wide: 34, less: 0.96, firm: 0.18, trunks: 3, gifts: 0.17, irons: 0.25 },
 	impossible: { lives: 1, speed: 270, grows: 1.08, hurry: [4, 0.05, 0.5], late: 45, wide: 26, less: 0.96, firm: 0.4, trunks: 4, gifts: 0.08, irons: 0.6 },
 };
