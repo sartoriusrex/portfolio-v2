@@ -25,23 +25,22 @@ const BACK = 4; // pipes the water is burped back
 /*
 	The levels. sec: seconds the water needs per pipe, times `quick` for every later bathroom, without
 	an end; wait: before it starts, times `less`; far: tiles from the boiler to the tub, one more in
-	every bathroom, up to 11; boxes: tiles where nothing goes, one more every other bathroom; way:
-	until which bathroom a dotted line shows a way to the tub; cross: there are bridges, two pipes
-	that cross and don't mix.
+	every bathroom, up to 11; boxes: tiles where nothing goes, one more every other bathroom; cross:
+	there are bridges, two pipes that cross and don't mix.
 */
 export const LEVEL = {
-	easy: { lives: 5, sec: 11, quick: 0.95, wait: 45, less: 0.96, far: 4, boxes: 0, way: 999, cross: false },
-	medium: { lives: 3, sec: 10, quick: 0.91, wait: 45, less: 0.94, far: 4, boxes: 1, way: 3, cross: false },
-	hard: { lives: 3, sec: 3, quick: 0.88, wait: 14, less: 0.92, far: 8, boxes: 6, way: 0, cross: true },
-	impossible: { lives: 1, sec: 1, quick: 0.8, wait: 5, less: 0.9, far: 10, boxes: 10, way: 0, cross: true },
+	easy: { lives: 5, sec: 11, quick: 0.95, wait: 45, less: 0.96, far: 4, boxes: 0, cross: false },
+	medium: { lives: 3, sec: 10, quick: 0.91, wait: 45, less: 0.94, far: 4, boxes: 1, cross: false },
+	hard: { lives: 3, sec: 3, quick: 0.88, wait: 14, less: 0.92, far: 8, boxes: 6, cross: true },
+	impossible: { lives: 1, sec: 1, quick: 0.8, wait: 5, less: 0.9, far: 10, boxes: 10, cross: true },
 };
 export const WIN_ROOM = 3; // finishing this bathroom on hard wins
 
 /** The level as it is in bathroom n. */
 export function inRoom(level, n) {
-	const { sec, quick, wait, less, far, boxes, way } = LEVEL[level];
+	const { sec, quick, wait, less, far, boxes } = LEVEL[level];
 	const k = n - 1;
-	return { sec: sec * quick ** k, wait: Math.max(3, wait * less ** k), far: Math.min(11, far + k), boxes: Math.min(14, boxes + Math.floor(k / 2)), way: n <= way };
+	return { sec: sec * quick ** k, wait: Math.max(3, wait * less ** k), far: Math.min(11, far + k), boxes: Math.min(14, boxes + Math.floor(k / 2)) };
 }
 
 /** The tile next to i, or -1 outside. */

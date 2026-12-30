@@ -2,7 +2,7 @@ import { drawPaddle } from './golden-paddle.js';
 import { drawSlowBadge } from './slow-mark.js';
 import { retroGame, tone, tune } from './retro-game.js';
 import { drawNumber } from './moonlit-larder-art.js';
-import { check, COLS, connected, CROSS, exit, front, free, goOn, heat, inRoom, lay, newRun, noPipes, press, ROWS, SHOWN, update, way, WIN_ROOM } from './impatient-walrus-rules.js';
+import { check, COLS, connected, CROSS, exit, front, free, goOn, heat, lay, newRun, noPipes, press, ROWS, SHOWN, update, way, WIN_ROOM } from './impatient-walrus-rules.js';
 import { C, drawBoiler, drawCrate, drawArrow, drawBridge, drawDrop, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
 
 /*
@@ -161,15 +161,6 @@ function draw(g, s, { running, time, still, slow }) {
 		g.strokeStyle = ok ? '#fff27a' : '#ff6a5a';
 		g.strokeRect(x, y, C - 1, C - 1);
 		if (s.wrench > 0) drawWrench(g, x + 8, y + 8 + (still ? 0 : Math.round(Math.sin(time * 24))));
-		// A way to the tub: dots, from the end of the line.
-		const list = inRoom(s.level, s.n).way && !connected(s, end) && way(s, end.i, end.used);
-		if (list) {
-			g.fillStyle = '#ffe28a';
-			for (let n = 0; n < list.length - 1; n++) {
-				const [[a, b], [c, d]] = [xy(list[n]), xy(list[n + 1])];
-				for (let k = n ? 0 : 0.5; k < 1; k += 0.25) if (n < list.length - 2 || k < 0.5) g.fillRect(Math.round(a + (c - a) * k) + C / 2 - 1, Math.round(b + (d - b) * k) + C / 2 - 1, 2, 2);
-			}
-		}
 		// Where the line goes on: green if the next pipe fits, red if not.
 		if (end.i >= 0 && free(s.tiles[end.i]) && !end.used.has(end.i)) {
 			const [a, b] = xy(end.i);
