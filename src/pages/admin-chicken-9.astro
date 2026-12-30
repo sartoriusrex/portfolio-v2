@@ -559,6 +559,7 @@ function pageOf(id: string): { title: string; href: string } {
 
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
+	'Loading (issue #116, limits and measurements in readme.md): on a slow phone something shows within 1.8 s, and a click is answered within 0.2 s. "Loading…" comes up only if something takes longer than that: a button pressed before the scripts are there (src/components/Early.astro, it is pressed again by itself), a cheat, the terminal, the adventure, the bus, the gas, the next room of the labyrinth (src/scripts/loading.js). If it fails, a message says so and it can be tried again.',
 	`The seven dragon balls (src/lib/balls.js, src/scripts/secrets/ball.js): ${BALLS.map((b) => `${b.n} = ${b.title} (${b.where})`).join(' ')} Click one: blue flames, then it is in the inventory (localStorage "secrets.inventory") and gone from its page. The first one found says "His power level...!".`,
 	'The dragon (src/scripts/secrets/scenes/dragon.js): comes with the seventh ball. The screen fades, he appears, and 3 s later he asks: "Choose your prize, mortal". Esc sends him away without a wish; he is back on the next page until there is one. After the wish the balls scatter and are gone until "Reset my progress" (localStorage "secrets.wish" = {kind: safe | paddle | riches, paid}). /?dragon (on any main or Roll page) brings him right away and forgets an earlier wish; so does the button under Admin controls.',
 	'Wish 1, invincibility for 1 day: the shield (src/lib/shield.js) for 24 hours, in all games except on impossible. It is also the only shield that works in the adventure: no blow can finish you there (at least 1 health stays; the librarian still wins), and against the last dragon it saves you once and breaks.',
@@ -916,6 +917,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				<li><a href="/admin-chicken-9-story.html">The adventure: every scene and choice</a> (own page)</li>
 				<li><a href="/admin-chicken-9-tools.html">The adventure: test tools</a> (own page)</li>
 				<li><a href="/admin-chicken-9-knot.html">The Digital Knot: the map, every object and secret</a> (own page)</li>
+				<li><a href="/admin-chicken-9-references.html">Every reference: movies, games, songs and so on, with the quotes</a> (own page)</li>
 				</ol>
 			</nav>
 			<a class="to-top" href="#toc-h">↑ Contents</a>

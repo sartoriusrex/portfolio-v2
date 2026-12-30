@@ -1,6 +1,7 @@
 ---
 // The exit of The Digital Knot (issue #74): every code, secret and way through. Only for
 // visitors who got out (localStorage "knot.out"), or with ?peek from the admin page.
+import Early from '../components/Early.astro';
 import Keep from '../components/Keep.astro';
 import CheatCode from '../components/CheatCode.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
@@ -32,6 +33,7 @@ const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 <html lang="en">
 	<head>
 		<Keep />
+		<Early />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<meta name="robots" content="noindex, nofollow" />

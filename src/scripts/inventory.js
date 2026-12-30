@@ -5,6 +5,7 @@ import { gold, goldText, storeOpen } from '../lib/purse.js';
 import { POLICIES, ZURICH } from '../lib/insurance.js';
 import { cans, glassesYear, lightSparkler, policies, setWalkOff, sodaById, walkOff } from '../lib/shop.js';
 import { d20Svg } from './secrets/smart-roll.js';
+import { loading } from './loading.js';
 import { gotLost } from './secrets/fx.js';
 import { bagSvg, goodSvg } from './shop/goods-art.js';
 
@@ -52,7 +53,7 @@ for (const id of inventory()) {
 			const line = Object.assign(document.createElement('span'), { textContent: '(it’s burning)', tabIndex: -1 });
 			b.replaceWith(line);
 			line.focus();
-			import('./secrets/sparkler.js').then(({ sparkler }) => sparkler(), gotLost);
+			loading(import('./secrets/sparkler.js')).then(({ sparkler }) => sparkler(), gotLost);
 		});
 		what.append(' ', b);
 	}

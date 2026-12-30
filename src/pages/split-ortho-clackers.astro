@@ -26,7 +26,7 @@ const PAD = 16;
 const HALF_W = 6 * PITCH + 2 * PAD - (PITCH - KEY);
 const HALF_H = 5 * PITCH + 2 * PAD - (PITCH - KEY);
 // Two layouts: side by side (wide screens) and stacked (phones, so the keys
-// stay big enough to tap). The script swaps between them.
+// stay big enough to tap). The script below the drawing swaps between them.
 type Spot = { x: number; y: number; angle: number };
 const WIDE = { viewBox: '0 -20 1000 520', left: { x: 36, y: 96, angle: 9 }, right: { x: 1000 - 36 - HALF_W, y: 96, angle: -9 } };
 const NARROW = { viewBox: '0 -20 420 800', left: { x: 35, y: 50, angle: 3 }, right: { x: 35, y: 440, angle: -3 } };
@@ -132,6 +132,23 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 						))
 					}
 				</svg>
+				{/* Stacked on narrow screens. Right here, so nothing moves when the big script arrives. */}
+				<script is:inline>
+					(function () {
+						var board = document.querySelector('.board');
+						var layouts = JSON.parse(board.dataset.layouts);
+						var narrow = matchMedia('(max-width: 600px)');
+						function apply() {
+							var l = narrow.matches ? layouts.narrow : layouts.wide;
+							board.setAttribute('viewBox', l.viewBox);
+							board.querySelectorAll('.half').forEach(function (g) { g.setAttribute('transform', g.dataset.half === 'left' ? l.left : l.right); });
+							board.querySelectorAll('[data-part]').forEach(function (p) { p.setAttribute('d', p.dataset.part === 'usb' ? l.usb : l.trrs); });
+							board.classList.toggle('stacked', narrow.matches);
+						}
+						apply();
+						narrow.addEventListener('change', apply);
+					})();
+				</script>
 			</div>
 			<figcaption>
 				<strong>Keebio Nyquist</strong>, a split ortholinear keyboard.
@@ -198,6 +215,16 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		max-width: 460px;
 		margin: 0 auto;
 		transform: rotateX(12deg);
+	}
+
+	/* The same size already before the script has stacked it (part of the page may show first). */
+	@media (max-width: 600px) {
+		.board {
+			max-width: 460px;
+			margin: 0 auto;
+			aspect-ratio: 420 / 800;
+			transform: rotateX(12deg);
+		}
 	}
 
 	.case-side {
@@ -505,25 +532,12 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	import { carries, pickUp, useUp } from '../lib/inventory.js';
 	import { wavingFlag } from '../scripts/secrets/flags.js';
 	import { gotLost, motionOff, screenTaken, toast } from '../scripts/secrets/fx.js';
+	import { loading } from '../scripts/loading.js';
 
 	const board = document.querySelector<SVGSVGElement>('.board');
 	const status = document.getElementById('last-key');
 
 	if (board && status) {
-		// Swap to the stacked layout on narrow screens.
-		const layouts = JSON.parse(board.dataset.layouts || '{}');
-		const narrow = window.matchMedia('(max-width: 600px)');
-		const applyLayout = () => {
-			const l = narrow.matches ? layouts.narrow : layouts.wide;
-			if (!l) return;
-			board.setAttribute('viewBox', l.viewBox);
-			board.querySelectorAll<SVGGElement>('.half').forEach((g) => g.setAttribute('transform', g.dataset.half === 'left' ? l.left : l.right));
-			board.querySelectorAll<SVGPathElement>('[data-part]').forEach((p) => p.setAttribute('d', p.dataset.part === 'usb' ? l.usb : l.trrs));
-			board.classList.toggle('stacked', narrow.matches);
-		};
-		applyLayout();
-		narrow.addEventListener('change', applyLayout);
-
 		const keys = Array.from(board.querySelectorAll<SVGGElement>('.key'));
 		const timers = new WeakMap<Element, number>();
 
@@ -574,7 +588,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 		const gas = async () => {
 			before = '';
 			try {
-				if ((await scene()).vx({ onEnd: () => layNeedle() })) noteSecret('clackers-vx', { zeusAfter: 10_000 });
+				if ((await loading(scene())).vx({ onEnd: () => layNeedle() })) noteSecret('clackers-vx', { zeusAfter: 10_000 });
 			} catch (error) {
 				gotLost(error);
 			}

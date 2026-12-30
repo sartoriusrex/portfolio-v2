@@ -39,6 +39,7 @@ const consoleNote = {
 	about,
 	links: `Home: / . Roll again: /roll.html . (${die}; the home link hides in the middle of the bottom edge. Press Tab to find them.)`,
 };
+import Early from '../components/Early.astro';
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
 ---
@@ -47,6 +48,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 <html lang="en">
 	<head>
 		<Keep />
+		<Early />
 		<AudioUnlock />
 		<meta charset="UTF-8" />
 		<meta http-equiv="Content-Security-Policy" content={policy} />

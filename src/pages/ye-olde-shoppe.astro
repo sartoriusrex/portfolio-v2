@@ -2,6 +2,7 @@
 // Ye Olde Shoppe (issue #95): a bear sells sodas and other things for the gold that the games
 // pay. What it sells: src/lib/shop.js. The gold: src/lib/purse.js. The page: src/scripts/shop/.
 // The ways in show themselves with the first gold: the roll screen and the inventory.
+import Early from '../components/Early.astro';
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
 import CornerDie from '../components/CornerDie.astro';
@@ -15,6 +16,7 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 <html lang="en">
 	<head>
 		<Keep />
+		<Early />
 		<AudioUnlock />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -46,6 +48,14 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			<div id="closed" hidden>
 				<p>You don’t have any gold, and you’ve never had any, so there’s nothing to do here yet. Games pay. Go <a href="/roll.html">roll</a> yourself one.</p>
 			</div>
+			{/* Right away, not when the script arrives (it checks again). */}
+			<script is:inline>
+				(function () {
+					var p = null;
+					try { p = JSON.parse(localStorage.getItem('secrets.purse')); } catch (e) {}
+					document.getElementById('closed').hidden = Boolean(p && p.ever);
+				})();
+			</script>
 
 			<div id="open" hidden>
 				<p class="purse"><span id="purse-icon"></span> <span>Your purse: <b id="gold">0</b> gold</span></p>

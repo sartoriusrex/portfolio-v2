@@ -1,0 +1,36 @@
+---
+// A page shows before its scripts have arrived (on a slow phone up to 2 s later). A button that is
+// pressed in the meantime would do nothing. This remembers the last one, says "Loading…" after
+// 0.2 s, and presses it again as soon as the scripts are there. Links work without it.
+// Inline in <head>, so it is there from the start. Later clicks: scripts/loading.js.
+---
+
+<script is:inline>
+	(function () {
+		var pressed = null, at = 0, timer = 0, note = null;
+		function remember(e) {
+			var b = e.target.closest && e.target.closest('button');
+			// Those that work on their own (inline scripts) say so.
+			if (!b || b.disabled || b.closest('[data-early]')) return;
+			pressed = b;
+			at = Date.now();
+			if (timer) return;
+			// There from the start, or screen readers miss the words.
+			note = document.createElement('p');
+			note.setAttribute('role', 'status');
+			document.body.append(note);
+			timer = setTimeout(function () {
+				note.textContent = 'Loading…';
+				note.style.cssText = 'position:fixed;z-index:2147483000;left:50%;bottom:22%;transform:translateX(-50%);margin:0;padding:8px 16px;border:2px solid #08f7fe;border-radius:4px;background:#05050c;color:#fefefe;font:700 18px/1.4 monospace;pointer-events:none';
+			}, 200);
+		}
+		addEventListener('click', remember, true);
+		// All of a page's scripts have run by then.
+		addEventListener('DOMContentLoaded', function () {
+			removeEventListener('click', remember, true);
+			clearTimeout(timer);
+			if (note) note.remove();
+			if (pressed && pressed.isConnected && Date.now() - at < 10000) pressed.click();
+		});
+	})();
+</script>

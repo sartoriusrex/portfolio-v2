@@ -192,6 +192,7 @@ import Roll from '../layouts/Roll.astro';
 </style>
 
 <script>
+	import { loading } from '../scripts/loading.js';
 	import { goatComes, summonGoat } from '../scripts/roll/goat.js';
 	import { summonZeus } from '../scripts/secrets/zeus.js';
 	import { sayCheat } from '../scripts/secrets/cheats.js';
@@ -618,10 +619,14 @@ import Roll from '../layouts/Roll.astro';
 			input.focus();
 		};
 		try {
-			const { openAdventure } = await import('../scripts/adventure/screen.js');
+			const { openAdventure } = await loading(import('../scripts/adventure/screen.js'), () => {
+				const words = print('Loading...', 'reply dim');
+				scrollToBottom();
+				return () => words.remove();
+			});
 			openAdventure({ onClose: back });
 		} catch {
-			print('The road is closed (it did not load). Try again later.', 'reply error');
+			print('The road is closed (it did not load). Type 5 to try again.', 'reply error');
 			back();
 		}
 	}

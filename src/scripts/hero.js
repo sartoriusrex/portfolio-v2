@@ -9,6 +9,7 @@ import { dropToken } from './knot/token-drop.js';
 import { hasD20 } from '../lib/d20.js';
 import { useUp } from '../lib/inventory.js';
 import { gotLost, tone } from './secrets/fx.js';
+import { loading } from './loading.js';
 
 dropToken(); // the golden token
 
@@ -260,7 +261,7 @@ function addScore(points) {
 	hiEl.textContent = scoreEl.textContent;
 	if (won || !played) return;
 	won = true;
-	import('./secrets/scenes/golden-d20.js').then(
+	loading(import('./secrets/scenes/golden-d20.js')).then(
 		({ goldenD20 }) => goldenD20(canvas),
 		(error) => {
 			won = false; // the next points try again

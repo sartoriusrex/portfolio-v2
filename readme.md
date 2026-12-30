@@ -26,10 +26,11 @@ code wins. When you notice a mismatch, fix this file in the same commit.
 10. [References and homages](#references-and-homages)
 11. [The admin page](#the-admin-page)
 12. [Accessibility, motion, mobile and sound](#accessibility-motion-mobile-and-sound)
-13. [Testing](#testing)
-14. [Copy and content conventions](#copy-and-content-conventions)
-15. [When you change X, also update Y](#when-you-change-x-also-update-y)
-16. [Change log](#change-log)
+13. [Loading](#loading-116)
+14. [Testing](#testing)
+15. [Copy and content conventions](#copy-and-content-conventions)
+16. [When you change X, also update Y](#when-you-change-x-also-update-y)
+17. [Change log](#change-log)
 
 ## Stack and commands
 
@@ -43,6 +44,7 @@ code wins. When you notice a mismatch, fix this file in the same commit.
     keep working, and every internal link uses the `.html` form.
   - `compressHTML: false`. Compression ate the space before inline tags
     ("in my <span>…" became "mycyber").
+  - `inlineStylesheets: 'always'` and `scripts/preload-modules.mjs`: see [Loading](#loading-116).
   - The Vite watcher ignores `.claude/` (agent worktrees live there).
 - Node: `.nvmrc` says **24**. Netlify reads it.
 
@@ -55,6 +57,7 @@ npm run check     # astro check: type-checks .astro files and JSDoc'd JS
 npm run check:knot  # proves that the labyrinth can be solved
 npm run check:games # a bot plays the retro games: mazes, rules, and how far it gets on every level
 npm run check:cheats # the names in cheats.js match the effects in cheat-effects.js
+npm run check:references # the list of references: every row complete, every page exists
 npm run check:olympus # what Deus Mode wants: nothing found, progress from before, already unlocked
 ```
 
@@ -770,44 +773,11 @@ No copied sprites, logos, screenshots or audio, and no "IP redesigns" (recreatin
 someone's character as a near-copy). Names of fighters, the clown, Clipford etc. are
 our own.
 
-| Reference | Where |
-|-----------|-------|
-| Konami code / Street Fighter (hadouken) | arrow-key cheat |
-| Teenage Mutant Ninja Turtles (the NES game's extra-lives code) | arrow-key cheat |
-| The Legend of Zelda (the way through the Lost Woods) | arrow-key cheat |
-| Doom (`iddqd`, `idclip`, `iddt`) | rain of fire, Clipford toggle, the Roll dungeon map |
-| StarCraft (`thereisnocowlevel`, `showmethemoney`, `blacksheepwall`, `poweroverwhelming`) | cheats |
-| Warcraft III (`whosyourdaddy`) | Deus cheat |
-| The Sims (`motherlode`, "Simoleons") | coins |
-| Colossal Cave Adventure (`xyzzy`, PLUGH) | cheat, terminal |
-| GTA San Andreas (`hesoyam`) | cheat, Raptor hint |
-| Age of Empires (`howdoyouturnthison`) | hot-rod cheat |
-| Mortal Kombat (`abacabb`, FATALITY) | finishing moves |
-| Dragon Ball Z (Kaio-ken, King Kai, the seven balls, the dragon and his wishes, "over 9000") | `kaioken` + `dragon-balls` |
-| Saw ("I want to play a game") | `iwanttoplayagame` + the Contact tape deck |
-| The Matrix (white rabbit, bullet time, "I can dodge bullets") | `bullettime` + its hints, terminal mode (digital rain, the black cat) |
-| Dungeon Crawler Carl ("Crawler", Donut, Mongo, `glurpglurp`) | home console, the outrage page, cheat |
-| Microsoft Clippy | Clipford |
-| DOS, Windows 9x | the terminal, the virus prank, Pixel Smudge |
-| Jurassic Park ("Clever girl.") | velociraptors, terminal `RAPTOR` |
-| The Lord of the Rings (Strider) | pixel ranger page |
-| SkiFree | Goat Slalom (the chaser) |
-| Pong, Galaga-style shooters, Snake, Klondike, Hearts | the games |
-| Pac-Man (dots, a chase, tables turned) | Midnight Crumbs: our own mouse, cats and mazes |
-| Asteroids (what you hit falls apart) | Dust Bunnies: our own vacuum cleaner, fluff and sock |
-| Duck Hunt (aim at what flutters) | Moth Season: our own moths, slippers and Grandma |
-| Gorillas (angle, power, wind) | Cheese Feud: our own raccoons, cheese and old town |
-| Minesweeper (numbers, marks) | Sleeping Cats: our own cushions, cats and fish, and rooms without guessing |
-| Bomberman (bombs in a cross, soft blocks, a hidden way out) | Rotten Eggs: our own hen, foes, farmyard and eggs |
-| Frogger (a road, a river, five places to go) | Hop to It: our own kangaroo, mail, traffic and hippos |
-| Dig Dug (digging, foes who come through the earth, things that fall on them) | Dirt Cheap: our own mole, garden, pests, soap bubbles and potatoes |
-| Breakout (a ball, a paddle, a wall) | Pillow Fort: our own hedgehog, trampoline, pillows and cat |
-| Blowing on cartridges | the gray box |
-| DVD screensaver | Cat saver |
-| Rickroll | Exclusive footage |
-| Speed (the bus that must stay above 50) | the bomb on the 2003 links page |
-| The Rock (VX gas, green glass beads, the needle) | Nyquist page |
-| D&D (d20, natural 20, Critical Hit) | the Roll system |
+Every one of them (what, where, when it shows, the quote) is in `src/lib/references.js`, one row per
+place. The admin page shows them with a search box and filters: `admin-chicken-9-references.html`. Nothing else
+may load that file: it is big and gives everything away. The labyrinth's movies come from
+`src/lib/knot/scenes.js`. A row with `ask` is a guess that Dennis has to confirm. After a change:
+`npm run check:references`.
 
 ## The admin page
 
@@ -887,6 +857,10 @@ every fight that companions join (`giver()` in `combat.js`), and `tune()` doesn'
 fall, `escape()` ends the fight as if they had run, with the next text from `ESCAPES`. When a boss fight begins he runs away
 for good (`HIRED.flees`, before the boss is tuned), so a new boss needs an excuse in `EXCUSES`. A scene with `art` shows a
 picture from `art.js` above its text.
+
+### The page of references
+
+`admin-chicken-9-references.html` (#121): see [References and homages](#references-and-homages).
 
 ### The adventure's admin pages
 
@@ -969,6 +943,33 @@ node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, d
   switches the audio session to "playback" only on pages that make sound (plays through
   the silent switch), and keeps a spare unlocked context for sounds started from timers
   (the Goat). The silent-switch behavior can only be checked on a real iPhone.
+
+## Loading (#116)
+
+The limits, on a slow phone (processor 4 times slower, slow 4G, empty cache):
+
+| What | At most |
+|---|---|
+| something shows | 1.8 s |
+| the biggest part shows | 2.5 s |
+| a click gets an answer | 0.2 s |
+| nothing jumps while the page loads | layout shift 0.1, better 0 |
+
+Measured on 2026-12-30, 45 pages, one run each: something shows after 0.8 s on average (1.3 s
+before) and the buttons work after 2.2 s (4.0 s before). No page is over a limit.
+
+How:
+
+- **The styles are in the page** (`inlineStylesheets: 'always'`), so nothing has to be fetched before it can show.
+- **The scripts come all at once.** `scripts/preload-modules.mjs` runs after each build and names every script a page needs. They are asked for right after the first paint, not in `<head>`: there they made the page itself slower.
+- **Text shows before its font.** `scripts/postcss-font-fallback.cjs` adds a stand-in after VT323 and Fira Mono in every font list: a font the device has, stretched to the same size, so the lines don't move. Write font lists as always.
+- **What a script fills in has its place reserved**, or is in the page from the start (piano keys, Hall of Fame). If it depends on what is stored, a small `is:inline` script next to it decides before it shows (`natural-20`, `ye-olde-shoppe`).
+- **A button pressed too early isn't lost.** `components/Early.astro` remembers the last one, says "Loading…" after 0.2 s, and presses it once the scripts are there. A button that works without them needs `data-early`.
+- **What is fetched after a click** goes through `loading()` in `scripts/loading.js`: it says "Loading…" (or what fits the page) if it takes longer than 0.2 s, reads it out, and hands on errors. Whoever calls it says that it failed and lets the visitor try again (`gotLost` in `fx.js`).
+
+After changing how a page starts, measure it: headless Chrome with `Network.emulateNetworkConditions`
+(latency 562 ms, 180 kB/s down) and `Emulation.setCPUThrottlingRate` 4, on a build served
+over HTTP/2 (`astro preview` is HTTP/1 and slower).
 
 ## Testing
 
@@ -1086,7 +1087,9 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |
 | add a localStorage key | wrap every access; progress goes through `vault` and into `KEYS` (`lib/vault.js`), only settings use `localStorage` directly; this file's storage table; admin page entry; `KEEP` in `Keep.astro` only if it must survive the 30-day wipe |
 | change Deus/Bullet Time rules | `deus.js` / `bullet-time.js` header comments; admin `SITEWIDE`/`CHEATS`/`OLYMPUS`; `deus-hud.js` texts; Zeus copy |
-| add something that moves | fetch it when it is needed (`import()` near the screen, or on the first letter), with `gotLost` (`fx.js`) if that fails; a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
+| fetch something after a click | `loading()` around the `import()` ([Loading](#loading-116)), and words for when it fails |
+| add something that moves | fetch it when it is needed (`import()` near the screen, or on the first letter), with `loading()` and `gotLost` (`fx.js`) if that fails; a motion-off version; ≤ 3 flashes/s; Esc/click exit; `claimCheat` or `holdQuiet` |
+| add a reference (movie, game, song, quote…) | a row in `src/lib/references.js`, then `npm run check:references` |
 | add something that plays sound | Web Audio via `fx.js`/`sfx.js`; files in `public/sounds/` with credit; test on iOS if timing matters |
 | add something pinned to a screen edge | safe-area insets; don't cover the corner d20 + T box, the Home link (bottom middle) or the golden d20 (bottom right) (`--roll-escape-y`) |
 | change the main pages | the admin `tree` entry; the home console lines if they mention it |

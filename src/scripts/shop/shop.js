@@ -150,6 +150,7 @@ if (!storeOpen()) {
 	$('closed').hidden = false;
 	say('Sorry, friend, I can’t let you touch anything without gold. Bear rules.');
 } else {
+	$('closed').hidden = true;
 	$('open').hidden = false;
 	$('purse-icon').innerHTML = goodSvg('purse');
 	const day = today();

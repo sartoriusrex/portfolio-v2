@@ -3,6 +3,7 @@
 // page, command, secret and cheat code, made from the same lists the site uses.
 // Visitors who have not won get a polite no. Leaves out the pages that nobody
 // should find a link to, and the Critical Hit page (that one has to be rolled).
+import Early from '../components/Early.astro';
 import Keep from '../components/Keep.astro';
 import CheatCode from '../components/CheatCode.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
@@ -48,6 +49,7 @@ const ADVENTURE = [
 <html lang="en">
 	<head>
 		<Keep />
+		<Early />
 		<AudioUnlock />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />

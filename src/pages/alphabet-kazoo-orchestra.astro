@@ -1,5 +1,8 @@
 ---
 import Roll from '../layouts/Roll.astro';
+import { KEY_MIDI, noteName, ROWS } from '../scripts/roll/alphabet-kazoo-orchestra.js';
+
+const names: Record<string, string> = Object.fromEntries(Object.entries(KEY_MIDI).map(([key, midi]) => [key, noteName(midi)]));
 ---
 
 <Roll
@@ -26,7 +29,19 @@ import Roll from '../layouts/Roll.astro';
 			</div>
 		</header>
 
-		<div id="palette" class="palette" role="group" aria-label="Piano keys laid out like a US keyboard, lowest note Z, highest 0"></div>
+		<div id="palette" class="palette" role="group" aria-label="Piano keys laid out like a US keyboard, lowest note Z, highest 0">
+			{
+				ROWS.map((row, r) => (
+					<div class={`key-row row${r + 1}`} style={`--offset:${row.offset}`}>
+						{[...row.keys].map((key) => (
+							<button type="button" class="pad" data-key={key} aria-label={`${key}: ${names[key]}`}>
+								<span class="pad-key" aria-hidden="true">{key}</span><span class="pad-name" aria-hidden="true">{names[key]}</span>
+							</button>
+						))}
+					</div>
+				))
+			}
+		</div>
 
 		<section class="deck" aria-labelledby="deck-title">
 			<h2 id="deck-title" class="roll-sr-only">Recorder</h2>
