@@ -52,7 +52,7 @@ export const WEAPONS = {
 	powerglove: { name: 'The Power Glove', dice: [4, 10], for: ['wizard'], over: true, price: 0, note: 'It’s so bad.' },
 	buster: { name: 'The Buster Sword', dice: [4, 10], for: ['paladin'], over: true, price: 0 },
 	kazoo: { name: 'The Kazoo', dice: [4, 12], for: ['bard'], over: true, price: 0 },
-	shotgun: { name: 'Boomstick', dice: [4, 12], price: 0, spread: 3, note: 'Hits up to 3 enemies at once and splits the damage between them. No roll to hit: each enemy rolls to duck, and takes half if it does. Never runs out of bullets.' },
+	shotgun: { name: 'Boomstick', dice: [4, 10], price: 0, spread: 3, note: 'Hits up to 3 enemies at once and splits the damage between them. No roll to hit: each enemy rolls to duck, and takes half if it does. Never runs out of bullets.' },
 };
 
 /** takes: share of the damage that gets through. burn: the same for fire. */

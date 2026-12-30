@@ -766,7 +766,8 @@ const tuned = new Map();
  * How strong the enemies must be for the fight to be as risky as planned.
  * Required bosses and the dragon measure themselves against the character's
  * prizes too (the dragon has read about you). Other fights meet them halfway,
- * so a great prize does make the road easier.
+ * so a great prize does make the road easier. Whoever has several of the big three (Boomstick,
+ * shoulder laser, Mango) is met more than halfway: together they ended every fight in two rounds.
  * The Golden Paddle of Shenron counts for the dragon only, and makes her 10% less deadly all the same.
  * So does the visitor's Goat (both: 15%). He counts for the required bosses, too (10% less), and like a
  * prize on the road. Sodas and the brick phone are never counted: a present.
@@ -805,5 +806,9 @@ export function tune(hero, fight, quests = 0, { edge = {}, deeds = quests, other
 		return [me, extra, them];
 	};
 	const own = search(...as((h) => decorated(h, 0, false), edge.goat && !f.alone ? { goat: true } : {}));
-	return f.boss ? own : Math.sqrt(own * search(...as((h) => yardstick(h.cls, h.level))));
+	if (f.boss) return own;
+	const plain = search(...as((h) => yardstick(h.cls, h.level)));
+	// Halfway with one of the three big ones, two thirds of the way with two, three quarters with all of them (issue #118).
+	const big = Math.max(1, ...all.map((h) => (h.weapon.id === 'shotgun' ? 1 : 0) + (h.gear.includes('laser') ? 1 : 0) + (h.gear.includes('mango') ? 1 : 0)));
+	return plain * (own / plain) ** (big / (big + 1));
 }

@@ -874,7 +874,7 @@ the scripts:
 ```sh
 node scripts/adventure-test.mjs            # every action of every class, and the special rules
 node scripts/adventure-play.mjs 48         # whole games by a computer player: hours, deaths, wins
-node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, dragon, rounds)
+node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, dragon, rounds, loot)
 ```
 
 ## Accessibility, motion, mobile and sound
