@@ -192,6 +192,7 @@ const POWERS = [
 	['bargain-burrow-bubbles', 'Dirt Cheap', 'one puff is enough, nothing hurts, you see who is about to come through the earth'],
 	['prickly-pillow-uprising', 'Pillow Fort', 'the floor is soft, no pillow stops the hedgehog, you see what is in them'],
 	['impatient-walrus-plumbing', 'Hot Water', 'the water waits until the next pipe is there, nothing costs a life'],
+	['hasty-crumpet-barrage', 'You’re Toast', 'toast flies through everything, a full side goes home, walnuts bounce off'],
 	['queen-spade-heartbreak', 'Hearts', 'Q♠ costs you 0'],
 	['velvet-deck-patience', 'Solitaire', 'divine hints'],
 	['liquid-neon-lava', 'Liquid Neon', 'extra knobs and your own colors'],

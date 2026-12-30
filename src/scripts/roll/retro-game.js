@@ -96,7 +96,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   slide: something moves sideways: the mouse is at x (to), or a finger anywhere on the screen
  *   went so far (by), in the canvas's pixels. A click or a short tap presses the key in tap.
  *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed. down: it
- *   still is.
+ *   still is; held has 'aim' until it lets go.
  *   worth: false if a long run was only waiting: no gold for that.
  *   pick: a click or a tap, when it is over. other: the right button, or a long tap.
  *   repeats: a key that stays down keeps pressing.
@@ -366,7 +366,9 @@ export function retroGame(game) {
 		box.addEventListener('pointerdown', (e) => {
 			if (e.button) return; // not the left one
 			point(e, true);
+			if (state === 'running' && !/** @type {Element} */ (e.target).closest('button')) held.add('aim');
 		});
+		for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => held.delete('aim'));
 	}
 
 	if (game.pick) {

@@ -184,6 +184,7 @@ const EFFECTS = [
 	['bargain-burrow-bubbles', 'Dirt Cheap', 'slugs, beetles and their fire at 45%'],
 	['prickly-pillow-uprising', 'Pillow Fort', 'the hedgehog, the cat and everything that falls at 45%'],
 	['impatient-walrus-plumbing', 'Hot Water', 'the water at 45%'],
+	['hasty-crumpet-barrage', 'You’re Toast', 'the gulls, the squirrels and the walnuts at 45%'],
 ];
 
 /**

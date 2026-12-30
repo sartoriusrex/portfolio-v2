@@ -369,7 +369,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `thereisnocowlevel` | "There is no cow level." … a goat trots by | `cheats.js` |
 | `motherlode` / `showmethemoney` | shower of franc coins, and 999 gold for the shop, once for both codes together (`claimCoins` in `lib/purse.js`; one badge slot: `money`) | `cheats.js` |
 | `xyzzy` | "Nothing happens." then the page flips | `cheats.js` |
-| `hesoyam` | +HEALTH +ARMOR +$250,000 and hearts | `cheats.js` |
+| `hesoyam` | +HEALTH +ARMOR +$250,000 and hearts; in You’re Toast everybody goes home and a lost life comes back, once per run (score marked 🤫) | `cheats.js` |
 | `goat` | the Goat | `cheats.js` → `goat.js` |
 | `boo` | jump scare | `cheats.js` → `ambient.js` |
 | `blacksheepwall` | StarCraft's fog lifted, on **this page** ("what's hidden right here"): outlines every secret (green), cheat-code hint spot (cyan) and hidden hint line (pink, shown while on), lights up the hidden Home link, toast + key with counts, "Also in the console", and what isn't on screen right now | `classics.js` |
@@ -521,6 +521,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Dirt Cheap | clear 3 gardens | nobody stops for the earth anymore |
 | Pillow Fort | take down 3 forts | faster every second, and half a trampoline |
 | Hot Water | finish 3 bathrooms | more than twice as fast, and faster every second |
+| You’re Toast | get through 5 waves | more than twice as fast, and faster every second |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -587,6 +588,7 @@ the visitor has found):
 | Dirt Cheap | one puff is enough, nothing hurts |
 | Pillow Fort | the floor is soft, no pillow stops the hedgehog |
 | Hot Water | the water waits for the next pipe, nothing costs a life |
+| You’re Toast | toast flies through everything, a full side goes home, walnuts bounce off |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -595,7 +597,7 @@ The shield only means that nobody dies. Two games ask for more than waiting: in 
 hits still cost health (never the last point), and after 5 minutes on hard only full health wins; in
 Moth Season a moth that got through comes back until a slipper hits it. In Cheese Feud you lose HP, but
 never the last one. In Sleeping Cats a cat you wake moves elsewhere, and the cushions around it fall back. In Rotten Eggs
-whoever catches you brings a friend. In Hop to It one letter comes back, and its door is open again. In Dirt Cheap somebody you threw out moves back in. In Pillow Fort up to five pillows are back. In Hot Water the bathroom starts over.
+whoever catches you brings a friend. In Hop to It one letter comes back, and its door is open again. In Dirt Cheap somebody you threw out moves back in. In Pillow Fort up to five pillows are back. In Hot Water the bathroom starts over, in You’re Toast the wave.
 
 Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
 impossible.
