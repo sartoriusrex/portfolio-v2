@@ -13,6 +13,7 @@ import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
 import { COLA_BUFF } from '../../lib/soda.js';
 import { noteGameEnded, noteGamePlayed } from '../../lib/achievements.js';
+import { fine, inBetween, third } from './in-between.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
@@ -110,6 +111,7 @@ const C = {
 const game = document.getElementById('gcs-game');
 const canvas = document.getElementById('gcs-canvas');
 const ctx = canvas.getContext('2d');
+fine(canvas);
 const startOverlay = document.getElementById('gcs-start');
 const pausedOverlay = document.getElementById('gcs-paused');
 const overOverlay = document.getElementById('gcs-over');
@@ -196,12 +198,12 @@ function deusMark() {
 
 function rect(x, y, w, h, color) {
 	ctx.fillStyle = color;
-	ctx.fillRect(Math.round(x), Math.round(y), w, h);
+	ctx.fillRect(third(x), third(y), w, h);
 }
 
 function sprite(rows, colors, x, y, flip = false, scale = 1) {
-	x = Math.round(x);
-	y = Math.round(y);
+	x = third(x);
+	y = third(y);
 	for (let ry = 0; ry < rows.length; ry++) {
 		const row = rows[ry];
 		const n = row.length;
@@ -218,7 +220,7 @@ function line(x0, y0, x1, y1, color) {
 	ctx.fillStyle = color;
 	const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
 	for (let i = 0; i <= n; i++) {
-		ctx.fillRect(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 1, 1);
+		ctx.fillRect(third(x0 + ((x1 - x0) * i) / n), third(y0 + ((y1 - y0) * i) / n), 1, 1);
 	}
 }
 
@@ -790,9 +792,16 @@ function gameOver() {
 	goatTimer = setTimeout(summon, s.caught || s.capped ? 400 : 2200);
 }
 
+const between = inBetween((keep) => {
+	keep(s, 'x', 'y');
+	for (const o of s.objects) keep(o, 'x', 'y');
+	if (s.goat) keep(s.goat, 'x', 'y');
+});
+
 function loop() {
 	last = performance.now();
 	acc = 0;
+	between.forget();
 	cancelAnimationFrame(raf);
 	raf = requestAnimationFrame(frame);
 }
@@ -802,11 +811,12 @@ function frame(now) {
 	acc += Math.min(0.25, (now - last) / 1000);
 	last = now;
 	while (acc >= STEP && state === 'running') {
+		between.note();
 		update(STEP);
 		acc -= STEP;
 	}
 	if (state !== 'running') return;
-	render();
+	between.draw(acc / STEP, render);
 	updateText();
 	raf = requestAnimationFrame(frame);
 }
@@ -1150,7 +1160,7 @@ function drawSkis(x, y, heading, color = C.yellow) {
 }
 
 function drawPlayer() {
-	const x = Math.round(s.x);
+	const x = third(s.x);
 	const y = SKIER_Y;
 	if (s.down > 0 || s.caught) {
 		sprite(DOWN, BODY_COLORS, x - 8, y - 6);
@@ -1230,7 +1240,7 @@ function drawGoat() {
 		}
 		return;
 	}
-	const x = Math.round(g.x);
+	const x = third(g.x);
 	drawGoatAt(x, y, s.t);
 }
 
@@ -1270,18 +1280,18 @@ dark.height = H * 2;
 	d.putImageData(img, 0, 0);
 }
 function drawNight(x, y) {
-	ctx.drawImage(dark, Math.round(x) - W, Math.round(y) - H);
+	ctx.drawImage(dark, third(x) - W, third(y) - H);
 }
 
 /** Another skier's headlamp: a cone down the slope, and the skier in its glow. */
 function drawLamp(o) {
-	const y = Math.round(sy(o.y));
+	const y = third(sy(o.y));
 	if (y < -30 || y > H + 30) return;
-	const x = Math.round(o.x);
+	const x = third(o.x);
 	const lean = o.vx < 0 ? -1 : 1;
 	for (let i = 0; i < 26; i += 2) {
 		ctx.fillStyle = `rgba(255, 247, 178, ${0.5 - i * 0.017})`;
-		ctx.fillRect(Math.round(x + lean * i * 0.6 - 2 - i * 0.35), y - 6 + i, Math.round(5 + i * 0.7), 2);
+		ctx.fillRect(third(x + lean * i * 0.6 - 2 - i * 0.35), y - 6 + i, Math.round(5 + i * 0.7), 2);
 	}
 	ctx.globalAlpha = 0.6;
 	drawObject(o);
@@ -1291,10 +1301,10 @@ function drawLamp(o) {
 
 /** The Goat needs no headlamp. */
 function drawEyes(g) {
-	const y = Math.round(sy(g.y));
+	const y = third(sy(g.y));
 	if (y < 0) return;
 	const f = Math.floor(s.t * 5) % 2;
-	for (const ex of [Math.round(g.x) - 8, Math.round(g.x) + 4]) {
+	for (const ex of [third(g.x) - 8, third(g.x) + 4]) {
 		rect(ex, y - 18, 4, 3, C.red);
 		rect(ex, y - 20, 4, 2, C.orange);
 		rect(ex + (f ? 0 : 2), y - 22, 2, 2, C.yellow);

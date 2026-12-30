@@ -12,6 +12,7 @@ import { drawSlowBadge, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
 import { CANDY_BUFF, COLA_BUFF } from '../../lib/soda.js';
 import { noteGameEnded, noteGamePlayed } from '../../lib/achievements.js';
+import { fine, inBetween, third } from './in-between.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
@@ -86,6 +87,7 @@ const C = {
 const game = document.getElementById('brs-game');
 const canvas = document.getElementById('brs-canvas');
 const ctx = canvas.getContext('2d');
+fine(canvas);
 const startOverlay = document.getElementById('brs-start');
 const pausedOverlay = document.getElementById('brs-paused');
 const overOverlay = document.getElementById('brs-over');
@@ -170,13 +172,13 @@ function deusMark() {
 
 function rect(x, y, w, h, color) {
 	ctx.fillStyle = color;
-	ctx.fillRect(Math.round(x), Math.round(y), w, h);
+	ctx.fillRect(third(x), third(y), w, h);
 }
 
 // Sprites are rows of characters; each character maps to a color, '.' is transparent.
 function sprite(rows, colors, x, y) {
-	x = Math.round(x);
-	y = Math.round(y);
+	x = third(x);
+	y = third(y);
 	for (let ry = 0; ry < rows.length; ry++) {
 		const row = rows[ry];
 		for (let rx = 0; rx < row.length; rx++) {
@@ -397,8 +399,8 @@ function weighted(pool, t) {
 }
 
 function drawFence(o) {
-	const x = Math.round(o.x);
-	const y = Math.round(o.y);
+	const x = third(o.x);
+	const y = third(o.y);
 	for (const px of [1, 5, 9, 13]) {
 		rect(x + px, y + 1, 2, 13, C.white);
 		rect(x + px, y, 2, 1, C.gray);
@@ -410,8 +412,8 @@ function drawFence(o) {
 }
 
 function drawCar(o) {
-	const x = Math.round(o.x);
-	const y = Math.round(o.y);
+	const x = third(o.x);
+	const y = third(o.y);
 	rect(x + 7, y, 14, 2, C.pink);
 	rect(x + 5, y + 2, 18, 4, C.pink);
 	rect(x + 7, y + 2, 6, 3, C.cyan);
@@ -428,8 +430,8 @@ function drawCar(o) {
 }
 
 function drawBus(o) {
-	const x = Math.round(o.x);
-	const y = Math.round(o.y);
+	const x = third(o.x);
+	const y = third(o.y);
 	rect(x + 1, y, 44, 1, '#C98A00');
 	rect(x, y + 1, 46, 17, C.orange);
 	rect(x, y + 11, 46, 2, C.screen); // the stripe
@@ -445,8 +447,8 @@ function drawBus(o) {
 
 // Big, green, angry, and out of shirts.
 function drawHulk(o) {
-	const x = Math.round(o.x);
-	const y = Math.round(o.y);
+	const x = third(o.x);
+	const y = third(o.y);
 	const step = Math.floor((s.dist + o.x) / 26) % 2;
 	const [skin, dark, shorts] = ['#3FA34D', '#256B31', '#7B2FBF'];
 	rect(x + 7, y, 9, 3, '#14351A'); // hair
@@ -483,8 +485,8 @@ function drawAlien(o) {
 }
 
 function drawBoulder(o) {
-	const x = Math.round(o.x);
-	const y = Math.round(o.y);
+	const x = third(o.x);
+	const y = third(o.y);
 	const r = 8.6;
 	// The shading pattern turns as it rolls.
 	const spin = Math.floor(o.roll || 0) % 4;
@@ -909,9 +911,18 @@ function gameOver() {
 	}, 2200);
 }
 
+const between = inBetween((keep) => {
+	keep(s.off, 'cloud', 'hill', 'tree', 'floor');
+	keep(s.runner, 'x', 'y');
+	for (const o of s.obstacles) keep(o, 'x', 'y');
+	for (const list of [s.swatted, s.popups]) for (const o of list) keep(o, 'x', 'y');
+	for (const tree of s.trees) keep(tree, 'x');
+});
+
 function loop() {
 	last = performance.now();
 	acc = 0;
+	between.forget();
 	cancelAnimationFrame(raf);
 	raf = requestAnimationFrame(frame);
 }
@@ -921,11 +932,12 @@ function frame(now) {
 	acc += Math.min(0.25, (now - last) / 1000);
 	last = now;
 	while (acc >= STEP && state === 'running') {
+		between.note();
 		update(STEP);
 		acc -= STEP;
 	}
 	if (state !== 'running') return;
-	render();
+	between.draw(acc / STEP, render);
 	updateText();
 	raf = requestAnimationFrame(frame);
 }
@@ -1185,7 +1197,7 @@ function drawBackground() {
 	// background trees
 	const to = s.off.tree;
 	for (const t of BG_TREES) {
-		const x = Math.round(mod(t.x - to + 30, 400) - 30);
+		const x = third(mod(t.x - to + 30, 400) - 30);
 		if (x < -20 || x > W) continue;
 		const base = GROUND;
 		if (t.kind === 'pine') {
@@ -1206,7 +1218,7 @@ function drawBackground() {
 }
 
 function drawFruitTree(tree) {
-	const x = Math.round(tree.x);
+	const x = third(tree.x);
 	// trunk
 	rect(x - 2, 90, 5, GROUND - 90, '#8B5A2B');
 	rect(x - 2, 90, 1, GROUND - 90, '#A8743D');
@@ -1238,7 +1250,7 @@ function drawFruitTree(tree) {
 function drawFloor() {
 	rect(0, GROUND, W, 2, C.green);
 	rect(0, GROUND + 2, W, H - GROUND - 2, C.purple);
-	const fo = Math.floor(s.off.floor);
+	const fo = third(s.off.floor);
 	ctx.fillStyle = '#4A1E85';
 	for (let row = 0; row < 3; row++) {
 		const y = GROUND + 5 + row * 7;
@@ -1325,7 +1337,12 @@ function render() {
 	for (const o of s.obstacles) drawObstacle(o);
 	for (const o of s.swatted) drawObstacle(o);
 	drawRunner();
-	if (s.gold) drawPaddle(ctx, s.runner.x + (s.swing > 0 ? 12 : 9), s.runner.y - (s.swing > 0 ? 16 : 11));
+	if (s.gold) {
+		ctx.save();
+		ctx.translate(third(s.runner.x), third(s.runner.y));
+		drawPaddle(ctx, s.swing > 0 ? 12 : 9, s.swing > 0 ? -16 : -11);
+		ctx.restore();
+	}
 	for (const p of s.popups) text(p.str, p.x, p.y, p.color);
 	ctx.restore();
 	drawHud();

@@ -1,9 +1,10 @@
 import { drawPaddle } from './golden-paddle.js';
 import { drawSlowBadge } from './slow-mark.js';
+import { third } from './in-between.js';
 import { retroGame, tone, tune } from './retro-game.js';
 import { drawNumber } from './moonlit-larder-art.js';
 import { H, landing, left, LINE_Y, newRun, PAD_Y, padWide, PH, plough, press, PW, slide, TOP, update, W, WIN_FORT } from './prickly-pillow-rules.js';
-import { clothOf, drawCat, drawHog, drawLine, drawPillow, drawThing, drawTrampoline, drawTrunk, drawWall, third } from './prickly-pillow-art.js';
+import { clothOf, drawCat, drawHog, drawLine, drawPillow, drawThing, drawTrampoline, drawTrunk, drawWall } from './prickly-pillow-art.js';
 
 /*
 	Pillow Fort: a rolled-up hedgehog bounces on a trampoline and takes down a fort made of pillows.

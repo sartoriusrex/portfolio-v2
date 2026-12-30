@@ -246,6 +246,9 @@ retroGame({
 		s.hurts = s.hurts.filter((h) => h.left > 0);
 	},
 	draw,
+	moving(s, keep) {
+		for (const list of [[s.you, s.rival], s.wheels, s.bits, s.crumbs]) for (const o of list) keep(o, 'x', 'y');
+	},
 	stats: (s, level) => ({ lives: s.help.deus() ? '∞' : String(s.hp), round: level === 'hard' ? `${s.n} of ${WIN_ROUND}` : String(s.n) }),
 	sounds,
 	tell,

@@ -378,6 +378,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `whosyourdaddy` / `poweroverwhelming` | 1 minute of Deus Mode, 15-min cooldown (badge slot: `deus`) | `classics.js` |
 | `abacabb` | the next of three 16-bit finishing moves | `kombat.js` |
 | `kaioken` | pixel martial artist powers up in a blue flame aura; in Pillow Fort no pillow stops the hedgehog for 10 seconds, once per run (score marked 🤫) | `showtime.js` |
+| `wedontneedroads` | a DeLorean speeds up to 88 miles per hour and vanishes; in Hot Water the water also needs no pipes for 10 seconds, once per run (score marked 🤫) | `timecar.js` |
 | `iwanttoplayagame` | a creepy clown on a tiny bike stares at you, then confetti | `showtime.js` |
 | `bullettime` | 15 minutes of Bullet Time, 30-min cooldown | `bullet.js` |
 | `glurpglurp` | an orange hamster meets a giant bare foot | `glurp.js` |
@@ -519,6 +520,7 @@ levels, and old scores without a `level` count as medium. Each game's numbers ar
 | Hop to It | finish 3 streets | everything 2.5 times as fast, and the logs sink |
 | Dirt Cheap | clear 3 gardens | nobody stops for the earth anymore |
 | Pillow Fort | take down 3 forts | faster every second, and half a trampoline |
+| Hot Water | finish 3 bathrooms | more than twice as fast, and faster every second |
 | Solitaire | the game (draw 3, 3 rounds) | the house wins |
 | Hearts | the game (10♣ doubles) | Wizzle hands you the Queen |
 
@@ -584,6 +586,7 @@ the visitor has found):
 | Hop to It | hop on water, nothing hurts, no clock |
 | Dirt Cheap | one puff is enough, nothing hurts |
 | Pillow Fort | the floor is soft, no pillow stops the hedgehog |
+| Hot Water | the water waits for the next pipe, nothing costs a life |
 | Hearts | Q♠ costs you 0 |
 | Solitaire | divine hints |
 | Liquid neon | extra knobs and a custom palette |
@@ -592,7 +595,7 @@ The shield only means that nobody dies. Two games ask for more than waiting: in 
 hits still cost health (never the last point), and after 5 minutes on hard only full health wins; in
 Moth Season a moth that got through comes back until a slipper hits it. In Cheese Feud you lose HP, but
 never the last one. In Sleeping Cats a cat you wake moves elsewhere, and the cushions around it fall back. In Rotten Eggs
-whoever catches you brings a friend. In Hop to It one letter comes back, and its door is open again. In Dirt Cheap somebody you threw out moves back in. In Pillow Fort up to five pillows are back.
+whoever catches you brings a friend. In Hop to It one letter comes back, and its door is open again. In Dirt Cheap somebody you threw out moves back in. In Pillow Fort up to five pillows are back. In Hot Water the bathroom starts over.
 
 Scores made in Deus Mode store `deus: true` and show ⚡. Nothing in this table works on
 impossible.

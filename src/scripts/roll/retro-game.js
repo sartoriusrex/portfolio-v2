@@ -14,6 +14,7 @@ import { bringIntoView, isTouch, slideAnywhere, steerAnywhere, wireTouchPause } 
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { slowMark } from './slow-mark.js';
+import { inBetween } from './in-between.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 const SCORES_KEPT = 10; // per level
@@ -74,6 +75,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   pick?: (s: any, x: number, y: number, other: boolean) => void,
  *   repeats?: boolean,
  *   smooth?: number,
+ *   moving?: (s: any, keep: (thing: any, ...keys: string[]) => void) => void,
  *   hello: (s: any) => string,
  *   title: (s: any) => string,
  *   reached: (s: any) => string,
@@ -100,6 +102,8 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   repeats: a key that stays down keeps pressing.
  *   smooth: for things that fly: update runs once per picture (dt is never more than 1/60), as often
  *   as the screen shows one, and every pixel of the canvas is divided into so many.
+ *   moving: the same without a change to the rules, for what is fast: calls keep(thing, 'x', 'y')
+ *   for everything that is drawn in between two steps (in-between.js).
  *   reached: "maze 3", after the points.
  */
 export function retroGame(game) {
@@ -181,6 +185,7 @@ export function retroGame(game) {
 	}
 	const score = () => Math.round(s.score);
 	const clock = playClock();
+	const between = inBetween((keep) => game.moving?.(s, keep));
 
 	function busy(/** @type {boolean} */ on) {
 		held.clear();
@@ -261,6 +266,7 @@ export function retroGame(game) {
 	function loop() {
 		last = performance.now();
 		acc = 0;
+		between.forget();
 		cancelAnimationFrame(raf);
 		raf = requestAnimationFrame(frame);
 	}
@@ -274,12 +280,13 @@ export function retroGame(game) {
 		if (bulletTimeActive()) s.slowed = true;
 		while ((game.smooth ? acc > 0 : acc >= STEP) && state === 'running') {
 			const step = Math.min(acc, STEP);
+			if (game.moving) between.note();
 			update(s, step);
 			acc -= step;
 		}
 		if (state !== 'running') return;
 		updateText();
-		render();
+		between.draw(acc / STEP, render);
 		raf = requestAnimationFrame(frame);
 	}
 	const render = () => {

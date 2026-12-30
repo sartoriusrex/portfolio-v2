@@ -13,6 +13,7 @@ import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, paddleMark } from './golden-paddle.js';
 import { COLA_BUFF } from '../../lib/soda.js';
 import { noteGameEnded, noteGamePlayed } from '../../lib/achievements.js';
+import { fine, inBetween, third } from './in-between.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
@@ -121,6 +122,7 @@ const TYPES = {
 const game = document.getElementById('nsg-game');
 const canvas = document.getElementById('nsg-canvas');
 const ctx = canvas.getContext('2d');
+fine(canvas);
 const startOverlay = document.getElementById('nsg-start');
 const pausedOverlay = document.getElementById('nsg-paused');
 const overOverlay = document.getElementById('nsg-over');
@@ -203,13 +205,13 @@ function deusMark() {
 
 function rect(x, y, w, h, color) {
 	ctx.fillStyle = color;
-	ctx.fillRect(Math.round(x), Math.round(y), w, h);
+	ctx.fillRect(third(x), third(y), w, h);
 }
 
 // Sprites are rows of characters; each character maps to a color, '.' is transparent.
 function sprite(rows, colors, x, y) {
-	x = Math.round(x);
-	y = Math.round(y);
+	x = third(x);
+	y = third(y);
 	for (let ry = 0; ry < rows.length; ry++) {
 		const row = rows[ry];
 		for (let rx = 0; rx < row.length; rx++) {
@@ -767,9 +769,15 @@ function gameOver() {
 	goatTimer = setTimeout(summon, s.capped ? 300 : 2200);
 }
 
+const between = inBetween((keep) => {
+	keep(s.player, 'x');
+	for (const list of [stars, s.shots, s.bullets, s.aliens, s.particles]) for (const o of list) keep(o, 'x', 'y');
+});
+
 function loop() {
 	last = performance.now();
 	acc = 0;
+	between.forget();
 	cancelAnimationFrame(raf);
 	raf = requestAnimationFrame(frame);
 }
@@ -779,11 +787,12 @@ function frame(now) {
 	acc += Math.min(0.25, (now - last) / 1000);
 	last = now;
 	while (acc >= STEP && state === 'running') {
+		between.note();
 		update(STEP);
 		acc -= STEP;
 	}
 	if (state !== 'running') return;
-	render();
+	between.draw(acc / STEP, render);
 	updateText();
 	raf = requestAnimationFrame(frame);
 }
