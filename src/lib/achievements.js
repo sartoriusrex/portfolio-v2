@@ -3,12 +3,16 @@
 //
 //   - everything on the terminal page (5 riddles, 10 questions, 10 jokes),
 //   - a win at Hearts and a win at Solitaire,
-//   - at least one run of each of the other five games (pressing Start counts),
+//   - at least one run of each of the other games in games.js (pressing Start counts),
+//   - WINS_NEEDED of those won, or played up to their goal, on medium or harder,
 //   - at least SECRETS_NEEDED of the SECRET_COUNT page secrets.
+// The list grows with the site, but whoever has unlocked it once keeps it. Runs and
+// goals are also read from the saved scores, so what was played before still counts.
 //
 //   import { noteSecret, noteGamePlayed, noteGameWon } from '../../lib/achievements.js';
 //   noteSecret('strider-moon');            // the moment a page secret fires
 //   noteGamePlayed('banana-raptor-sprint'); // when a run starts
+//   noteGameEnded('banana-raptor-sprint', { level, won, deus }); // when it ends, after its score was saved
 //   noteGameWon('queen-spade-heartbreak', { zeusAfter: 5000 });
 //
 // The moment the last requirement is met, on whatever page, Deus Mode is
@@ -18,6 +22,7 @@
 // Cheat codes don't count as secrets.
 
 import { vault } from './vault.js';
+import { games } from './games.js';
 
 const KEY = 'secrets.olympus';
 const TERMINAL_KEY = 'green-glass-terminal.progress';
@@ -101,18 +106,16 @@ export const UPSTAIRS = [
 export function foundSecrets() {
 	return load().secrets;
 }
-export const SECRETS_NEEDED = 10;
 
-/** The games that only need to be played once. */
-export const PLAY_GAMES = [
-	['banana-raptor-sprint', 'Raptor'],
-	['paddle-fury-twentyone', 'Paddle Fury'],
-	['nebula-swarm-gauntlet', 'Nebula Swarm'],
-	['goat-chased-slalom', 'Slalom'],
-	['labyrinth-noodle-crawl', 'Noodle Maze'],
-];
+/** 70% of them, so it doesn't get easier with every new one. */
+export const SECRETS_NEEDED = Math.floor(SECRET_COUNT * 0.7);
+
 const HEARTS = 'queen-spade-heartbreak';
 const SOLITAIRE = 'velvet-deck-patience';
+/** The games that only need to be played once: all others. */
+export const PLAY_GAMES = games.filter((g) => g.slug !== HEARTS && g.slug !== SOLITAIRE);
+/** In how many of those the visitor has to win or reach the goal. */
+export const WINS_NEEDED = 3;
 
 function load() {
 	const s = { secrets: [], played: [], won: [], terminal: false, unlocked: 0, zeusPending: false };
@@ -157,14 +160,27 @@ export function olympusUnlockedAt() {
 	return load().unlocked || terminalDeus();
 }
 
+/** The saved runs of a game (without a level: from before there were any, so medium). */
+function runs(slug) {
+	try {
+		const list = JSON.parse(vault.getItem(`${slug}.scores`) || '[]');
+		return Array.isArray(list) ? list.filter((e) => e && typeof e.score === 'number') : [];
+	} catch {
+		return [];
+	}
+}
+/** Good enough: no easy level, no divine help. */
+const fair = (e) => e.level !== 'easy' && !e.deus;
+const reached = (g) => runs(g.slug).some((e) => fair(e) && (g.goal === 'win' ? e.won === true : e.score >= g.goal));
+
 /**
  * Which requirements are met.
  * @returns {{ terminal: boolean, hearts: boolean, solitaire: boolean, played: number, playTotal: number,
- *   missingGames: string[], secrets: number, secretsNeeded: number, secretTotal: number, all: boolean, unlocked: boolean }}
+ *   missingGames: string[], wins: number, winsNeeded: number, secrets: number, secretsNeeded: number, secretTotal: number, all: boolean, unlocked: boolean }}
  */
 export function olympusStatus() {
 	const s = load();
-	const missing = PLAY_GAMES.filter(([slug]) => !s.played.includes(slug)).map(([, name]) => name);
+	const missing = PLAY_GAMES.filter((g) => !s.played.includes(g.slug) && !runs(g.slug).length).map((g) => g.title);
 	const st = {
 		terminal: s.terminal,
 		hearts: s.won.includes(HEARTS),
@@ -172,24 +188,27 @@ export function olympusStatus() {
 		played: PLAY_GAMES.length - missing.length,
 		playTotal: PLAY_GAMES.length,
 		missingGames: missing,
+		wins: PLAY_GAMES.filter((g) => s.won.includes(g.slug) || reached(g)).length,
+		winsNeeded: WINS_NEEDED,
 		secrets: s.secrets.length,
 		secretsNeeded: SECRETS_NEEDED,
 		secretTotal: SECRET_COUNT,
 		all: false,
 		unlocked: Boolean(s.unlocked || terminalDeus()),
 	};
-	st.all = st.terminal && st.hearts && st.solitaire && !missing.length && st.secrets >= SECRETS_NEEDED;
+	st.all = st.terminal && st.hearts && st.solitaire && !missing.length && st.wins >= WINS_NEEDED && st.secrets >= SECRETS_NEEDED;
 	return st;
 }
 
-/** "win at Hearts · play every game (3/5) · find secrets (4/10)": what is still missing. */
+/** "win at Hearts · play every other game once (3/14) · find secrets (4/18)": what is still missing. */
 export function olympusTodo() {
 	const st = olympusStatus();
 	const out = [];
 	if (!st.terminal) out.push('finish everything on the terminal');
 	if (!st.hearts) out.push('win at Hearts');
 	if (!st.solitaire) out.push('win at Solitaire');
-	if (st.played < st.playTotal) out.push(`play every game (${st.played}/${st.playTotal})`);
+	if (st.played < st.playTotal) out.push(`play every other game once (${st.played}/${st.playTotal})`);
+	if (st.wins < st.winsNeeded) out.push(`win or score high in ${st.winsNeeded} of them, on medium or harder (${st.wins}/${st.winsNeeded})`);
 	if (st.secrets < st.secretsNeeded) out.push(`find secrets (${st.secrets}/${st.secretsNeeded})`);
 	return out;
 }
@@ -234,9 +253,23 @@ export function noteSecret(id, opts) {
 	return update((s) => (s.secrets.includes(id) ? false : void s.secrets.push(id)), opts);
 }
 
-/** A run of a game just started. @param {string} slug */
+/** A run of a game just started. @param {string} slug @param {{ zeusAfter?: number }} [opts] */
 export function noteGamePlayed(slug, opts) {
-	return update((s) => (s.played.includes(slug) ? false : void s.played.push(slug)), opts);
+	// A run that was dropped for a new one may have reached the last goal.
+	if (load().played.includes(slug)) return checkOlympus(opts);
+	return update((s) => void s.played.push(slug), opts);
+}
+
+/**
+ * A run of a game just ended, and its score is saved. Remembers when it was good enough, also if
+ * the scores are forgotten later.
+ * @param {string} slug @param {{ level: string, won?: boolean, deus?: boolean }} run
+ */
+export function noteGameEnded(slug, run) {
+	const game = PLAY_GAMES.find((g) => g.slug === slug);
+	if (!game || !((run.won && fair(run)) || reached(game))) return false;
+	// Room for the Goat, who follows a win on hard after 2.2 s.
+	return noteGameWon(slug, { zeusAfter: 4500 });
 }
 
 /** The visitor won a game. @param {string} slug @param {{ zeusAfter?: number }} [opts] */

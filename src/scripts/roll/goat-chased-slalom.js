@@ -12,7 +12,7 @@ import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
 import { COLA_BUFF } from '../../lib/soda.js';
-import { noteGamePlayed } from '../../lib/achievements.js';
+import { noteGameEnded, noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
@@ -757,6 +757,7 @@ function gameOver() {
 	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(pts, s.deus, s.slow);
 	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
+	noteGameEnded('goat-chased-slalom', { level, won: s.won, deus: s.deus });
 	const best = bestOn(scores, level).score;
 	const isBest = pts >= best && pts > prevBest;
 	overTitle.textContent = s.won ? 'You win!' : s.capped ? 'Too good' : s.caught ? 'The Goat got you' : 'Wipeout';

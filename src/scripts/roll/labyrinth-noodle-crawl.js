@@ -9,7 +9,7 @@ import { bringIntoView, steerAnywhere, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { COLA_BUFF } from '../../lib/soda.js';
-import { noteGamePlayed } from '../../lib/achievements.js';
+import { noteGameEnded, noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
@@ -972,6 +972,7 @@ function gameOver() {
 	const prevBest = bestOn(scores, level)?.score ?? 0;
 	recordScore(total(), s.deus);
 	runEnded(level, clock.ms(), s.won || clock.ms() >= 60000);
+	noteGameEnded('labyrinth-noodle-crawl', { level, won: s.won, deus: s.deus });
 	const best = bestOn(scores, level).score;
 	const isBest = ate >= best && ate > prevBest;
 	const snacks = `${ate} snack${ate === 1 ? '' : 's'}`;

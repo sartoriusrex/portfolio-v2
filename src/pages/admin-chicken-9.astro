@@ -2,7 +2,8 @@
 // Hidden site map for Dennis: every page, indented by where it lives, with a
 // one-line description. Not linked from anywhere and kept out of search engines.
 import { bySlug, offDie, rolls } from '../lib/rolls.js';
-import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
+import { PLAY_GAMES, SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS, WINS_NEEDED } from '../lib/achievements.js';
+import { goalText } from '../lib/games.js';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
 import { BALLS } from '../lib/balls.js';
@@ -524,11 +525,17 @@ const HINT_NOTES = [
 
 // Deus Mode unlock: src/lib/achievements.js (localStorage "secrets.olympus").
 const OLYMPUS = [
-	'All of these, in any order: (1) everything on the terminal (5 riddles solved, 10 questions, 10 jokes); (2) win one game of Hearts; (3) win one game of Solitaire; (4) play each of Raptor, Paddle Fury, Nebula Swarm, Slalom and Noodle Maze at least once (pressing Start counts); (5) find at least ' +
+	'All of these, in any order: (1) everything on the terminal (5 riddles solved, 10 questions, 10 jokes); (2) win one game of Hearts; (3) win one game of Solitaire; (4) play each of the ' +
+		PLAY_GAMES.length +
+		' other games at least once (pressing Start counts); (5) win ' +
+		WINS_NEEDED +
+		' of those, or reach the goal, on medium or harder, without Deus Mode or the shield; (6) find at least ' +
 		SECRETS_NEEDED +
 		' of the ' +
 		SECRETS.length +
-		' page secrets below. Cheat codes do not count as secrets, and the old ?debug hooks of the games still count (they are real wins).',
+		' page secrets below (70%, rounded down: SECRETS_NEEDED). Cheat codes do not count as secrets, and the old ?debug hooks of the games still count (they are real wins).',
+	`The goals ("goal" in src/lib/games.js, so a new game counts by itself): ${PLAY_GAMES.map((g) => `${g.title} ${goalText(g)}`).join(', ')}. A win on hard counts, too.`,
+	'Progress from before (2026-12-30) counts: runs and goals are also read from the saved scores (<slug>.scores). Whoever has unlocked it keeps it, also when new games or secrets come along.',
 	'Unlocks the moment the last one is done, on whatever page that is. Zeus waits for a calm screen: no Goat, no running game or cheat effect, tab visible, and a few seconds (longer after a Hearts / Solitaire win, the castle flag or the dial-up counter) so a Goat that is about to come shows up first. If the visitor leaves (e.g. the Goat\'s d20), Zeus comes on the next page that loads the site scripts (not the roll screen or the Critical Hit page). The 15 minutes start when Zeus appears.',
 	'On the terminal: when the terminal part is done but something else is missing, it prints "Olympus is watching, but not yet impressed. Still to do: …" and the menu repeats "Olympus still wants: …". If Zeus is still owed when the terminal loads, he comes there with the ACHIEVEMENT UNLOCKED banner.',
 	'Storage: "secrets.olympus" = {secrets: [ids], played: [slugs], won: [slugs], terminal, unlocked: <ms>, zeusPending}. The terminal also stores "deus" in "green-glass-terminal.progress"; visitors who earned it under the old rule (terminal only) keep it.',

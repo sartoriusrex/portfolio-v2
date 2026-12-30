@@ -1,5 +1,5 @@
 // Deus Mode: the reward for everything Olympus asks (src/lib/achievements.js:
-// the terminal, two wins, every game, 10 secrets), and, for 1 minute with a
+// the terminal, wins, every game, most of the secrets), and, for 1 minute with a
 // 15-minute cooldown, the whosyourdaddy / poweroverwhelming cheats.
 // For 15 minutes every game is easier (infinite lives and a per-game power;
 // see each game). State lives only in this browser (localStorage

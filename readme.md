@@ -55,6 +55,7 @@ npm run check     # astro check: type-checks .astro files and JSDoc'd JS
 npm run check:knot  # proves that the labyrinth can be solved
 npm run check:games # a bot plays the retro games: mazes, rules, and how far it gets on every level
 npm run check:cheats # the names in cheats.js match the effects in cheat-effects.js
+npm run check:olympus # what Deus Mode wants: nothing found, progress from before, already unlocked
 ```
 
 Run `npm run build` and `npm run check` before every commit. `check` should report
@@ -535,10 +536,15 @@ all of these are done, in any order:
 
 1. everything on the terminal (5 riddles solved, 10 questions, 10 jokes),
 2. one win at Hearts and one at Solitaire (`noteGameWon`),
-3. at least one run of each of the other 5 games (`PLAY_GAMES`; pressing Start counts,
-   `noteGamePlayed`),
-4. at least `SECRETS_NEEDED` (10) of the `SECRETS` (26 today) page secrets
-   (`noteSecret`). Cheat codes don't count.
+3. at least one run of each other game in `lib/games.js` (`PLAY_GAMES`; pressing Start counts,
+   `noteGamePlayed`). A new game counts by itself,
+4. `WINS_NEEDED` (3) of those done well, on medium or harder and without Deus Mode or the shield: won
+   (on hard), or a score of at least the game's `goal` in `lib/games.js` (`noteGameEnded`),
+5. at least `SECRETS_NEEDED` page secrets (`noteSecret`): 70% of `SECRETS`, rounded down, so 18 of the 26
+   today. Cheat codes don't count.
+
+Runs and goals are also read from the saved scores, so what somebody played before this rule counts.
+Whoever has unlocked Deus Mode keeps it, whatever is added later. `npm run check:olympus` tests all this.
 
 `checkOlympus()` runs after every note. When the last one lands, it stores `unlocked`
 and `zeusPending` and fires `olympusunlock`. **`olympus.js`** (every page) brings Zeus
@@ -606,7 +612,7 @@ stop and restart its clock while somebody plays the adventure.
 
 **Page secrets** are hidden interactions (swat the fly, click the moon, …). Each has
 a stable id in `SECRETS` (`src/lib/achievements.js`; `SECRET_COUNT` = its length,
-`SECRETS_NEEDED` = 10 for Olympus) and calls `noteSecret(id, {zeusAfter})` when it
+`SECRETS_NEEDED` = 70% of that, for Olympus) and calls `noteSecret(id, {zeusAfter})` when it
 fires. The element gets `data-secret="short label"`, which `blacksheepwall` shows as
 a "secret · label" tag. `SECRET_PAGES` (same file) says which page each id is on (a
 Roll slug, or an `UPSTAIRS` page: Home, About, Contact, 404); the second `iddt` and
@@ -1065,7 +1071,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | When you… | …also update |
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
-| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade and on the consoles it also needs a show and colors (`roll/sticky-carpet-tokens.js`, `roll/woodgrain-channel-three.js`, `roll/dusty-cartridge-breath.js`, and their pages; the consoles share `roll/tv-set.js`), on the desktop an icon); a retro game gets most of the rest of this row from `<RetroGame>` and `retroGame()` (`roll/retro-game.js`), keeps its rules in a file without a page (`retro-rules.js`) and has a bot in `scripts/` (`check:games`); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; only if it counts towards Deus Mode (new ones don't): `noteGamePlayed(slug)` on Start (or `noteGameWon` for win-gated games + `PLAY_GAMES`/Olympus copy); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
+| add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade and on the consoles it also needs a show and colors (`roll/sticky-carpet-tokens.js`, `roll/woodgrain-channel-three.js`, `roll/dusty-cartridge-breath.js`, and their pages; the consoles share `roll/tv-set.js`), on the desktop an icon); a retro game gets most of the rest of this row from `<RetroGame>` and `retroGame()` (`roll/retro-game.js`), keeps its rules in a file without a page (`retro-rules.js`) and has a bot in `scripts/` (`check:games`); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; for Deus Mode: a `goal` in `lib/games.js`, `noteGamePlayed(slug)` on Start and `noteGameEnded(slug, run)` at the end (a retro game does both by itself); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
 | add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |

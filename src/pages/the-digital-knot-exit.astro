@@ -6,9 +6,9 @@ import CheatCode from '../components/CheatCode.astro';
 import vt323 from '../fonts/VT323/VT323-Regular.woff2?url';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { CHEATS } from '../lib/cheat-info.js';
-import { PLAY_GAMES, SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
+import { PLAY_GAMES, SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS, WINS_NEEDED } from '../lib/achievements.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
-import { gameBySlug } from '../lib/games.js';
+import { goalText } from '../lib/games.js';
 import { SCENES } from '../lib/knot/scenes.js';
 import { everyScene, fastest } from '../lib/knot/paths.js';
 
@@ -23,7 +23,8 @@ const ways = [
 	{ title: 'The fastest way out', steps: fastest() },
 	{ title: 'The way past every scene, once each', steps: everyScene() },
 ];
-const games = new Intl.ListFormat('en-US').format(PLAY_GAMES.map(([slug]) => gameBySlug[slug].title));
+const games = new Intl.ListFormat('en-US').format(PLAY_GAMES.map((g) => g.title));
+const goals = PLAY_GAMES.map((g) => `${g.title}: ${goalText(g)}`).join(', ');
 const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 ---
 
@@ -122,6 +123,7 @@ const only = [...ALL_CHEATS, ...SECRETS].filter((id) => !told.has(id)).length;
 					<li>Win one game of <a href="/queen-spade-heartbreak.html">Hearts</a>.</li>
 					<li>Win one game of <a href="/velvet-deck-patience.html">Solitaire</a>.</li>
 					<li>Play each of these at least once: {games}.</li>
+					<li>Do well in any {WINS_NEEDED} of those, on medium or harder and without Deus Mode or the dragon’s shield. That’s a win on hard, or: {goals}.</li>
 					<li>Find at least {SECRETS_NEEDED} of the {SECRETS.length} page secrets above.</li>
 				</ul>
 				<p>Two shortcuts: the code <CheatCode code="whosyourdaddy" /> gives you one minute of it. And whoever wins the adventure on the terminal page as the Ventriloquist gets it with no time limit.</p>
