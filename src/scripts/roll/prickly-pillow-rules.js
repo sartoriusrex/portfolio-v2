@@ -23,18 +23,18 @@ const LASTS = { tea: 12, honey: 14, iron: 12 };
 
 /*
 	The levels. speed: of the hedgehog in pixels per second, times `grows` for every later fort,
-	without an end; wide: the trampoline, `less` for every fort, down to 60%; firm: how many pillows
+	without an end; hurry: after so many bounces it is so much faster, up to so much; late: seconds
+	in one fort, then everything gets faster and faster; wide: the trampoline, `less` for every fort, down to 60%; firm: how many pillows
 	need two hits, more in every fort; trunks: wooden ones that never break, from the second fort
 	on; gifts: how many pillows hide something; irons: how many of those are hot irons.
 */
 export const LEVEL = {
-	easy: { lives: 5, speed: 120, grows: 1.06, wide: 46, less: 0.98, firm: 0, trunks: 0, gifts: 0.24, irons: 0.05 },
-	medium: { lives: 3, speed: 145, grows: 1.07, wide: 40, less: 0.97, firm: 0.06, trunks: 2, gifts: 0.2, irons: 0.15 },
-	hard: { lives: 3, speed: 205, grows: 1.1, wide: 34, less: 0.96, firm: 0.18, trunks: 3, gifts: 0.17, irons: 0.25 },
-	impossible: { lives: 1, speed: 270, grows: 1.08, wide: 26, less: 0.96, firm: 0.4, trunks: 4, gifts: 0.08, irons: 0.6 },
+	easy: { lives: 5, speed: 120, grows: 1.06, hurry: [7, 0.04, 0.3], late: 60, wide: 46, less: 0.98, firm: 0, trunks: 0, gifts: 0.24, irons: 0.05 },
+	medium: { lives: 3, speed: 145, grows: 1.07, hurry: [7, 0.04, 0.35], late: 60, wide: 40, less: 0.97, firm: 0.06, trunks: 2, gifts: 0.2, irons: 0.15 },
+	hard: { lives: 3, speed: 205, grows: 1.1, hurry: [4, 0.05, 0.5], late: 45, wide: 34, less: 0.96, firm: 0.18, trunks: 3, gifts: 0.17, irons: 0.25 },
+	impossible: { lives: 1, speed: 270, grows: 1.08, hurry: [4, 0.05, 0.5], late: 45, wide: 26, less: 0.96, firm: 0.4, trunks: 4, gifts: 0.08, irons: 0.6 },
 };
 export const WIN_FORT = 3; // taking it down on hard wins
-const LATE = 45; // seconds in one fort, then everything gets faster and faster
 
 /** The level as it is in fort n. */
 export function inFort(level, n) {
@@ -104,8 +104,9 @@ function serve(s) {
 export const doomed = (s) => s.level === 'impossible' && s.t >= DOOM_AT;
 export const padWide = (s) => inFort(s.level, s.n).wide * (s.wide ? 1.45 : 1) * (s.iron > 0 ? 0.65 : 1) * (s.help.is('Big Gulp') ? 1.2 : 1) * (s.help.deus() ? 1.3 : 1) * (doomed(s) ? 0.5 : 1);
 export function ballSpeed(s, b) {
-	const late = 1 + Math.max(0, s.tf - LATE) * 0.008;
-	return inFort(s.level, s.n).speed * (1 + Math.min(0.5, Math.floor(b.hits / 4) * 0.05)) * (doomed(s) ? 1.8 + (s.t - DOOM_AT) * 0.08 : late) * (s.tea > 0 || s.wind > 0 ? 0.7 : 1) * s.help.slow();
+	const { hurry: [every, more, most], late: from } = LEVEL[s.level];
+	const late = 1 + Math.max(0, s.tf - from) * 0.008;
+	return inFort(s.level, s.n).speed * (1 + Math.min(most, Math.floor(b.hits / every) * more)) * (doomed(s) ? 1.8 + (s.t - DOOM_AT) * 0.08 : late) * (s.tea > 0 || s.wind > 0 ? 0.7 : 1) * s.help.slow();
 }
 const ploughs = (s) => s.plough > 0 || s.help.deus();
 export const left = (s) => s.pillows.filter((p) => !p.trunk).length;
@@ -343,7 +344,7 @@ export function update(s, dt) {
 	const slow = help.slow();
 	const flying = s.balls.some((b) => b.stuck === null);
 	if (flying) s.tf += dt * slow;
-	if (!s.late && s.tf > LATE) {
+	if (!s.late && s.tf > LEVEL[s.level].late) {
 		s.late = true;
 		s.tell('late');
 	}
