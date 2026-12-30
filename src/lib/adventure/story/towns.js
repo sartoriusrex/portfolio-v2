@@ -13,6 +13,9 @@ import { karlIsHere } from './karl.js';
 import { found, oddNight, oddTown } from './echoes.js';
 import { random } from '../combat.js';
 
+/** The gold is found, and the town was lost anyway: whoever “looked away” on the beach. */
+const goondockSold = (g) => g.quests.willy === 'done' && !g.seen['willy.fair'] && !g.flags.goondock;
+
 const TIER2 = ['sai', 'flail', 'wand', 'katana', 'brigandine'];
 const TIER3 = ['stiletto', 'censer', 'orb', 'highlander', 'mithril'];
 
@@ -50,7 +53,7 @@ export const SPOTS = {
 		5: { shop: ['smallpotion', 'soda', 'sand', 'smoke', 'flask'], look: 'The goblin market is mostly stolen goods. One of the goblins shows you a really nice potion, and it looks familiar, so you check your bag, and yes, it’s yours. He gives it back. He’s not even embarrassed.', more: [{ t: 'Buy a “genuine clue” from a goblin', cost: 25, when: (g) => !g.flags.goblinclue, do: (g) => ((g.flags.goblinclue = true), clue(g, 'garlic', 'A goblin swears it: dragons are afraid of garlic. He sells garlic.')) }] },
 	},
 	zissou: {
-		1: { look: 'The Belafonte is a research ship, and the research is about one particular shark. It ate the captain’s best friend.\n\n“What would be the scientific purpose of killing it?” you ask.\n\nCaptain Steve looks out at the sea for a long time. “Revenge,” he says.', more: [{ t: 'Join the crew for a day', when: (g) => !g.flags.beanie, to: 'zissou.crew', do: (g) => pass(g, 12) }] },
+		1: { look: (g) => g.quests.shark === 'done' ? 'The Belafonte is a research ship, and for the first time in years nobody on board can tell you what the research is about. Captain Steve is looking at the sea.\n\n“Just looking,” he says.' : 'The Belafonte is a research ship, and the research is about one particular shark. It ate the captain’s best friend.\n\n“What would be the scientific purpose of killing it?” you ask.\n\nCaptain Steve looks out at the sea for a long time. “Revenge,” he says.', more: [{ t: 'Join the crew for a day', when: (g) => !g.flags.beanie, to: 'zissou.crew', do: (g) => pass(g, 12) }] },
 		2: { inn: 14, look: 'The Red Beanie Inn hands every guest a little red hat. Up on the roof, a man with a guitar is singing about a starman waiting in the sky, in Portuguese. You don’t understand a word of it, and you’ve never been so sad.', gossip: true },
 		3: { shop: ['potion', 'soda', 'glue', 'torch'], look: 'Rods, nets, holes. “The holes are free,” says the owner. “It’s the edge you’re paying for.”' },
 		4: { look: (g) => 'The keeper has a book where he writes down everything that passes by. Ships, whales, birds. And twice, in red: HER.\n\n“She came from the south both times,” he says. “From the Horns. ' + (g.motive === 'egg' ? 'And she was carrying something in her front feet, really carefully, the way you’d carry an egg.” He thinks about it. “An empty nest is a terrible thing. Ask any mother.”' : 'And she looked tired.” He thinks about it. “You wouldn’t think you could see that from down here. You can.”'), clue: ['egg', 'The lighthouse keeper of Port Zissou saw the dragon carry something very carefully, as if it were an egg. Now the nest is empty, he thinks.', 'egg'] },
@@ -58,9 +61,9 @@ export const SPOTS = {
 	},
 	goondock: {
 		1: { look: 'The restaurant is closed for the season. That’s what the sign says, anyway. But there’s smoke coming out of the chimney, there’s a counterfeit bill under the mat, and behind the door a woman is calling somebody an idiot.' },
-		2: { look: (g) => 'An attic full of things that somebody’s dad was keeping for the museum: paintings, maps, a stuffed bear with an opinion. ' + (g.quests.willy === 'done' ? 'Down below, the whole town is unpacking its boxes again, and nobody can find the can opener.' : 'Down below, the whole town is packing its boxes, because the country club has bought it all. On Monday they’re going to tear it down and turn it into a golf course.') },
+		2: { look: (g) => 'An attic full of things that somebody’s dad was keeping for the museum: paintings, maps, a stuffed bear with an opinion. ' + (goondockSold(g) ? 'Down below, the last boxes are going onto the last cart. Somebody has left a can opener on the doorstep.' : g.quests.willy === 'done' ? 'Down below, the whole town is unpacking its boxes again, and nobody can find the can opener.' : 'Down below, the whole town is packing its boxes, because the country club has bought it all. On Monday they’re going to tear it down and turn it into a golf course.') },
 		3: { inn: 12, look: 'The Never Say Inn. “Do you have a room?” “We never say,” says the owner, and gives you a key.', gossip: true },
-		4: { look: (g) => g.quests.willy === 'done' ? 'The man in white shoes is gone. He left the model behind. Somebody has put a tiny pirate ship on the ninth hole.' : 'A man in white shoes shows you a model of the town. The town isn’t in it. It’s a very nice golf course, though.\n\n“Unless they come up with the money by Monday,” he laughs. He won’t say which Monday.' },
+		4: { look: (g) => goondockSold(g) ? 'The man in white shoes is out measuring the main street. “Ninth hole,” he says, very happy, and shakes your hand. You wish he hadn’t.' : g.quests.willy === 'done' ? 'The man in white shoes is gone. He left the model behind. Somebody has put a tiny pirate ship on the ninth hole.' : 'A man in white shoes shows you a model of the town. The town isn’t in it. It’s a very nice golf course, though.\n\n“Unless they come up with the money by Monday,” he laughs. He won’t say which Monday.' },
 		5: { shop: ['potion', 'soda', 'smoke', 'glue', 'torch'], smith: true, look: 'A shop full of homemade inventions: shoes that squirt oil, a boxing glove on a spring, a set of teeth on a string. “It’s all been tested,” says the kid behind the counter, who has no eyebrows.' },
 		6: { look: 'There’s a cave in the cliff, right at sea level, and it goes in deep, all the way under the restaurant. Every now and then a few bats come out.' },
 	},
@@ -80,7 +83,7 @@ export const SPOTS = {
 		7: { look: 'A small boat with a tired man on it. He’s covered in scars and has a story for each of them, although by now they’ve started to overlap.\n\n“You’re gonna need a bigger one,” he says, before you’ve asked him for anything.' },
 	},
 	shermer: {
-		1: { look: (g) => 'A kitchen table under a lamp, with four chairs, a cardboard screen, and a great many dice in a bowl that was meant for snacks. ' + (g.quests.gang === 'done' ? 'All four chairs are taken, everybody’s yelling, and nobody notices you at all.' : 'Behind the screen sits a ten-year-old boy, all alone, doing all the voices.') },
+		1: { look: (g) => 'A kitchen table under a lamp, with four chairs, a cardboard screen, and a great many dice in a bowl that was meant for snacks. ' + (g.quests.gang === 'done' && g.flags.billLate ? 'Three of the chairs are taken, and there’s a red jacket on the fourth. Nobody’s playing. They’re keeping it warm for him.' : g.quests.gang === 'done' ? 'All four chairs are taken, everybody’s yelling, and nobody notices you at all.' : 'Behind the screen sits a ten-year-old boy, all alone, doing all the voices.') },
 		2: { look: (g) => 'A nice house with ' + (g.flags.dusty ? 'an attic, and for once it’s quiet up there. In' : 'a light on in the attic, and somebody giggling up there. In') + ' the living room, a very large father is sharpening something that’s already sharp.' },
 		3: { look: 'It’s Saturday, and five teenagers are sitting in the school library, because they’ve got detention: a brain, an athlete, a basket case, a princess and a criminal. They’re supposed to write an essay about who they think they are.\n\n“You want to help?” whispers the brain through the window. So you write the first two sentences for them, and they’re surprisingly good.', more: [{ t: 'Raise your fist as you walk away', when: (g) => !g.flags.fist, do: (g) => ((g.flags.fist = true), note(g, 'You do. The picture freezes for a moment. It’s perfect.')) }] },
 		4: { inn: 14, look: 'The waiter takes you for somebody rich. “You’re Abe Froman?” he says. “The Sausage King?”\n\nYou could say no, but you’re very tired. “Yes,” you say. The bed is excellent.', gossip: true },
@@ -95,7 +98,7 @@ export const SPOTS = {
 		6: { shop: ['potion', 'antidote', 'eyedrops'], look: 'Fish, ice, yelling. A man with four long scratches down his nose is telling anybody who’ll listen about a fluffy light brown and black cat with a very bad mouth.' },
 		7: { look: 'The mayor has a chain, a cough and a statement. The statement is that everything’s under control. Something falls down behind him.' },
 		8: { shop: ['soda', 'smoke', 'flask', ...TIER2], smith: true, look: 'Mace the Nation sells weapons on Sundays, too, in between the arguments. The smith asks you where you stand on dragons. You’re against. “Thank you,” he says. “We’ll be right back.”' },
-		9: { look: 'There are boats north to Bayside, or at least there were, and boats south to Kapa. Nobody sails any further south than that. “The sea’s cursed down there,” says a sailor. “It’s purple. Nothing good is purple.”' },
+		9: { look: 'There are boats north to Bayside, although these days they sneak in at the back, and boats south to Kapa. Nobody sails any further south than that. “The sea’s cursed down there,” says a sailor. “It’s purple. Nothing good is purple.”' },
 		10: { look: 'An iron grate. What comes up through it is warm air, a smell, and a lot of tiny voices that sound like they’re holding a meeting.' },
 	},
 	kapa: {
@@ -130,7 +133,7 @@ export const SPOTS = {
 	},
 	citadel: {
 		1: { look: 'Engineers are running up and down the stairs with rolls of paper. Nobody here walks. On the wall there’s a drawing of the mountain, and through the mountain, in red, goes a straight line.' },
-		2: { look: 'Skynet Steamworks. “It learns,” says the guide proudly, in front of a machine with one red eye. “What could go wrong?”\n\nThe machine looks at your boots, your coat, and your horse, in that order.' },
+		2: { look: (g) => 'Skynet Steamworks. “It learns,” says the guide proudly, in front of a machine with one red eye. “What could go wrong?”\n\nThe machine looks at your boots, your coat, and ' + (g.flags.horse ? 'the horse hair on your sleeve' : 'your walking stick') + ', in that order.' },
 		3: { shop: ['mithril', 'brigandine'], smith: true, look: 'Mithril & Lace. A salesman holds a shirt up against you. It doesn’t weigh a thing. The price does.' },
 		4: { shop: ['musket', 'smoke', 'eyedrops'], look: 'A little man with a scar and a very big desk sells primitive guns. There’s a sign by the door: THIS SHOP HAS WORKED [ 0 ] DAYS WITHOUT LOSING A FINGER.\n\n“Say hello,” he says, and lays it on the desk. “On a one, two, three or four, it says hello to you.”' },
 		5: { shop: ['stiletto', 'censer', 'orb', 'highlander'], smith: true, look: 'There Can Be Only One. One of each, that is. The owner has a Scottish accent, a Spanish name and an Egyptian passport. “I’m immortal,” he says, “in moderation.”' },
@@ -141,7 +144,7 @@ export const SPOTS = {
 		1: { look: 'A gate between two pillars, and there’s fire burning on both of them, without any wood.' },
 		2: { inn: 25, shop: ['potion', 'bigpotion', 'soda', 'feather', 'flask'], smith: true, look: 'The last camp. One tent, one fire, one dwarf with a sled. “Every evening I go up and collect whoever has lost to her,” he says. Then he looks at the sled, and then he measures you with his eyes.' },
 		3: { look: 'There are hundreds of swords stuck in the rock, because everybody who went up left one here for luck. So you do the math: how many swords, versus how many people you’ve ever heard of coming back down.\n\nGOOD LUCK, somebody has scratched into the stone. Somebody else has crossed out the GOOD.' },
-		4: { look: 'A round hole goes straight through the mountain, and it smells like coal. It’s the Citadel’s railroad tunnel. In the rock next to it there are claw marks, each one as long as you are. The dragon has tried to close it. It was built too well.', clue: ['tunnel2', 'Claw marks around the railroad tunnel under Crom’s Peak: she has tried to close it herself.'] },
+		4: { look: (g) => `A round hole goes straight through the mountain, and it smells like coal. It’s the Citadel’s railroad tunnel. In the rock next to it there are claw marks, each one as long as you are.${g.flags.tunnel === 'closed' ? ' No train has come through since you had it closed. It’s so quiet that you can hear the snow.' : ' Something very large has been scratching at it, and you can think of exactly one candidate. The tunnel didn’t budge. It was built too well.'}`, clue: ['tunnel2', 'Claw marks around the railroad tunnel under Crom’s Peak. The dragon has been here, and she wasn’t knocking.'] },
 	},
 	swamp: {
 		1: { look: 'The hill opens one eye.\n\n“We don’t care,” it says. It’s a turtle, a very old one, and it says “we” because it’s gone without company for so long that it’s turned into some.\n\n“Do you know anything about the dragon?”\n\n“We know everything about the dragon,” says Morla. “We don’t even care whether or not we care.” Then it sneezes, and you land eleven meters away.' },
@@ -178,7 +181,7 @@ const done2 = (g) => pick(g, ['I see fire. I see a cat. The cat is... swearing.'
 scene('deuce.win', { enter: (g) => ((g.flags.roadhouse = true), gold(g, 90)), text: 'He’s very strong, but you’re very annoyed, and it turns out that that’s a kind of strength, too.\n\nHe hands you your winnings himself and shakes your hand with the one that still works. “Pain don’t hurt,” he says. You both know that it does.', options: [{ t: 'Bow to the crowd', to: 'town' }] });
 scene('deuce.lose', { enter: (g) => health(g, -15), text: 'You learn a lot about sand, and you learn all of it from below.', options: [{ t: 'Take it outside. You’re outside. Take it inside', to: 'town' }] });
 scene('bartertown.dome', { enter: (g) => gold(g, 120), text: 'Two men entered. Okay, it was three, and they were bandits, and you’d brought a friend, but nobody here can count, and the crowd goes wild.\n\n“Who runs Bartertown?” yells the small man.\n\nNobody’s really sure anymore.', options: [{ t: 'Leave. That’s the rule', to: 'town' }] });
-scene('zissou.crew', { enter: (g) => ((g.flags.beanie = true), gold(g, 40), (g.hero.stats.constitution += 1), note(g, 'Constitution +1.', 'good')), text: 'You get a red hat, a light blue uniform, and a job, and the job is to stand next to the captain and look at the sea. By noon you’ve pulled up forty nets, and the shark isn’t in any of them.\n\nThat evening it swims right underneath the ship. It’s enormous, and spotted, and it glows, and nobody says a word. “I wonder if it remembers me,” says the captain.\n\nThis is an adventure.', options: [{ t: 'Keep the hat', to: 'town' }] });
+scene('zissou.crew', { enter: (g) => ((g.flags.beanie = true), gold(g, 40), (g.hero.stats.constitution += 1), note(g, 'Constitution +1.', 'good')), text: 'You get a red hat, a light blue uniform, and a job, and the job is to stand next to the captain and look at the sea. By noon you’ve pulled up forty nets, and the shark isn’t in any of them.\n\nThat evening it swims right underneath the ship. It’s enormous, and spotted, and it glows, and nobody says a word. “It’s bigger than last time,” says the captain, very quietly, and he goes to bed without his dinner.', options: [{ t: 'Keep the hat', to: 'town' }] });
 scene('bodhi.fail', { enter: (g) => health(g, -8), text: '“You’ll get there,” says Bodhi, pulling you out by one foot. “It’s a state of mind.” Your state of mind is wet.', options: [{ t: 'Cough', to: 'town' }] });
 scene('golden.cart', { enter: (g) => ((g.flags.cart = true), gold(g, 110)), text: 'Left! Right! Lean! You duck under a beam, you jump over a gap, and you land on the exact same rails, which is either a miracle or an animation.\n\nAt the bottom there’s a vein of gold that no dwarf has ever reached, because they were all this tall. You stuff your pockets.', options: [{ t: 'Climb out, and never do that again', to: 'town' }] });
 scene('golden.crash', { enter: (g) => ((g.flags.cart = true), health(g, -20)), text: 'Left! Right! Le—\n\nThe dwarves give you a label, too. It says how fast you were going.', options: [{ t: 'Peel yourself off', to: 'town' }] });
@@ -199,11 +202,11 @@ const GOSSIP = [
 	(g) => (g.quests.boys ? null : 'People go missing in Santa Casper. The two brothers with the comic book store know who’s doing it, but they’re fourteen, so nobody’s asked them.'),
 	(g) => (g.flags.nightshift ? null : 'The night shift of the Black Dwarves had the best armor in the country. Then one day they came up without it. It’s still down there, in the tunnel without lamps. Take a torch, or two.'),
 	(g) => (g.bosses.mosk ? null : 'Somebody’s giving speeches under the Golden Mines at night, and nobody’s there to hear them. My cousin went to look. You need a torch, and even that goes out right before the end, and then you’ve only got your ears. He says the man down there is swimming in gold.'),
-	(g) => (g.quests.shark ? null : 'There’s a captain in Port Zissou who’s looking for one particular fish. His whole crew has gone home. He pays in hats.'),
+	(g) => (g.quests.shark ? null : 'There’s a captain in Port Zissou who’s looking for one particular fish. Six of his people have already gone home. He pays in hats.'),
 	(g) => (g.quests.trees ? null : 'The lumberjacks in Endor Hollow have boarded up their windows. They say the forest is hitting back.'),
 	(g) => (g.quests.road ? null : 'There’s a woman with an iron arm in Bartertown, behind the dome, and she’s looking for fighters. She won’t say what for. It’s got something to do with her milk wagon, and there isn’t any milk in it.'),
 	(g) => (g.bosses.xenomorph ? null : 'The Black Dwarves have walked out of their own mine. Dwarves! They dug too greedily, and they found eggs, and then the eggs found them.'),
-	(g) => (g.bosses.karen ? null : 'No ship has left Bayside in a month. There’s something in the harbor that wants to speak to somebody. It has eight arms and a white mustache, and it keeps asking for the manager.'),
+	(g) => (g.bosses.karen ? null : 'No fishing boat has gone out of Bayside in a month, and the ferry sneaks in at the back, with its lamps off. There’s something in the harbor that wants to speak to somebody. It has eight arms and a white mustache, and it keeps asking for the manager.'),
 	(g) => (g.bosses.trump ? null : 'Somebody’s built a wall across the southern road. He says the dragon’s going to pay for it.'),
 	(g) => (g.flags.citadel ? null : 'If you want to get up to the Citadel, find Cid. He’s in a tavern in Port Nakatomi, and he’s suffering.'),
 	(g) => (g.hero.level < 4 ? 'You want to fight the dragon? You? Come back when you’ve done a few other things. She’s eaten better people than you, and they had capes.' : null),
@@ -231,7 +234,7 @@ const GOSSIP = [
 const lookId = (at, n) => `spot.${at}.${n}`;
 /** What a place is like once its story is over; before that, the map's own line. */
 const AFTER = {
-	goondock: (g) => g.quests.willy === 'done' && 'Not a golf course. Nobody’s going to mow anything.',
+	goondock: (g) => g.quests.willy === 'done' && (goondockSold(g) ? 'Almost a golf course. They’ve already put up the little flags.' : 'Not a golf course. Nobody’s going to mow anything.'),
 	'stars-hollow': (g) => (g.flags.miri === 'saved' ? 'Everybody talks very fast, and everybody sleeps like a baby.' : g.flags.miri === 'killed' && 'Everybody sleeps again. It’s very quiet.'),
 	nakatomi: (g) => (missed(g, 'fire') ? 'The city. A very tall tower, with a black field around it where the old town used to be.' : g.quests.fire !== 'done' && 'The city. The old town is burning around a very tall tower.'),
 };
@@ -241,7 +244,7 @@ scene('town', {
 	title: (g) => placeById[g.at].name,
 	enter: (g) => {
 		g.spot = null;
-		if (g.site?.length && g.oddAt !== `${g.at}${g.day}`) oddTown(g, random(g));
+		if (g.site?.length && settled(g) && g.oddAt !== `${g.at}${g.day}`) oddTown(g, random(g));
 		g.oddAt = `${g.at}${g.day}`;
 	},
 	text: (g) => `${blurb(g, g.at)}${night(g) && settled(g) ? '\n\nIt’s dark out, and most of the doors are closed. Somebody opens up for you anyway, because of your face.' : ''}`,
@@ -303,7 +306,7 @@ scene('gossip', {
 	options: [{ t: 'Ask somebody else', to: 'gossip' }, { t: 'That’ll do', to: 'spot' }],
 });
 const DREAMS = ['You dream about a mountain, and the mountain is breathing.', 'You dream that you’re late for a test at a school you never went to.', 'You dream about a cat with a tiara. She calls you something that you have to look up in the morning.', 'You dream that you’re flying, and it’s lovely, right up until you see whose claws you’re in.', 'You don’t dream at all. The bed is that good.', 'You dream that somebody is reading your story and pressing Enter.', 'You dream about an enormous boulder. It’s right behind you, and it’s in no hurry.', 'You dream about a red goat. He’s just standing there, writing something down.'];
-scene('slept', { title: 'Morning', enter: (g) => g.site?.length && oddNight(g, random(g)), text: (g) => pick(g, DREAMS), options: [{ t: 'Get up', to: 'town' }] });
+scene('slept', { title: 'Morning', enter: (g) => g.site?.length && settled(g) && oddNight(g, random(g)), text: (g) => pick(g, DREAMS), options: [{ t: 'Get up', to: 'town' }] });
 
 // ---------------------------------------------------------------- shops
 

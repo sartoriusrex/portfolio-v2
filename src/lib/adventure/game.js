@@ -346,7 +346,7 @@ export function destinations(g) {
 	const open = (id) => !(id === 'boathouse' && !g.flags.duck) && !(id === 'crom' && !g.flags.gate && keys(g) < 1) && !(id === 'labyrinth' && !g.flags.labyrinth) && !(id === 'crescent' && !g.flags.crescent);
 	return Object.entries(d)
 		.filter(([id]) => open(id))
-		.map(([id, km]) => ({ id, km, rides: ['walk', 'horse', ...(['swamp', 'crom', 'labyrinth'].includes(id) ? [] : ['carriage']), ...(STATIONS.includes(id) && STATIONS.includes(g.at) ? ['train'] : []), ...(PORTS.includes(id) && PORTS.includes(g.at) ? ['boat'] : [])] }))
+		.map(([id, km]) => ({ id, km, rides: ['walk', 'horse', ...(['swamp', 'crom', 'labyrinth'].includes(id) ? [] : ['carriage']), ...(STATIONS.includes(id) && STATIONS.includes(g.at) && g.flags.tunnel !== 'closed' ? ['train'] : []), ...(PORTS.includes(id) && PORTS.includes(g.at) ? ['boat'] : [])] }))
 		.sort((a, b) => a.km - b.km);
 }
 export const fare = (g, km, ride) => (ride === 'walk' || (ride === 'horse' && g.flags.horse) ? 0 : price(g, Math.max(5, km * RIDES[ride].per)));

@@ -359,7 +359,7 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	assert.match(next('kapa', { mushrooms: true, metMiri: true }), /mushrooms.*boats leave from Kapa/);
 	assert.doesNotMatch(next('nublada', {}), /Kapa/, 'already on the island');
 	g.parcel = { to: 'zissou', what: 0, pay: 95 };
-	assert.equal(errands(g)[0].next, 'You’re carrying a box that ticks. Bring it to Port Zissou for 95 gold.');
+	assert.equal(errands(g)[0].next, 'You’re carrying a box that ticks. Somebody in Port Zissou is waiting, and pays 95 gold.');
 	G.finish(g, 'fire');
 	g.quests.mango = 'lost';
 	assert.equal(errands(g).length, 10);
@@ -835,6 +835,43 @@ for (const others of [[], [{ name: 'Bob', cls: 'cleric', rolls: [2, 2, 2, 2, 2, 
 		assert.equal(h.scene, 'giver.brood');
 		assert.equal(view(h).art, 'giver');
 	}
+}
+
+// The story remembers what has happened (text review).
+{
+	const g = newGame({ name: 'Ann', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 4 });
+	const text = (id) => (G.go(g, id), view(g).text);
+	const look = (at, spot) => (Object.assign(g, { at, spot }), text('spot'));
+	g.quests.willy = 'done';
+	assert.match(look('goondock', 4), /Ninth hole/);
+	g.flags.goondock = true;
+	assert.match(look('goondock', 4), /is gone/);
+	g.quests.gang = 'done';
+	assert.match(look('shermer', 1), /All four chairs/);
+	g.flags.billLate = true;
+	assert.match(look('shermer', 1), /red jacket/);
+	assert.match(text('trees.council'), /black worm/);
+	g.flags.boar = 'lost';
+	assert.match(text('trees.council'), /still going on[^]*smaller boars/);
+	g.at = 'bartertown';
+	const train = () => G.destinations(g).find((d) => d.id === 'bayside').rides.includes('train');
+	assert.ok(train());
+	g.flags.tunnel = 'closed';
+	assert.ok(!train(), 'the last train has gone');
+	// Soup at night: they wait for the sun, on the clock, too.
+	Object.assign(g, { at: 'stars-hollow', hour: 22 });
+	assert.match(text('miri.save'), /until the sun finally comes/);
+	assert.equal(g.hour, 7);
+	// He only sinks into the gold if he was beaten there.
+	g.flags.thumb = true;
+	G.go(g, 'term.again');
+	choose(g, 0);
+	assert.equal(g.flags.thumb, false);
+	// The armor of the night shift isn't swapped for overalls.
+	g.battle = null;
+	G.give(g, 'nightshift');
+	G.go(g, 'fire.store');
+	assert.equal(g.hero.armor.id, 'nightshift');
 }
 
 console.log(`ok: ${fights} fights with every action, and the special rules`);

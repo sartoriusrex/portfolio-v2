@@ -1,6 +1,6 @@
 // Four side quests on the burned side of the peninsula: Santa Casper, Port
 // Zissou, Endor Hollow and Bartertown. Built like the ones in quests.js.
-import { bard, begin, clue, finish, give, gold, health, hurt, is, lose, mate, note, pass, rest, reward, scene, several, VISITS } from '../game.js';
+import { bard, begin, clue, finish, give, gold, health, hurt, is, lose, mate, night, note, pass, rest, reward, scene, several, VISITS } from '../game.js';
 import { late, stop } from '../clocks.js';
 
 const visit = (at, spot, v) => VISITS.push({ at, spot, ...v });
@@ -24,13 +24,13 @@ scene('boys.shop', {
 
 “Nobody ever asks,” says the second one, in exactly the same voice.
 
-“Eleven people since spring. They say it’s the dragon.”
+“Eleven people so far, and it’s getting faster. They say it’s the dragon.”
 
 “A dragon burns you. A dragon doesn’t send your shoes back.” He puts a shoe on the counter. It’s a pretty nice shoe. “This town,” he says, “has a problem. It’s the murder capital of the desert, and the tourist office is putting that on a MUG.”
 
 They look left, they look right, and then they push a comic book across the counter. It’s called VAMPIRES EVERYWHERE!
 
-“That’s who’s doing it,” says the first brother. “Vampires. Read it. There’s a phone number on the back. And don’t take too long. Somebody disappears every couple of days, and we think that they’re keeping them alive for a while.”
+“That’s who’s doing it,” says the first brother. “Vampires. Read it. There’s a phone number on the back. And don’t take too long. Lately somebody disappears every couple of days, and we think that they’re keeping them alive for a while.”
 
 “What’s a phone?” asks ${name(g)}.
 
@@ -44,7 +44,7 @@ scene('boys.comic', {
 
 Page four: never invite one into your house, because once you do, nothing works on him anymore. Not the garlic, not the water, nothing. Page nine: they sleep upside down, like bats, or like people who’ve lost a bet. Page twelve: no two of them ever die the same way. Some yell. Some explode. Some go quietly. One of them will take the plumbing with him.
 
-On the last page there’s just one sentence, underlined three times: KILL THE HEAD VAMPIRE, AND ALL THE HALF VAMPIRES TURN BACK.
+On the last page there’s just one sentence, underlined three times: KILL THE HEAD VAMPIRE, AND EVERYBODY HE EVER TURNED TURNS BACK.
 
 And below that, in pencil, somebody has written: “It’s never the one with the hair.”`,
 	options: [{ t: 'Ask who they think it is', to: 'boys.who' }],
@@ -74,7 +74,7 @@ There are four of them, and they ride straight through the crowd, slowly, and th
 
 “You’re new,” says David. That’s his name, and he says it like he’s giving you a present. “You’ve been asking about us.”
 
-“Eleven people,” you say.
+“All those people on the posters,” you say.
 
 “People leave,” says David. “It’s a boring town.” He looks at ${name(g)}, and then at you, and he does it for a little too long. “We have a place,” he says. “Out past the end of the rails. There’s food. Or are you afraid of the dark?”
 
@@ -86,13 +86,13 @@ One of the others laughs. It sounds like something falling down a well.`,
 	],
 });
 scene('boys.ran', { title: 'The boardwalk', text: 'You run until the lamps are just little dots behind you, and nobody comes after you. You can hear them laughing back there. They have all the time in the world, and that’s exactly the problem.', options: back });
-scene('boys.seen', { title: 'Past the end of the rails', enter: (g) => hurt(g, 20), text: '“Everybody tries it like that,” says a voice above you.\n\nYou look up. He’s standing on the branch the wrong way around, head down, and his coat isn’t hanging the way coats are supposed to hang. That’s about as far as you get with that thought, because then something throws you off the hill.\n\nWhen you get up again, David is holding out a hand to you. “You could’ve just said yes,” he says.', options: [{ t: 'Take the hand', to: 'boys.ride' }] });
+scene('boys.seen', { title: 'Past the end of the rails', enter: (g) => hurt(g, 20), text: '“Everybody tries it like that,” says a voice above you.\n\nYou look up. He’s standing on the branch of a dead tree, the wrong way around, head down, and his coat isn’t hanging the way coats are supposed to hang. That’s about as far as you get with that thought, because then something throws you off the hill.\n\nWhen you get up again, David is holding out a hand to you. “You could’ve just said yes,” he says.', options: [{ t: 'Take the hand', to: 'boys.ride' }] });
 scene('boys.follow', {
 	title: 'Past the end of the rails',
 	enter: (g) => (g.flags.boysSecret = true),
 	text: `You walk in the tracks of their horses, so that there’s nothing to hear.
 
-The rails run out onto a bridge, and the bridge just stops in the middle. The four of them are hanging underneath it by their hands, laughing, while the night train comes in right over their heads, and then, one after the other, they let go.
+The rails run out onto a bridge, and halfway across, the planks just stop, and only the rails go on. The four of them are hanging underneath it by their hands, laughing, while the night train comes in right over their heads, and then, one after the other, they let go.
 
 You count. You wait for the sound. There is no sound.
 
@@ -101,9 +101,9 @@ And then you see them, way down below, strolling through the fog toward a hole i
 });
 scene('boys.ride', {
 	title: 'Past the end of the rails',
-	text: (g) => `You ride like you’ve never ridden before. There’s fog everywhere, and the others are only voices in it, left and right of you, yelling your name. The ground turns into planks. The planks turn into nothing.
+	text: (g) => `You ride like you’ve never ridden before. There’s fog everywhere, and the others are only voices in it, left and right of you, yelling your name. The ground turns into planks. Then the planks stop, and only the rails go on.
 
-You stop just in time. The front feet of the horse they lent you are standing on the very last board of a broken bridge, and below that there’s a great deal of air.
+You stop just in time. The front feet of the horse they lent you are standing on the very last board, and beyond it there are two rails and a great deal of air.
 
 “How far are you willing to go, ${g.hero.name}?” asks David. He climbs over the side and hangs from the beam by his hands, and the others do the same, as if this were a perfectly normal way to spend an evening. The rails start to hum. There’s a train coming.
 
@@ -175,13 +175,13 @@ David is lying across a broken chair, and he looks sixteen.
 
 And then there’s only the earring.
 
-Somebody comes out of the dark behind you: a girl, leading a little boy by the hand. “We’re still half,” she says. “So it wasn’t him. There’s another one. There’s the real one.”${!several(g) && name(g) === 'Sarah' ? '\n\n“There’s always a real one,” says Dame Sarah.' : ''}`,
+Somebody comes out of the dark behind you: a girl, leading a little boy by the hand. “We’re still half vampires,” she says. “If David had been the one who started all this, we’d be people again by now. So it wasn’t him. There’s another one. There’s the real one.”${!several(g) && name(g) === 'Sarah' ? '\n\n“There’s always a real one,” says Dame Sarah.' : ''}`,
 	options: [{ t: 'A mint on the pillow. Think', to: 'boys.think' }],
 	enter: (g) => (g.flags.boysDead = true),
 });
 scene('boys.think', {
 	title: 'Santa Casper, in the morning',
-	enter: (g) => ((g.flags.boysHunt = true), pass(g, 6)),
+	enter: (g) => ((g.flags.boysHunt = true), pass(g, 12)),
 	text: (g) => `You come back into town with the sun behind you.${g.flags.halfvamp ? ' It itches. You go from shadow to shadow, pretending to be really interested in walls.' : ''}
 
 The town looks the way it always does. The saxophone man is asleep on his boardwalk, and the Frog brothers are putting up a new poster. The mayor is standing in front of the town hall in an enormous hat, in the shade, waving at people. There’s the store with the seismograph, and there’s the hotel, where you can check out any time you like.
@@ -219,7 +219,7 @@ They got him, in the end, with a bathtub full of garlic. But when they opened th
 They’ve started to take down the posters. It’s slow, with only one good arm.`,
 	options: back,
 });
-scene('boys.arm', { title: 'The Frog Brothers’ Comics', enter: (g) => ((g.flags.boysArmed = true), pass(g, 2)), text: '“FINALLY,” say the brothers.\n\nThey’ve been waiting for this day since they were nine. Under the counter there’s a chest, and in the chest there are two water pistols that they filled up at the church, a string of garlic as long as a grown man, and a bathtub that neither of them can lift.\n\n“We’re coming with you,” says the first brother.\n\n“You’re fourteen,” you say.\n\n“Fighting them since eleven,” says the second one. “We’ve never actually MET one. But we have the theory.”', options: [{ t: 'Think again about who it is', to: 'boys.think2' }] });
+scene('boys.arm', { title: 'The Frog Brothers’ Comics', enter: (g) => ((g.flags.boysArmed = true), pass(g, 2)), text: '“FINALLY,” say the brothers.\n\nThey’ve been waiting for this day since they were nine. Under the counter there’s a chest, and in the chest there are two water pistols that they filled up at the church, a string of garlic as long as a grown man, and a bathtub that neither of them can lift.\n\n“We’re coming with you,” says the first brother.\n\n“You’re fourteen,” you say.\n\n“Fighting them since eleven,” says the second one. “We’ve never actually MET one. But we have the theory.”', options: (g) => (g.seen['boys.hotel'] ? [{ t: 'Back to the hotel. You know who it is now', to: 'boys.hotel' }] : [{ t: 'Think again about who it is', to: 'boys.think2' }]) });
 scene('boys.think2', { title: 'Santa Casper', text: 'Soap. Mints. Clean boots. Somebody who always wanted a big family, and who never needs to be invited anywhere, because everybody comes to him.', options: [{ t: 'The mayor', to: 'boys.mayor' }, { t: 'The owner of the hotel', to: 'boys.hotel' }, { t: 'The man with the saxophone', to: 'boys.sax' }] });
 scene('boys.mayor', { title: 'The town hall', enter: (g) => gold(g, -25), text: 'You throw a glass of holy water into the mayor’s face.\n\nThere’s a pause, in which absolutely nothing smokes.\n\n“I have very sensitive skin,” says the mayor, dripping. “That’s what the hat is for.” She fines you twenty-five gold. Then she looks around, leans in close, and says very quietly, without moving her lips:\n\n“You’re close, though. I gave him the license. He was so polite. I’ve wanted to tell somebody for years, but every time I open my mouth, I hear myself recommending his BREAKFAST.”', options: [{ t: 'The hotel', to: 'boys.hotel' }] });
 scene('boys.sax', { title: 'The boardwalk', text: 'You hold up a cross in front of the saxophone man. He looks at it, and he looks at you, and then he takes it in both of his enormous hands and kisses it, with tears in his eyes.\n\n“I still believe,” he says.\n\nThen he plays, just for you, for forty minutes. He’s not a vampire. He may be the only person in this town who’s exactly what he looks like.\n\nWhen he finally puts the instrument down, he nods across the street, at the hotel. “He doesn’t like the high notes,” says the man. “Closes the windows. All of them. Even in summer.”', options: [{ t: 'The hotel', to: 'boys.hotel' }], enter: (g) => ((g.flags.saxhint = true), health(g, 20)) });
@@ -230,7 +230,7 @@ scene('boys.hotel', {
 
 “Checking out?” asks Max. That’s what it says on his little sign, anyway. MAX. HOW CAN I MAKE YOU STAY?
 
-“Eleven people checked in here,” you say. “I’ve looked at your book. None of them ever left.”
+“Everybody on those posters checked in here,” you say. “I’ve looked at your book. None of them ever left.”
 
 Max takes off his glasses and cleans them, and then he doesn’t put them back on. He doesn’t need them.
 
@@ -241,14 +241,14 @@ Behind you, all by itself, the front door locks.
 “You can check out any time you like,” says Max.`,
 	options: [
 		{ t: 'Fight', fight: 'maxhotel', edge: (g) => ({ ...(g.flags.boysArmed && { health: 0.75 }), ...(g.flags.halfvamp && { surprised: true }) }), to: 'boys.end', ran: 'boys.window' },
-		{ t: 'Open the curtains', roll: ['speed', 15], to: 'boys.sun', no: 'boys.curtain' },
+		{ t: 'Open the curtains', when: (g) => !night(g), roll: ['speed', 15], to: 'boys.sun', no: 'boys.curtain' },
 		{ t: 'Give him one star, out loud, in front of the other guests', roll: ['charm', 16], to: 'boys.star1', no: 'boys.badreview' },
 	],
 });
 scene('boys.window', { title: 'Santa Casper', text: 'You leave through a window, and you take the frame with you. Behind you somebody politely turns the sign on the door to VACANCY.', options: back });
 scene('boys.badreview', { title: 'Hotel Desert California', enter: (g) => hurt(g, 25), text: '“One st—” you begin, and your voice cracks.\n\n“We value your feedback,” says Max, and then you’re lying on the other side of the lobby, in what used to be the breakfast buffet.', options: [{ t: 'Get up, and fight', fight: 'maxhotel', edge: (g) => (g.flags.boysArmed ? { health: 0.75 } : {}), to: 'boys.end', ran: 'boys.window' }] });
 scene('boys.curtain', { title: 'Hotel Desert California', enter: (g) => hurt(g, 25), text: '“Please don’t touch that,” says Max, and somehow he’s already standing right next to you, and then you’re lying on the other side of the lobby, in what used to be the breakfast buffet.', options: [{ t: 'Get up, and fight', fight: 'maxhotel', edge: (g) => (g.flags.boysArmed ? { health: 0.75 } : {}), to: 'boys.end', ran: 'boys.window' }] });
-scene('boys.sun', { title: 'Hotel Desert California', text: 'You don’t go for him. You go for the curtain.\n\nNobody’s opened it in sixty years, and it doesn’t see why anybody should start now. You hang on to it with your whole weight, and he’s already in the air, with his mouth wide open, when the rail comes off the wall.\n\nIt’s a quarter past ten in the desert, and all the sun there is comes into that lobby at once.\n\n“Oh,” says Max. He stands there in the middle of it and looks at his hands. “I’d forgotten what color this carpet is.”', options: [{ t: 'Wait until it’s over', to: 'boys.end' }] });
+scene('boys.sun', { title: 'Hotel Desert California', text: 'You don’t go for him. You go for the curtain.\n\nNobody’s opened it in sixty years, and it doesn’t see why anybody should start now. You hang on to it with your whole weight, and he’s already in the air, with his mouth wide open, when the rail comes off the wall.\n\nIt’s a bright day in the desert, and all the sun there is comes into that lobby at once.\n\n“Oh,” says Max. He stands there in the middle of it and looks at his hands. “I’d forgotten what color this carpet is.”', options: [{ t: 'Wait until it’s over', to: 'boys.end' }] });
 scene('boys.star1', { title: 'Hotel Desert California', text: '“ONE STAR,” you say.\n\nIt gets very quiet. A family with suitcases stops on the stairs.\n\n“The towels are thin,” you say. “The eggs were cold. The man at the desk is DEAD.”\n\n“The towels,” whispers Max, “are EGYPTIAN.”\n\n“I wouldn’t come back,” you say. “I wouldn’t recommend it to a friend.” He’s getting smaller and grayer with every word, and there’s a wind coming from somewhere, but you’re not done yet. “And there was,” you say, “a hair. In the sink.”\n\nIt’s the last thing he ever hears.', options: [{ t: 'Leave a review', to: 'boys.end' }] });
 scene('boys.end', {
 	title: 'Checking out',
@@ -261,7 +261,7 @@ scene('boys.end', {
 	},
 	text: (g) => `All that’s left of him is a jacket, a little sign, and a truly remarkable amount of dust. Upstairs the doors start to open, one after the other, and people come out in their socks, blinking. They’d like to know what day it is, and whether breakfast is still on.
 
-There are nine of them. There were eleven. That evening you read the two names out loud on the boardwalk, and everybody takes off their hats.
+Two of the people on the posters aren’t with them. That evening you read their names out loud on the boardwalk, and everybody takes off their hats.
 
 A girl is sitting in the sun with a little boy. She has her sleeves rolled up, and she’s getting a sunburn, and nothing in the world could get her to go inside.${g.flags.boysDead ? '' : ' Next to her, in a towel, sits a boy with white hair, who used to sell them. He doesn’t say anything. He’s holding his face up to the light with his eyes closed, and he’s crying, or maybe it’s only very bright.'}
 
@@ -338,17 +338,18 @@ A boat with no name on it comes out of the fog, and then another one. Ropes come
 	options: [
 		{ t: 'Do it with him', fight: 'pirates', edge: { first: true }, to: 'shark.free', ran: 'shark.taken' },
 		{ t: 'Cut the ropes first, and quietly', roll: ['dexterity', 14], to: 'shark.ropes', no: 'shark.noropes' },
-		{ t: 'Explain to the pirates what is swimming under the ship', roll: ['charm', 15], to: 'shark.scare', no: 'shark.noropes' },
+		{ t: 'Explain to the pirates what is swimming under the ship', roll: ['charm', 15], to: 'shark.scare', no: 'shark.nofish' },
 	],
 });
 scene('shark.noropes', { title: 'Unprotected waters', enter: (g) => hurt(g, 20), text: 'One of them notices. One of them always notices. You get the wooden end of a spear for your troubles, and then the captain gets up, in his bathrobe, and screams.', options: [{ t: 'Fight', fight: 'pirates', to: 'shark.free', ran: 'shark.taken' }] });
+scene('shark.nofish', { title: 'Unprotected waters', enter: (g) => hurt(g, 20), text: '“A fish,” says the pirate captain. “With LIGHTS.” They laugh for quite a while.\n\nYou get the wooden end of a spear for your troubles, and then your own captain gets up, in his bathrobe, and screams.', options: [{ t: 'Fight', fight: 'pirates', to: 'shark.free', ran: 'shark.taken' }] });
 scene('shark.ropes', { title: 'Unprotected waters', text: 'One knot. Two knots. The cook, the lookout, the woman with the maps. Nobody moves a muscle. The pirates are busy arguing about the coffee machine, because none of them can figure out which end the coffee comes out of.\n\nThen fourteen people in red hats stand up at the same time, without a word.\n\nIt’s over in a minute. It’s also the first thing this crew has ever done together, and afterwards they all look at each other and get a little shy about it.', options: [{ t: 'Throw the pirates a rope. You’re not monsters', to: 'shark.free' }] });
 scene('shark.scare', { title: 'Unprotected waters', text: '“Eleven meters,” you say. “With spots. It glows. It’s already eaten one man from this ship, and it’s been following us around ever since, and do you know why? It liked him.”\n\n“There’s no such fish,” says the pirate captain.\n\nAnd right then something swims by under the ship. It takes quite a while to swim by. A soft yellow light moves over all of their faces from below, from left to right, and nobody says a thing.\n\nThey leave the coffee machine, the chair, and the strongbox. They also leave one of their boats.', options: [{ t: 'Wave', to: 'shark.free' }] });
-scene('shark.taken', { title: 'Port Zissou', enter: (g) => gold(g, -40), text: 'They put you in a small boat with a small bag of rice and let you go, and it takes you a whole day to row back.\n\nThe Belafonte comes in the next morning. “We got them,” says the captain, still in his bathrobe, and that’s all the explanation you’re getting. “So are you coming, or not?”', options: back });
+scene('shark.taken', { title: 'Port Zissou', enter: (g) => (gold(g, -40), pass(g, 24)), text: 'They put you in a small boat with a small bag of rice and let you go, and it takes you a whole day to row back.\n\nThe Belafonte comes in the next morning. “We got them,” says the captain, still in his bathrobe, and that’s all the explanation you’re getting. “So are you coming, or not?”', options: back });
 scene('shark.free', {
 	title: 'At sea',
 	enter: (g) => gold(g, 70),
-	text: (g) => `${g.seen['shark.scare'] ? '“Did you SEE that?” asks the captain. He’s hanging over the rail, still in his bathrobe, and he hasn’t' : '“Did you see me?” asks the captain. He has a cut over one eye, and he hasn’t'} looked this alive since you met him. “Did anybody film that?” Nobody knows what he’s talking about.
+	text: (g) => `${g.seen['shark.scare'] ? '“Did you SEE that?” asks the captain. He’s hanging over the rail, still in his bathrobe, and he hasn’t' : `${g.seen['shark.taken'] ? '“You should’ve seen me,” says' : '“Did you see me?” asks'} the captain. He has a cut over one eye, and he hasn’t`} looked this alive since you met him. “Did anybody film that?” Nobody knows what he’s talking about.
 
 In the strongbox, right next to the bank’s money, there’s a little machine with a needle, and the needle is moving.
 
@@ -422,7 +423,7 @@ scene('trees.inn', {
 	enter: (g) => begin(g, 'trees'),
 	text: (g) => `“It’s the forest,” says the foreman. He has shoulders like a wardrobe, and he’s whispering. “It’s started hitting back.”
 
-First the axes went missing. Then the lunches. And then, last Wednesday, a log that nobody had cut came rolling down the hill and went straight through the shopping.
+First the axes went missing. Then the lunches. And then, last Wednesday, a log that nobody had cut came rolling down the hill and went straight through the groceries.
 
 “We’re okay,” says the foreman. “We always were. One tree, one new tree, that was the rule. My grandfather planted half of this. But then the west started burning, and everybody needed planks, and this man showed up in a green suit, with a contract.” He hands you a piece of paper with a smiling tree on it. ONCE-LER & SONS. EVERYBODY NEEDS A THNEED.
 
@@ -434,7 +435,7 @@ First the axes went missing. Then the lunches. And then, last Wednesday, a log t
 visit('endor', 3, { when: (g) => live(g, 'trees') && !g.flags.treesUp, t: 'Go into the forest', to: 'trees.out' });
 visit('endor', 3, { when: tooLate('trees'), t: 'Ask what happened to the old wood', to: 'trees.late' });
 scene('trees.late', { title: 'The Lumberjack Inn', enter: (g) => lose(g, 'trees'), text: 'The foreman points out of the window. The boards are gone from it, and so is everything that used to be behind it.\n\nThe machine took six days. The old wood is a brown hill now, covered with stumps, and in the middle of it lies a pile of pink things that nobody wants to buy. The man in the green suit has already moved on. There are other forests.\n\n“They fought for it, up there,” says the foreman. “We could hear them, at night. We thought about going up to help.” He looks into his mug. “We thought about it for six days.”', options: back });
-scene('trees.suit', { title: 'The sawmill', enter: (g) => (g.flags.onceler = true), text: 'He’s standing on a box in front of the mill, and he’s so friendly that it takes you a while to notice that he isn’t listening to a word you say.\n\n“Growth!” says the man in the green suit. “Do you know what grows? BUSINESS grows. A tree just stands there!” He shows you a thneed. It’s pink, and it has too many holes. It’s a shirt, he says. It’s a sock, a glove, a hat, a curtain, a cover for your bicycle. You put it on, and it’s none of those things, and it itches.\n\nBehind him, under a cloth the size of a house, something is breathing out steam.\n\n“And what’s that?” you ask.\n\n“That’s the Leveler,” says the man, as proud as any father. “It cuts, it saws, it packs. It doesn’t eat, it doesn’t sleep, and it doesn’t ask what a thneed is.”', options: [{ t: 'Go up to the old wood before it does', to: 'trees.out' }] });
+scene('trees.suit', { title: 'The sawmill', enter: (g) => (g.flags.onceler = true), text: 'He’s standing on a box in front of the mill, and he’s so friendly that it takes you a while to notice that he isn’t listening to a word you say.\n\n“Growth!” says the man in the green suit. “Do you know what grows? BUSINESS grows. A tree just stands there!” He shows you a thneed. It’s pink, and it has too many holes. It’s a shirt, he says. It’s a sock, a glove, a hat, a curtain, a cover for your bicycle. You put it on, and it’s none of those things, and it itches. “Keep it,” says the man. “Everybody needs one.”\n\nBehind him, under a cloth the size of a house, something is breathing out steam.\n\n“And what’s that?” you ask.\n\n“That’s the Leveler,” says the man, as proud as any father. “It cuts, it saws, it packs. It doesn’t eat, it doesn’t sleep, and it doesn’t ask what a thneed is.”', options: [{ t: 'Go up to the old wood before it does', to: 'trees.out' }] });
 scene('trees.out', {
 	title: 'In the trees',
 	enter: (g) => (stop(g, 'trees'), (g.flags.treesUp = true), pass(g, 5)),
@@ -446,7 +447,7 @@ And then there’s the stump. It’s as wide as a market square. This used to be
 
 “I SPEAK FOR THE TREES!” he yells at you. “And do you know what they SAY? You cannot IMAGINE the LANGUAGE!”
 
-“They’ve come with an axe,” says a girl with red paint on her face, from the back of a white wolf. She has a knife. “I say we start with these two.”`,
+“They’ve come from the people with the axes,” says a girl with red paint on her face, from the back of a white wolf. She has a knife. “I say we start with them.”`,
 	options: [
 		{ t: 'Tell them about the machine', roll: ['charm', 13], to: 'trees.heard', no: 'trees.nobody' },
 		{ t: 'Put your weapon down on the stump', to: 'trees.down' },
@@ -466,11 +467,11 @@ ${name(g)} clears ${several(g) ? 'a' : ({ Sarah: 'her', Willow: 'her' }[name(g)]
 As commandments go, it’s the shortest one they’ve ever had. They write it down.`, options: [{ t: 'Tell them about the machine', to: 'trees.council' }] });
 scene('trees.council', {
 	title: 'The council',
-	text: (g) => `Then they hold a council, and it takes all night. The really old trees at the edge would like to say something, too, but by the time it’s getting light, they’ve only made it to “good morning”.
+	text: (g) => `${g.seen['trees.council'] > 1 ? 'The council is still going on. You haven’t missed anything. The really old trees at the edge are still working on “good morning”.' : 'Then they hold a council, and it takes all night. The really old trees at the edge would like to say something, too, but by the time it’s getting light, they’ve only made it to “good morning”.'}
 
 “We could wait,” say the elves. “In four hundred years there’ll be nothing left of him.”
 
-“We could eat them all,” says the biggest boar. There’s something wrong with him. A black worm of smoke is crawling over his side, and he hasn’t taken his eyes off you.
+“We could eat them all,” says ${g.flags.boar === 'saved' ? 'the biggest boar. He sounds a lot healthier, and it hasn’t changed his mind.' : g.flags.boar === 'lost' ? 'one of the smaller boars. Nobody looks at the empty place next to him.' : 'the biggest boar. There’s something wrong with him. A black worm of smoke is crawling over his side, and he hasn’t taken his eyes off you.'}
 
 “Yub,” say the furry people. They have a plan, and they’ve even built a model, with little logs on strings. As far as you can tell, it works by hitting things from both sides at the same time.
 
@@ -673,18 +674,18 @@ Furiosa walks out into the sand. She walks quite far. She takes off the iron arm
 
 ${name(g)} looks at you. It’s one of those moments when somebody has to say something.`,
 	options: [
-		{ t: '“There is a green place. It’s where we came from. He’s sitting on it”', to: 'road5.back' },
+		{ t: '“There is a green place. It’s the rock you ran away from. He’s sitting on it”', to: 'road5.back' },
 		{ t: 'Say nothing. Go out there, and sit down next to her', to: 'road5.sit' },
 	],
 });
 scene('road5.sit', { title: 'The blue night', enter: (g) => (g.flags.sat = true), text: 'You sit there for an hour. The sun comes up. She stopped a while ago.\n\n“You know,” says Furiosa, “hope is a mistake. If you can’t fix what’s broken, you go mad.”\n\n“There’s water on that rock,” you say. “There are plants up there. I’ve seen it from the road. And everybody who could hold it is out here in the desert, looking for us.”\n\nShe looks at you. Slowly, she starts to put the arm back on.', options: [{ t: 'Turn around', to: 'road5.back' }] });
 scene('road5.back', {
 	title: 'The way back',
-	text: (g) => `“You want to go BACK?” says the girl with the red hair.
+	text: (g) => `${g.seen['road5.again'] ? '“Same plan?” asks the girl with the red hair.\n\n“Same plan,” you say. “But better.” Nobody asks which part is going to be better.' : `“You want to go BACK?” says the girl with the red hair.
 
 “He has the only water,” you say. “And there’s nobody home. He brought every last one of them out here with him. We drive straight through the middle, and we close the road behind us. Then we’re on the rock, with the water, and he’s outside.”
 
-It’s quiet for a moment, and then the oldest of the old women laughs. She has a bag on her knees, and in the bag are seeds, and she’s been carrying it around for forty years. “I’ve tried to plant them everywhere,” she says. “Nothing takes. The ground is sour.” She pats the bag. “I’d like to try it up there.”
+It’s quiet for a moment, and then the oldest of the old women laughs. She has a bag on her knees, and in the bag are seeds, and she’s been carrying it around for forty years. “I’ve tried to plant them everywhere,” she says. “Nothing takes. The ground is sour.” She pats the bag. “I’d like to try it up there.”`}
 
 ${g.flags.nux === 'off' ? '' : '“I can get the horses to run faster,” says a voice from under the wagon. It’s Nux. Nobody ever asked him to stay, but then nobody asked him to leave, either. “I know what they like,” he says, and he goes red all the way up to his ears.\n\n'}You turn the wagon around. Up ahead, small, across the whole width of the morning, is the dust.
 

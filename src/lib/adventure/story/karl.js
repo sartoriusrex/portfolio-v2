@@ -2,7 +2,10 @@
 // shop, from the second other town on (game.js counts them in flags.catTowns).
 // If Donut goes with Karl, both of them fall into the fight with the dragon
 // (combat.js, edge.karl), and Karl has a plan.
-import { give, note, scene } from '../game.js';
+import { bard, give, note, scene, several } from '../game.js';
+
+/** She sat down on somebody's shoulder and blew up a lamp (the Bard), instead of ruining a shirt. */
+const shoulder = (g) => g.flags.onShoulder || (!several(g) && bard(g));
 
 /** Are they in here now? @param {any} s the spot, from SPOTS */
 export const karlIsHere = (g, s) => Boolean(g.flags.donut && !g.flags.karl && (g.flags.catTowns ?? []).length >= 2 && s && (s.inn !== undefined || s.gossip || s.shop));
@@ -41,7 +44,7 @@ scene('karl.verses', {
 });
 scene('karl.dumped', {
 	title: 'A private conversation',
-	text: `It gets quiet. He looks at her for a while, the way you’d look at a house you used to live in.
+	text: (g) => `It gets quiet. He looks at her for a while, the way you’d look at a house you used to live in.
 
 “You know what?” says Karl. “We’re done. I hope he makes it to the second tier. I really do.”
 
@@ -61,7 +64,7 @@ She’s PURRING.
 
 “Donut,” says Donut, with her eyes closed. “Despite your terrible sense of fashion, you handled that situation very well. I admire that.”
 
-In all your time together, she has never admired a single thing about you. You did ask once. She said she’d get back to you.`,
+${shoulder(g) ? 'In all your time together, she has only ever admired your hair. You did ask about the rest once.' : 'In all your time together, she has never admired a single thing about you. You did ask once.'} She said she’d get back to you.`,
 	options: [
 		{ t: 'Give Donut to Karl', note: 'she leaves you for good', to: 'karl.give' },
 		{ t: 'Pick her up again. She is YOUR cat', to: 'karl.keep' },
@@ -75,13 +78,13 @@ scene('karl.give', {
 		give(g, 'potion', 2);
 		note(g, 'Donut has left you.', 'big');
 	},
-	text: `“I think,” you say, “that she’s already decided.”
+	text: (g) => `“I think,” you say, “that she’s already decided.”
 
 “I decided when I came IN,” says Donut from somewhere around his ankles. “You two are just slow.”
 
 Karl looks at you, and then at the cat, and it takes him a moment to find his voice. “I don’t have anything to give you,” he says. “Well. I have these.” He hands you two potions, and they’re warm, and considering how little he’s wearing, you decide not to ask where he was keeping them.
 
-He lifts her onto his shoulder. She turns around three times and settles in, and there’s no sound and no smell at all, which, after everything your shirts have been through, feels a little personal.
+He lifts her onto his shoulder. She turns around three times and settles in, ${shoulder(g) ? 'and nothing hums, and not a single lamp explodes, which, after everything you two have been through, feels a little personal.' : 'and there’s no sound and no smell at all, which, after everything your shirts have been through, feels a little personal.'}
 
 At the door she looks back.
 
@@ -103,6 +106,6 @@ scene('karl.keep', {
 
 Donut doesn’t say a word for a whole hour, and then she says: “He smelled like used fireworks.”
 
-She sleeps in your bag that night with her back to you. She’s still a great cat, and she still has the eyes, but every now and then, when a door opens somewhere, she looks up, and it’s only ever somebody else.`,
+She sleeps in your bag that night with her back to you. She’s still a great cat, and there’s still something humming behind her eyes, but every now and then, when a door opens somewhere, she looks up, and it’s only ever somebody else.`,
 	options: [{ t: 'Go on', to: 'spot' }],
 });
