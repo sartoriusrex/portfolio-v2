@@ -36,6 +36,7 @@ const MOVED = 10; // px: less is a tap, or a finger that isn't quite still
 const REACH = 18; // px: the middle of the pad follows a finger that goes farther
 const AGAIN = 20; // px: farther the same way says it again
 const TAP = 260; // ms
+const SLOW_TAP = 700; // ms, where a finger that rests can't mean anything else
 const EDGE = 12; // px: swipes from there belong to the phone (back)
 const OWN = ':is(.rg-pads, .nm-pad) button, input, select, textarea, dialog, [role="dialog"], .type-box';
 const PRESS = 'a, button, label, summary';
@@ -82,7 +83,7 @@ export function slideAnywhere({ running, slide, tap }) {
 	);
 	document.addEventListener('touchend', (e) => {
 		if (!find(e)) return;
-		const tapped = !finger.moved && !finger.button && e.timeStamp - finger.at < TAP;
+		const tapped = !finger.moved && !finger.button && e.timeStamp - finger.at < SLOW_TAP;
 		finger = null;
 		if (tapped && running()) tap?.();
 	});
