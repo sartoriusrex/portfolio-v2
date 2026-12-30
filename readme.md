@@ -96,6 +96,8 @@ src/
     clock.js          now(): the time, but it never goes back
     testing.js        test addresses, only in development
     roll-progress.js  "roll.progress": rolls, pages seen, first roll, natural 20
+    badges.js         the badges on the certificate, and who has them
+    found-words.js    a name and a line for every secret somebody has found
     achievements.js   Olympus: page secrets, games played/won, terminal, the Deus unlock
     deus.js           Deus Mode timer, the Deus cheat cooldown, per-game powers list
     bullet-time.js    Bullet Time timer, cooldown, pause/resume
@@ -709,6 +711,12 @@ says what each one does; change both together. The Goat drinks them, too (`roll/
 The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
 (`walk-person-tunes.js`): keep it that way. `?walk` plays one after 2 s for whoever has it.
 
+**Below the inventory** (`components/Achieved.astro`, `scripts/achieved.js`), on both pages: the cheat codes
+used, the secrets found, and what the bear told but nobody has tried yet ("heard about"). Of the rest only
+the number shows. The words for a secret somebody has found are in `lib/found-words.js` (a new secret needs a
+line there, or `check:olympus` fails). `/inventory.html` also shows a small certificate to whoever has earned it,
+with its badges (`lib/badges.js`, also read by the Critical Hit page).
+
 **Main-site extras:** the home arcade's night mode (midnight to 4 a.m. local;
 `/?night=1` or `?night=0` forces it), the arcade's Roll hint card,
 the About page's red eyes (Roll hint), the Cat Facts box.
@@ -1072,7 +1080,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 |-----------|-------------|
 | add/replace a Roll page | `rolls.js`; the page; admin `EXTRA`; old slug's files and secret ids; `grep` for the old slug |
 | add a **game** | `lib/games.js` (this also signs its scores; `on` puts it on a machine's page: in the arcade and on the consoles it also needs a show and colors (`roll/sticky-carpet-tokens.js`, `roll/woodgrain-channel-three.js`, `roll/dusty-cartridge-breath.js`, and their pages; the consoles share `roll/tv-set.js`), on the desktop an icon); a retro game gets most of the rest of this row from `<RetroGame>` and `retroGame()` (`roll/retro-game.js`), keeps its rules in a file without a page (`retro-rules.js`) and has a bot in `scripts/` (`check:games`); a side of the die is optional, but all 20 have to be taken; `helpFor()`: extra and lost lives, the shield, `goldenPaddle()`, and `SODA_EFFECTS` in `soda.js` (as many as make sense); gold through `runEnded()`; for Deus Mode: a `goal` in `lib/games.js`, `noteGamePlayed(slug)` on Start and `noteGameEnded(slug, run)` at the end (a retro game does both by itself); `holdQuiet(slug)` while running; `playClock()` + the Goat after a long game; `<slug>.scores` as `[{score, at, deus?, slow?, gold?}]`; Hall of Fame `GAMES` in `natural-20.astro` (`low: true` if lower wins); Deus power + `POWERS` in `deus.js`; Bullet Time slowdown + `drawSlowBadge` + `slowMark`; `<DesktopNote>`; touch controls + `wireTouchPause`; `?debug` hook; admin `EXTRA`, `ROLL_ONLY` desktop-note list, `OLYMPUS` text |
-| add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
+| add a page secret | `SECRETS` and `SECRET_PAGES` in `achievements.js`; `FOUND_WORDS` in `found-words.js`; `noteSecret(id)`; `data-secret`; admin `SECRET_INFO` (and maybe `SECRETS_NEEDED`) |
 | add a page, command, secret or cheat code | the user directory (`user-directory.astro`) shows it by itself, except main pages and DOS commands (lists in that file) |
 | add a cheat code | `CODES` (+ `BADGE_NAME`); `ALL_CHEATS`; admin `CHEATS` (and `HINT_NOTES` if it has no hint); this file's cheat table |
 | add/change a cheat hint | the page (+ `data-reveal`/`data-console-hint` so `blacksheepwall` sees it); admin `HINTS`; this file's hint table |

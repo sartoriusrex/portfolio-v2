@@ -3,6 +3,7 @@
 // is a natural 20 and lands here. Direct visitors who haven't earned it get a
 // polite "no peeking" and their progress so far.
 import { rolls } from '../lib/rolls.js';
+import Achieved from '../components/Achieved.astro';
 import Inventory from '../components/Inventory.astro';
 import '../styles/fonts.scss';
 
@@ -92,6 +93,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 
 			<h2>Inventory</h2>
 			<Inventory />
+			<Achieved />
 
 			<h2>Your collection</h2>
 			<ol id="list" class="list"></ol>
@@ -147,8 +149,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { forget } from '../lib/reset.js';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { CLASSES } from '../lib/adventure/rules.js';
-			import { readWins, rocketFlown } from '../lib/adventure/wins.js';
-			import { finished } from '../lib/knot/token.js';
+			import { readWins } from '../lib/adventure/wins.js';
+			import { BADGES } from '../lib/badges.js';
 			import { goatFriend } from '../lib/goat-pal.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
@@ -206,23 +208,14 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					{ rootMargin: '600px' },
 				).observe($('feedback'));
 
-			// Combo badge: every cheat code used (only on the earned certificate).
+			// The badges (lib/badges.js), only on the earned certificate. The dragon's says as whom.
 			const cheats = usedCheats();
-			if (earned && cheats.length === ALL_CHEATS.length) $('combo').hidden = false;
-
-			// Dragon badge: won the adventure on the terminal page, and as whom.
+			if (earned) for (const b of BADGES) $(b.id).hidden = !b.earned();
 			const heroes = Object.keys(readWins());
-			if (earned && heroes.length) {
+			if (heroes.length) {
 				const names = new Intl.ListFormat('en-US').format(heroes.map((c) => CLASSES[c as keyof typeof CLASSES].name));
 				$('dragon-as').textContent = `Beat the Black Dragon as the ${names}.`;
-				$('dragon').hidden = false;
 			}
-
-			// Rocket badge: repaired Elon Mosk's rocket in the adventure, and flew it.
-			if (earned && rocketFlown()) $('rocket').hidden = false;
-
-			// Knot badge: got out of the labyrinth of film scenes.
-			if (earned && finished()) $('knot').hidden = false;
 
 			// Cheater badge: caught changing something by hand (earned certificate or not).
 			if (cheaterTitle()) {
