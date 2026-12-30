@@ -378,6 +378,7 @@ fields, and not with Ctrl/Alt/Cmd held.
 | `whosyourdaddy` / `poweroverwhelming` | 1 minute of Deus Mode, 15-min cooldown (badge slot: `deus`) | `classics.js` |
 | `abacabb` | the next of three 16-bit finishing moves | `kombat.js` |
 | `kaioken` | pixel martial artist powers up in a blue flame aura; in Pillow Fort no pillow stops the hedgehog for 10 seconds, once per run (score marked 🤫) | `showtime.js` |
+| `wedontneedroads` | a DeLorean speeds up to 88 miles per hour and vanishes; in Hot Water the water also needs no pipes for 10 seconds, once per run (score marked 🤫) | `timecar.js` |
 | `iwanttoplayagame` | a creepy clown on a tiny bike stares at you, then confetti | `showtime.js` |
 | `bullettime` | 15 minutes of Bullet Time, 30-min cooldown | `bullet.js` |
 | `glurpglurp` | an orange hamster meets a giant bare foot | `glurp.js` |
