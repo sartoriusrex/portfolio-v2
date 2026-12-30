@@ -1,0 +1,324 @@
+---
+// Admin: every movie, series, book, game, song… the site quotes or hints at (issue #121).
+// The rows are in lib/references.js, the labyrinth's in lib/knot/scenes.js.
+import Keep from '../components/Keep.astro';
+import Theme from '../components/Theme.astro';
+import { labyrinth, PLACES, REFERENCES, REFERENCE_KINDS } from '../lib/references.js';
+import { games } from '../lib/games.js';
+import { bySlug } from '../lib/rolls.js';
+import '../styles/fonts.scss';
+
+const titled: Record<string, { title: string }> = { ...bySlug, ...Object.fromEntries(games.map((g) => [g.slug, g])) };
+const MAIN: Record<string, string> = {
+	index: 'Home',
+	about: 'About',
+	contact: 'Contact',
+	'404': 'Not found (404)',
+	changelog: 'Change log',
+	roll: 'Roll',
+	inventory: 'Inventory',
+	'natural-20': 'Critical Hit',
+	'ye-olde-shoppe': 'Ye Olde Shoppe',
+	'the-digital-knot': 'The Digital Knot (the labyrinth)',
+	'the-digital-knot-exit': 'The Digital Knot: the way out',
+	'user-directory': 'User directory',
+};
+const nameOf = (page: string) => PLACES[page]?.name ?? MAIN[page] ?? titled[page]?.title ?? page;
+const urlOf = (page: string) => PLACES[page]?.url ?? (page === 'index' ? '/' : `/${page}.html`);
+
+const all = [...REFERENCES, ...labyrinth()];
+/** "Alien", "alien" and "The Alien" are the same thing. */
+const plain = (title: string) => title.toLowerCase().replace(/^(the|an?) /, '').replace(/ \(.*\)$/, '').replace(/[^a-z0-9]+/g, '') || title;
+const pages = [...new Set(all.map((r) => r.page))];
+const works = new Set(all.map((r) => plain(r.title))).size;
+const unsure = all.filter((r) => r.ask).length;
+const kinds = Object.entries(REFERENCE_KINDS).map(([id, name]) => ({ id, name, n: all.filter((r) => r.kind === id).length }));
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Keep />
+		<Theme />
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<link rel="icon" href="/imgs/favicon.ico" sizes="any" />
+		<title>Admin: every reference</title>
+	</head>
+	<body>
+		<main>
+			<p><a href="/admin-chicken-9.html">Back to the admin page</a></p>
+			<h1>Every reference</h1>
+			<p>
+				{all.length.toLocaleString('en-US')} places with a nod to {works} movies, games, songs and so on, on {pages.length} pages. {unsure} of them are a guess: Dennis has to confirm those. The rows are in <code>src/lib/references.js</code>; the
+				labyrinth’s come from <code>src/lib/knot/scenes.js</code>.
+			</p>
+			<ul class="totals">{kinds.map((k) => <li><b>{k.n}</b> {k.name}</li>)}</ul>
+
+			<form id="filter" role="search">
+				<label>Search <input type="search" id="q" autocomplete="off" placeholder="title, quote, place…" /></label>
+				<label>Kind <select id="kind"><option value="">All kinds</option>{kinds.map((k) => <option value={k.id}>{k.name}</option>)}</select></label>
+				<label>Page <select id="page"><option value="">All pages</option>{pages.map((p) => <option value={p}>{nameOf(p)}</option>)}</select></label>
+				<label>Grouped by <select id="by"><option value="page">page</option><option value="title">title</option></select></label>
+				<label class="check"><input type="checkbox" id="unsure" /> Only the ones to confirm</label>
+			</form>
+			<p id="count" role="status">{all.length.toLocaleString('en-US')} rows</p>
+
+			<div id="list">
+				{
+					pages.map((page) => (
+						<section>
+							<h2>{nameOf(page)} <small><a href={urlOf(page)}>open</a></small></h2>
+							<ul class="refs">
+								{all.filter((r) => r.page === page).map((r) => (
+									<li data-kind={r.kind} data-page={page} data-title={plain(r.title)}>
+										<p class="head"><b>{r.title}</b> <span class="kind">{[r.kind !== 'other' && r.kind, r.year].filter(Boolean).join(', ')}</span></p>
+										<p><a class="on" href={urlOf(page)}>{nameOf(page)}</a> {r.where}{r.when && <span class="when">. When: {r.when}</span>}</p>
+										<p>{r.how}</p>
+										{r.quote && <blockquote>“{r.quote}”{r.by && <cite> {r.by}</cite>}</blockquote>}
+										{r.ask && <p class="ask">To confirm: {r.ask}</p>}
+									</li>
+								))}
+							</ul>
+						</section>
+					))
+				}
+			</div>
+			<p id="none" hidden>Nothing found. <button type="button" id="reset">Show everything</button></p>
+		</main>
+		<script>
+			const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+			const list = $('list');
+			const form = $<HTMLFormElement>('filter');
+			const q = $<HTMLInputElement>('q');
+			const kind = $<HTMLSelectElement>('kind');
+			const page = $<HTMLSelectElement>('page');
+			const by = $<HTMLSelectElement>('by');
+			const unsure = $<HTMLInputElement>('unsure');
+			const byPage = [...list.querySelectorAll('section')];
+			const simple = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
+			const rows = byPage.flatMap((section) => [...section.querySelectorAll<HTMLElement>('.refs > li')].map((li) => ({ li, home: li.parentElement!, text: simple(li.textContent ?? '') })));
+
+			/** The same rows, one section per title. Made the first time somebody asks for it. */
+			let byTitle: HTMLElement[] | null = null;
+			const homes = new Map<HTMLElement, HTMLElement>();
+			function titles() {
+				const groups = new Map<string, HTMLElement[]>();
+				for (const { li } of rows) groups.set(li.dataset.title!, [...(groups.get(li.dataset.title!) ?? []), li]);
+				return [...groups].sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([, lis]) => {
+					const section = document.createElement('section');
+					const h = document.createElement('h2');
+					// The shortest way it is written, without a remark in brackets.
+					h.textContent = lis.map((li) => li.querySelector('b')!.textContent!).sort((a, b) => a.length - b.length)[0];
+					const n = document.createElement('small');
+					n.textContent = lis.length > 1 ? `${lis.length} places` : '1 place';
+					h.append(' ', n);
+					const ul = document.createElement('ul');
+					ul.className = 'refs';
+					for (const li of lis) homes.set(li, ul);
+					section.append(h, ul);
+					return section;
+				});
+			}
+
+			let shown = 'page';
+			function group() {
+				if (by.value === shown) return;
+				shown = by.value;
+				if (shown === 'title') byTitle ??= titles();
+				for (const { li, home } of rows) (shown === 'title' ? homes.get(li)! : home).append(li);
+				list.classList.toggle('by-title', shown === 'title');
+				list.replaceChildren(...(shown === 'title' ? byTitle! : byPage));
+			}
+
+			function filter() {
+				group();
+				const words = simple(q.value).split(/\s+/).filter(Boolean);
+				let n = 0;
+				for (const { li, text } of rows) {
+					const on = (!kind.value || li.dataset.kind === kind.value) && (!page.value || li.dataset.page === page.value) && (!unsure.checked || !!li.querySelector('.ask')) && words.every((w) => text.includes(w));
+					li.hidden = !on;
+					if (on) n++;
+				}
+				for (const section of list.children) if (section instanceof HTMLElement) section.hidden = !section.querySelector('.refs > li:not([hidden])');
+				$('count').textContent = `${n.toLocaleString('en-US')} ${n === 1 ? 'row' : 'rows'}`;
+				$('none').hidden = n > 0;
+			}
+			let timer = 0;
+			q.addEventListener('input', () => {
+				clearTimeout(timer);
+				timer = window.setTimeout(filter, 120);
+			});
+			form.addEventListener('change', filter);
+			form.addEventListener('submit', (e) => {
+				e.preventDefault();
+				filter();
+			});
+			$('reset').addEventListener('click', () => {
+				const keep = by.value;
+				form.reset();
+				by.value = keep;
+				filter();
+				q.focus();
+			});
+			// The browser fills the form in again after "Back".
+			filter();
+		</script>
+	</body>
+</html>
+
+<style>
+	:root {
+		color-scheme: dark;
+		--back: #222;
+		--field: #111;
+		--text: #fefefe;
+		--soft: #b4b4b4;
+		--line: #444;
+		--title: #f5d300;
+		--link: #08f7fe;
+		--ask: #ffb14a;
+	}
+	:root.light {
+		color-scheme: light;
+		--back: #f7f5ee;
+		--field: #fff;
+		--text: #1c1c22;
+		--soft: #5a5a63;
+		--line: #cfcabd;
+		--title: #8a2a6b;
+		--link: #00606b;
+		--ask: #8a4400;
+	}
+	* {
+		box-sizing: border-box;
+	}
+	body {
+		margin: 0;
+		background: var(--back);
+		color: var(--text);
+		font: 15px/1.5 'Fira Mono', 'Courier New', monospace;
+	}
+	main {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 2rem 1rem 4rem;
+	}
+	main > p {
+		max-width: 80ch;
+	}
+	h1,
+	h2 {
+		color: var(--title);
+		line-height: 1.2;
+	}
+	h2 {
+		margin: 2.5rem 0 0.5rem;
+	}
+	h2 small {
+		color: var(--soft);
+		font-size: 0.65em;
+		font-weight: 400;
+	}
+	a {
+		color: var(--link);
+	}
+	.totals {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.5rem;
+		margin: 0 0 1.5rem;
+		padding: 0;
+		list-style: none;
+	}
+	form {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 1rem;
+		align-items: end;
+	}
+	label {
+		display: grid;
+		gap: 0.25rem;
+		max-width: 100%;
+	}
+	label:first-child {
+		flex: 1 1 16rem;
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 44px;
+	}
+	.check input {
+		width: 20px;
+		height: 20px;
+	}
+	input[type='search'],
+	select,
+	button {
+		min-height: 44px;
+		width: 100%;
+		max-width: 100%;
+		padding: 0 0.75rem;
+		border: 1px solid var(--link);
+		background: var(--field);
+		color: inherit;
+		/* 16px or more, or iOS zooms the page in on focus. */
+		font: 16px 'Fira Mono', 'Courier New', monospace;
+	}
+	button {
+		width: auto;
+		cursor: pointer;
+	}
+	:focus-visible {
+		outline: 3px solid var(--title);
+		outline-offset: 2px;
+	}
+	.refs {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.refs > li {
+		padding: 0.75rem 0;
+		border-bottom: 1px solid var(--line);
+		overflow-wrap: anywhere;
+	}
+	.refs p,
+	.refs blockquote {
+		margin: 0.15rem 0;
+		max-width: 90ch;
+	}
+	.refs blockquote {
+		padding-left: 0.75rem;
+		border-left: 3px solid var(--link);
+	}
+	cite,
+	.kind,
+	.when {
+		color: var(--soft);
+	}
+	cite {
+		font-style: normal;
+	}
+	cite::before {
+		content: ' — ';
+		white-space: pre;
+	}
+	.ask {
+		color: var(--ask);
+	}
+	/* Under its own page the name of the page is already in the heading. */
+	.on::after {
+		content: ':';
+	}
+	#list:not(.by-title) .on {
+		display: none;
+	}
+	[hidden] {
+		display: none !important;
+	}
+</style>
