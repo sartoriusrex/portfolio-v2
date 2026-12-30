@@ -67,6 +67,7 @@ const line = (s, n) => {
 	assert.ok(!connected(s) && fits(s, front(s), 10) && !fits(s, front(s), 5) && fits(s, front(s), 9));
 	s.queue[0].kind = 10;
 	assert.ok(lay(s, COLS + 4) && connected(s) && s.hurry);
+	assert.ok(!lay(s, COLS + 4) && connected(s), 'a double click changes nothing');
 	run(s, 1.2);
 	assert.ok(s.phase === 'done' && heat(s) === 4 && s.score === 4 * 75 + 1000, `${s.phase} ${s.score}`);
 	run(s, 3);

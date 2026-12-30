@@ -3,7 +3,7 @@ import { drawSlowBadge } from './slow-mark.js';
 import { retroGame, tone, tune } from './retro-game.js';
 import { drawNumber } from './moonlit-larder-art.js';
 import { check, COLS, connected, CROSS, exit, front, free, goOn, heat, inRoom, isHot, lay, long, newRun, noPipes, press, ROWS, SHOWN, update, way, WIN_ROOM } from './impatient-walrus-rules.js';
-import { C, drawBoiler, drawCrate, drawArrow, drawBridge, drawDrop, drawFlame, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
+import { C, drawArrow, drawBoiler, drawBridge, drawCrate, drawDrop, drawFlame, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
 
 /*
 	Hot Water: a walrus sits in a cold bathtub, and somebody has to lay the pipes. The water has
@@ -38,7 +38,7 @@ const sounds = {
 	life: () => tune([523, 659, 784, 1047], 0.08, 0.1, { vol: 0.1 }),
 };
 
-const NAMES = { 5: 'up and down', 10: 'left and right', 3: 'up and right', 6: 'right and down', 12: 'down and left', 9: 'left and up', 15: 'a crossing' };
+const NAMES = { 5: 'up and down', 10: 'left and right', 3: 'up and right', 6: 'right and down', 12: 'down and left', 9: 'left and up', 15: 'a bridge, straight on both ways' };
 const place = (/** @type {number} */ i) => `Row ${Math.floor(i / COLS) + 1}, column ${(i % COLS) + 1}`;
 const what = (t) => ({ floor: 'empty', box: 'a crate of ducks', boiler: 'the boiler', tub: 'the walrus' })[t.is] ?? `a pipe, ${NAMES[t.kind]}${t.wet ? ', full of water' : ''}`;
 const coming = (s) => `Next: ${NAMES[s.queue[0].kind]}, then ${NAMES[s.queue[1].kind]}.`;
@@ -59,7 +59,7 @@ function tell(event, x, s) {
 	}
 	if (event === 'twice') {
 		s.pops.push({ i: x.i, n: Math.round(x.n * s.help.points()), left: 1.2 });
-		return 'Twice through the same crossing!';
+		return 'Twice through the same bridge!';
 	}
 	if (event === 'bat') return 'The Golden Paddle holds the water back for 6 seconds. Once per bathroom.';
 	if (event === 'magic') return 'Where this water is going, it doesn’t need pipes. For 10 seconds.';

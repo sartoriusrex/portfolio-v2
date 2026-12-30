@@ -2,8 +2,8 @@
 // scripts/walrus-test.mjs can play it. The page is impatient-walrus-plumbing.js.
 //
 // Sides are numbers: 0 up, 1 right, 2 down, 3 left. A pipe is the sum of its open sides (SIDE).
-// The water has to get from the boiler to the tub. It is a list of passes (s.flow): { i: the tile, from, to: sides }, the last one is where it
-// is now, and s.k says how far through (0 to 1).
+// The water has to get from the boiler to the tub. It is a list of passes (s.flow): { i: the tile,
+// from, to: sides }, the last one is where it is now, and s.k says how far through (0 to 1).
 
 import { addPoints, DOOM_AT, loseLife, NO_HELP } from './retro-rules.js';
 
@@ -13,7 +13,7 @@ const SIDE = [1, 2, 4, 8];
 const STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const across = (/** @type {number} */ d) => (d + 2) % 4;
 export const CROSS = 15;
-/** Up-down, left-right, four bends, a crossing. */
+/** Up-down, left-right, four bends, a bridge. */
 export const PIPES = [5, 10, 3, 6, 12, 9, CROSS];
 export const POINTS = { pipe: 50, twice: 200, room: 1000, hot: 1000, swap: 25 };
 const DETOUR = 6; // pipes more than tiles to the tub, and the water is hot
@@ -152,7 +152,8 @@ export function goOn(s) {
 
 /** Lays the next pipe here. */
 export function lay(s, i) {
-	if (s.state !== 'running' || s.phase !== 'play' || s.wrench > 0) return false;
+	// Connected: hands off, or a double click takes the last pipe out again.
+	if (s.state !== 'running' || s.phase !== 'play' || s.wrench > 0 || s.hurry) return false;
 	s.at = i;
 	const t = s.tiles[i];
 	if (!free(t)) {
