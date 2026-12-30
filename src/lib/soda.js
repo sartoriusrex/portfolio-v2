@@ -243,6 +243,7 @@ export const SODA_EFFECTS = {
 		[RAPTOR]: 'you jump a tiny bit higher',
 		[PADDLE]: 'your paddle is 3% faster',
 		[FORT]: 'the trampoline is 3% faster',
+		[PIPES]: 'the water is 3% slower',
 		[SLALOM]: 'you ski 3% faster',
 	},
 	[COLA_BUFF]: {
