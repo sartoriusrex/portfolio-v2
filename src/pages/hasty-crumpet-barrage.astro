@@ -1,0 +1,43 @@
+---
+import Roll from '../layouts/Roll.astro';
+import RetroGame from '../components/RetroGame.astro';
+---
+
+<Roll
+	slug="hasty-crumpet-barrage"
+	description="You're Toast: a toaster, a picnic, and squirrels with umbrellas who weren't invited."
+	about="You're Toast: you are a toaster at a picnic, and squirrels are landing on it with little umbrellas. Press Start (or Enter). There are four plates on each side of you. If all four plates on one side are taken, the squirrels pull your plug, and you lose a life. So shoot them down with toast: point with the mouse and click, or tap where the toast should go, and hold to keep shooting. With the keyboard, the left and right arrows turn the toaster and Space shoots. Aim a little ahead of what moves. A gull is worth 50 points, a squirrel 25, and 100 if you get it before the umbrella opens. Hit only the umbrella (40) and the squirrel falls, and if it lands on another one, both go home (100). Every slice costs a point. Later, crows drop walnuts right on you: shoot them (100), or they cost a life. When the sky is empty, the wave is over, everybody goes home, and you get 500 points. Every wave is faster than the one before. Pick a level first: easy (5 lives), medium (3), hard (3; get through 5 waves to win) or impossible (one life, and no help works). There is an extra life at 10,000 points, but not on impossible. Esc or P pauses. Your best scores stay in this browser only (until 30 days after your last visit); nothing is sent anywhere."
+	background="#05050C"
+>
+	<RetroGame
+		title="You’re Toast"
+		tagline="Squirrels are landing on your picnic. If all four plates on one side are taken, lunch is over."
+		tap
+		width={280}
+		height={200}
+		picture="a meadow with a picnic blanket. A toaster stands on a tree stump in the middle, with four plates on each side. Gulls fly over and drop squirrels with umbrellas. Score, lives and wave are written below the game."
+		notes={{
+			easy: 'Five lives, slow gulls, and no crows for a while.',
+			medium: 'Three lives. Every wave is faster, and crows come from the third one on.',
+			hard: 'Three lives, a busy sky, and crows right away. Get through 5 waves to win.',
+			impossible: 'One life. After a minute, every squirrel in the county knows about you.',
+		}}
+		stats={[
+			['score', 'Score', '0'],
+			['lives', 'Lives', '3'],
+			['wave', 'Wave', '1'],
+		]}
+		pads={[]}
+		empty="No scores yet. The sandwiches are still safe."
+		back={{ href: '/green-glass-terminal.html', text: 'Back to C:\\>' }}
+		colors={{ main: '#ffb84a', light: '#fff0c8', dark: '#a03a30', deep: '#2a1a14' }}
+	>
+		<Fragment slot="controls">
+			Shoot: click or tap where the toast should go, hold for more. Or turn with <kbd>←</kbd> <kbd>→</kbd> and shoot with <kbd>Space</kbd>. Pause: <kbd>Esc</kbd>.
+		</Fragment>
+	</RetroGame>
+</Roll>
+
+<script>
+	import '../scripts/roll/hasty-crumpet-barrage.js';
+</script>

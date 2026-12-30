@@ -129,6 +129,10 @@ export const REFERENCES = [
 	{ title: 'Rega (Swiss Air-Rescue)', year: 1952, kind: 'other', page: 'everywhere', where: 'in the games', when: 'losing the last life while carrying the Zurich Insurance Policy', how: 'a red helicopter pulls you out', quote: 'A red helicopter pulls you out!', ask: 'Is the red helicopter meant to be Rega, or the one from the Zurich Insurance ads?' },
 	{ title: 'Screaming goats', year: 2013, kind: 'meme', page: 'everywhere', where: 'full screen, after some games and secrets', when: 'typing the cheat code goat, or winning on hard', how: 'a goat comes down and screams like a person', ask: 'Is the screaming Goat a nod to the screaming goat videos?' },
 
+	// ---------------- hasty-crumpet-barrage
+	{ title: 'Paratrooper', year: 1982, kind: 'game', page: 'hasty-crumpet-barrage', where: 'the whole game', when: 'always', how: 'a toaster in the middle shoots down whoever comes from the sky, and four of them on one side are too many' },
+	{ title: 'Grand Theft Auto: San Andreas', year: 2004, kind: 'game', page: 'hasty-crumpet-barrage', where: 'during the game', when: 'typing the cheat code hesoyam while the game is paused, or in the T box', how: 'the code for full health sends every squirrel home and brings back a lost life' },
+
 	// ---------------- impatient-walrus-plumbing
 	{ title: 'Pipe Dream', year: 1989, kind: 'game', page: 'impatient-walrus-plumbing', where: 'the whole game', when: 'always', how: 'you lay pipes from a queue before the water comes, to fill the bathtub of a walrus' },
 	{ title: 'Back to the Future', year: 1985, kind: 'movie', page: 'impatient-walrus-plumbing', where: 'during the game', when: 'typing the cheat code wedontneedroads while the game is paused, or in the T box', how: 'for 10 seconds, the water needs no pipes to get where it is going', by: 'Doc Brown' },

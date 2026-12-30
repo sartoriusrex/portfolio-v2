@@ -29,6 +29,7 @@ const HOP = 'soggy-parcel-boulevard';
 const MOLE = 'bargain-burrow-bubbles';
 const FORT = 'prickly-pillow-uprising';
 const PIPES = 'impatient-walrus-plumbing';
+const TOAST = 'hasty-crumpet-barrage';
 const HEARTS = 'queen-spade-heartbreak';
 const SOLITAIRE = 'velvet-deck-patience';
 
@@ -42,6 +43,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'slugs, beetles and potatoes are 12% slower',
 		[FORT]: 'the hedgehog and everything that falls are 12% slower',
 		[PIPES]: 'the water is 12% slower',
+		[TOAST]: 'everything in the sky is 12% slower',
 		[MOTHS]: 'the moths are 12% slower',
 		[BUNNIES]: 'the bunnies and the sock are 12% slower',
 		[CRUMBS]: 'the cats are 12% slower',
@@ -60,6 +62,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'the first thing that gets you is only a bump',
 		[FORT]: 'the first time the hedgehog falls down, the floor is soft',
 		[PIPES]: 'tape holds the first leak for 8 seconds',
+		[TOAST]: 'the first walnut bounces off',
 		[MOTHS]: 'the first moth can’t bite through',
 		[BUNNIES]: 'the first hit doesn’t hurt',
 		[CRUMBS]: 'the first cat that gets you doesn’t hurt',
@@ -78,6 +81,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'you walk and dig 10% faster',
 		[FORT]: 'the trampoline is 10% faster',
 		[PIPES]: 'the water is 10% slower, and you swap pipes faster',
+		[TOAST]: 'the toaster turns and loads 10% faster',
 		[MOTHS]: 'you throw and aim 10% faster',
 		[BUNNIES]: 'you turn and fly 10% faster',
 		[CRUMBS]: 'the mouse is 10% faster',
@@ -95,6 +99,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'your bubbles fly one tile further',
 		[FORT]: 'a wider trampoline',
 		[PIPES]: 'the first two pipes are already there',
+		[TOAST]: 'bigger slices of toast',
 		[MOTHS]: 'your slippers are bigger',
 		[BUNNIES]: 'your shots are bigger',
 		[CRUMBS]: 'you eat crumbs from one step away',
@@ -112,6 +117,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: '10% more points',
 		[FORT]: '10% more points',
 		[PIPES]: '10% more points',
+		[TOAST]: '10% more points',
 		[MOTHS]: '10% more points',
 		[BUNNIES]: '10% more points',
 		[CRUMBS]: '10% more points',
@@ -131,6 +137,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'one more try when your lives are gone',
 		[FORT]: 'one more try when your lives are gone',
 		[PIPES]: 'one more try when your lives are gone',
+		[TOAST]: 'one more try when your lives are gone',
 		[MOTHS]: 'one more try when the sweater is gone',
 		[BUNNIES]: 'one more try when your lives are gone',
 		[CRUMBS]: 'one more try when your lives are gone',
@@ -149,6 +156,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'the golden carrot comes after one potato and counts double',
 		[FORT]: 'more pillows hide something, and biscuits count double',
 		[PIPES]: 'some pipes are golden and count double',
+		[TOAST]: 'some gulls and squirrels are golden and count double',
 		[MOTHS]: 'some moths are golden and count double',
 		[BUNNIES]: 'some bunnies are golden and count double',
 		[CRUMBS]: 'some crumbs count double',
@@ -167,6 +175,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'the first one to catch you is burped into a bubble, with everybody nearby',
 		[FORT]: 'the first time the hedgehog falls down, it is burped back up, and the lowest row pops',
 		[PIPES]: 'the first leak is burped four pipes back',
+		[TOAST]: 'the first full side is burped off the table',
 		[MOTHS]: 'the first moth that gets through is burped away, with all the others',
 		[BUNNIES]: 'the first hit gets burped away, with everything near you',
 		[CRUMBS]: 'the first cat that gets you is burped home, with the others around you',
@@ -186,6 +195,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: '5 safe seconds after a lost life, not 1',
 		[FORT]: '8 slower seconds after a lost life',
 		[PIPES]: 'the water waits 10 seconds longer after a lost life',
+		[TOAST]: '10 slower seconds after a lost life',
 		[MOTHS]: 'after a hole, the other moths wait 2 seconds longer',
 		[BUNNIES]: 'you’re safe for 2 seconds longer after a lost life',
 		[CRUMBS]: 'you’re safe for 2 seconds after a lost life',
@@ -202,6 +212,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'you see who is about to come through the earth',
 		[FORT]: 'you see where the hedgehog comes down, and which pillows hide something',
 		[PIPES]: 'you see two more of the next pipes',
+		[TOAST]: 'dots show where the toast will fly',
 		[MOTHS]: 'you see where the moths are headed',
 		[BUNNIES]: 'you see where your shots will go',
 		[CRUMBS]: 'you see where every cat wants to go',
@@ -221,6 +232,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'they come through the earth half as often',
 		[FORT]: 'no cat, and no hot irons',
 		[PIPES]: 'no crates of ducks in the way',
+		[TOAST]: 'no crows',
 		[MOTHS]: 'the moths need a second longer to find the wool',
 		[BUNNIES]: 'the sock shoots further off the mark',
 		[CRUMBS]: 'the cats take a wrong turn now and then',
@@ -244,6 +256,7 @@ export const SODA_EFFECTS = {
 		[PADDLE]: 'your paddle is 3% faster',
 		[FORT]: 'the trampoline is 3% faster',
 		[PIPES]: 'the water is 3% slower',
+		[TOAST]: 'the toaster turns and loads 3% faster',
 		[SLALOM]: 'you ski 3% faster',
 	},
 	[COLA_BUFF]: {
@@ -254,6 +267,7 @@ export const SODA_EFFECTS = {
 		[MOLE]: 'you dig more slowly, 10% fewer points, and hiccups',
 		[FORT]: 'a slower trampoline, 10% fewer points, and hiccups',
 		[PIPES]: 'the water is faster, 10% fewer points, and hiccups',
+		[TOAST]: 'the toaster is slower, 10% fewer points, and hiccups',
 		[MOTHS]: 'slower throws, 10% fewer points, and hiccups',
 		[BUNNIES]: 'a slower vacuum cleaner, 10% fewer points, and hiccups',
 		[CRUMBS]: 'a slower mouse, 10% fewer points, and hiccups',
