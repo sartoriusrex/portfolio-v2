@@ -2,7 +2,8 @@ import { drawPaddle } from './golden-paddle.js';
 import { drawSlowBadge } from './slow-mark.js';
 import { retroGame, tone, tune } from './retro-game.js';
 import { drawNumber } from './moonlit-larder-art.js';
-import { beside, COLS, front, free, heat, lay, newRun, noPipes, press, ROWS, SHOWN, update, WIN_ROOM } from './impatient-walrus-rules.js';
+import { isTouch } from './touch.js';
+import { beside, COLS, fits, front, free, heat, lay, missing, newRun, noPipes, press, ROWS, SHOWN, update, WIN_ROOM } from './impatient-walrus-rules.js';
 import { C, drawBoiler, drawCrate, drawDrop, drawFlame, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
 
 /*
@@ -17,7 +18,8 @@ const LEFT = 3;
 const TOP = 26;
 const QUEUE = LEFT + COLS * C + 7;
 const W = QUEUE + C + 5;
-const H = TOP + ROWS * C + 3;
+const FLOOR = TOP + ROWS * C + 3;
+const H = FLOOR + 17; // a line of help below
 const xy = (/** @type {number} */ i) => [LEFT + (i % COLS) * C, TOP + Math.floor(i / COLS) * C];
 
 const sounds = {
@@ -78,12 +80,27 @@ function tell(event, x, s) {
 	if (event === 'life') return 'An extra life!';
 }
 
+/** What to do now, in a few words. */
+function advice(s, end) {
+	if (s.phase === 'done') return 'Hot enough! The walrus is happy.';
+	if (s.phase === 'hit') return s.spill?.cold ? 'Cold water! It needs more pipes first.' : 'It leaked before it was hot.';
+	if (s.k >= 1) return 'The water is waiting for a pipe!';
+	const n = missing(s, end);
+	if (!n) return s.hurry ? 'Here comes the hot water!' : isTouch() ? 'Enough pipes! Now tap the tap.' : 'Enough pipes! Press F for the water.';
+	if (end.i < 0 || !free(s.tiles[end.i]) || end.used.has(end.i)) return 'Dead end! Swap one of the dry pipes.';
+	if (!fits(s, end)) return 'Doesn’t fit there. Put it anywhere else.';
+	if (!s.laid) return 'Put the next pipe on the green square.';
+	return `It fits! ${n} more ${n === 1 ? 'pipe' : 'pipes'} in one line.`;
+}
+
 /** @param {CanvasRenderingContext2D} g */
 function draw(g, s, { running, time, still, slow }) {
 	const shown = (s.level === 'impossible' ? 3 : SHOWN) + (s.help.is('Sharp Eyes') ? 2 : 0);
 	const blink = still || time % 0.6 < 0.3;
 	const hue = (/** @type {number} */ n) => waterColor(n / s.need);
 	const now = heat(s);
+	const end = front(s);
+	const good = fits(s, end);
 	g.fillStyle = '#0c141c';
 	g.fillRect(0, 0, W, H);
 
@@ -115,9 +132,9 @@ function draw(g, s, { running, time, still, slow }) {
 			g.fillRect(Math.round(tx + 3 + ((i * 7) % 20) + Math.sin(k * 6 + i) * 2), Math.round(ty + 8 - k * 20), 3, 3);
 		}
 	}
-	const end = s.flow.at(-1);
-	const [ex, ey] = xy(end.i);
-	const mouth = [ex + C / 2 + [0, C / 2, 0, -C / 2][end.to], ey + C / 2 + [-C / 2, 0, C / 2, 0][end.to]];
+	const last = s.flow.at(-1);
+	const [ex, ey] = xy(last.i);
+	const mouth = [ex + C / 2 + [0, C / 2, 0, -C / 2][last.to], ey + C / 2 + [-C / 2, 0, C / 2, 0][last.to]];
 	if (s.spill && !cold) drawPuddle(g, mouth[0], mouth[1], still ? 1 : Math.min(1, (2 - s.wait) * 1.6), hue(now));
 	else if (s.phase === 'play' && s.k >= 1) {
 		// Held back, for now.
@@ -136,13 +153,15 @@ function draw(g, s, { running, time, still, slow }) {
 		g.strokeStyle = ok ? '#fff27a' : '#ff6a5a';
 		g.strokeRect(x, y, C - 1, C - 1);
 		if (s.wrench > 0) drawWrench(g, x + 8, y + 8 + (still ? 0 : Math.round(Math.sin(time * 24))));
-		// Where the water would run out.
-		const f = front(s);
-		if (f.i >= 0 && f.i !== s.at && free(s.tiles[f.i]) && !f.used.has(f.i) && blink) {
-			const [a, b] = xy(f.i);
-			g.lineWidth = 1;
-			g.strokeStyle = '#8fd0ff';
-			g.strokeRect(a + 3.5, b + 3.5, C - 8, C - 8);
+		// Where the line goes on: green if the next pipe fits, red if not.
+		if (end.i >= 0 && free(s.tiles[end.i]) && !end.used.has(end.i)) {
+			const [a, b] = xy(end.i);
+			const color = good ? '90 230 110' : '255 100 90';
+			g.fillStyle = `rgb(${color} / ${blink ? 0.45 : 0.25})`;
+			g.fillRect(a + 1, b + 1, C - 3, C - 3);
+			g.lineWidth = 2;
+			g.strokeStyle = `rgb(${color})`;
+			if (end.i !== s.at) g.strokeRect(a + 2, b + 2, C - 5, C - 5);
 		}
 	}
 	g.restore();
@@ -150,7 +169,7 @@ function draw(g, s, { running, time, still, slow }) {
 	// The next pipes: the first one is the one in your hand.
 	for (let n = 0; n < shown; n++) {
 		const y = TOP + n * 29 + (n ? 6 : 0);
-		if (y + C > H) break;
+		if (y + C > FLOOR) break;
 		g.globalAlpha = n ? 0.8 : 1;
 		g.fillStyle = n ? '#182632' : '#3a5a70';
 		g.fillRect(QUEUE, y, C, C);
@@ -162,17 +181,24 @@ function draw(g, s, { running, time, still, slow }) {
 		g.strokeRect(QUEUE - 1, y - 1, C + 2, C + 2);
 	}
 
-	// The bar: how hot it is, how much is missing, and the clock.
+	// What to do.
+	g.font = '16px VT323, monospace';
+	g.textAlign = 'center';
+	g.textBaseline = 'middle';
+	g.fillStyle = s.phase === 'play' && missing(s, end) && !good ? '#ffb0a0' : '#c8f0b0';
+	if (running) g.fillText(advice(s, end), W / 2, FLOOR + 7);
+
+	// The bar: how hot it is (copper: pipes without water), how many are missing, and the clock.
 	drawFlame(g, 5, 8);
 	const wide = 118;
 	g.fillStyle = '#050a0e';
 	g.fillRect(16, 7, wide + 2, 10);
 	for (let i = 0; i < s.need; i++) {
 		const [a, b] = [Math.round((i / s.need) * wide), Math.round(((i + 1) / s.need) * wide)];
-		g.fillStyle = i < now ? hue(i + 1) : '#1c2c38';
+		g.fillStyle = i < now ? hue(i + 1) : i < s.need - missing(s, end) ? '#93501f' : '#1c2c38';
 		g.fillRect(17 + a, 8, Math.max(1, b - a - 1), 8);
 	}
-	drawNumber(g, Math.max(0, s.need - now), 150, 7, now >= s.need ? '#ff9a4a' : '#ffffff', 2);
+	drawNumber(g, missing(s, end), 150, 7, now >= s.need ? '#ff9a4a' : '#ffffff', 2);
 	if (s.phase === 'play' && s.dry > 0) {
 		drawDrop(g, 172, 8, '#5ab4ff');
 		drawNumber(g, Math.ceil(s.dry), 190, 7, s.dry <= 5 && blink ? '#ff8a7a' : '#8fd0ff', 2);

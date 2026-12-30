@@ -65,6 +65,7 @@ export function newRun(level, { rand = Math.random, help = NO_HELP, tell = () =>
 		batted: false, magic: 0, magicUsed: false, spill: null,
 		phase: 'play', wait: 0, state: 'running', won: false,
 	};
+	s.from = s.lives;
 	newRoom(s);
 	return s;
 }
@@ -269,6 +270,8 @@ export function update(s, dt) {
 	s.magic = Math.max(0, s.magic - dt);
 	const time = (dt * help.slow()) / help.speed();
 	if (s.dry > 0) {
+		// Take a look around first: in the first bathroom, the clock waits for the first pipe.
+		if (s.n === 1 && !s.laid && s.lives === s.from && s.level !== 'impossible') return;
 		const before = s.dry;
 		s.dry -= doomed(s) ? before : time;
 		if (before > 5 && s.dry <= 5) s.tell('soon');
@@ -322,3 +325,15 @@ export function front(s) {
 		long += 1;
 	}
 }
+
+/** Does the next pipe go on where the line ends? */
+export function fits(s, end = front(s)) {
+	if (end.i < 0 || !free(s.tiles[end.i]) || end.used.has(end.i)) return false;
+	const { kind } = s.queue[0];
+	if (!open(kind, end.from)) return false;
+	const to = beside(end.i, exit(kind, end.from));
+	if (to < 0 || s.tiles[to].is === 'box' || s.tiles[to].is === 'boiler') return false;
+	return s.tiles[to].is !== 'tub' || heat(s) + end.long + (s.k < 1 && s.flow.length > 1 ? 1 : 0) + 1 >= s.need;
+}
+/** Pipes that are still missing in the line. */
+export const missing = (s, end = front(s)) => Math.max(0, s.need - heat(s) - end.long - (s.k < 1 && s.flow.length > 1 ? 1 : 0));

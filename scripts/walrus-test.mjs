@@ -1,7 +1,7 @@
 // Checks Hot Water: bathrooms, pipes, the water, how far a bot gets on every level, and what helps.
 // Run: node scripts/walrus-test.mjs
 import assert from 'node:assert/strict';
-import { beside, COLS, CROSS, exit, free, front, heat, inRoom, lay, LEVEL, newRun, noPipes, open, press, reach, ROWS, update } from '../src/scripts/roll/impatient-walrus-rules.js';
+import { beside, COLS, CROSS, exit, fits, free, front, heat, inRoom, lay, LEVEL, missing, newRun, noPipes, open, press, reach, ROWS, update } from '../src/scripts/roll/impatient-walrus-rules.js';
 import { NO_HELP } from '../src/scripts/roll/retro-rules.js';
 
 const seeded = (a) => () => {
@@ -102,6 +102,19 @@ const line = (s, n) => {
 	// The water comes by itself, and a wet pipe stays where it is.
 	const s = quiet();
 	line(s, 1);
+	const { dry } = s;
+	run(s, 30);
+	assert.equal(s.dry, dry, 'not before the first pipe');
+	assert.equal(missing(s), 2);
+	s.queue[0].kind = 10;
+	assert.ok(fits(s));
+	s.queue[0].kind = 5;
+	assert.ok(!fits(s), 'the wrong way');
+	s.queue[0].kind = 9;
+	assert.ok(fits(s));
+	s.tiles[2].is = 'box';
+	assert.ok(!fits(s), 'into a crate');
+	lay(s, 60);
 	run(s, s.dry + 5);
 	assert.ok(s.flow.length === 2 && !free(s.tiles[COLS + 1]) && !lay(s, COLS + 1));
 }
