@@ -9,7 +9,7 @@ import { bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from '.
 import { paddleMark } from './golden-paddle.js';
 import { hidePrize, runDropped, runEnded } from './prize.js';
 import { canMark } from './drinks.js';
-import { bringIntoView, isTouch, steerAnywhere, wireTouchPause } from './touch.js';
+import { bringIntoView, isTouch, slideAnywhere, steerAnywhere, wireTouchPause } from './touch.js';
 import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
 import { shareScore } from './share.js';
 import { slowMark } from './slow-mark.js';
@@ -67,6 +67,7 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   swiping?: (s: any) => void,
  *   codes?: Record<string, (s: any) => boolean>,
  *   tap?: string,
+ *   slide?: (s: any, o: { to?: number, by?: number }) => void,
  *   aim?: (s: any, x: number, y: number, fire: boolean, down: boolean) => void,
  *   worth?: (s: any) => boolean,
  *   pick?: (s: any, x: number, y: number, other: boolean) => void,
@@ -88,6 +89,8 @@ export const tune = (/** @type {number[]} */ notes, gap, dur, o = {}) => notes.f
  *   is still one press, and swiping says that the finger still moves. tap: the key that a short tap presses then.
  *   codes: cheat codes that do something in this game, during a run (not on impossible). They
  *   return false if not now.
+ *   slide: something moves sideways: the mouse is at x (to), or a finger anywhere on the screen
+ *   went so far (by), in the canvas's pixels. A click or a short tap presses the key in tap.
  *   aim: the mouse or a finger is there, in the canvas's pixels. fire: it was pressed. down: it
  *   still is.
  *   worth: false if a long run was only waiting: no gold for that.
@@ -301,6 +304,22 @@ export function retroGame(game) {
 					press(game.tap);
 					held.delete(game.tap);
 				}),
+		});
+	}
+
+	if (game.slide) {
+		const scale = () => canvas.width / canvas.getBoundingClientRect().width;
+		const tap = () => {
+			press(game.tap);
+			held.delete(game.tap);
+		};
+		// A finger goes a little farther than it moves: phones are narrow.
+		slideAnywhere({ running: () => state === 'running', slide: (dx) => game.slide(s, { by: dx * scale() * 1.25 }), tap });
+		document.addEventListener('pointermove', (e) => {
+			if (e.pointerType === 'mouse' && state === 'running') game.slide(s, { to: (e.clientX - canvas.getBoundingClientRect().left) * scale() });
+		});
+		box.addEventListener('pointerdown', (e) => {
+			if (e.pointerType === 'mouse' && !e.button && state === 'running') tap();
 		});
 	}
 

@@ -4,6 +4,7 @@
 
 import { drawNumber } from './moonlit-larder-art.js';
 import { drawBunny, drawSock, drawVacuum } from './cosmic-dustbunny-art.js';
+import { drawHog, drawPillow, drawTrampoline, drawWall } from './prickly-pillow-art.js';
 import { noteSecret } from '../../lib/achievements.js';
 import { beep, bounce, fill, g, H, say, still, tvSet, W, words } from './tv-set.js';
 
@@ -32,6 +33,14 @@ const SHOWS = {
 		drawVacuum(g, 64, 56, a, { push: Math.floor(t * 4) % 3 === 0 });
 		const far = 12 + ((t * 70) % 60);
 		fill('#c8f6ff', 64 + Math.cos(a) * far, 56 + Math.sin(a) * far, 2, 2);
+	},
+	'prickly-pillow-uprising'(t) {
+		drawWall(g, W, H);
+		// The hedgehog has been at it for a while.
+		for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) if ((x + y * 2) % 5 !== 2) drawPillow(g, 4 + x * 20, 8 + y * 10, 5 - y);
+		const [x, y] = [10 + bounce(t * 0.43) * (W - 20), 78 - bounce(t * 0.9) * 32];
+		drawTrampoline(g, Math.max(20, Math.min(W - 20, x)), 82, 36, { dip: y > 74 ? 1 : 0 });
+		drawHog(g, x, y, Math.floor(t * 9));
 	},
 	cousin(t) {
 		fill('#3f6b2c');
