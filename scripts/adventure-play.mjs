@@ -2,6 +2,7 @@
 // says how long they take and how often they are won.
 //   node scripts/adventure-play.mjs [games] [class]
 //   HEROES=3 node scripts/adventure-play.mjs     three heroes on one device
+//   GIVER=1 node scripts/adventure-play.mjs      with MacGiver from the first day
 // Every processor core plays its share. Time: 230 words a minute for new text
 // (half of that for the lines of a fight, which people skim), 3 seconds for a
 // choice, 2 for a screen you have seen before.
@@ -28,6 +29,8 @@ function play(seed, cls) {
 	const r = { seed: seed * 7919 + 13 };
 	const any = (list) => list[die(r, list.length) - 1];
 	const g = G.newGame({ name: 'Robin', cls, rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)), seed: seed * 31 + 5, others: Array.from({ length: Number(process.env.HEROES ?? 1) - 1 }, (_, i) => ({ name: `Hero ${i + 2}`, cls: any(CLS), rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)) })) });
+	// With MacGiver from the first day, until the first boss: as easy as he can make it.
+	if (process.env.GIVER) g.giver = 'hired';
 	if (process.env.ECHOES) remember(g, Object.keys(ECHOES));
 	let want = 2 + die(r, 5); // side quests this player does before the dragon: 3 to 7. More after losing to her
 	const seen = new Set();

@@ -43,6 +43,8 @@ export const scene = (id, def) => {
 export const ENCOUNTERS = [];
 /** Extra options in a town: { at: place, spot: number, t, to, when }. @type {any[]} */
 export const VISITS = [];
+/** What MacGiver does when a boss turns up (story/macgiver.js). @type {{ flees?: (g: any, fight: string) => void }} */
+export const HIRED = {};
 
 export const QUESTS = {
 	fire: 'The fire in Port Nakatomi', donut: 'Find Donut', miri: 'The vampire of Stars Hollow', wedding: 'Sing for Prince Mastro',
@@ -457,7 +459,7 @@ function options(g) {
 }
 /** The chance to make a roll, for the label. */
 export function check(g, [stat, dc]) {
-	const plus = bonus(figures(g.hero).stats[stat]) + (g.flags.spirits ? 1 : 0) + (g.flags.luck ?? 0) + (g.hero.soda?.buff === 'Luck' ? 1 : 0);
+	const plus = bonus(figures(g.hero).stats[stat]) + (g.flags.spirits ? 1 : 0) + (g.flags.luck ?? 0) + (g.hero.soda?.buff === 'Luck' ? 1 : 0) + (g.giver === 'hired' ? 1 : 0);
 	if (stat === 'charm' && g.hero.gear.includes('lipstick')) return { plus, dc, sure: true };
 	return { plus, dc, sure: false };
 }
@@ -513,7 +515,7 @@ export function view(g) {
 		};
 	}
 	return {
-		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: told(g, value(s.text, g) ?? ''), status, ending: s.ending, map: s.map,
+		title: value(s.title, g) ?? placeById[g.at]?.name ?? '', place: g.at, news: g.news, text: told(g, value(s.text, g) ?? ''), status, ending: s.ending, map: s.map, art: s.art,
 		options: options(g).map((o, _, all) => ({ t: told(g, o.t), who: personal(g, o, all) || undefined, note: [o.roll && (several(g) ? `${o.roll[0]} against ${o.roll[1]}` : check(g, o.roll).sure ? `${o.roll[0]}: you cannot fail` : `${o.roll[0]}: d20${signed(check(g, o.roll).plus)} against ${o.roll[1]}`), o.cost && `${o.cost} gold`, value(o.note, g)].filter(Boolean).join(', '), off: o.off || undefined, place: o.place, spot: o.spot })),
 	};
 }
@@ -578,6 +580,8 @@ function begun(g, fight, edge, won, ran) {
 	if (g.safe && !unbeatable(fight) && !(fight === 'dragon' && g.flags.wishBroke)) luck.immortal = fight === 'dragon' ? 'once' : true;
 	// The Goat and the phone, from the rest of the site (scripts/adventure/shared.js).
 	if (g.pal) luck.goat = true;
+	// MacGiver (story/macgiver.js) never stays for a boss. Everywhere else he comes along.
+	if (g.giver === 'hired') isBoss(fight) ? HIRED.flees?.(g, fight) : (luck.giver = 1 + (g.flags.giverSaves ?? 0));
 	if (g.phone) luck.phone = true;
 	const mates = !several(g) && g.flags.paddleMate ? matesOf(g.hero.cls, g.hero.level).map((m) => (m.cls === g.flags.paddleMate ? { ...m, paddle: true } : m)) : undefined;
 	g.battle = startBattle({ hero: g.hero, others: g.others, mates, fight, quests: done(g), deeds: deeds(g), seed: Math.floor(random(g) * 2 ** 31), edge: luck });
@@ -610,6 +614,7 @@ function fightOn(g, n, more) {
 	g.after = null;
 	if (b.over === 'lost') return void (g.heli && isBoss(fight) ? flownOut(g, fight) : died(g, fight));
 	pass(g, 1);
+	if (b.saved) g.flags.giverSaves = (g.flags.giverSaves ?? 0) + 1;
 	if (b.over === 'ran') return void go(g, ran);
 	if (b.tamed) g.flags.tamed = true;
 	if (['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'trumpmaga', 'predator', 'mosk'].includes(fight)) {

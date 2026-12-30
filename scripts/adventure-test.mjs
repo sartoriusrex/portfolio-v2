@@ -2,7 +2,7 @@
 // middle, and the special rules. Run: node scripts/adventure-test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { act, actions, die, figures, friends, matesOf, newHero, now, sensible, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
+import { act, actions, die, ESCAPES, figures, friends, matesOf, newHero, now, sensible, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
 import '../src/lib/adventure/story/index.js';
 import { choose, destinations, fare, newGame, onward, travel, view } from '../src/lib/adventure/game.js';
 import * as G from '../src/lib/adventure/game.js';
@@ -772,6 +772,69 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	assert.deepEqual([at(12), at(17), at(21), at(3), at(7)], [0, 0, 1, 1, 0]);
 	for (let h = 0; h < 24; h++) assert.ok(Math.abs(at(h) - at((h + 1) % 24)) <= 0.5, `too sudden at ${h}`);
 	assert.ok(!G.byNight({ hour: 8, flags: {} }, 20, 'walk') && G.byNight({ hour: 15, flags: {} }, 45, 'walk') && !G.byNight({ hour: 22, flags: {} }, 45, 'boat'));
+}
+
+// MacGiver (issue #117): hired once, saves everybody every time, and runs from every boss.
+for (const others of [[], [{ name: 'Bob', cls: 'cleric', rolls: [2, 2, 2, 2, 2, 2] }]]) {
+	const g = newGame({ name: 'Ann', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 8, others });
+	const tap = (re) => {
+		const n = view(g).options.findIndex((o) => re.test(o.t));
+		assert.ok(n >= 0 && !view(g).options[n].off, `${g.scene}: ${re}`);
+		choose(g, n);
+	};
+	Object.assign(g, { at: 'citadel', spot: 6 });
+	g.hero.gold = 1100;
+	G.party(g).slice(1).forEach((h) => (h.gold = 0));
+	G.go(g, 'giver.talk');
+	assert.ok(view(g).options[0].off, 'he is expensive');
+	g.hero.gold = 5000;
+	const plus = G.check(g, ['charm', 10]).plus;
+	tap(/^Hire him/);
+	assert.ok(g.hero.gold < 4200 && g.giver === 'hired');
+	assert.equal(G.check(g, ['charm', 10]).plus, plus + 1);
+	G.go(g, 'spot');
+	assert.ok(!view(g).options.some((o) => /mullet/.test(o.t)), 'only once');
+	// Every fight that would be lost, isn't. Another trick each time.
+	const tricks = new Set();
+	for (let i = 0; i < ESCAPES.length; i++) {
+		g.ambush = 'bandits';
+		G.go(g, 'road.ambush');
+		const gold = G.purse(g);
+		G.party(g).forEach((h) => (h.hp = 5));
+		choose(g, view(g).options.findIndex((o) => /^Fight/.test(o.t)));
+		assert.ok(g.battle?.us.some((x) => x.cls === 'giver'), 'he fights along');
+		g.battle.them.forEach((x) => Object.assign(x, { hit: 99, power: 99, hp: 9999, maxHp: 9999 }));
+		for (let k = 0; k < 40 && !g.battle.over; k++) choose(g, actions(g.battle).findIndex((a) => a.id === 'defend'));
+		assert.equal(g.battle.over, 'ran');
+		assert.ok(g.battle.us.filter((x) => x.player || x.cls === 'giver').every((x) => x.hp > 0));
+		tricks.add(ESCAPES.find((t) => g.news.some((n) => n.t === t)));
+		choose(g, 0);
+		assert.equal(G.purse(g), gold, 'no gold for running away');
+		assert.equal(g.flags.giverSaves, i + 1);
+	}
+	assert.equal(tricks.size, ESCAPES.length);
+	assert.equal(g.deaths, 0);
+	// A duel is a duel.
+	assert.equal(startBattle({ hero: g.hero, fight: 'brawl', k: 1, seed: 1, edge: { giver: 1 } }).us.length, 1);
+	// He isn't counted when the enemies are made, and he's gone before a boss is.
+	for (const boss of ['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'trumpmaga', 'predator', 'mosk', 'dragon']) {
+		const h = JSON.parse(JSON.stringify(g));
+		if (!G.SCENES[`test.${boss}`]) G.scene(`test.${boss}`, { text: '', options: [{ t: 'Fight', fight: boss, to: 'town' }] });
+		G.go(h, `test.${boss}`);
+		h.news = [];
+		choose(h, 0);
+		assert.equal(h.giver, 'gone', boss);
+		assert.ok(!h.battle.us.some((x) => x.cls === 'giver') && /isn’t coming back/.test(h.news[0].t), boss);
+		h.battle = null;
+		Object.assign(h, { at: 'citadel', spot: 6 });
+		G.go(h, 'spot');
+		assert.ok(!view(h).options.some((o) => /mullet/.test(o.t)), 'never again');
+		Object.assign(h, { at: 'nakatomi', spot: 5 });
+		G.go(h, 'spot');
+		choose(h, view(h).options.findIndex((o) => /MacGiver/.test(o.t)));
+		assert.equal(h.scene, 'giver.brood');
+		assert.equal(view(h).art, 'giver');
+	}
 }
 
 console.log(`ok: ${fights} fights with every action, and the special rules`);

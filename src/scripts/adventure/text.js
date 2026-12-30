@@ -13,7 +13,7 @@ import { placeById } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { C, line, runs, seg } from '../terminal/text.js';
 import { cardFile, download } from './card.js';
-import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, bagLabel, flewAway, freeName, gifts, giverLine, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 const NEWS = { good: C.exec, bad: C.err, big: C.head, dim: C.dim };
 const signed = (n) => (n < 0 ? String(n) : `+${n}`);
@@ -207,7 +207,7 @@ export async function adventure(ctx) {
 	function sheetPage() {
 		const h = g.hero;
 		const f = figures(h);
-		return { head: `${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`, esc: toGame, opts: [back, ...others()], body: [[`Armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`], ...STATS.map((s) => [`${s.padEnd(14)}${String(f.stats[s]).padStart(3)}   ${signed(bonus(f.stats[s]))}`, undefined, true]), [' '], ...h.spells.map((s) => [`${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`])] };
+		return { head: `${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`, esc: toGame, opts: [back, ...others()], body: [[`Armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`], ...STATS.map((s) => [`${s.padEnd(14)}${String(f.stats[s]).padStart(3)}   ${signed(bonus(f.stats[s]))}`, undefined, true]), [' '], ...h.spells.map((s) => [`${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`]), ...(giverLine(g) ? [[' '], [giverLine(g), C.exec]] : [])] };
 	}
 	function journalPage() {
 		const open = errands(g);
@@ -216,6 +216,7 @@ export async function adventure(ctx) {
 			head: 'Journal', esc: toGame, opts: [back],
 			body: [
 				[`To get up to the dragon you need two keys (you have ${keys(g)}) and at least three finished quests. So far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`],
+				...(giverLine(g) ? [[giverLine(g), C.exec]] : []),
 				['Open quests', C.head], ...(open.length ? open.flatMap((q) => [[`[ ] ${q.name}. ${q.next}`, C.white], ...(q.time ? [[`    ${q.time}`, q.urgent ? C.err : C.dim]] : [])]) : [['None right now. Ask around in taverns, or look at a notice board.', C.dim]]),
 				...(over.length ? [[' ', C.dim], ['Finished', C.head]] : []), ...over,
 				[' ', C.dim], ['Clues', C.head], ...(g.clues.length ? g.clues.map((c) => [`* ${c.text}`]) : [['No clues yet. People talk in taverns and carriages.', C.dim]]),

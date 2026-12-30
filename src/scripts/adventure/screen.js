@@ -18,7 +18,7 @@ import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { hasArt, picture as artwork } from './art.js';
 import { cardFile, download, party as crew } from './card.js';
-import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, bagLabel, flewAway, freeName, gifts, giverLine, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -327,7 +327,7 @@ export function openAdventure({ onClose } = {}) {
 			};
 			if (travel) m = map('world', { here: g.at, tap });
 			else if (town) m = map(g.at, { tap, names: false });
-			const words = el('div', { cls: 'tale-words' }, g.scene === 'won' && art('ending', crew(g)), heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
+			const words = el('div', { cls: 'tale-words' }, g.scene === 'won' && art('ending', crew(g)), v.art && art(v.art), heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
 			if (travel) buttons.forEach((b, i) => (b.dataset.place = v.options[i].place ?? ''));
 			return [status(v), el('div', { cls: m ? `tale-two${travel ? ' travel' : ''}` : '' }, m && m.box, words), tools()];
 		},
@@ -420,7 +420,7 @@ export function openAdventure({ onClose } = {}) {
 		draw: () => {
 			const h = g.hero;
 			const f = figures(h);
-			return [heading(`${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`), el('p', {}, `Health ${h.hp}/${f.maxHp}, magic ${h.mp}/${f.maxMp}, armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`), table(STATS.map((s) => [s, String(f.stats[s]), signed(bonus(f.stats[s]))]), ['Ability', 'Value', 'Bonus']), el('ul', {}, h.spells.map((s) => el('li', {}, `${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`))), choices([...back, ...others()])];
+			return [heading(`${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`), el('p', {}, `Health ${h.hp}/${f.maxHp}, magic ${h.mp}/${f.maxMp}, armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`), table(STATS.map((s) => [s, String(f.stats[s]), signed(bonus(f.stats[s]))]), ['Ability', 'Value', 'Bonus']), el('ul', {}, h.spells.map((s) => el('li', {}, `${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`))), giverLine(g) && el('p', { cls: 'good' }, giverLine(g)), choices([...back, ...others()])].filter(Boolean);
 		},
 	};
 	const journalPage = {
@@ -431,6 +431,7 @@ export function openAdventure({ onClose } = {}) {
 			const open = errands(g);
 			const beaten = Object.entries(BOSSES).filter(([k]) => g.bosses[k]);
 			return [heading('Journal'), el('p', {}, `The black dragon lives on the tallest peak of the Devil’s Horns. To get up there you need two keys (you have ${keys(g)}) and at least three finished quests. The more you have done, the better your chances: so far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`),
+				giverLine(g) && el('p', { cls: 'good' }, giverLine(g)),
 				el('h3', {}, 'Open quests'), open.length ? el('ul', {}, open.map((q) => el('li', {}, el('strong', {}, `${q.name}.`), ` ${q.next}`, q.time && el('span', { cls: q.urgent ? 'bad' : 'dim' }, ` ${q.time}`)))) : el('p', { cls: 'dim' }, 'None right now. Ask around in taverns, or look at a notice board.'),
 				quests.length > 0 && el('h3', {}, 'Finished quests'), quests.length > 0 && el('ul', {}, quests.map(([k, n]) => line(k, n, g.quests[k]))),
 				beaten.length > 0 && el('h3', {}, 'Beaten'), beaten.length > 0 && el('ul', {}, beaten.map(([k, n]) => line(k, n, 'done'))),

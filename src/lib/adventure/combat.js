@@ -128,6 +128,36 @@ function goatPal(level) {
 	return { ...base, name: 'The Goat', cls: 'goat', hp, maxHp: hp, mp: 0, maxMp: 0, ac: 14, takes: 1, speed: 15, spells: [], gear: [], weapon: 'horns', weak: 1, venom: 6 + level * 2 };
 }
 
+/** MacGiver, for hire in the Citadel (story/macgiver.js). The enemies are not tuned for him. */
+function giver(level) {
+	const base = fighter(mateFor('thief', level), 'giver', false);
+	const hp = 55 + level * 8;
+	return { ...base, name: 'MacGiver', cls: 'giver', hp, maxHp: hp, mp: 0, maxMp: 0, ac: 14, takes: 1, speed: 16, spells: [], gear: [], dice: [2, 8], weapon: 'a paper clip', weak: 1 };
+}
+const TOOLS = ['a soup ladle', 'half a chair', 'a wet towel', 'a jar of marbles', 'a door hinge on a string', 'a very hard cheese'];
+/** How he gets everybody out, right before somebody dies. Another one each time. */
+export const ESCAPES = [
+	'“Nobody move,” says MacGiver. He bends a paper clip, and the ground opens. It was a trapdoor. It’s been a trapdoor the whole time, he says, you just have to know where to look.',
+	'“Give me your gum,” says MacGiver. He sticks it to a stone, and the stone to a string, and swings it around his head, and it makes a sound like a much bigger monster. Everybody runs, and you run the other way.',
+	'MacGiver wraps all of you in silver tape, with the shiny side out. “They can only see us from the front,” he says, and you walk off sideways. It works, and nobody ever finds out why.',
+	'“Belts,” says MacGiver, and holds out his hand. Four seconds later you’re hanging from a tree, going up, and holding on to your pants.',
+	'MacGiver takes the two batteries that he calls “the twins”, a fork and a wet sock, and says “don’t look”. You look. For the next hour everything is green, but you’re very far away.',
+	'“This is going to smell,” says MacGiver, and lights half a candle under a piece of cheese. The enemies back off. You’d like to back off, too, and that’s the plan.',
+	'MacGiver takes the wheel off a cart that nobody else had noticed, puts everybody on the rest of it, and kicks away a stone. The hill does the rest.',
+	'“Hold this,” says MacGiver, and gives one of the enemies the end of a rope. Out of politeness, it holds it. By the time it asks what for, you’re gone.',
+	'MacGiver takes off his jacket, and a coat hanger, and suddenly it’s a kite. “I’ve never tried it with this many people,” he says from up there.',
+	'“I need ten seconds and an onion,” says MacGiver. You don’t have an onion. “Then I’ll need eleven seconds,” he says, and it takes him nine.',
+];
+/** Somebody is about to die, and he’s there: the blow never lands. Counts as running away. */
+function escape(b, x) {
+	b.over = 'ran';
+	b.saved = true;
+	x.hp = Math.max(1, x.hp);
+	say(b, `That would have been the end of ${x.cls === 'giver' ? 'MacGiver' : players(b).length > 1 ? x.name : 'you'}.`, 'bad');
+	say(b, ESCAPES[(b.edge.giver - 1) % ESCAPES.length], 'big');
+	return 0;
+}
+
 // ---------------------------------------------------------------- echoes
 
 /** Takes a share of the health of these, but never the last bit. */
@@ -159,7 +189,7 @@ export const ODD = {
  * @param {{ hero: Hero, others?: Hero[], mates?: Hero[], fight: string, quests?: number, deeds?: number, seed: number, k?: number, edge?: Record<string, any>, extras?: Record<string, any> }} o
  *   fight: an id from FIGHTS or AMBUSHES. edge: what earlier choices bring
  *   (first, surprised, dark: your side can't see for the first rounds, health: 0.75, noSpecial, less: [kinds not there], donut, held, charge: your friends
- *   hit better; goat: the visitor's Goat comes along; phone: there is a brick phone to throw; immortal: no blow can finish a player, 'once': the first deadly one doesn't; for the dragon: karl: he and Donut fall in, grudge: she goes for you, gentle: turns with weaker fire, grounded, tired).
+ *   hit better; goat: the visitor's Goat comes along; giver: MacGiver does, too, and how often he has saved you, plus one; phone: there is a brick phone to throw; immortal: no blow can finish a player, 'once': the first deadly one doesn't; for the dragon: karl: he and Donut fall in, grudge: she goes for you, gentle: turns with weaker fire, grounded, tired).
  */
 export function startBattle({ hero, others = [], mates = others.length ? [] : matesOf(hero.cls, hero.level), fight, quests = 0, deeds = quests, seed, k, edge = {} }) {
 	const f = FIGHTS[fight] ?? AMBUSHES.find((a) => a.id === fight);
@@ -189,6 +219,7 @@ export function startBattle({ hero, others = [], mates = others.length ? [] : ma
 	if (edge.goat && !f.alone) b.us.push(goatPal(hero.level));
 	// Nobody on your side sees anything until their eyes get used to it.
 	if (edge.dark) b.us.forEach((x) => (x.state.blind = 5));
+	if (edge.giver && !f.alone) b.us.push(giver(hero.level));
 	if (edge.held) b.them[0].state.stun = 1;
 	if (edge.grounded) b.them[0].ac -= 2;
 	if (edge.tired) b.them[0].power *= 0.93;
@@ -246,6 +277,8 @@ function fizz(b, x, h) {
 
 /** Damage that arrives. */
 function hurt(b, x, amount, { fire = false, from = '' } = {}) {
+	// Everybody has just left (escape()).
+	if (b.over === 'ran') return 0;
 	if (x.state.safe && x.side === 'us') return say(b, `It goes right through ${x.name}, and hurts nothing.`, 'good'), 0;
 	let n = amount;
 	if (x.side === 'us') {
@@ -255,6 +288,7 @@ function hurt(b, x, amount, { fire = false, from = '' } = {}) {
 	// Somebody who always gets away cannot be killed: finish() sends him off.
 	// The dragon's first wish: nothing can finish you. The last dragon breaks it.
 	const spared = Boolean(x.player && b.edge.immortal && x.hp > 0 && x.hp - n < 1 && !b.broke);
+	if (x.side === 'us' && !spared && x.hp > 0 && x.hp - n < 1 && (x.player || x.cls === 'giver') && alive(b.us).some((y) => y.cls === 'giver')) return escape(b, x);
 	x.hp = Math.max(spared || (x.side === 'them' && FOES[x.kind].leaves) ? 1 : 0, x.hp - n);
 	if (from) say(b, `${from} ${n} damage${x.side === 'them' ? '' : ` (${x.name}: ${x.hp} left)`}.`, x.side === 'us' ? 'bad' : undefined);
 	if (spared && b.edge.immortal === 'once') {
@@ -699,6 +733,17 @@ function goatTurn(b, x) {
 	say(b, p.t(target.name), 'good');
 }
 
+/** MacGiver fights with whatever is lying around. Now and then somebody ends up in a net. */
+function improvise(b, x, foes) {
+	const free = foes.filter((t) => !t.state.stun);
+	if (free.length && random(b) < 0.25) {
+		const t = pick(b, free);
+		t.state.stun = 1;
+		return say(b, `MacGiver builds a net out of ${pick(b, ['two shoelaces and a hat', 'somebody’s beard', 'spaghetti'])}. ${t.name} is in it before it’s finished, and loses a turn.`, 'good');
+	}
+	strike(b, x, [...foes].sort((p, q) => p.hp - q.hp)[0], { label: pick(b, TOOLS) });
+}
+
 /** The companions: heal when somebody needs it, else their best attack. */
 function helper(b, x) {
 	if (x.cls === 'goat') {
@@ -708,6 +753,7 @@ function helper(b, x) {
 	}
 	const foes = alive(b.them);
 	if (!foes.length) return;
+	if (x.cls === 'giver') return improvise(b, x, foes);
 	const weakest = [...foes].sort((p, q) => p.hp - q.hp)[0];
 	const you = b.us[0];
 	if (x.spells.includes('prayer') && x.mp >= SPELLS.prayer.mana && alive(b.us).some((m) => m.hp < m.maxHp * (m === you ? 0.55 : 0.35))) return cast(b, x, 'prayer', weakest);
@@ -752,7 +798,7 @@ function foeTurn(b, x) {
 	}
 	for (let i = 0; i < x.hits + half; i++) {
 		const t = aim(b);
-		if (!t || !alive(players(b)).length) return;
+		if (!t || b.over || !alive(players(b)).length) return;
 		const hidden = t.gear.includes('cloak') && b.round <= 2 && x.kind !== 'predator';
 		const r = toHit(b, x.hit, t.ac, false, Boolean(x.state.blind || hidden));
 		// Sour Face: one hit in ten goes wrong.

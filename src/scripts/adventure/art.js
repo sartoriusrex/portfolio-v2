@@ -451,12 +451,67 @@ function grues(g, t) {
 	}
 }
 
-const ART = { mosk, grues, xenomorph, karen, terminator, trump, trumpalone: trump, trumpmaga: trump, predator, dragon, ending };
+/** MacGiver at the bar, with a coffee machine that is in many pieces. The mullet is the important part. */
+function giver(g, t) {
+	bands(g, [['#3b2a3f', 34], ['#4a3346', 36], ['#2c2030', 38]]);
+	for (let i = 0; i < 7; i++) {
+		rect(g, '#241a28', L + 8 + i * 27, -46, 20, 2);
+		for (let j = 0; j < 3; j++) (rect(g, ['#6fae8c', '#d8a532', '#c4584f'][(i + j) % 3], L + 10 + i * 27 + j * 6, -56 + 1 + ((i + j) % 2) * 2, 4, 9 - ((i + j) % 2) * 2));
+	}
+	// Clouds go by the window: this is a flying city.
+	rect(g, '#6b4b3a', 50, -38, 40, 44);
+	rect(g, '#8fc7e8', 53, -35, 34, 38);
+	for (let i = 0; i < 2; i++) { const x = 53 + ((t * 4 + i * 20) % 26); oval(g, '#ffffff', x + 4, -22 + i * 14, 5, 2); }
+	const b = Math.round(Math.sin(t * 1.5));
+	// The back of the mullet, down to the shoulder blades, and it moves a moment later.
+	const lag = Math.sin(t * 1.5 - 0.9) * 1.5;
+	poly(g, '#9a6a35', [-30, -4 + b, -4, -4 + b, 6, 5 + lag, 6, 26 + lag, -4, 20 + lag, -10, 28 + lag, -18, 21 + lag, -25, 28 + lag, -31, 20 + lag, -40, 26 + lag, -40, 5 + lag]);
+	// Brown leather jacket, light shirt.
+	poly(g, '#6a4226', [-54, 54, -44, 20 + b, -26, 11 + b, -8, 11 + b, 10, 20 + b, 20, 54]);
+	poly(g, '#e4ddc9', [-25, 11 + b, -9, 11 + b, -13, 54, -21, 54]);
+	line(g, '#4d2f1a', 2, [-26, 12 + b, -23, 54]);
+	line(g, '#4d2f1a', 2, [-8, 12 + b, -11, 54]);
+	for (const x of [-39, -1]) for (let i = 0; i < 3; i++) rect(g, '#b9bcc4', x + i * 3, 28 + b, 2, 1);
+	// Face.
+	rect(g, '#d49a74', -22, 4 + b, 10, 9);
+	for (const x of [-31, -3]) oval(g, '#d49a74', x, -8 + b, 3, 4);
+	oval(g, '#e8b48c', -17, -9 + b, 14, 17);
+	// Short in the front, business as usual.
+	poly(g, '#b07c3f', [-32, -12 + b, -33, -24 + b, -25, -32 + b, -9, -33 + b, 0, -25 + b, -1, -12 + b, -5, -20 + b, -13, -23 + b, -22, -21 + b, -28, -19 + b]);
+	line(g, '#d5a25a', 1, [-28, -26 + b, -18, -30 + b, -7, -28 + b]);
+	for (const s of [-1, 1]) {
+		rect(g, '#ffffff', -20 + s * 6, -10 + b, 6, blink(t) ? 1 : 3);
+		rect(g, '#3b5a3c', -18 + s * 6 + (Math.sin(t * 0.6) > 0 ? 1 : 0), -10 + b, 2, blink(t) ? 1 : 3);
+		line(g, '#7d5326', 1, [-21 + s * 6, -14 + b, -14 + s * 6, -14 - s + b]);
+	}
+	rect(g, '#d49a74', -18, -6 + b, 3, 5);
+	line(g, '#8d4d3a', 1, [-22, 2 + b, -14, 2 + b, -11, 1 + b]);
+	// The bar, what is left of the coffee machine, and a fork that belongs there now.
+	rect(g, '#8a5a34', L, 38, W, 16);
+	rect(g, '#a8713f', L, 38, W, 2);
+	rect(g, '#9aa1ac', 30, 14, 26, 24);
+	rect(g, '#c9ced6', 30, 14, 26, 3);
+	rect(g, '#23232b', 35, 22, 16, 10);
+	oval(g, Math.floor(t * 2) % 2 ? '#ffcf4a' : '#a8713f', 53, 20, 1, 1);
+	line(g, '#dfe3ea', 1, [56, 24, 66, 18, 70, 22]);
+	for (let i = 0; i < 3; i++) line(g, '#dfe3ea', 1, [70, 22 - i, 75, 23 - i * 2]);
+	oval(g, '#ff8ac0', 56, 25, 2, 2);
+	for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; rect(g, '#d8d3de', 40 + Math.sin(t * 2 + i) * 2 + i * 3, 12 - k * 16, 2, 2); }
+	for (const [x, c] of [[62, '#b9bcc4'], [70, '#d8a532'], [79, '#b9bcc4']]) oval(g, c, x, 41, 3, 1);
+	// His hand, with a screwdriver that used to be a spoon.
+	const h = Math.round(Math.sin(t * 6) * 1.5);
+	line(g, '#6a4226', 9, [6, 26 + b, 18, 35, 25, 30 + h]);
+	oval(g, '#e8b48c', 27, 28 + h, 4, 4);
+	line(g, '#dfe3ea', 2, [28, 27 + h, 34, 24 + h]);
+}
+
+const ART = { giver, mosk, grues, xenomorph, karen, terminator, trump, trumpalone: trump, trumpmaga: trump, predator, dragon, ending };
 const SAY = {
 	xenomorph: 'A long black head with two mouths, dripping, in a mine.', karen: 'A giant woman with a very certain haircut and tentacles rises from the harbor, holding a complaint.',
 	terminator: 'A very large man in leather. Half of his face is metal, and one eye glows red.', trump: 'A man with yellow hair and a very long tie waves his small hands in front of a wall with gaps in it.',
 	predator: 'A masked hunter with dreadlocks in the jungle, and three red dots.', dragon: 'The black dragon on her peak, wings spread, looking straight at you.', ending: 'Fists in the air on a snowy peak, and the sun comes up.',
 };
+SAY.giver = 'A man with a mullet and a leather jacket is repairing a coffee machine with a fork, at a bar in the clouds.';
 SAY.mosk = 'A fat, bald man in a tight black uniform holds up his fists. Behind him are screens with his own face on them, and a leaning rocket.';
 SAY.grues = 'Darkness. Two pairs of yellow eyes, and a lot of teeth.';
 SAY.trumpalone = SAY.trumpmaga = SAY.trump;

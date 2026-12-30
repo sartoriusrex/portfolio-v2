@@ -868,6 +868,12 @@ Night is from 9 pm to 6 am (`night()`), and `darkness()` fades the maps in and o
 night there are a third more ambushes on the road, mostly bandits, but not on trains and boats (`encounter()`), and
 `byNight()` warns on the travel screen.
 
+MacGiver (`story/macgiver.js`) is for hire once per game, in the Citadel: `g.giver` is missing, `'hired'` or `'gone'`. He joins
+every fight that companions join (`giver()` in `combat.js`), and `tune()` doesn't count him. Right before a hero or he would
+fall, `escape()` ends the fight as if they had run, with the next text from `ESCAPES`. When a boss fight begins he runs away
+for good (`HIRED.flees`, before the boss is tuned), so a new boss needs an excuse in `EXCUSES`. A scene with `art` shows a
+picture from `art.js` above its text.
+
 ### The adventure's admin pages
 
 The D&D adventure (#48) is too big for one section, so it gets its own admin pages, linked

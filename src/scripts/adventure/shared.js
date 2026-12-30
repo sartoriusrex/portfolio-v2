@@ -197,6 +197,9 @@ export const sodas = (g, then) =>
 /** What the hero in front drank, or ''. */
 export const sodaLine = (g) => (g.hero.soda ? `${several(g) ? `${g.hero.name} has` : 'You’ve'} had ${aSoda(g.hero.soda.name)}. Next fight: ${SODA_FIGHT[g.hero.soda.buff]}. Anything else from the store would replace it.` : '');
 
+/** MacGiver, for the journal and the hero's page, or ''. */
+export const giverLine = (g) => (g.giver === 'hired' ? `MacGiver is with you${g.flags.giverSaves ? `, and he has gotten you out ${g.flags.giverSaves === 1 ? 'once' : `${g.flags.giverSaves} times`} so far` : ''}. He gets everybody out right before somebody dies, and he’s lucky: +1 on every roll outside of a fight. He doesn’t like bosses.` : '');
+
 /** An item in the bag of hero h, for the list. */
 export const bagLabel = (h, i, n) => (ITEMS[i].wield ? `${ITEMS[i].name}: ${h.paddle ? 'put it away' : 'wield it'}` : `${ITEMS[i].name} (${n})`);
 
