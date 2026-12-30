@@ -1,6 +1,7 @@
 // Pillow Fort, the pictures: a hedgehog, pillows, a trampoline, a cat on a clothesline, and what
 // falls out of pillows. Also on the TV of Channel 3 (woodgrain-channel-three.js). All our own.
 
+import { third } from './in-between.js';
 import { pixels } from './moonlit-larder-art.js';
 
 const box = (g, color, x, y, w, h) => {
@@ -8,8 +9,6 @@ const box = (g, color, x, y, w, h) => {
 	g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 };
 
-/** The game's canvas has three pixels for every one here: what flies may stop at each of them. */
-export const third = (/** @type {number} */ v) => Math.round(v * 3) / 3;
 /** @type {Map<string, HTMLCanvasElement>} */
 const kept = new Map();
 /** Draws something once, and from then on only copies it. */

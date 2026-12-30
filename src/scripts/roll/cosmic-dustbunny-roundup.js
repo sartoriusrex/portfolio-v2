@@ -123,6 +123,10 @@ retroGame({
 		s.fluff = move(s.fluff, dt);
 	},
 	draw,
+	moving(s, keep) {
+		keep(s.ship, 'x', 'y', 'a');
+		for (const list of [s.bunnies, s.shots, s.buttons, s.fluff, s.sock ? [s.sock] : []]) for (const o of list) keep(o, 'x', 'y');
+	},
 	stats: (s, level) => ({ room: level === 'hard' ? `${s.n} of ${WIN_ROOM}` : String(s.n) }),
 	sounds,
 	tell,
