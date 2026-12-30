@@ -5,6 +5,8 @@ import './paddle.js';
 import './quests.js';
 import './west.js';
 import './bosses.js';
+import './dark.js';
+import './macgiver.js';
 import './road.js';
 import './jobs.js';
 import './karl.js';

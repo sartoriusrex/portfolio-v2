@@ -55,6 +55,10 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					<span class="badge__icon" aria-hidden="true">🐉</span>
 					<span><b>Dragon badge: Hero of the Horns.</b> <span id="dragon-as"></span></span>
 				</p>
+				<p class="badge" id="rocket" hidden>
+					<span class="badge__icon" aria-hidden="true">🚀</span>
+					<span><b>Rocket badge: Rocket Scientist.</b> Repaired a very bad rocket in the adventure, and flew it. Didn’t buy the title.</span>
+				</p>
 				<p class="badge" id="knot" hidden>
 					<span class="badge__icon" aria-hidden="true">🪢</span>
 					<span><b>Knot badge: Untier of the Knot.</b> Found the way out of <a href="/the-digital-knot-exit.html">the Digital Knot</a>.</span>
@@ -143,7 +147,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { forget } from '../lib/reset.js';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { CLASSES } from '../lib/adventure/rules.js';
-			import { readWins } from '../lib/adventure/wins.js';
+			import { readWins, rocketFlown } from '../lib/adventure/wins.js';
 			import { finished } from '../lib/knot/token.js';
 			import { goatFriend } from '../lib/goat-pal.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
@@ -213,6 +217,9 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				$('dragon-as').textContent = `Beat the Black Dragon as the ${names}.`;
 				$('dragon').hidden = false;
 			}
+
+			// Rocket badge: repaired Elon Mosk's rocket in the adventure, and flew it.
+			if (earned && rocketFlown()) $('rocket').hidden = false;
 
 			// Knot badge: got out of the labyrinth of film scenes.
 			if (earned && finished()) $('knot').hidden = false;

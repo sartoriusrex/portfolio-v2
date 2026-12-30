@@ -886,10 +886,7 @@ function killPlayer() {
 	pl.alive = false;
 	const free = invulnerable() || soda.once('Good Health', 'That ship was on the house.');
 	if (!free) s.lives -= 1;
-	if (!free && s.lives <= 0 && takeExtraLife()) {
-		s.lives = 1;
-		toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
-	}
+	if (!free && s.lives <= 0 && takeExtraLife()) s.lives = 1;
 	burst(pl.x, PLAYER_Y + 4, [C.cyan, C.pink, C.white, C.yellow], 40, 90, 1.1);
 	sfx.bigBoom();
 	if (free) {

@@ -1,5 +1,5 @@
 // The three openings, waking up after dying, and the road itself.
-import { clue, give, go, gold, has, health, mate, note, onward, party, pass, pick, purse, scene, several, take } from '../game.js';
+import { clue, crowd, give, go, gold, has, health, mate, note, onward, party, pass, pick, purse, scene, several, take } from '../game.js';
 import { AMBUSHES, CLASSES, MATES } from '../rules.js';
 import { placeById } from '../world.js';
 
@@ -243,6 +243,15 @@ You wake up in ${placeById[g.at]?.name ?? 'a bed'}. Somebody carried you here, w
 ${mate(g).name} is sitting next to the bed. “Don’t do that again,” says ${mate(g).name}. You’ve lost a whole day.`,
 	options: [{ t: 'Get up', to: 'town' }],
 });
+scene('flown', {
+	title: 'The red helicopter',
+	text: (g) => `There’s a noise like somebody beating a very large carpet, and then there’s a red helicopter, right over your head. Helicopters haven’t been invented here. ${g.flownFrom === 'dragon' ? 'Even the dragon stops, and looks up.' : 'Everybody stops fighting, and looks up.'}
+
+A man in a red jacket comes down on a rope. “Zurich Insurance Policy?” he shouts. You nod, because it’s the only part of you that still works. He clips you to the rope, and then he clips on ${crowd(g) ? 'the others' : mate(g).name}, and he asks all of you to fasten your seat belts. There are no seats.
+
+Three hours later he sets you down in ${placeById[g.at]?.name ?? 'a field'}, exactly on time. You’ve still got all of your gold. He’d like a signature, though.`,
+	options: [{ t: 'Sign, and wave', to: 'town' }],
+});
 scene('died.dragon', {
 	title: 'She won',
 	text: (g) => `${['She doesn’t gloat. She watches you fall for a while, the way you’d watch the rain, and then she goes back inside.', '“You were better than the last one,” says the dragon, to nobody in particular. She sounds almost sorry about it.', '“Again?” says the dragon. It’s the last word you hear, and she means it as advice.'][Math.min(2, g.deaths % 3)]}
@@ -261,17 +270,17 @@ scene('road.on', { title: 'On the road', enter: (g) => void (g.trip ? onward(g) 
 
 const LOOK = {
 	bandits: ['Three people step out from behind a rock, and the rock has its own flag. “Road tax,” says the one with the biggest hat.', 'There’s a tree lying across the road, but it’s been sawn off very neatly, and somebody has swept up the sawdust. So these are bandits with standards.', '“Stand and deliver,” says a voice. “Your money or your life,” says another. “We talked about this, Adam,” says the first.'],
-	goblins: ['Four goblins jump out of the ditch, and they’re all holding forks. It’s not because they were in the middle of eating. They’re about to start.', 'Four goblins are having an argument about the right way to cook a traveler, and then they look up, and there’s a traveler.', 'A goblin is sitting on the milestone, wearing the last traveler’s boots. On his hands.'],
+	goblins: ['Four goblins jump out of the ditch, and they’re all holding forks. It’s not because they were in the middle of eating. They’re about to start.', 'Four goblins are having an argument about the right way to cook a traveler, and then they look up, and there’s a traveler.', 'Four goblins are sitting on a milestone, and one of them is wearing the last traveler’s boots. On his hands.'],
 	gremlins: ['Something giggles in the bushes, and then something else giggles back. It’s after midnight, and somebody has been feeding them.', 'Five small shapes are busy taking a wagon apart. When they see you, they hold up one of the wheels, as proud as can be.', 'It rained on something that you’re really not supposed to get wet, and now there are five of it.'],
 	wolves: ['Three wolves come out of the mist, walking upright and wearing letterman jackets. The one in front is spinning a basketball on one claw.', 'First you hear howling, then the howling gets a beat, and then there are three wolves on the roof of a parked carriage, surfing it, for some reason.'],
 	spider: ['The road disappears under a white curtain, except that it’s not a curtain. It’s a web, and whoever made it is the size of a wagon.', 'It’s awfully quiet out here, and everything you touch is a little bit sticky. Then one of the bushes stands up, and it has eight legs.'],
 	camper: ['A man in a hockey mask is standing at the edge of a pond. He doesn’t run. They never run. He’s just a little closer every time you look.', 'Ch-ch-ch, goes the forest. Ah-ah-ah. And then a very large man in a hockey mask steps out onto the road with an even larger knife.'],
 	worm: ['The sand is moving, and it’s moving toward you, fast, in a perfectly straight line. Somebody on a rock yells: “Get off the ground!”', 'Your boots are trembling, and you’re standing still. There’s a bump on the horizon that wasn’t there a minute ago, and the bump is coming this way.'],
 	mummies: ['Two mummies come over the dune in single file, one arm in front, one arm behind, exactly the way they walk in the old paintings.', 'There’s a door in the sand that definitely wasn’t there yesterday, and it’s opening. Two mummies come out. They’d been asleep for three thousand years, and you were loud.'],
-	robbers: ['Four people in rubber masks come running out of a bank and straight into you. The masks are all of old presidents. “Vaya con dios,” says one of the presidents.', 'A carriage with all of its doors open, and four masks inside. “This isn’t personal,” says Nixon.'],
+	robbers: ['Four people in rubber masks come running out of a bank and straight into you. The masks are all of old presidents. “Vaya con dios,” says one of the presidents.', 'There’s a carriage with all of its doors open, and inside sit four bank robbers in rubber masks of old presidents. “This isn’t personal,” says Nixon.'],
 	crabs: ['They come up out of the surf, sideways. Crab people! LOOK LIKE CRAB, TALK LIKE PEOPLE, says a warning sign next to the road, and you really should’ve read it a minute ago.', 'Three rocks on the beach stand up. They look like crabs, and they talk like people, and they have some opinions about you.'],
 	thing: ['A dog comes running toward you out of the snow, a really good-looking dog, and behind it come two men with torches, yelling at it in Norwegian.', 'There’s a dog sitting in the road, and it’s been sitting there for a while. It’s freezing out here, and there’s no breath coming out of its mouth.'],
-	rabbit: ['A small white rabbit is sitting in the entrance of a cave, and there are bones lying all around it. “That’s it?” says your companion. “Behind the rabbit?” “It IS the rabbit.”'],
+	rabbit: ['A small white rabbit is sitting in the entrance of a cave, and there are bones lying all around it. “So where’s the monster?” asks your companion. “Behind the rabbit?” “It IS the rabbit,” you say.'],
 };
 const count = (id) => AMBUSHES.find((a) => a.id === id)?.foes.length ?? 1;
 scene('road.ambush', {
@@ -283,7 +292,7 @@ scene('road.ambush', {
 		const one = count(a) === 1;
 		if (a === 'rabbit')
 			return [
-				{ t: 'Laugh at the rabbit', fight: 'rabbit', do: (h) => (h.flags.laughed = true), to: 'road.rabbit' },
+				{ t: 'Laugh at the rabbit, and fight it. It’s a rabbit', fight: 'rabbit', do: (h) => (h.flags.laughed = true), to: 'road.rabbit' },
 				{ t: 'Throw the Holy Hand Grenade of Palestine', when: (h) => has(h, 'grenade'), do: (h) => take(h, 'grenade'), to: 'road.grenade' },
 				{ t: 'Respect the rabbit, and go around. It takes half a day', do: (h) => pass(h, 12), to: 'road.on' },
 			];
@@ -293,7 +302,7 @@ scene('road.ambush', {
 			{ t: 'Sneak past', note: (h) => (h.hero.gear.includes('cloak') ? 'the Cloak helps' : ''), roll: ['dexterity', g.hero.gear.includes('cloak') ? 10 : 15], to: 'road.snuck', no: 'road.caught' },
 			{ t: 'Pay them', when: () => ['bandits', 'robbers', 'goblins'].includes(a), cost: Math.max(15, Math.round(purse(g) * 0.15)), to: 'road.paid' },
 			{ t: 'Let the Sicilian handle it', when: (h) => h.flags.sicilian === true && ['bandits', 'robbers', 'goblins'].includes(a), do: (h) => (h.flags.sicilian = 'used'), to: 'road.wits' },
-			{ t: `Outrun ${a === 'camper' ? 'him' : one ? 'it' : 'them'}`, when: (h) => h.trip?.ride === 'horse', roll: ['speed', 12], to: 'road.outrun', no: 'road.caught' },
+			{ t: `Outrun ${a === 'camper' ? 'him' : one ? 'it' : 'them'}`, when: (h) => h.trip?.ride === 'horse', roll: ['speed', 12], to: 'road.outrun', no: 'road.balked' },
 		];
 	},
 });
@@ -352,7 +361,8 @@ scene('road.talked', {
 });
 scene('road.badtalk', { title: 'On the road', text: 'You open with a joke. It isn’t the right joke. It’s possible that there was no right joke.', options: (g) => [{ t: 'Fight', fight: g.ambush, to: 'road.won' }] });
 scene('road.snuck', { title: 'On the road', text: (g) => (g.hero.gear.includes('cloak') ? 'A few sets of footprints walk right by, all by themselves. The footprints get a long, hard look, and then it’s decided that nobody has seen anything and nobody wants to talk about it.' : 'You sneak by on your tiptoes, for what feels like about a week, and nobody steps on a twig. Not one twig! It’s a miracle, and nobody is ever going to hear about it.'), options: after });
+scene('road.balked', { title: 'On the road', text: 'You lean forward, and the horse doesn’t get the idea. It stops, and it turns around, because it would like to see what all the fuss is about.', options: (g) => [{ t: 'Fight. They go first', fight: g.ambush, edge: { surprised: true }, to: 'road.won' }] });
 scene('road.caught', { title: 'On the road', text: (g) => pick(g, ['A twig. There’s always a twig.', `${mate(g).name} sneezes.`, 'You’re being very, very quiet. Your bag, which is full of little glass bottles, is not.']), options: (g) => [{ t: 'Fight. They go first', fight: g.ambush, edge: { surprised: true }, to: 'road.won' }] });
-scene('road.wits', { title: 'On the road', text: 'The Sicilian steps out from behind you. You’d completely forgotten that he was there. He hadn’t.\n\nHe puts two cups on a flat stone, and then he talks for four minutes straight without breathing in once. Australia comes up. By the end of it nobody knows anymore whose cup is whose, or who started this, or why they ever got into robbing people for a living.\n\nThey drink. They fall over.\n\n“INCONCEIVABLE!” says the Sicilian. “It WORKED!” He’s so surprised that he has to go home and lie down.', options: after });
+scene('road.wits', { title: 'On the road', text: 'The Sicilian steps out from behind you. You’d completely forgotten that he was there. He hadn’t.\n\nHe puts two cups on a flat stone, and says that there’s poison in one of them, and then he talks for four minutes straight without breathing in once. Australia comes up. By the end of it nobody knows anymore whose cup is whose, or who started this, or why they ever got into robbing people for a living.\n\nThey drink. They fall over. It was in both.\n\n“INCONCEIVABLE!” says the Sicilian. “It WORKED!” He’s so surprised that he has to go home and lie down.', options: after });
 scene('road.paid', { title: 'On the road', text: 'You pay, and they give you a receipt, and you honestly can’t tell if that makes it better or worse.', options: after });
 scene('road.outrun', { title: 'On the road', text: 'You lean forward, the horse gets the idea, and for a while there’s nothing but wind. Somewhere behind you there’s a noise, and it’s a very disappointed noise.', options: after });

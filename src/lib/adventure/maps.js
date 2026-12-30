@@ -263,8 +263,8 @@ const ROCK = {
 	black: ['dark', 'ink', 'stone', 'rock'], gold: ['brown', 'bark', 'dune', 'clay'], brick: ['brown', 'bark', 'rock', 'stone'], cave: ['rock', 'dark', 'clay', 'dune'], maze: ['leaf', 'moss', 'sand', 'dune'], sand: ['clay', 'brown', 'sand', 'dune'],
 };
 
-/** @returns {Picture} */
-export function placePicture(id) {
+/** hidden: spots that nobody has seen with light yet, by number. @param {string} id @param {number[]} [hidden] @returns {Picture} */
+export function placePicture(id, hidden = []) {
 	const { grid, houses, spec } = plan(id);
 	const rnd = seeded(`${id} picture`);
 	const p = new Pixels(W * CELL, H * CELL, 'black');
@@ -328,7 +328,7 @@ export function placePicture(id) {
 	/** @type {Label[]} */
 	const labels = [];
 	spec.spots.forEach(([x, y, w, h, art, name], i) => {
-		things.push([(y + h) * CELL, () => SPOT_ART[art](p, x * CELL, y * CELL, w * CELL, h * CELL)]);
+		things.push([(y + h) * CELL, () => (hidden.includes(i + 1) ? gloom(p, x * CELL, y * CELL, w * CELL, h * CELL) : SPOT_ART[art](p, x * CELL, y * CELL, w * CELL, h * CELL))]);
 		labels.push({ x: (x + w / 2) * CELL, y: (y + h) * CELL, text: name, id: String(i + 1) });
 	});
 	things.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
@@ -340,6 +340,15 @@ export function placePicture(id) {
 		p.number(nx + (i > 8 ? 2 : 4), ny + 3, i + 1, 'black');
 	});
 	return { pixels: p, labels, title: placeById[id].name };
+}
+
+/** A room without any light: black, with a ragged edge. */
+function gloom(p, x, y, w, h) {
+	for (let i = -8; i <= w + 8; i += 2) {
+		const n = 5 + Math.round(4 * noise(i / 7, y));
+		p.rect(x + i, y - n, 2, h + n * 2, 'black');
+	}
+	for (const i of [-10, w + 8]) p.rect(x + i, y + 6, 4, h - 12, 'black');
 }
 
 /** The numbered things on a place's map. @returns {{ n: number, name: string, note: string }[]} */
@@ -390,18 +399,27 @@ export function textMap(region, { cols = 78, here, marks, lit, graves = [] } = {
 }
 
 /** A place's map as text. @returns {Char[][]} */
-export function textPlace(id) {
+export function textPlace(id, hidden = []) {
 	const { grid, spec } = plan(id);
 	const rock = ROCK[spec.rock];
 	const [ground] = BASE[spec.ground] ?? BASE.grass;
 	const look = { '.': ['.', ground], ',': ['.', 'sand'], '~': ['~', 'shallow'], '=': ['+', 'dune'], ':': ['+', 'clay'], T: [spec.cacti ? 'Y' : '&', spec.dead ? 'clay' : 'leaf'], h: ['H', 'clay'], X: ['H', 'gold'], W: ['#', 'stone'], o: ['.', 'stone'], '+': ['=', 'clay'], ' ': [' ', 'white'], '#': ['#', rock?.[0] ?? 'rock'], _: ['.', 'dune'], '-': ['=', 'stone'] };
 	const rows = grid.map((row) => row.map((c) => char(look[c][0], look[c][1])));
+	for (const n of hidden) {
+		const [x, y, w, h] = spec.spots[n - 1];
+		for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) if (rows[y + j]?.[x + i]) rows[y + j][x + i] = char(' ', 'white');
+	}
 	spec.spots.forEach(([x, y, w, h], i) => {
 		const [cx, cy] = [Math.floor(x + w / 2), Math.floor(y + h / 2)];
 		[...String(i + 1)].forEach((t, k) => rows[cy]?.[cx + k] && (rows[cy][cx + k] = char(t, 'white')));
 	});
 	return rows;
 }
+
+/** A text map at night: the land gets darker, the marks don't. @param {Char[][]} rows @param {number} dark 0 to 1 */
+export const nightfall = (rows, dark) => (dark > 0 ? rows.map((r) => r.map((x) => ([PALETTE.white, PALETTE.pink, PALETTE.gold].includes(x.c) ? x : { ...x, c: shade(x.c, dark * 0.5) }))) : rows);
+const NIGHT = [9, 10, 44];
+const shade = (hex, k) => `#${[1, 3, 5].map((i, n) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + NIGHT[n] * k).toString(16).padStart(2, '0')).join('')}`;
 
 // ---------------------------------------------------------------- on the screen
 
@@ -411,9 +429,10 @@ const RGB = NAMES.map((n) => [1, 3, 5].map((i) => parseInt(PALETTE[n].slice(i, i
 
 /**
  * Draws a picture on a canvas. names: write the places' names on it (big maps).
- * @param {HTMLCanvasElement} canvas @param {Picture} picture @param {{ zoom?: number, names?: boolean, here?: string }} [opts]
+ * @param {HTMLCanvasElement} canvas @param {Picture} picture @param {{ zoom?: number, names?: boolean, here?: string, graves?: any[], dark?: number }} [opts]
+ *   dark: from 0 (day) to 1 (night)
  */
-export function paint(canvas, { pixels: p, labels, box, scale }, { zoom = 2, names = false, here, graves = [] } = {}) {
+export function paint(canvas, { pixels: p, labels, box, scale }, { zoom = 2, names = false, here, graves = [], dark = 0 } = {}) {
 	const small = document.createElement('canvas');
 	[small.width, small.height] = [p.w, p.h];
 	const image = new ImageData(p.w, p.h);
@@ -424,6 +443,11 @@ export function paint(canvas, { pixels: p, labels, box, scale }, { zoom = 2, nam
 	if (!g) return;
 	g.imageSmoothingEnabled = false;
 	g.drawImage(small, 0, 0, canvas.width, canvas.height);
+	// The night lies on the land, but not on the names and the pin.
+	if (dark > 0) {
+		g.fillStyle = `rgb(9 10 44 / ${(dark * 0.56).toFixed(2)})`;
+		g.fillRect(0, 0, canvas.width, canvas.height);
+	}
 	const spot = here && labels.find((l) => l.id === here);
 	if (box && scale) {
 		for (const s of graves) {

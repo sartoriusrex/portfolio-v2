@@ -169,7 +169,7 @@ export const LANDMARKS = [
 	{ x: 92, y: 80, sign: 'stone', name: 'The Tallest Stump' },
 	{ x: 134, y: 48, sign: 'camp', name: 'Goblin camp' },
 	{ x: 200, y: 22, sign: 'wreck', name: 'The Unsinkable' },
-	{ x: 160, y: 27, sign: 'camp', name: 'Outpost 31' },
+	{ x: 160, y: 27, sign: 'camp', name: 'Outpost 30, nobody answers' },
 	{ x: 150, y: 74, sign: 'cave', name: 'Tunnel, west end' },
 	{ x: 262, y: 66, sign: 'cave', name: 'Tunnel, east end' },
 	{ x: 250, y: 51, sign: 'camp', name: 'River Squad landing' },

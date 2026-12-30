@@ -19,7 +19,7 @@ export const NEXT = {
 	wedding: () => 'Prince Mastro is waiting for you at Bodhi Beach.',
 	gang: (g) => {
 		const left = [!g.flags.dusty && 'Dusty is at his girlfriend’s house in Shermer.', !g.flags.luke && 'Luke is at the library in Bayside.', !g.flags.bill && (late(g, 'bill') ? 'Hunters have found Bill. Ask Mikey about him.' : 'Bill is lost in the East Forest, and he’s hurt. Ask about him at the Double Deuce, or in Hemingway.')].filter(Boolean);
-		return left.join(' ') || 'All three are on their way home. Look in on Mikey in Shermer.';
+		return left.join(' ') || (g.flags.billLate ? 'Dusty and Luke are on their way back, and Bill is at home, in bed. Look in on Mikey in Shermer.' : 'All three are on their way home. Look in on Mikey in Shermer.');
 	},
 	willy: (g) => (g.flags.willyIn ? 'The way down is under the restaurant in Goondock Cove.' : 'Talk to the children in the attic in Goondock Cove.'),
 	mango: (g) => (g.at === 'nublada' ? 'Find out what’s left on Isla Nublada, and get off it again.' : 'Go back to Isla Nublada. The boats leave from Kapa.'),
@@ -42,6 +42,6 @@ export function errands(g) {
 	// Bill's clock runs inside another quest, and is the one that matters there.
 	const clock = (k) => (k === 'gang' && pressure(g, 'bill').urgent ? pressure(g, 'bill') : pressure(g, k));
 	const list = Object.keys(QUESTS).filter((k) => g.quests[k] === 'open').map((k) => ({ name: QUESTS[k], next: (late(g, k) && LATE[k]) || NEXT[k](g), ...clock(k) })).sort((a, b) => Number(b.urgent) - Number(a.urgent));
-	if (g.parcel) list.unshift({ name: 'A delivery', next: `You’re carrying ${PARCELS[g.parcel.what][0]}. Bring it to ${placeById[g.parcel.to].name} for ${g.parcel.pay} gold.`, time: parcelTime(g), urgent: false });
+	if (g.parcel) list.unshift({ name: 'A delivery', next: `You’re carrying ${PARCELS[g.parcel.what][0]}. Somebody in ${placeById[g.parcel.to].name} is waiting, and pays ${g.parcel.pay} gold.`, time: parcelTime(g), urgent: false });
 	return list;
 }

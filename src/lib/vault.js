@@ -48,6 +48,7 @@ const KEYS = [
 	'knot.out',
 	'adventure.saves',
 	'adventure.at',
+	'adventure.rocket',
 	'site.clock',
 ];
 const TAB_KEYS = ['knot.at', 'knot.coins', 'site.peek'];

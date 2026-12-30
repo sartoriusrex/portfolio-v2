@@ -2,7 +2,7 @@
 // each does in this game, and a button to drink it. Also the burps and the hiccups.
 import { COLA_BUFF, drink, effectIn, onSodaChange, sodaNow } from '../../lib/soda.js';
 import { cans, sodaById, takeCan } from '../../lib/shop.js';
-import { canSvg } from '../shop/goods-art.js';
+import { bagSvg } from '../shop/goods-art.js';
 import { siteSoundOff } from '../site-sound.js';
 import { motionOff, noise, toast, tone } from '../secrets/fx.js';
 
@@ -18,6 +18,8 @@ const openCan = () =>
 		noise({ at: 0.06, dur: 0.7, vol: 0.16, type: 'highpass', freq: 5000, to: 8000 });
 		[0.85, 1.1, 1.35].forEach((at) => tone({ freq: 190, to: 420, type: 'sine', at, dur: 0.11, vol: 0.25 }));
 	});
+const bite = () =>
+	loud(() => [0, 0.22, 0.44].forEach((at) => noise({ at, dur: 0.09, vol: 0.5, type: 'bandpass', freq: 1400, to: 500, q: 1.5 })));
 const hiccup = () => loud(() => tone({ freq: 320, to: 900, type: 'triangle', dur: 0.09, vol: 0.2 }));
 
 /** A can did the one thing it does. */
@@ -51,28 +53,28 @@ export function cooler(slug, game, level) {
 		const have = Object.entries(cans());
 		const n = have.reduce((sum, [, k]) => sum + k, 0);
 		box.hidden = !n;
-		box.querySelector('summary').textContent = `Your sodas (${n})`;
+		box.querySelector('summary').textContent = `Your ${have.some(([id]) => sodaById[id].snack) ? 'sodas and snacks' : 'sodas'} (${n})`;
 		const off = level() === 'impossible';
-		note.textContent = off ? 'No sodas on impossible.' : 'One can works for 3 minutes of play. A new one replaces the old one. Scores get a 🥤.';
+		note.textContent = off ? 'No sodas or snacks on impossible.' : 'One can works for 3 minutes of play. A new one replaces the old one. Scores get a 🥤.';
 		list.replaceChildren(
 			...have.map(([id, k]) => {
 				const soda = sodaById[id];
 				const buff = id === 'olde-cola' ? COLA_BUFF : soda.buff;
 				const effect = effectIn(slug, buff);
 				const li = document.createElement('li');
-				li.innerHTML = canSvg(soda.colors);
+				li.innerHTML = bagSvg(soda);
 				const text = document.createElement('div');
-				text.append(el('b', `${soda.name} ×${k}`), el('span', `${buff === COLA_BUFF ? '' : `${buff}: `}${effect || 'does nothing in this game'}.`));
-				const button = /** @type {HTMLButtonElement} */ (el('button', 'Drink'));
+				text.append(el('b', `${soda.name} ×${k}`), el('span', `${buff === COLA_BUFF || !buff ? '' : `${buff}: `}${soda.meal ? 'gives back health in the adventure, nothing here' : effect || 'does nothing in this game'}.`));
+				const button = /** @type {HTMLButtonElement} */ (el('button', soda.verb ?? 'Drink'));
 				button.type = 'button';
-				button.setAttribute('aria-label', `Drink a ${soda.name}`);
+				button.setAttribute('aria-label', `${soda.verb ?? 'Drink'}: ${soda.name}`);
 				button.dataset.can = id;
 				button.disabled = off || !effect;
 				button.addEventListener('click', () => {
 					const busy = game.playing();
 					if (busy) game.pause();
 					if (!takeCan(id)) return fill();
-					openCan();
+					soda.verb === 'Eat' ? bite() : openCan();
 					drink({ name: soda.name, buff });
 					toast(`${soda.name}: ${effect}.`, 3600, '#8fe3c0');
 					fill();

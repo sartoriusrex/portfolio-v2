@@ -285,6 +285,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.olympus` | `{secrets, played, won, terminal, unlocked, zeusPending}` | `lib/achievements.js` |
 | `adventure.saves` | `{v, slots: [game or null, ×3], wins: {class: times}, graves: [where heroes died], sound: on or off}` | `lib/adventure/saves.js` |
 | `adventure.at` | ms of the last save (kept 3 months from then) | `lib/adventure/saves.js` |
+| `adventure.rocket` | when Elon Mosk’s rocket was first flown (ms), for the badge | `lib/adventure/wins.js` |
 | `secrets.deus` | `{until}`, `{paused: msLeft}` or `{forever: true}` (admin, or a win as the Ventriloquist) | `lib/deus.js` |
 | `secrets.deusCheat` | `{at}`: last Deus cheat (cooldown) | `lib/deus.js` |
 | `secrets.bulletTime` | `{until}` / `{paused: msLeft}` / `{ended}` | `lib/bullet-time.js` |
@@ -293,7 +294,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`, `ball1`–`ball7`, `paddle`, `riches`) | `lib/inventory.js` |
 | `secrets.wish` | `{kind: 'safe'\|'paddle'\|'riches', paid?}` what the dragon granted | `lib/balls.js` |
 | `secrets.purse` | `{gold, ever, riches?, coins?}` gold for Ye Olde Shoppe (not the adventure's) | `lib/purse.js` |
-| `secrets.shop` | `{cans, day, tokens, told, walkOff?}` what was bought there | `lib/shop.js` |
+| `secrets.shop` | `{cans, day, tokens, told, walkOff?, fresh?, glasses?, lit?, policies?}` what was bought there | `lib/shop.js` |
 | `secrets.soda` | `{name, buff, left}` the open can; `left` only runs during a game | `lib/soda.js` |
 | `secrets.goatPal` | `{rage, kept, given, favorite, friend?}` | `lib/goat-pal.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
@@ -689,7 +690,14 @@ roll screen and below the inventory, show themselves with the first gold. The in
 (`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` (with the blue d20 of the Roll pages in the corner, as in the shop: `components/CornerDie.astro`) and on the Critical Hit page. The page's script is
 `scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
 never its logo). On the big US holidays (`lib/holidays.js`) everything is 15% off; `?holiday=2027-07-04`
-tests it. The sodas work in all games: each game asks
+tests it. From two days before a US or Swiss holiday until it is over, a shelf of its own has `SPECIALS` (`lib/shop.js`),
+priced in dollars or francs at the rate of the day (`rates()`, plus a fee; never 15% off). A new holiday needs
+an entry in `holidays()` and something in `SPECIALS`; `node scripts/shop-test.mjs` checks both. Food (`SNACKS`) lives in the bag
+with the cans. The sparkler is `secrets/sparkler.js`. Insurance (`lib/insurance.js`) is against things that happen in the
+adventure, and pays less than it cost. The Zurich Insurance Policy sends a red helicopter (`secrets/helicopter.js`),
+once: `helpFor().takeExtraLife()` calls it after the mushroom, `helpFor().bailOut()` in the games without lives, and
+`flownOut()` in the adventure's `game.js` after a lost boss fight. Not on impossible.
+ The sodas work in all games: each game asks
 `soda.is('Pep')`, `soda.speed()` and so on (`helpFor()` in `roll/levels.js`), and `SODA_EFFECTS` in `lib/soda.js`
 says what each one does; change both together. The Goat drinks them, too (`roll/goat-cans.js`).
 The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore
@@ -841,6 +849,31 @@ From Ye Olde Shoppe (#95): `tellGame()` in `shared.js` sets `g.pal` (the Goat is
 `g.rocks` when a game is opened. A can drunk from the bag is `hero.soda`, for the next fight (`SODA_FIGHT` in
 `rules.js`). The Goat's tricks are `PRANKS` in `combat.js`; `tune()` counts him, but not sodas and the phone.
 
+`g.heli` is the Zurich Insurance Policy: after a lost boss fight (`isBoss()`) `flownOut()` runs instead of `died()`. The other
+policies pay when `claims()` (`lib/insurance.js`) sees that something has happened (`insured()` in `shared.js`).
+
+What the stores sell is `shop` in `SPOTS` (`towns.js`): every store has its own shelf, no two in a town have the same, and a
+healing potion is for sale in every region. `tag()` gives every store its own prices (up to 25% more or less, the same for
+the whole game). Nothing may be sold for more than it costs anywhere. In `ITEMS`: `aid` helps one of the party (the
+screens ask who: `friends()` in `combat.js`), `foe` is a state for one enemy, with its rounds for ordinary enemies, `bosses`
+and the `dragon`, `pack` is several of something else, `carry` does nothing in a fight. A new item needs a store, and if
+it is good in a fight, a line in `sensible()`. An enemy with `blinds` can blind one of the party.
+
+The dark places in the mines and the rocket are in `story/dark.js`. A spot that stays black on the map until somebody has been
+in there with light is in `dark` in `LOCAL` (spot number: flag), and `unlit()` says which ones are still black. Light is a
+`torch` from a store or `g.lamp` (the leg lamp). The way to the bunker is different in every game (`route()`). The badge for the
+rocket is `adventure.rocket` (`wins.js`), so it stays when the saved game is deleted.
+
+Night is from 9 pm to 6 am (`night()`), and `darkness()` fades the maps in and out around it (not in mines and caves). At
+night there are a third more ambushes on the road, mostly bandits, but not on trains and boats (`encounter()`), and
+`byNight()` warns on the travel screen.
+
+MacGiver (`story/macgiver.js`) is for hire once per game, in the Citadel: `g.giver` is missing, `'hired'` or `'gone'`. He joins
+every fight that companions join (`giver()` in `combat.js`), and `tune()` doesn't count him. Right before a hero or he would
+fall, `escape()` ends the fight as if they had run, with the next text from `ESCAPES`. When a boss fight begins he runs away
+for good (`HIRED.flees`, before the boss is tuned), so a new boss needs an excuse in `EXCUSES`. A scene with `art` shows a
+picture from `art.js` above its text.
+
 ### The adventure's admin pages
 
 The D&D adventure (#48) is too big for one section, so it gets its own admin pages, linked
@@ -867,7 +900,7 @@ the scripts:
 ```sh
 node scripts/adventure-test.mjs            # every action of every class, and the special rules
 node scripts/adventure-play.mjs 48         # whole games by a computer player: hours, deaths, wins
-node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, dragon, rounds)
+node scripts/adventure-odds.mjs 400 bosses # measured odds (or level0, level5, dragon, rounds, loot)
 ```
 
 ## Accessibility, motion, mobile and sound

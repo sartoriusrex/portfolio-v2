@@ -14,7 +14,7 @@ import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
 let level = 'medium';
-const { deusActive, onDeusChange, invulnerable, onShieldChange, goldenPaddle, soda } = helpFor(() => level, 'labyrinth-noodle-crawl');
+const { deusActive, onDeusChange, invulnerable, onShieldChange, goldenPaddle, bailOut, soda } = helpFor(() => level, 'labyrinth-noodle-crawl');
 
 /*
 	Noodle Maze: a grid snake (a neon noodle) inside a maze of glowing walls, on a
@@ -733,7 +733,7 @@ function sodaSaves(nx, ny, tail) {
 	if (soda.once('Big Burp', tail > 0 ? 'There goes your tail.' : inside ? 'Mind the hole.' : 'That wall is too thick, but it’s impressed. Turn!')) {
 		if (tail > 0) s.body.length = tail;
 		else if (inside) openWall(nx, ny);
-	} else if (!soda.once('Toughness', 'Bonk! You barely felt it. Turn!') && !soda.once('Good Health', 'Bonk! You’re forgiven. Turn!')) return false;
+	} else if (!soda.once('Toughness', 'Bonk! You barely felt it. Turn!') && !soda.once('Good Health', 'Bonk! You’re forgiven. Turn!') && !bailOut()) return false;
 	s.hold = 1;
 	s.queue = [];
 	s.moveAcc = 0;

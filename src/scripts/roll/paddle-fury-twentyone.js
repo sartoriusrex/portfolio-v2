@@ -474,7 +474,6 @@ function point(who) {
 	const losesGame = takesGame(s.c + 1, s.p);
 	const soft = who === 'cpu' && !sim && !safe && (soda.once('Toughness', 'That miss doesn’t count.') || (losesGame && soda.once('Good Health', 'That one was forgiven.')));
 	const spared = who === 'cpu' && !sim && !safe && !soft && last && takeExtraLife();
-	if (spared) toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
 	if (safe || soft || spared) {
 		if (safe) s.deus = true;
 		// Deus Mode, the shield or a spare life: your misses don't count. No point for the computer.

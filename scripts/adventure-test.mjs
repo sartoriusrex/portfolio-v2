@@ -2,11 +2,14 @@
 // middle, and the special rules. Run: node scripts/adventure-test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { act, actions, die, figures, matesOf, newHero, now, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
+import { act, actions, die, ESCAPES, figures, friends, matesOf, newHero, now, sensible, startBattle, yardstick, ODD } from '../src/lib/adventure/combat.js';
 import '../src/lib/adventure/story/index.js';
 import { choose, destinations, fare, newGame, onward, travel, view } from '../src/lib/adventure/game.js';
 import * as G from '../src/lib/adventure/game.js';
 import { cleanStones as stonesOnly } from '../src/lib/adventure/graves.js';
+import { route } from '../src/lib/adventure/story/dark.js';
+import { SPOTS } from '../src/lib/adventure/story/towns.js';
+import { placeById } from '../src/lib/adventure/world.js';
 import { works } from '../src/lib/adventure/saves.js';
 import { ECHOES } from '../src/lib/adventure/story/echoes.js';
 import { ARMOR, CLASSES, FIGHTS, FOES, AMBUSHES, GEAR, ITEMS, SODA_FIGHT, SPELLS, STATS, WEAPONS } from '../src/lib/adventure/rules.js';
@@ -30,7 +33,7 @@ for (const cls of Object.keys(CLASSES)) {
 		hero.mp = 999;
 		for (const i of Object.keys(ITEMS)) hero.items[i] = 2;
 		// With a soda, the Goat and the phone, too.
-		hero.soda = { name: 'Moxie', buff: Object.keys(SODA_FIGHT)[fights % 13] };
+		hero.soda = { name: 'Moxie', buff: Object.keys(SODA_FIGHT)[fights % 14] };
 		const b = startBattle({ hero, fight, k: 1, seed: fights, edge: { goat: true, phone: true } });
 		const pick = { seed: fights };
 		for (let t = 0; t < 60 && !b.over; t++) {
@@ -75,7 +78,8 @@ for (const cls of Object.keys(CLASSES)) {
 {
 	const drunk = (buff, o = {}, more = {}) => start({ soda: { name: 'Moxie', buff }, ...more }, { fight: 'bandits', ...o });
 	const plain = start({}, { fight: 'bandits' }).us[0];
-	assert.equal(Object.keys(SODA_FIGHT).length, 13);
+	assert.equal(Object.keys(SODA_FIGHT).length, 14);
+	assert.equal(drunk('Fun Size').us[0].hit, plain.hit + 1);
 	assert.equal(drunk('Pep').us[0].hit, plain.hit + 2);
 	assert.equal(drunk('Olde Cola').us[0].hit, plain.hit - 2);
 	assert.equal(drunk('Toughness').us[0].takes, plain.takes * 0.85);
@@ -355,7 +359,7 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	assert.match(next('kapa', { mushrooms: true, metMiri: true }), /mushrooms.*boats leave from Kapa/);
 	assert.doesNotMatch(next('nublada', {}), /Kapa/, 'already on the island');
 	g.parcel = { to: 'zissou', what: 0, pay: 95 };
-	assert.equal(errands(g)[0].next, 'You’re carrying a box that ticks. Bring it to Port Zissou for 95 gold.');
+	assert.equal(errands(g)[0].next, 'You’re carrying a box that ticks. Somebody in Port Zissou is waiting, and pays 95 gold.');
 	G.finish(g, 'fire');
 	g.quests.mango = 'lost';
 	assert.equal(errands(g).length, 10);
@@ -541,4 +545,333 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	delete b.us[0].spread;
 	assert.ok(act(b, { id: 'attack', target: b.them[0].id }).some((x) => / against /.test(x.t)));
 }
+// The Zurich Insurance Policy (issue #123): out of a lost boss fight, with everybody's gold; not out of an ordinary one.
+{
+	const { before, claims, letter, POLICIES } = await import('../src/lib/insurance.js');
+	const lose = (fight, heli) => {
+		const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+		Object.assign(g, { ...(heli && { heli: true }), at: 'crom', trip: null });
+		g.hero.gold = 1000;
+		g.battle = Object.assign(startBattle({ hero: g.hero, fight, seed: 1, k: 1 }), { over: 'lost' });
+		g.after = { fight, won: 'town' };
+		assert.equal(/helicopter/.test(view(g).options[0].t), heli && G.isBoss(fight), fight);
+		const was = before(g);
+		choose(g, 0);
+		return { g, claimed: claims(g, was) };
+	};
+	for (const fight of ['xenomorph', 'karen', 'terminator', 'trump', 'predator', 'dragon']) {
+		const { g } = lose(fight, true);
+		assert.deepEqual([g.scene, g.hero.gold, g.deaths, g.falls?.length ?? 0, g.heli], ['flown', 1000, 0, 0, undefined], fight);
+		assert.ok(g.hero.hp >= figures(g.hero).maxHp / 2 && !/undefined/.test(view(g).text));
+		choose(g, 0);
+		assert.equal(g.scene, 'town');
+	}
+	assert.equal(lose('bandits', true).g.deaths, 1);
+	assert.equal(lose('dragon', false).g.deaths, 1);
+	assert.deepEqual(lose('worm', false).claimed, ['worm']);
+	for (const p of POLICIES) assert.doesNotMatch(letter(p.id, { covered: 9, deductible: 6, paid: 3 }, 1), /undefined/);
+	const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+	g.falls = [{ by: 'dragon' }];
+	const was = before(g);
+	g.falls.push({ by: 'dragon' });
+	assert.deepEqual(claims(g, was), ['dragon']);
+}
+// The things from the stores (issue #125).
+{
+	const fresh = (items, o = {}) => {
+		const b = start({ items, spells: [], gear: [] }, { fight: 'bandits', ...o });
+		b.them.forEach((x) => Object.assign(x, { hp: 9000, maxHp: 9000, hit: -90, kind: x.kind }));
+		return b;
+	};
+	const item = (b, id) => actions(b).find((a) => a.id === `item:${id}`);
+	// Who gets it: yourself, or your friend. An ordinary potion wakes nobody.
+	let b = fresh({ potion: 2, soda: 1, bigpotion: 1 });
+	const [me, pal] = b.us;
+	assert.ok(item(b, 'potion').friend);
+	(me.hp = 10), (pal.hp = 10);
+	act(b, { id: 'item:potion', target: pal.id });
+	assert.deepEqual([me.hp, pal.hp, b.items.potion], [10, 50, 1]);
+	act(b, { id: 'item:potion' });
+	assert.equal(me.hp, 50);
+	pal.hp = 0;
+	assert.deepEqual(friends(b, 'bigpotion').map((x) => x.id), ['you']);
+	// The phoenix feather: a friend, once; and you, if somebody is there to hold it.
+	b = fresh({ feather: 3 });
+	assert.ok(item(b, 'feather').off, 'nobody is dead');
+	b.us[1].hp = 0;
+	assert.ok(!item(b, 'feather').off);
+	assert.equal(sensible(b).id, 'item:feather');
+	b.them.forEach((x) => (x.state.stun = 9));
+	act(b, { id: 'item:feather' });
+	assert.equal(b.us[1].hp, 1);
+	b.us[1].hp = 0;
+	assert.ok(item(b, 'feather').off, 'once per person and fight');
+	const fall = (items, alone) => {
+		const x = fresh(items);
+		if (alone) x.us[1].hp = 0;
+		else x.us[1].ac = 99;
+		x.us[0].hp = 1;
+		x.us[0].state.poison = 1;
+		x.them.forEach((y) => (y.state.stun = 9));
+		act(x, { id: 'defend' });
+		return x;
+	};
+	b = fall({ feather: 1 });
+	assert.deepEqual([b.over, b.us[0].hp, b.items.feather], ['', 1, 0]);
+	assert.equal(fall({ feather: 1 }, true).over, 'lost', 'nobody is there to hold it');
+	assert.equal(fall({}).over, 'lost');
+	// Cures, and they last for the fight.
+	b = fresh({ antidote: 1, eyedrops: 1 });
+	Object.assign(b.us[0].state, { poison: 3, blind: 3 });
+	assert.equal(sensible(b).id, 'item:eyedrops');
+	act(b, { id: 'item:eyedrops' });
+	act(b, { id: 'item:antidote' });
+	assert.ok(!b.us[0].state.poison && !b.us[0].state.blind && b.us[0].state.nopoison && b.us[0].state.noblind);
+	// Bosses shake things off sooner, the dragon soonest.
+	const lasts = (fight, id) => {
+		const x = fresh({ [id]: 1 }, { fight });
+		x.them[0].hp = x.them[0].maxHp = 9000;
+		x.order = ['you', ...x.order.filter((i) => i !== 'you')];
+		x.turn = 0;
+		x.them.forEach((y) => (y.state.stun = 9));
+		act(x, { id: `item:${id}`, target: x.them[0].id });
+		let n = 0;
+		while (x.them[0].state[ITEMS[id].foe] && n < 9) act(x, { id: 'defend' }), (n += 1);
+		return n + 1;
+	};
+	for (const id of ['flask', 'sand', 'glue']) assert.deepEqual([lasts('bandits', id), lasts('karen', id), lasts('dragon', id)], [3, 2, 1], id);
+	// Smoke: always, but not from a boss.
+	b = fresh({ smoke: 1 });
+	act(b, { id: 'item:smoke' });
+	assert.equal(b.over, 'ran');
+	assert.ok(item(fresh({ smoke: 1 }, { fight: 'karen' }), 'smoke').off);
+	// The Goat likes Jolt.
+	b = start({ items: { soda: 1 } }, { fight: 'karen', edge: { first: true, goat: true } });
+	assert.match(act(b, { id: 'item:soda', target: 'goat' }).map((n) => n.t).join(' '), /The Goat drinks the Jolt/);
+	assert.ok(!actions(fresh({ torch: 1, sixpack: 1 })).some((a) => /torch|sixpack/.test(a.id)));
+
+	// Every store has its own shelf, nothing can be sold for more than it costs anywhere, and a healing potion is never far.
+	const g = newGame({ name: 'Ann', cls: 'bard', rolls: [1, 1, 1, 1, 1, 1], seed: 77 });
+	g.hero.gear.push('lipstick');
+	const regions = new Set();
+	const sold = new Set();
+	for (const [at, spots] of Object.entries(SPOTS)) {
+		const shelves = Object.entries(spots).filter(([, s]) => s.shop);
+		assert.equal(new Set(shelves.map(([, s]) => [...s.shop].sort().join())).size, shelves.length, `two stores in ${at} sell the same`);
+		for (const [n, s] of shelves) {
+			assert.equal(new Set(s.shop).size, s.shop.length);
+			for (const id of s.shop) {
+				const base = (ITEMS[id] ?? WEAPONS[id] ?? ARMOR[id]).price;
+				sold.add(id);
+				assert.ok(base > 0, id);
+				if (id === 'potion') regions.add(placeById[at].region);
+				for (const seed of [1, 2, 3, 77]) {
+					const p = G.tag({ ...g, seed }, id, base, at, n);
+					assert.equal(p, G.tag({ ...g, seed }, id, base, at, n));
+					if (id === 'potion') assert.ok(p >= 20, `${at}: ${p}`);
+				}
+			}
+		}
+	}
+	for (const id of Object.keys(ITEMS)) assert.ok(!ITEMS[id].price || sold.has(id), `${id} is nowhere for sale`);
+	for (const r of ['hills', 'north', 'forest', 'east', 'surf', 'plains', 'desert', 'range', 'sky', 'horns']) assert.ok(regions.has(r), `no healing potion in ${r}`);
+	assert.ok(new Set(Object.keys(SPOTS).flatMap((at) => Object.entries(SPOTS[at]).filter(([, s]) => s.shop?.includes('potion')).map(([n]) => G.tag(g, 'potion', 40, at, n)))).size > 2, 'prices differ');
+	G.give(g, 'sixpack');
+	assert.deepEqual([g.hero.items.soda, g.hero.items.sixpack], [6, undefined]);
+}
+
+// The dark places in the mines, and the night (issue #124).
+{
+	const fresh = (seed = 5, others = []) => {
+		const g = newGame({ name: 'Ann', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed, others });
+		g.at = 'golden-mines';
+		g.hero.items.torch = 3;
+		G.go(g, 'town');
+		return g;
+	};
+	const tap = (g, re, more) => {
+		const n = view(g).options.findIndex((o) => re.test(o.t) && !o.off);
+		assert.ok(n >= 0, `${g.scene}: no ${re} in ${view(g).options.map((o) => o.t).join(' / ')}`);
+		choose(g, n, more);
+	};
+	const ways = { left: /^Go left/, middle: /^Straight/, right: /^Go right/ };
+	// The clues lead to the last fork, where every light goes out. Without light there are no clues.
+	for (let seed = 1; seed < 30; seed++) {
+		const g = fresh(seed);
+		tap(g, /^A hole with a sign/);
+		tap(g, /^Light a torch/);
+		assert.equal(g.hero.items.torch, 2);
+		for (const [n, scene] of [[0, 'deep.1'], [1, 'deep.2']]) {
+			assert.equal(g.scene, scene);
+			assert.match(view(g).text, new RegExp(route(g)[n] === 'middle' ? 'middle' : route(g)[n]));
+			tap(g, ways[route(g)[n]]);
+		}
+		assert.equal(g.scene, 'deep.3');
+		assert.match(g.news.map((x) => x.t).join(' '), /torch goes out/);
+		assert.doesNotMatch(view(g).text, /left|right|middle/);
+		tap(g, ways[['left', 'middle', 'right'].find((w) => w !== route(g)[2])]);
+		assert.equal(g.scene, 'deep.lost');
+		assert.ok(!g.flags.bunker && G.unlit(g, 'golden-mines').includes(7), 'still black on the map');
+	}
+	assert.ok(new Set(Array.from({ length: 60 }, (_, i) => route(fresh(i)).join())).size > 12, 'another way in every game');
+	for (const others of [[], [{ name: 'Bob', cls: 'cleric', rolls: [2, 2, 2, 2, 2, 2] }]]) {
+		const g = fresh(3, others);
+		delete g.hero.items.torch;
+		tap(g, /^A hole with a sign/);
+		assert.ok(!view(g).options.some((o) => /torch|lamp/.test(o.t)));
+		g.lamp = true;
+		assert.ok(view(g).options.some((o) => /leg lamp/.test(o.t)));
+		delete g.lamp;
+		tap(g, /^Go in without/);
+		assert.match(view(g).text, /You can’t see anything/);
+		G.go(g, 'mosk.door');
+		assert.deepEqual(G.unlit(g, 'golden-mines'), []);
+		tap(g, /^Climb down/);
+		tap(g, /^Fight/);
+		assert.equal(g.after.fight, 'mosk');
+		const was = [G.deeds(g), G.purse(g)];
+		g.battle.them.forEach((x) => (x.hp = 0));
+		g.battle.over = 'won';
+		choose(g, 0);
+		assert.equal(g.scene, 'mosk.won');
+		assert.ok(G.purse(g) >= was[1] + 100000 && G.deeds(g) === was[0] + 1 && G.has(g, 'rocketkey'));
+		// The rocket: 3,300,000 gold, or a lot of luck with Moskcoin.
+		Object.assign(g, { at: 'citadel', spot: 1 });
+		G.go(g, 'spot');
+		assert.ok(view(g).options.find((o) => /rocket repaired/.test(o.t)).off);
+		g.spot = 2;
+		let days = 0;
+		while (!view(g).options.find((o) => /Moskcoin/.test(o.t)).off && days < 3000) tap(g, /Moskcoin/), G.go(g, 'spot'), (days += 1);
+		G.party(g).forEach((h) => (h.gold = 3300000));
+		g.spot = 1;
+		G.go(g, 'spot');
+		tap(g, /rocket repaired/);
+		tap(g, /./);
+		tap(g, /big button/);
+		assert.deepEqual([g.scene, g.flags.rocket], ['rocket.fly', 'flown']);
+	}
+	// The night shift: with light you find it, and without light you can't see in the fight.
+	const g = fresh(4);
+	g.at = 'black-mines';
+	G.go(g, 'town');
+	assert.deepEqual(G.unlit(g, 'black-mines'), [8]);
+	tap(g, /^The tunnel without/);
+	tap(g, /^Go in without/);
+	tap(g, /^Fight/);
+	assert.ok(g.battle.us.every((x) => x.state.blind > 0));
+	g.battle = null;
+	G.go(g, 'town');
+	tap(g, /^The tunnel without/);
+	tap(g, /^Light a torch/);
+	assert.deepEqual(G.unlit(g, 'black-mines'), []);
+	G.go(g, 'gloom.found');
+	tap(g, /^Put it on/);
+	assert.equal(figures(g.hero).takes, 0.6);
+	// Softly dark and light again, and more bandits in between.
+	const at = (hour) => G.darkness({ hour });
+	assert.deepEqual([at(12), at(17), at(21), at(3), at(7)], [0, 0, 1, 1, 0]);
+	for (let h = 0; h < 24; h++) assert.ok(Math.abs(at(h) - at((h + 1) % 24)) <= 0.5, `too sudden at ${h}`);
+	assert.ok(!G.byNight({ hour: 8, flags: {} }, 20, 'walk') && G.byNight({ hour: 15, flags: {} }, 45, 'walk') && !G.byNight({ hour: 22, flags: {} }, 45, 'boat'));
+}
+
+// MacGiver (issue #117): hired once, saves everybody every time, and runs from every boss.
+for (const others of [[], [{ name: 'Bob', cls: 'cleric', rolls: [2, 2, 2, 2, 2, 2] }]]) {
+	const g = newGame({ name: 'Ann', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 8, others });
+	const tap = (re) => {
+		const n = view(g).options.findIndex((o) => re.test(o.t));
+		assert.ok(n >= 0 && !view(g).options[n].off, `${g.scene}: ${re}`);
+		choose(g, n);
+	};
+	Object.assign(g, { at: 'citadel', spot: 6 });
+	g.hero.gold = 1100;
+	G.party(g).slice(1).forEach((h) => (h.gold = 0));
+	G.go(g, 'giver.talk');
+	assert.ok(view(g).options[0].off, 'he is expensive');
+	g.hero.gold = 5000;
+	const plus = G.check(g, ['charm', 10]).plus;
+	tap(/^Hire him/);
+	assert.ok(g.hero.gold < 4200 && g.giver === 'hired');
+	assert.equal(G.check(g, ['charm', 10]).plus, plus + 1);
+	G.go(g, 'spot');
+	assert.ok(!view(g).options.some((o) => /mullet/.test(o.t)), 'only once');
+	// Every fight that would be lost, isn't. Another trick each time.
+	const tricks = new Set();
+	for (let i = 0; i < ESCAPES.length; i++) {
+		g.ambush = 'bandits';
+		G.go(g, 'road.ambush');
+		const gold = G.purse(g);
+		G.party(g).forEach((h) => (h.hp = 5));
+		choose(g, view(g).options.findIndex((o) => /^Fight/.test(o.t)));
+		assert.ok(g.battle?.us.some((x) => x.cls === 'giver'), 'he fights along');
+		g.battle.them.forEach((x) => Object.assign(x, { hit: 99, power: 99, hp: 9999, maxHp: 9999 }));
+		for (let k = 0; k < 40 && !g.battle.over; k++) choose(g, actions(g.battle).findIndex((a) => a.id === 'defend'));
+		assert.equal(g.battle.over, 'ran');
+		assert.ok(g.battle.us.filter((x) => x.player || x.cls === 'giver').every((x) => x.hp > 0));
+		tricks.add(ESCAPES.find((t) => g.news.some((n) => n.t === t)));
+		choose(g, 0);
+		assert.equal(G.purse(g), gold, 'no gold for running away');
+		assert.equal(g.flags.giverSaves, i + 1);
+	}
+	assert.equal(tricks.size, ESCAPES.length);
+	assert.equal(g.deaths, 0);
+	// A duel is a duel.
+	assert.equal(startBattle({ hero: g.hero, fight: 'brawl', k: 1, seed: 1, edge: { giver: 1 } }).us.length, 1);
+	// He isn't counted when the enemies are made, and he's gone before a boss is.
+	for (const boss of ['xenomorph', 'karen', 'terminator', 'trump', 'trumpalone', 'trumpmaga', 'predator', 'mosk', 'dragon']) {
+		const h = JSON.parse(JSON.stringify(g));
+		if (!G.SCENES[`test.${boss}`]) G.scene(`test.${boss}`, { text: '', options: [{ t: 'Fight', fight: boss, to: 'town' }] });
+		G.go(h, `test.${boss}`);
+		h.news = [];
+		choose(h, 0);
+		assert.equal(h.giver, 'gone', boss);
+		assert.ok(!h.battle.us.some((x) => x.cls === 'giver') && /isn’t coming back/.test(h.news[0].t), boss);
+		h.battle = null;
+		Object.assign(h, { at: 'citadel', spot: 6 });
+		G.go(h, 'spot');
+		assert.ok(!view(h).options.some((o) => /mullet/.test(o.t)), 'never again');
+		Object.assign(h, { at: 'nakatomi', spot: 5 });
+		G.go(h, 'spot');
+		choose(h, view(h).options.findIndex((o) => /MacGiver/.test(o.t)));
+		assert.equal(h.scene, 'giver.brood');
+		assert.equal(view(h).art, 'giver');
+	}
+}
+
+// The story remembers what has happened (text review).
+{
+	const g = newGame({ name: 'Ann', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 4 });
+	const text = (id) => (G.go(g, id), view(g).text);
+	const look = (at, spot) => (Object.assign(g, { at, spot }), text('spot'));
+	g.quests.willy = 'done';
+	assert.match(look('goondock', 4), /Ninth hole/);
+	g.flags.goondock = true;
+	assert.match(look('goondock', 4), /is gone/);
+	g.quests.gang = 'done';
+	assert.match(look('shermer', 1), /All four chairs/);
+	g.flags.billLate = true;
+	assert.match(look('shermer', 1), /red jacket/);
+	assert.match(text('trees.council'), /black worm/);
+	g.flags.boar = 'lost';
+	assert.match(text('trees.council'), /still going on[^]*smaller boars/);
+	g.at = 'bartertown';
+	const train = () => G.destinations(g).find((d) => d.id === 'bayside').rides.includes('train');
+	assert.ok(train());
+	g.flags.tunnel = 'closed';
+	assert.ok(!train(), 'the last train has gone');
+	// Soup at night: they wait for the sun, on the clock, too.
+	Object.assign(g, { at: 'stars-hollow', hour: 22 });
+	assert.match(text('miri.save'), /until the sun finally comes/);
+	assert.equal(g.hour, 7);
+	// He only sinks into the gold if he was beaten there.
+	g.flags.thumb = true;
+	G.go(g, 'term.again');
+	choose(g, 0);
+	assert.equal(g.flags.thumb, false);
+	// The armor of the night shift isn't swapped for overalls.
+	g.battle = null;
+	G.give(g, 'nightshift');
+	G.go(g, 'fire.store');
+	assert.equal(g.hero.armor.id, 'nightshift');
+}
+
 console.log(`ok: ${fights} fights with every action, and the special rules`);

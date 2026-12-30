@@ -2,6 +2,7 @@
 // says how long they take and how often they are won.
 //   node scripts/adventure-play.mjs [games] [class]
 //   HEROES=3 node scripts/adventure-play.mjs     three heroes on one device
+//   GIVER=1 node scripts/adventure-play.mjs      with MacGiver from the first day
 // Every processor core plays its share. Time: 230 words a minute for new text
 // (half of that for the lines of a fight, which people skim), 3 seconds for a
 // choice, 2 for a screen you have seen before.
@@ -14,9 +15,11 @@ import * as G from '../src/lib/adventure/game.js';
 import '../src/lib/adventure/story/index.js';
 import { ECHOES, remember } from '../src/lib/adventure/story/echoes.js';
 import { LOCAL } from '../src/lib/adventure/local-maps.js';
+import { ITEMS } from '../src/lib/adventure/rules.js';
 import { SPOTS } from '../src/lib/adventure/story/towns.js';
 
 const LIMIT = 4000;
+const ITEMS_ODD = ['bigpotion', 'feather', 'antidote', 'eyedrops', 'flask', 'sand', 'glue', 'smoke', 'torch'].map((id) => [ITEMS[id].name, id]);
 const CLS = ['thief', 'cleric', 'wizard', 'paladin'];
 const WHERE = { fire: 'nakatomi', boys: 'santa-casper', trees: 'endor', road: 'bartertown' };
 const pressing = (g) => [...Object.keys(WHERE).filter((q) => pressure(g, q).urgent).map((q) => WHERE[q]), ...(pressure(g, 'bill').urgent ? ['double-deuce', 'hemingway'] : [])];
@@ -26,6 +29,8 @@ function play(seed, cls) {
 	const r = { seed: seed * 7919 + 13 };
 	const any = (list) => list[die(r, list.length) - 1];
 	const g = G.newGame({ name: 'Robin', cls, rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)), seed: seed * 31 + 5, others: Array.from({ length: Number(process.env.HEROES ?? 1) - 1 }, (_, i) => ({ name: `Hero ${i + 2}`, cls: any(CLS), rolls: [1, 2, 3, 4, 5, 6].map(() => die(r, 6)) })) });
+	// With MacGiver from the first day, until the first boss: as easy as he can make it.
+	if (process.env.GIVER) g.giver = 'hired';
 	if (process.env.ECHOES) remember(g, Object.keys(ECHOES));
 	let want = 2 + die(r, 5); // side quests this player does before the dragon: 3 to 7. More after losing to her
 	const seen = new Set();
@@ -156,7 +161,14 @@ function play(seed, cls) {
 			if (!jobs.length || die(r, 5) === 1 || g.hero.hp < f.maxHp * 0.5) { worked[g.at] = g.day; tap(by(/^Done$/)); } else tap(any(jobs));
 			continue;
 		}
-		if (g.scene === 'shop') { const p = by(/^Healing potion/); tap(p && (g.hero.items.potion ?? 0) < 4 ? p : by(/^Done/)); continue; }
+		if (g.scene === 'shop') {
+			const p = by(/^Healing potion/);
+			if (p && (g.hero.items.potion ?? 0) < 4) { tap(p); continue; }
+			// Whoever has gold left takes one of the other things along, now and then.
+			const more = on.filter((o) => ITEMS_ODD.some(([name, id]) => o.t === name && !g.hero.items[id]));
+			tap(more.length && g.hero.gold > 250 && die(r, 3) > 1 ? any(more) : by(/^Done/));
+			continue;
+		}
 		if (g.scene === 'smith') { tap(on.find((o) => /\+\d/.test(o.t)) ?? by(/^Done/)); continue; }
 		if (g.scene === 'gossip') { tap(die(r, 3) === 1 ? on[0] : on[1]); continue; }
 		if (g.scene === 'travel') {
@@ -191,7 +203,7 @@ if (process.send) {
 	});
 } else {
 	const games = Number(process.argv[2] ?? 24);
-	const cores = Math.max(1, Math.min(8, availableParallelism() - 2));
+	const cores = Math.max(1, Math.min(12, availableParallelism() - 4));
 	const all = [];
 	await Promise.all(Array.from({ length: cores }, (_, c) => new Promise((done) => {
 		const p = fork(self);

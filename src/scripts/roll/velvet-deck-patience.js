@@ -12,7 +12,7 @@ import { FACE_URLS, BACK_URL, GOLD_BACK_URL, cardName, isRed, rankOf, suitOf } f
 
 let level = 'medium';
 // Deus Mode, but never on impossible.
-const { deusActive, onDeusChange, goldenPaddle, soda } = helpFor(() => level, 'velvet-deck-patience');
+const { deusActive, onDeusChange, goldenPaddle, bailOut, soda } = helpFor(() => level, 'velvet-deck-patience');
 
 /*
 	The levels. open: every card is dealt face up. draw: this many, no choice.
@@ -593,6 +593,8 @@ function doMove(from, i, to, { focus = null } = {}) {
 
 function doDraw() {
 	if (!canDraw() && g.piles.waste.length && soda.once('Good Health', 'Go on, one more time through the stock.')) moreRounds++;
+	// Nothing left to draw and nothing left to move: that would be it.
+	else if (!canDraw() && g.piles.waste.length && !findHint() && bailOut()) moreRounds++;
 	if (!canDraw()) {
 		nudge(slotEls.stock);
 		announce('Nothing left to draw.');

@@ -41,6 +41,8 @@ export const EPITAPHS = {
 	trumpmaga: ['Lost to a man who only ever hit himself.', 93],
 	trumpalone: ['Beat all of his friends. Then lost to HIM.', 90],
 	predator: ['Was not covered in enough mud.', 32],
+	mosk: ['Lost to a man whose black belt still had the price tag on it.', 91],
+	grues: ['Was told that it was pitch dark in there. Went in to check.', 79],
 	dwarves: ['Tried to steal an egg from people with hammers.', 57],
 	boys: ['Sleeps all day now. Never grows old.', 30],
 	maxhotel: ['One star.', 65],

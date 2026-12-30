@@ -144,11 +144,7 @@ export function retroGame(game) {
 		points: () => soda.score(),
 		is: (/** @type {string} */ buff) => soda.is(buff),
 		once: (/** @type {string} */ buff, /** @type {string} */ text) => soda.once(buff, text),
-		spareLife: () => {
-			if (!takeExtraLife()) return false;
-			announce('Your spare life saves you.');
-			return true;
-		},
+		spareLife: takeExtraLife,
 	};
 	function tell(/** @type {string} */ what, /** @type {any} */ x) {
 		game.sounds[what]?.();

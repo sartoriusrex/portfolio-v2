@@ -6,8 +6,8 @@
 // J journal, S save, W who is in front (with several heroes), ? help, Esc back.
 
 import './screen.css';
-import { figures } from '../../lib/adventure/combat.js';
-import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
+import { condition, figures, friends, now } from '../../lib/adventure/combat.js';
+import { BOSSES, darkness, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, unlit, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { errands } from '../../lib/adventure/story/journal.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
@@ -18,7 +18,7 @@ import { placeById, REGIONS } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { hasArt, picture as artwork } from './art.js';
 import { cardFile, download, party as crew } from './card.js';
-import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, bagLabel, flewAway, freeName, gifts, giverLine, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -131,7 +131,10 @@ export function openAdventure({ onClose } = {}) {
 
 	/** Drawing the big maps takes a moment, so they are kept. @type {Record<string, any>} */
 	const pictures = {};
-	const picture = (id) => (pictures[id] ??= id === 'world' ? worldPicture() : LOCAL[id] && !id.startsWith('region:') ? placePicture(id) : regionPicture(id.slice(7)));
+	const picture = (id) => {
+		const dark = LOCAL[id] ? unlit(g, id) : [];
+		return (pictures[`${id}${dark}`] ??= id === 'world' ? worldPicture() : LOCAL[id] && !id.startsWith('region:') ? placePicture(id, dark) : regionPicture(id.slice(7)));
+	};
 	/**
 	 * A map with a pin. tap(id): a place or spot was tapped.
 	 * @returns {{ box: HTMLElement, pin: (id?: string) => void }}
@@ -139,7 +142,7 @@ export function openAdventure({ onClose } = {}) {
 	function map(id, { here, tap, names = true } = {}) {
 		const p = picture(id);
 		const canvas = /** @type {HTMLCanvasElement} */ (el('canvas', { role: 'img', 'aria-label': `Map: ${p.title}` }));
-		paint(canvas, p, { zoom: 2, names, here, graves: graves(g, saves) });
+		paint(canvas, p, { zoom: 2, names, here, graves: graves(g, saves), dark: LOCAL[id]?.rock ? 0 : darkness(g) });
 		const mark = el('span', { cls: 'tale-pin', 'aria-hidden': 'true' });
 		mark.hidden = true;
 		const inner = el('div', { cls: `tale-map-inner${id === 'world' ? ' wide' : ''}` }, canvas, mark);
@@ -324,7 +327,7 @@ export function openAdventure({ onClose } = {}) {
 			};
 			if (travel) m = map('world', { here: g.at, tap });
 			else if (town) m = map(g.at, { tap, names: false });
-			const words = el('div', { cls: 'tale-words' }, g.scene === 'won' && art('ending', crew(g)), heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
+			const words = el('div', { cls: 'tale-words' }, g.scene === 'won' && art('ending', crew(g)), v.art && art(v.art), heading(v.title), news(v.news), ...paragraphs(v.text), choices(list));
 			if (travel) buttons.forEach((b, i) => (b.dataset.place = v.options[i].place ?? ''));
 			return [status(v), el('div', { cls: m ? `tale-two${travel ? ' travel' : ''}` : '' }, m && m.box, words), tools()];
 		},
@@ -335,17 +338,20 @@ export function openAdventure({ onClose } = {}) {
 		const b = g.battle;
 		const side = (list, label) => el('ul', { 'aria-label': label }, list.map((x) => el('li', { cls: x.hp > 0 ? '' : 'out' }, el('span', {}, x.name), bar('', x.hp, x.maxHp, 'hp'))));
 		let list;
-		if (b.over === 'lost' && hasExtraLife()) list = [{ t: 'Use your extra life', note: 'the green mushroom. Back on your feet, in the middle of the fight', go: () => { if (takeExtraLife()) revive(g); save(); draw(); } }, { t: 'Keep it. Everything goes dark', go: () => pick(0) }];
+		if (b.over === 'lost' && hasExtraLife()) list = [{ t: 'Use your extra life', note: 'the green mushroom. Back on your feet, in the middle of the fight', go: () => { if (takeExtraLife()) revive(g); save(); draw(); } }, { t: `Keep it. ${v.options[0].t}`, go: () => pick(0) }];
 		else if (ask) {
 			const o = v.options[ask.i];
 			const more = ask.more;
 			if (o.kinds && !more.kind) list = Object.entries(o.kinds).map(([kind, t]) => ({ t, go: () => next(ask.i, { ...more, kind }) }));
+			else if (o.friend) list = friends(b, o.id.split(':')[1]).map((x) => ({ t: x === now(b) ? `${x.name} (you)` : x.name, note: condition(x), go: () => pick(ask.i, { ...more, target: x.id }) }));
 			else list = b.them.filter((x) => x.hp > 0).map((x) => ({ t: x.name, note: `${x.hp} health`, go: () => pick(ask.i, { ...more, target: x.id }) }));
 			list.push({ t: 'Something else', go: () => { ask = null; draw(); } });
 		} else list = v.options.map((o, i) => ({ t: o.t, note: o.note, off: o.off, go: () => next(i, {}) }));
 		function next(i, more) {
 			const o = v.options[i];
 			if (o.kinds && !more.kind) return void ((ask = { i, more }), draw());
+			// Nobody else there: no question.
+			if (o.friend && friends(b, o.id.split(':')[1]).length > 1) return void ((ask = { i, more }), draw());
 			// The kinds that hit everybody, or only you, need no enemy.
 			if (o.aim && !NO_AIM.includes(more.kind)) return void ((ask = { i, more }), draw());
 			pick(i, more);
@@ -414,7 +420,7 @@ export function openAdventure({ onClose } = {}) {
 		draw: () => {
 			const h = g.hero;
 			const f = figures(h);
-			return [heading(`${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`), el('p', {}, `Health ${h.hp}/${f.maxHp}, magic ${h.mp}/${f.maxMp}, armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`), table(STATS.map((s) => [s, String(f.stats[s]), signed(bonus(f.stats[s]))]), ['Ability', 'Value', 'Bonus']), el('ul', {}, h.spells.map((s) => el('li', {}, `${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`))), choices([...back, ...others()])];
+			return [heading(`${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`), el('p', {}, `Health ${h.hp}/${f.maxHp}, magic ${h.mp}/${f.maxMp}, armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`), table(STATS.map((s) => [s, String(f.stats[s]), signed(bonus(f.stats[s]))]), ['Ability', 'Value', 'Bonus']), el('ul', {}, h.spells.map((s) => el('li', {}, `${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`))), giverLine(g) && el('p', { cls: 'good' }, giverLine(g)), choices([...back, ...others()])].filter(Boolean);
 		},
 	};
 	const journalPage = {
@@ -425,6 +431,7 @@ export function openAdventure({ onClose } = {}) {
 			const open = errands(g);
 			const beaten = Object.entries(BOSSES).filter(([k]) => g.bosses[k]);
 			return [heading('Journal'), el('p', {}, `The black dragon lives on the tallest peak of the Devil’s Horns. To get up there you need two keys (you have ${keys(g)}) and at least three finished quests. The more you have done, the better your chances: so far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`),
+				giverLine(g) && el('p', { cls: 'good' }, giverLine(g)),
 				el('h3', {}, 'Open quests'), open.length ? el('ul', {}, open.map((q) => el('li', {}, el('strong', {}, `${q.name}.`), ` ${q.next}`, q.time && el('span', { cls: q.urgent ? 'bad' : 'dim' }, ` ${q.time}`)))) : el('p', { cls: 'dim' }, 'None right now. Ask around in taverns, or look at a notice board.'),
 				quests.length > 0 && el('h3', {}, 'Finished quests'), quests.length > 0 && el('ul', {}, quests.map(([k, n]) => line(k, n, g.quests[k]))),
 				beaten.length > 0 && el('h3', {}, 'Beaten'), beaten.length > 0 && el('ul', {}, beaten.map(([k, n]) => line(k, n, 'done'))),

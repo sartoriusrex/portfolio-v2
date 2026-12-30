@@ -6,6 +6,8 @@
 // Towns: ground, water (a side of the map: N, E, S, W), river, roads (lines of
 // squares), fill (how many ordinary houses), trees (0 to 1), wall.
 // Mines and caves: rock, floor, links (which rooms connect), pools.
+// dark: spots that stay black on the map until a flag of the game says that somebody
+// has been in there with light (story/dark.js).
 // spots: [x, y, width, height, picture, name, note]. They are numbered on the map.
 
 const cross = [[[0, 13], [43, 13]], [[22, 0], [22, 25]]];
@@ -89,8 +91,8 @@ export const LOCAL = {
 		ground: 'grass', water: 'E', river: true, trees: 0.12, fill: 34, paved: true, roads: [[[0, 13], [36, 13]], [[14, 0], [14, 25]], [[28, 8], [28, 22], [14, 22]]],
 		spots: [
 			[17, 9, 5, 3, 'hall', 'The Max', 'Food, gossip, and somebody frozen in the middle of a sentence.'],
-			[7, 15, 6, 4, 'hall', 'Library', 'Luke is asleep in here. Beware the librarian.'],
-			[30, 14, 5, 4, 'hall', 'Harbor market', 'Empty. The fishermen won’t go out.'],
+			[7, 15, 6, 4, 'hall', 'Library', 'Nine floors of books, and it’s very quiet. Beware the librarian.'],
+			[30, 14, 5, 4, 'hall', 'Harbor market', 'Fish, nets, and strong feelings about the pier.'],
 			[37, 10, 6, 1, 'pier', 'The long pier', 'Tentacles, and opinions. Bring a weapon.'],
 			[17, 16, 6, 4, 'station', 'Railroad station', 'The end of the line. Sometimes literally.'],
 			[7, 9, 4, 3, 'house', 'Belding’s Armory', 'Hey hey hey, what is going on in this shop?'],
@@ -100,7 +102,7 @@ export const LOCAL = {
 	shermer: {
 		ground: 'farm', trees: 0.18, fill: 7, roads: cross,
 		spots: [
-			[17, 6, 4, 3, 'house', 'Mikey’s house', 'Dice on the table, four empty chairs.'],
+			[17, 6, 4, 3, 'house', 'Mikey’s house', 'Dice on the table, and four chairs.'],
 			[29, 6, 4, 4, 'house', 'The girlfriend’s house', 'A light in the attic. Her father is home.'],
 			[6, 5, 7, 4, 'hall', 'The school', 'Five people in detention, forgetting about each other.'],
 			[26, 16, 5, 3, 'hall', 'The Abe Froman', 'Inn and sausages.'],
@@ -113,10 +115,10 @@ export const LOCAL = {
 			[17, 7, 4, 6, 'tower', 'Nakatomi Tower', 'Forty floors, one barefoot guard, no smoking.'],
 			[27, 4, 4, 3, 'burning', 'Pet shop', 'Barking.'],
 			[14, 2, 4, 3, 'burning', 'General store', 'A man yelling prices.'],
-			[20, 2, 4, 3, 'burning', 'The Lazy Duck Inn', 'Snoring. Through all of this.'],
+			[20, 2, 4, 3, 'burning', 'The Lazy Duck Inn', 'The innkeeper could sleep through anything. He has.'],
 			[27, 15, 6, 4, 'hall', 'The Champagne Supernova', 'A tavern. The band knows one song.'],
-			[4, 15, 6, 4, 'hall', 'Fishmarket', 'Somebody saw a cat here. Somebody was scratched.'],
-			[15, 17, 6, 4, 'dome', 'City hall', 'The mayor says the fire is under control.'],
+			[4, 15, 6, 4, 'hall', 'Fish market', 'Somebody saw a cat here. Somebody was scratched.'],
+			[15, 17, 6, 4, 'dome', 'City hall', 'The mayor says that everything is under control.'],
 			[4, 5, 5, 3, 'house', 'Smith: Mace the Nation', 'Weapons, armor, politics.'],
 			[37, 9, 6, 1, 'pier', 'Harbor', 'Boats north and south.'],
 			[23, 21, 1, 1, 'well', 'Sewer grate', 'Down to the rats.'],
@@ -171,7 +173,7 @@ export const LOCAL = {
 			[25, 7, 6, 4, 'dome', 'Skynet Steamworks', 'What could go wrong?'],
 			[8, 8, 5, 3, 'hall', 'Mithril & Lace', 'The best armor there is.'],
 			[31, 8, 4, 3, 'house', 'Say Hello to My Little Friends', 'Gunsmith. Read the sign about the fingers.'],
-			[10, 15, 5, 3, 'hall', 'There Can Be Only One', 'Swords. One of each.'],
+			[10, 15, 5, 3, 'hall', 'There Can Be Only One', 'Very fine weapons. One of each.'],
 			[25, 16, 5, 3, 'hall', 'Cloud Nine', 'Inn. Ask for a bed far from the edge.'],
 			[37, 18, 6, 3, 'airship', 'Cid’s airship', 'Leaving when he has finished his tea.'],
 		],
@@ -182,7 +184,7 @@ export const LOCAL = {
 			[8, 18, 4, 3, 'gate', 'Crom’s Gate', 'Are you the Keymaster?'],
 			[27, 18, 3, 2, 'tent', 'Last camp', 'Last talk, last shop, last chance to go home.'],
 			[33, 13, 3, 3, 'swords', 'The riddle of steel', 'Climbers leave their swords here. Some leave more.'],
-			[11, 11, 3, 2, 'cave', 'The railroad tunnel', 'It smells like smoke, and not from the train.'],
+			[11, 11, 3, 2, 'cave', 'The railroad tunnel', 'It smells like coal, and there are scratches around it. Long ones.'],
 			[19, 1, 7, 4, 'dragon', 'The peak', 'She has read about you.'],
 		],
 	},
@@ -208,26 +210,28 @@ export const LOCAL = {
 	},
 	// ------------------------------------------------------------ underground
 	'black-mines': {
-		rock: 'black', links: [[0, 1], [1, 2], [1, 3], [3, 4], [2, 4], [4, 5], [3, 6]], rails: true,
+		rock: 'black', links: [[0, 1], [1, 2], [1, 3], [3, 4], [2, 4], [4, 5], [3, 6], [0, 7]], rails: true, dark: { 8: 'gloomLit' },
 		spots: [
 			[2, 11, 6, 4, 'gate', 'The west gate', 'Speak, friend, and wipe your feet.'],
 			[12, 10, 6, 5, 'cart', 'Main shaft', 'It carries sound very well.'],
-			[14, 2, 7, 4, 'beds', 'Dwarf barracks', 'Nobody has slept here since the eggs.'],
+			[14, 2, 7, 4, 'beds', 'Dwarf barracks', 'Short beds, in long rows.'],
 			[14, 20, 7, 4, 'vent', 'Air vents', 'You could crawl. You could also not.'],
 			[26, 8, 6, 5, 'eggs', 'The hatchery', 'They open when you look.'],
 			[35, 9, 7, 7, 'nest', 'The nest', 'Game over, man.'],
 			[27, 20, 5, 4, 'chest', 'Paymaster’s office', 'Locked from the inside.'],
+			[3, 20, 6, 4, 'armor', 'The tunnel without lamps', 'Nobody has worked the night shift in years.'],
 		],
 	},
 	'golden-mines': {
-		rock: 'gold', links: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5], [2, 5]], rails: true, lava: true,
+		rock: 'gold', links: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5], [2, 5], [1, 6]], rails: true, lava: true, dark: { 7: 'bunker' },
 		spots: [
 			[2, 11, 6, 4, 'gate', 'The golden gate', 'It’s gilded. They’re touchy about it.'],
 			[12, 10, 7, 5, 'throne', 'The counting hall', 'Everything here has been weighed. So have you.'],
 			[14, 2, 6, 4, 'cart', 'Cart run', 'Temple-grade, doomed, no seatbelts.'],
 			[25, 10, 7, 5, 'lava', 'The smelter', 'Molten gold. A good place to end a machine.'],
-			[36, 4, 6, 4, 'chest', 'The deep vault', 'In some games there’s an egg in here. It’s warm.'],
+			[36, 4, 6, 4, 'chest', 'The deep vault', '“Just gold,” says the guard. Nobody had asked him.'],
 			[34, 18, 6, 4, 'beds', 'The Heigh-Ho Inn', 'It is off to work they go.'],
+			[14, 20, 7, 4, 'bunker', 'A hole with a sign in front of it', 'The sign says NO.'],
 		],
 	},
 	sewers: {

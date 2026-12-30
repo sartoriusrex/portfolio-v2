@@ -10,7 +10,7 @@ import { toast } from '../secrets/fx.js';
 import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, drawPaddle, paddleMark } from './golden-paddle.js';
-import { COLA_BUFF } from '../../lib/soda.js';
+import { CANDY_BUFF, COLA_BUFF } from '../../lib/soda.js';
 import { noteGamePlayed } from '../../lib/achievements.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
@@ -699,7 +699,7 @@ function jump() {
 	if (state !== 'running') return;
 	const r = s.runner;
 	if (r.onGround) {
-		r.vy = JUMP_V * (soda.is('Pep') ? 1.06 : soda.is(COLA_BUFF) ? 0.95 : 1);
+		r.vy = JUMP_V * (soda.is('Pep') ? 1.06 : soda.is(CANDY_BUFF) ? 1.02 : soda.is(COLA_BUFF) ? 0.95 : 1);
 		r.onGround = false;
 		r.jumps = 1;
 		r.lastJumpAt = s.t;
@@ -1118,10 +1118,7 @@ function update(dt) {
 				if (def.dmg >= 30) s.shake = 0.3;
 				popup(`-${spared ? had - 1 : dmg}`, r.x, r.y - 22, C.red);
 				if (s.health <= 0 && soda.once('Good Health', 'That should have been it. It wasn’t.')) s.health = 25;
-				if (s.health <= 0 && takeExtraLife()) {
-					s.health = MAX_HEALTH;
-					toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
-				}
+				if (s.health <= 0 && takeExtraLife()) s.health = MAX_HEALTH;
 				if (s.health <= 0) {
 					gameOver();
 					return;

@@ -1,19 +1,19 @@
 // The adventure in terminal mode: the same game and the same saves as the
 // screen on the terminal page (screen.js), in letters. Runs as a full-screen
 // program of the terminal (src/scripts/terminal/programs.js explains ctx).
-import { figures } from '../../lib/adventure/combat.js';
-import { BOSSES, deeds, front, hand, keys, newGame, party, QUESTS, revive, several, view, volunteers } from '../../lib/adventure/game.js';
+import { condition, figures, friends, now as turnOf } from '../../lib/adventure/combat.js';
+import { BOSSES, darkness, deeds, front, hand, keys, newGame, night, party, QUESTS, revive, several, unlit, view, volunteers } from '../../lib/adventure/game.js';
 import '../../lib/adventure/story/index.js';
 import { errands } from '../../lib/adventure/story/journal.js';
 import { LOCAL } from '../../lib/adventure/local-maps.js';
-import { textMap, textPlace } from '../../lib/adventure/maps.js';
+import { nightfall, textMap, textPlace } from '../../lib/adventure/maps.js';
 import { ARMOR, bonus, CLASSES, GEAR, ITEMS, SPELLS, STATS, WEAPONS } from '../../lib/adventure/rules.js';
 import { fileName, fromFile, KEEP_DAYS, readSaves, refresh, toFile, unlocked, writeSaves } from '../../lib/adventure/saves.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { hasExtraLife, takeExtraLife } from '../../lib/lives.js';
 import { C, line, runs, seg } from '../terminal/text.js';
 import { cardFile, download } from './card.js';
-import { ARROWS, bagLabel, flewAway, freeName, gifts, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
+import { ARROWS, bagLabel, flewAway, freeName, gifts, giverLine, graveLine, graves, HELP, holdTimers, LIT_MS, nextFront, NO_AIM, PARTY_HELP, pickAndSave, sodaLine, sodas, soundSwitch, tellGame, title, toward, usable, useNow } from './shared.js';
 
 const NEWS = { good: C.exec, bad: C.err, big: C.head, dim: C.dim };
 const signed = (n) => (n < 0 ? String(n) : `+${n}`);
@@ -171,16 +171,16 @@ export async function adventure(ctx) {
 			const side = (x) => [`${x.name.padEnd(30)} ${'#'.repeat(Math.ceil((x.hp / x.maxHp) * 20)).padEnd(20, '.')} ${x.hp}/${x.maxHp}`, x.hp > 0 ? (x.side === 'us' ? C.exec : C.orange) : C.dim, true];
 			const next = (i, more) => {
 				const o = v.options[i];
-				if ((o.kinds && !more.kind) || (o.aim && !NO_AIM.includes(more.kind))) ask = { i, more };
+				if ((o.kinds && !more.kind) || (o.friend && friends(b, o.id.split(':')[1]).length > 1) || (o.aim && !NO_AIM.includes(more.kind))) ask = { i, more };
 				else pick(i, more);
 				chosen = 0;
 			};
 			let opts;
-			if (b.over === 'lost' && hasExtraLife()) opts = [{ t: 'Use your extra life', note: 'the green mushroom', go: () => { if (takeExtraLife()) revive(g); writeSaves(saves, slot); } }, { t: 'Keep it. Everything goes dark', go: () => pick(0) }];
+			if (b.over === 'lost' && hasExtraLife()) opts = [{ t: 'Use your extra life', note: 'the green mushroom', go: () => { if (takeExtraLife()) revive(g); writeSaves(saves, slot); } }, { t: `Keep it. ${v.options[0].t}`, go: () => pick(0) }];
 			else if (ask) {
 				const { i, more } = ask;
 				const o = v.options[i];
-				opts = o.kinds && !more.kind ? Object.entries(o.kinds).map(([kind, t]) => ({ t, go: () => next(i, { ...more, kind }) })) : b.them.filter((x) => x.hp > 0).map((x) => ({ t: x.name, note: `${x.hp} health`, go: () => pick(i, { ...more, target: x.id }) }));
+				opts = o.kinds && !more.kind ? Object.entries(o.kinds).map(([kind, t]) => ({ t, go: () => next(i, { ...more, kind }) })) : o.friend ? friends(b, o.id.split(':')[1]).map((x) => ({ t: x === turnOf(b) ? `${x.name} (you)` : x.name, note: condition(x), go: () => pick(i, { ...more, target: x.id }) })) : b.them.filter((x) => x.hp > 0).map((x) => ({ t: x.name, note: `${x.hp} health`, go: () => pick(i, { ...more, target: x.id }) }));
 				opts.push({ t: 'Something else', go: () => (ask = null) });
 			} else opts = v.options.map((o, i) => ({ ...o, go: () => next(i, {}) }));
 			return { top, all, head: ask ? 'Who, or how?' : b.over ? { won: 'You won', lost: 'You lost', ran: 'You got away' }[b.over] : v.turn ? `${v.turn}, it’s you. Round ${v.round}` : `A fight, round ${v.round}`, body: [...v.fighters.us.map(side), ...v.fighters.them.map(side), [' '], ...news], opts, esc, game: true };
@@ -207,7 +207,7 @@ export async function adventure(ctx) {
 	function sheetPage() {
 		const h = g.hero;
 		const f = figures(h);
-		return { head: `${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`, esc: toGame, opts: [back, ...others()], body: [[`Armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`], ...STATS.map((s) => [`${s.padEnd(14)}${String(f.stats[s]).padStart(3)}   ${signed(bonus(f.stats[s]))}`, undefined, true]), [' '], ...h.spells.map((s) => [`${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`])] };
+		return { head: `${h.name} the ${CLASSES[h.cls].name}, level ${h.level}`, esc: toGame, opts: [back, ...others()], body: [[`Armor class ${f.ac}, ${signed(f.hit)} to hit, ${f.dice.join('d')}${signed(f.plus)} damage. ${Math.round(f.takes * 100)}% of the damage gets through your armor.`], ...STATS.map((s) => [`${s.padEnd(14)}${String(f.stats[s]).padStart(3)}   ${signed(bonus(f.stats[s]))}`, undefined, true]), [' '], ...h.spells.map((s) => [`${SPELLS[s].name} (${SPELLS[s].mana} magic). ${SPELLS[s].note}`]), ...(giverLine(g) ? [[' '], [giverLine(g), C.exec]] : [])] };
 	}
 	function journalPage() {
 		const open = errands(g);
@@ -216,6 +216,7 @@ export async function adventure(ctx) {
 			head: 'Journal', esc: toGame, opts: [back],
 			body: [
 				[`To get up to the dragon you need two keys (you have ${keys(g)}) and at least three finished quests. So far you have done ${deeds(g)} ${deeds(g) === 1 ? 'thing' : 'things'} people sing about.`],
+				...(giverLine(g) ? [[giverLine(g), C.exec]] : []),
 				['Open quests', C.head], ...(open.length ? open.flatMap((q) => [[`[ ] ${q.name}. ${q.next}`, C.white], ...(q.time ? [[`    ${q.time}`, q.urgent ? C.err : C.dim]] : [])]) : [['None right now. Ask around in taverns, or look at a notice board.', C.dim]]),
 				...(over.length ? [[' ', C.dim], ['Finished', C.head]] : []), ...over,
 				[' ', C.dim], ['Clues', C.head], ...(g.clues.length ? g.clues.map((c) => [`* ${c.text}`]) : [['No clues yet. People talk in taverns and carriages.', C.dim]]),
@@ -243,10 +244,12 @@ export async function adventure(ctx) {
 	};
 	const chars = (rows) => rows.map((r) => runs(r));
 	function drawMap(p, cols) {
-		if (p.map !== 'world') return chars(textPlace(p.map));
+		const dark = darkness(g);
+		const sky = dark ? [line(night(g) ? 'It’s night.' : g.hour < 12 ? 'The sun is coming up.' : 'It’s getting dark.', C.dim)] : [];
+		if (p.map !== 'world') return [...(LOCAL[p.map].rock ? [] : sky), ...chars(nightfall(textPlace(p.map, unlit(g, p.map)), LOCAL[p.map].rock ? 0 : dark))];
 		const marks = p.travel ? Object.fromEntries(now.opts.filter((o) => o.place).map((o) => [o.place, o.key])) : undefined;
 		const m = textMap(undefined, { cols: Math.min(cols, 100), here: g.at, marks, lit: now.opts[chosen]?.place, graves: graves(g, saves) });
-		return [...chars(m.rows), ...(p.all ? wrap(m.list.map((l) => `${l.n} ${l.name}`).join('   '), cols).map((t) => line(t, C.dim)) : [])];
+		return [...sky, ...chars(nightfall(m.rows, dark)), ...(p.all ? wrap(m.list.map((l) => `${l.n} ${l.name}`).join('   '), cols).map((t) => line(t, C.dim)) : [])];
 	}
 	function draw({ cols }) {
 		const w = Math.min(cols - 1, 90);

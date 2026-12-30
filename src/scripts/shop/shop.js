@@ -3,7 +3,7 @@ import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { carries } from '../../lib/inventory.js';
 import { gold, goldText, spend, storeOpen } from '../../lib/purse.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
-import { BUFFS, buyGood, buySoda, cans, COLA, GOODS, priceOf, sale, shelf, tell, today, told, tokensLeft } from '../../lib/shop.js';
+import { BUFFS, buyGood, buySoda, buySpecial, cans, changed, COLA, feasts, GOODS, hasSpecial, policyToday, priceOf, rates, sale, shelf, SNACKS, specials, tell, today, told, tokensLeft } from '../../lib/shop.js';
 import { newOne } from '../roll/prize.js';
 import { codeButtons } from '../secrets/copy-code.js';
 import { loop, motionOff, toast, tone } from '../secrets/fx.js';
@@ -65,6 +65,27 @@ const LINES = {
 	walk: 'It turns itself on whenever it wants to. I’d call it broken, but I can’t prove it.',
 	gem: 'You... okay. Wow. Okay. It really does nothing, I want that on the record.',
 };
+/** What he says when somebody buys a holiday thing. @type {Record<string, (got?: string) => string>} */
+const HOLIDAY = {
+	cervelat: () => 'Hold it over a fire. No fire in here, please. Everything in here is wood, and so am I, partly.',
+	flag: () => 'I tried to fold it into a rectangle once. It folded itself back.',
+	zurich: () => 'You... actually bought it. Okay. If you hear a helicopter, that’s for you. Please don’t wave, they find you.',
+	policy: (got) => `${got}. Sign here, here and here, and initial the place where it says that you haven’t read it.`,
+	bunny: () => 'I don’t know who did that to the ears. *burp* Pardon me.',
+	peanuts: () => 'He asked if you’ve been good this year. I said I’m only the cashier.',
+	lamp: () => 'It’s a major award. For whom, I couldn’t tell you.',
+	glasses: () => 'You look great. That’s half a year over each eye.',
+	broom: () => 'Good for you. I’d come along, but somebody has to watch the beer.',
+	coupon: () => 'It expired when the store did. Historic, really.',
+	poppy: () => 'Thank you. I wear mine on the inside of the shirt, close to the fluff.',
+	'red-drink': () => 'Happy Juneteenth. That one’s good, it isn’t mine.',
+	sparkler: () => 'Light it in your inventory, not in my store. Did I mention the wood?',
+	dayoff: () => 'I took one of those in 2009. I’m still on it.',
+	candy: () => 'Three of them. Which makes one. That’s what’s fun about it, I guess.',
+	card: () => 'There’s a pen on the counter. Take as long as you like.',
+	leftovers: () => 'Mom’s recipe. I don’t have a mom, so it’s somebody’s mom’s.',
+	box: (got) => `Ooh, what is it? ... It’s ${got}. At the normal price, more or less. Happy Black Friday!`,
+};
 const SURE = 'That’s the house brand. I make it in the back. I’m legally a bear, so I have to warn you: don’t. Press it again if you mean it.';
 
 // ---------- the shelves ----------
@@ -93,7 +114,7 @@ function put(list, o) {
 		before();
 		const [label, off] = o.label();
 		// On a holiday the old price is crossed out in front of the new one.
-		const was = !off && priceOf(o) < o.price ? goldText(o.price) : '';
+		const was = !off && o.price && priceOf(o) < o.price ? goldText(o.price) : '';
 		b.replaceChildren(...(was ? [el('s', was), ' '] : []), label);
 		b.setAttribute('aria-disabled', String(off));
 		b.setAttribute('aria-label', `${o.name}: ${label}${was ? `, was ${was}` : ''}`);
@@ -133,13 +154,49 @@ if (!storeOpen()) {
 	$('purse-icon').innerHTML = goodSvg('purse');
 	const day = today();
 	const party = sale();
-	say(party ? `Hey, it’s ${party}! Everything’s 15% off. My boss said 10, but I am my boss.` : pick(HELLO));
+	const days = () => feasts().map((h) => h.id + h.year).join();
+	const now = days();
+	const near = [...new Set(feasts().map((h) => h.name))];
+	say(party ? `Hey, it’s ${party}! Everything’s 15% off. My boss said 10, but I am my boss.` : near.length ? `It’s almost ${near[0]}, or it’s right now, I’ve lost my calendar. I put something special on the shelf.` : pick(HELLO));
 	if (party) {
 		$('sale').textContent = `15% off everything for ${party}`;
 		$('sale').hidden = false;
 	}
 	showTold();
 	refresh = () => ($('gold').textContent = goldText(gold()));
+
+	// Around a holiday: its own shelf, in dollars and francs, with the exchange rate and the bear's fee.
+	const shelfNow = specials();
+	if (shelfNow.length) {
+		$('holidays').hidden = false;
+		$('holiday-name').textContent = `For ${near.join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
+		const money = [...new Set(shelfNow.map((x) => x.money))];
+		$('rate').textContent = `Only until the holiday is over. Today ${money.map((m) => `${m === '$' ? '1 dollar' : '1 Swiss franc'} costs ${rates()[m].toFixed(2)} gold`).join(', and ')}, plus a handling fee, because somebody has to handle it.${party ? ' The 15% off doesn’t count for these.' : ''}`;
+	}
+	for (const x of shelfNow) {
+		const c = changed(x);
+		const snack = SNACKS.find((s) => s.id === x.id);
+		const policy = x.id === 'policy' ? policyToday() : null;
+		const does = snack ? (snack.meal ? `In the adventure: ${snack.meal === 1 ? 'all' : 'half'} of your health back.` : snack.buff === 'Fun Size' ? 'Fun Size: you’re 3% faster, for a minute.' : `${snack.buff}: ${BUFFS[snack.buff]}.`) : '';
+		put('specials', {
+			art: goodSvg(/** @type {any} */ (snack?.art ?? x.id)),
+			name: policy?.name ?? x.name,
+			price: 0,
+			lines: [[policy ? `${policy.text} It works in the adventure, once.` : x.text, ''], ...(does ? /** @type {[string, string][]} */ ([[does, 'buff']]) : []), [`${x.money} ${x.cost}.00 = ${c.gold} gold + ${c.fee} handling fee`, 'rate']],
+			label: () => {
+				if (x.id === 'policy' ? policyToday()?.id !== policy?.id || !policy : hasSpecial(x)) return [x.id === 'policy' ? 'You’re covered' : 'Yours already', true];
+				const have = x.n ? cans()[x.id] : 0;
+				return [`${goldText(c.all)} gold${x.n && x.n > 1 ? ` for ${x.n}` : ''}${have ? ` (you have ${have})` : ''}`, false];
+			},
+			buy: () => {
+				const { wrong, got } = buySpecial(x.id);
+				if (wrong === 'poor') return poor();
+				// The holiday ended while the page was open.
+				if (wrong) return location.reload();
+				paid(HOLIDAY[x.id](got));
+			},
+		});
+	}
 
 	for (const s of [...shelf(day), COLA])
 		put('sodas', {
@@ -191,7 +248,7 @@ if (!storeOpen()) {
 	addEventListener('storage', () => (refresh(), showTold()));
 	document.addEventListener('visibilitychange', () => {
 		if (document.hidden) return;
-		if (today() !== day || sale() !== party) location.reload();
+		if (today() !== day || sale() !== party || days() !== now) location.reload();
 		else refresh();
 	});
 }

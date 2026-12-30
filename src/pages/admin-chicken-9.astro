@@ -6,9 +6,13 @@ import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievem
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
 import { BALLS } from '../lib/balls.js';
-import { GOODS, SODAS, TOKENS_A_DAY } from '../lib/shop.js';
+import { GOODS, SODAS, SPECIALS, TOKENS_A_DAY } from '../lib/shop.js';
 import { SODA_EFFECTS } from '../lib/soda.js';
+import { holidays } from '../lib/holidays.js';
+import { POLICIES } from '../lib/insurance.js';
 import { TERMINAL_GUIDE } from '../lib/terminal-guide';
+
+const HOLIDAY_NAMES = Object.fromEntries(holidays(2027).map((h) => [h.id, h.name]));
 
 // Roll pages describe themselves (the `description` prop they pass to the
 // Roll layout), so new pages show up here with no extra work.
@@ -387,6 +391,10 @@ const tree: Item[] = [
 			`Six four-packs a day, the same for everybody (days change at midnight UTC); all ${SODAS.length} come by in 8 days. Plus Olde Cola, the house brand: the bear warns once, the second press buys it.`,
 			`Also for sale: ${GOODS.map((x) => `${x.name} (${x.price.toLocaleString('en-US')})`).join(', ')}. Golden tokens: ${TOKENS_A_DAY} a day per visitor. Hint and cheat code: only what this visitor doesn't know yet; both stay on the page under "What the bear told you".`,
 			'Sale: 15% off everything on the big US holidays (src/lib/holidays.js: New Year\'s Eve and Day, MLK Day, Presidents\' Day, Memorial Day, Juneteenth, July 4, Labor Day, Halloween, Veterans Day, Thanksgiving, Black Friday, Christmas Eve and Day), by the visitor\'s own calendar. Test: /ye-olde-shoppe.html?holiday=2027-07-04.',
+			`Holidays, US and Swiss (Easter is calculated): from two days before until it is over, there is a shelf of its own. ${SPECIALS.map((x) => `${x.name} (${x.money} ${x.cost.toLocaleString('en-US')}: ${x.on.map((id) => HOLIDAY_NAMES[id]).join(', ')})`).join('; ')}. A dollar costs 1.00 to 1.60 gold and a franc 1.15 to 1.80, another rate every day, the same for everybody, plus a handling fee of 2 gold and 5%. No 15% off on these, and no sale on days that are only Swiss.`,
+			`Insurance: one kind a day, for things that happen in the adventure (${POLICIES.map((x) => x.name.replace(/ insurance$/i, '').toLowerCase()).join(', ')}). It pays back 30% of its price into the purse, once.`,
+			'Zurich Insurance Policy: right before the last life is gone, a red helicopter saves the visitor, once, in every game (not on impossible; the mushroom goes first), and gets everybody out of a lost boss fight in the adventure: no death, no lost gold, and the boss is still there. Hearts: it takes the points of the hand that would lose the game. Solitaire: one more time through the stock when nothing can move.',
+			'Food works like a can (Cervelat: Toughness, peanuts: Good Health, strawberry soda: Refresh, fun-size candy: 3% faster for a minute). The bunny and the leftovers only do something in the adventure (health, from the bag); the leftovers are gone after four days. Peanuts count double for the Goat. The leg lamp gives light in the adventure\'s dark places. The sparkler burns for a minute, on every page.',
 			'Drinking (src/lib/soda.js, src/scripts/roll/drinks.js): "Your sodas" below the levels of every game, only with cans in the bag. One can, one buff, 3 minutes of play (the badge "SODA m:ss" stops while no game runs). A new can replaces the old one. Not on impossible. What does nothing in a game can\'t be opened there. Scores get a 🥤.',
 			...Object.entries(SODA_EFFECTS).map(([buff, games]) => `${buff}: ${Object.entries(games).map(([slug, text]) => `${GAME_NAMES[slug]}: ${text}`).join('; ')}.`),
 			'Sweet Tooth: 25% more gold in every game. Olde Cola also makes the game hiccup (a jump every 5 to 10 s, only the sound with animations paused).',
@@ -1132,7 +1140,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 			document.getElementById('gold-more')?.addEventListener('click', () => (earn(1000), goldState()));
 			document.getElementById('gold-sodas')?.addEventListener('click', () => {
 				addCans(Object.keys(sodaById));
-				document.getElementById('gold-state')!.textContent = '49 cans are in your bag.';
+				document.getElementById('gold-state')!.textContent = `${Object.keys(sodaById).length} cans and snacks are in your bag.`;
 			});
 			document.getElementById('gold-goat')?.addEventListener('click', () => {
 				for (let i = 0; i < 20 && !goatFriend(); i++) goatDrinks('moxie');

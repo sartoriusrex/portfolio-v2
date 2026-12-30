@@ -2,9 +2,11 @@
 import { inventory, ITEMS } from '../lib/inventory.js';
 import { tokens } from '../lib/knot/token.js';
 import { gold, goldText, storeOpen } from '../lib/purse.js';
-import { cans, setWalkOff, sodaById, walkOff } from '../lib/shop.js';
+import { POLICIES, ZURICH } from '../lib/insurance.js';
+import { cans, glassesYear, lightSparkler, policies, setWalkOff, sodaById, walkOff } from '../lib/shop.js';
 import { d20Svg } from './secrets/smart-roll.js';
-import { canSvg, goodSvg } from './shop/goods-art.js';
+import { gotLost } from './secrets/fx.js';
+import { bagSvg, goodSvg } from './shop/goods-art.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
@@ -18,7 +20,7 @@ const PICTURES = {
 	paddle: async () => svg((await import('./secrets/prize-art.js')).paddleSvg()),
 	riches: async () => svg((await import('./secrets/prize-art.js')).goldSvg()),
 	...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`ball${n}`, async () => svg((await import('./secrets/ball.js')).ballSvg(n))])),
-	...Object.fromEntries(/** @type {const} */ (['foot', 'rocks', 'brick', 'razor', 'walk', 'gem', 'purse']).map((id) => [id, async () => svg(goodSvg(id))])),
+	...Object.fromEntries(/** @type {const} */ (['foot', 'rocks', 'brick', 'razor', 'walk', 'gem', 'purse', 'flag', 'lamp', 'glasses', 'sparkler', 'broom', 'coupon', 'poppy', 'dayoff', 'card', 'policy', 'zurich']).map((id) => [id, async () => svg(goodSvg(id))])),
 	token: async () => {
 		const { drawCoin, N } = await import('./knot/token-drop.js');
 		const coin = Object.assign(document.createElement('canvas'), { width: N, height: N, className: 'coin' });
@@ -35,14 +37,25 @@ const carry = (/** @type {string} */ id, /** @type {string} */ name, count = 1) 
 	many.textContent = `×${count}`;
 	li.append(icon, what, many);
 	$('things').append(li);
-	const picture = sodaById[id] ? Promise.resolve(svg(canSvg(sodaById[id].colors))) : PICTURES[id]?.();
+	const picture = sodaById[id] ? Promise.resolve(svg(bagSvg(sodaById[id]))) : PICTURES[id]?.();
 	picture?.then((el) => icon.append(el), console.error);
 	return what;
 };
 $('shoppe').hidden = !storeOpen();
 if (storeOpen()) carry('purse', 'Gold', gold()).nextElementSibling.textContent = goldText(gold());
 for (const id of inventory()) {
-	const what = carry(id, ITEMS[id]);
+	const what = carry(id, id === 'glasses' && glassesYear() ? `Glasses in the shape of ${glassesYear()}` : ITEMS[id]);
+	if (id === 'sparkler') {
+		const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Light it' });
+		b.addEventListener('click', () => {
+			if (!lightSparkler()) return;
+			const line = Object.assign(document.createElement('span'), { textContent: '(it’s burning)', tabIndex: -1 });
+			b.replaceWith(line);
+			line.focus();
+			import('./secrets/sparkler.js').then(({ sparkler }) => sparkler(), gotLost);
+		});
+		what.append(' ', b);
+	}
 	if (id !== 'walk') continue;
 	// It plays when it wants to (scripts/secrets/walk-person.js), unless it is off.
 	const b = Object.assign(document.createElement('button'), { type: 'button' });
@@ -51,7 +64,9 @@ for (const id of inventory()) {
 	label();
 	what.append(' ', b);
 }
-for (const [id, n] of Object.entries(cans())) carry(id, `${sodaById[id].name} (soda)`, n);
+for (const [id, n] of Object.entries(cans())) carry(id, sodaById[id].snack ? sodaById[id].name : `${sodaById[id].name} (soda)`, n);
+if (policies()[ZURICH.id]) carry('zurich', ZURICH.name);
+for (const p of POLICIES) if (policies()[p.id]) carry('policy', p.name);
 // The golden tokens for the labyrinth have their own store.
 if (tokens()) carry('token', 'Golden token', tokens());
 $('no-things').hidden = $('things').childElementCount > 0;

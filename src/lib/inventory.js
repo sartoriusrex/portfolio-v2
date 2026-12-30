@@ -8,6 +8,8 @@
 //   ball1-7  the dragon balls (balls.js). Gone once the dragon has granted the wish:
 //   paddle, riches   two of the three wishes. Kept for good.
 //   foot, rocks, brick, razor, walk, gem   bought at Ye Olde Shoppe (shop.js). Kept for good.
+//   flag ... card   the same, but only sold around a holiday (SPECIALS in shop.js). The sparkler
+//            burns down in a minute (scripts/secrets/sparkler.js); the others are kept.
 
 import { vault } from './vault.js';
 
@@ -26,6 +28,15 @@ export const ITEMS = {
 	razor: 'Razor phone',
 	walk: 'Walk-person',
 	gem: 'Gem',
+	flag: 'Swiss flag',
+	lamp: 'Leg lamp',
+	glasses: 'Glasses in the shape of the year',
+	sparkler: 'Sparkler',
+	broom: 'Broom',
+	coupon: 'Mattress coupon',
+	poppy: 'Paper poppy',
+	dayoff: 'Day off',
+	card: 'Thank-you card',
 };
 
 // With storage blocked, things last until the page is left.

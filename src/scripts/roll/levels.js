@@ -10,7 +10,8 @@ import { bulletTimeActive, onBulletTimeChange } from '../../lib/bullet-time.js';
 import { hasPaddle } from '../../lib/balls.js';
 import { sodaHelp } from '../../lib/soda.js';
 import { cooler, usedUp } from './drinks.js';
-import { holdQuiet, releaseQuiet } from '../secrets/fx.js';
+import { holdQuiet, releaseQuiet, toast } from '../secrets/fx.js';
+import { bailOut } from '../secrets/helicopter.js';
 
 export const LEVELS = ['easy', 'medium', 'hard', 'impossible'];
 export const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard', impossible: 'Impossible' };
@@ -85,6 +86,13 @@ export function levelPicker(slug, onChange, game) {
 	};
 }
 
+/** The last life is gone: the mushroom's spare life, or else the red helicopter (the Zurich Insurance Policy). It says so on screen. */
+function spared() {
+	if (!takeExtraLife()) return bailOut();
+	toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
+	return true;
+}
+
 /**
  * Deus Mode, the shield, Bullet Time, spare lives and sodas, as this game may use them:
  * none of it works on impossible.
@@ -102,7 +110,9 @@ export function helpFor(level, slug) {
 		bulletTimeActive: () => ok() && bulletTimeActive(),
 		goldenPaddle: () => ok() && hasPaddle(),
 		hasExtraLife: () => ok() && hasExtraLife(),
-		takeExtraLife: () => ok() && takeExtraLife(),
+		takeExtraLife: () => ok() && spared(),
+		/** For the games without lives: only the helicopter. */
+		bailOut: () => ok() && bailOut(),
 		lifeLost: () => ok() && lifeLost(),
 		onDeusChange: when(onDeusChange),
 		onShieldChange: when(onShieldChange),

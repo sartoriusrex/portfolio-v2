@@ -52,7 +52,7 @@ export const WEAPONS = {
 	powerglove: { name: 'The Power Glove', dice: [4, 10], for: ['wizard'], over: true, price: 0, note: 'It’s so bad.' },
 	buster: { name: 'The Buster Sword', dice: [4, 10], for: ['paladin'], over: true, price: 0 },
 	kazoo: { name: 'The Kazoo', dice: [4, 12], for: ['bard'], over: true, price: 0 },
-	shotgun: { name: 'Boomstick', dice: [4, 12], price: 0, spread: 3, note: 'Hits up to 3 enemies at once and splits the damage between them. No roll to hit: each enemy rolls to duck, and takes half if it does. Never runs out of bullets.' },
+	shotgun: { name: 'Boomstick', dice: [4, 10], price: 0, spread: 3, note: 'Hits up to 3 enemies at once and splits the damage between them. No roll to hit: each enemy rolls to duck, and takes half if it does. Never runs out of bullets.' },
 };
 
 /** takes: share of the damage that gets through. burn: the same for fire. */
@@ -66,6 +66,7 @@ export const ARMOR = {
 	brigandine: { name: 'Members Only jacket', ac: 14, takes: 0.9, price: 280 },
 	fireproof: { name: 'Fireproof overalls', ac: 14, takes: 0.9, burn: 0.5, price: 0, note: 'Halves burn damage. From the general store.' },
 	mithril: { name: 'Mithril & Lace', ac: 16, takes: 0.8, price: 950 },
+	nightshift: { name: 'The Night Shift', ac: 16, takes: 0.6, price: 0, note: 'Black dwarf armor. 40% of all damage stays outside.' },
 	xeno: { name: 'Xenomorph armor', ac: 16, takes: 0.25, speed: 2, price: 0, note: 'Only a quarter of all damage gets through. Speed +2.' },
 };
 
@@ -75,14 +76,28 @@ export const GEAR = {
 	lipstick: { name: 'The girlfriend’s lipstick', note: 'Charm goes to 100%.' },
 	laser: { name: 'Shoulder laser', note: 'Fires by itself every round, as strong as the Boomstick.' },
 	mango: { name: 'Mango the velociraptor', note: 'An extra attack every time you attack. Speed +4.' },
+	rocketkey: { name: 'Keys to a broken rocket', note: 'It was Nazi Elon Mosk’s. The engineers in the Citadel could repair it.' },
 	coin: { name: 'Lucky d20', note: 'Reroll one die, once.' },
 };
 
+// aid: helps one of you, whoever you pick (in a fight). turns, bosses, dragon: for how many rounds an enemy has it.
+// pack: what is really in it. carry: works by itself, or not in a fight.
 export const ITEMS = {
-	potion: { name: 'Healing potion', price: 40, heal: 40, note: 'Restores 40 health.' },
-	soda: { name: 'Jolt', price: 35, mana: 20, note: 'Restores 20 magic. All the sugar.' },
-	elixir: { name: 'Elixir of the Cockroach', price: 0, heal: 9999, mana: 9999, note: 'Restores all health and magic.' },
-	icecream: { name: 'Magic chocolate ice cream', price: 0, mana: 9999, note: 'Restores all magic, and your good spirits.' },
+	smallpotion: { name: 'Small healing potion', price: 20, heal: 15, aid: true, note: 'Restores 15 health.' },
+	potion: { name: 'Healing potion', price: 40, heal: 40, aid: true, note: 'Restores 40 health.' },
+	bigpotion: { name: 'Large healing potion', price: 90, heal: 100, aid: true, note: 'Restores 100 health.' },
+	feather: { name: 'Phoenix feather', price: 150, aid: true, back: true, note: 'Brings somebody back from the dead, with 1 health. Works once per person and fight. If you’re the one who falls and a friend is still standing, they use it on you.' },
+	soda: { name: 'Jolt', price: 35, mana: 20, aid: true, note: 'Restores 20 magic. All the sugar.' },
+	sixpack: { name: 'Six-pack of Jolt', price: 180, pack: ['soda', 6], note: 'Six cans for a little more than the price of five.' },
+	antidote: { name: 'Antidote', price: 30, aid: true, cures: ['poison', 'stomach'], heal: 10, note: 'Ends poison and stomach aches, and keeps poison away for the rest of the fight. Restores 10 health.' },
+	eyedrops: { name: 'Eye drops', price: 30, aid: true, cures: ['blind'], note: 'Whoever can’t see can see again, and nobody blinds them for the rest of the fight.' },
+	flask: { name: 'Flask of poison', price: 60, foe: 'sick', turns: 3, bosses: 2, dragon: 1, note: 'Throw it at an enemy: it’s poisoned for three rounds. Bosses get over it sooner.' },
+	sand: { name: 'Pocket sand', price: 45, foe: 'blind', turns: 3, bosses: 2, dragon: 1, note: 'Throw it in somebody’s eyes: they miss more for three rounds. Bosses blink it away sooner.' },
+	glue: { name: 'Pot of glue', price: 50, foe: 'slow', turns: 3, bosses: 2, dragon: 1, note: 'Pour it on the floor: an enemy gets stuck, and loses some of its turns for three rounds. Bosses pull free sooner.' },
+	smoke: { name: 'Smoke bomb', price: 70, note: 'You get away from a fight, and it always works. Bosses just wave the smoke away.' },
+	torch: { name: 'Torch', price: 15, carry: true, note: 'Light, for places that don’t have any.' },
+	elixir: { name: 'Elixir of the Cockroach', price: 0, heal: 9999, mana: 9999, aid: true, note: 'Restores all health and magic.' },
+	icecream: { name: 'Magic chocolate ice cream', price: 0, mana: 9999, aid: true, note: 'Restores all magic, and your good spirits.' },
 	vial: { name: 'Vial of alien blood', price: 0, note: 'One use. Drink it: nothing hurts you for 5 minutes. Throw it: 30% of an enemy’s health, then 50 a round.' },
 	growler: { name: 'Boom growler', price: 0, blast: [8, 20], note: 'A huge explosion. Hits every enemy.' },
 	delta: { name: 'Delta Force whistle', price: 0, note: 'Four soldiers fight for you for three rounds, and take the hits. Works once.' },
@@ -106,6 +121,7 @@ export const SODA_FIGHT = {
 	'Second Wind': 'the first time you drop below a quarter of your health, you get a quarter back',
 	'Sharp Eyes': 'nobody can surprise you, and your blows in the first round land more easily',
 	'Sour Face': 'enemies hit 10% less often',
+	'Fun Size': '+1 to hit',
 	'Olde Cola': '-2 to hit, you go last, 15% less damage from you, and your stomach hurts for three rounds',
 };
 /** The brick phone from Ye Olde Shoppe: thrown once a fight, and it always comes back. */
@@ -130,18 +146,19 @@ export const ICE = { wall: 'A wall: half of the enemies cannot reach you this ro
 /**
  * Monsters. health and dice are where the tuning starts (tune() in combat.js
  * scales them until the risk is right). risk: the chance of dying the fight aims
- * for. hits: attacks a round. fire, poison: kinds of damage. where: regions.
+ * for. hits: attacks a round. fire, poison: kinds of damage. blinds: how it gets
+ * something into your eyes, now and then. where: regions.
  */
 export const FOES = {
 	bandit: { name: 'Bandit', ac: 12, hit: 4, health: 34, dice: [2, 6], speed: 11 },
-	chief: { name: 'Bandit chief', ac: 14, hit: 5, health: 60, dice: [2, 8], speed: 12 },
-	goblin: { name: 'Goblin', ac: 12, hit: 4, health: 22, dice: [2, 4], speed: 14 },
+	chief: { name: 'Bandit chief', ac: 14, hit: 5, health: 60, dice: [2, 8], speed: 12, blinds: 'kicks dirt into' },
+	goblin: { name: 'Goblin', ac: 12, hit: 4, health: 22, dice: [2, 4], speed: 14, blinds: 'throws a handful of sand into' },
 	gremlin: { name: 'Gremlin', ac: 13, hit: 4, health: 18, dice: [2, 4], speed: 15 },
 	wolf: { name: 'Wolf in letterman jacket', ac: 13, hit: 5, health: 36, dice: [2, 6], speed: 15 },
 	spider: { name: 'Spider the size of a van', ac: 13, hit: 5, health: 70, dice: [2, 8], speed: 13, poison: true },
 	camper: { name: 'Masked camper', ac: 13, hit: 6, health: 95, dice: [2, 12], speed: 6 },
 	worm: { name: 'Graboid', ac: 14, hit: 6, health: 110, dice: [3, 8], speed: 12 },
-	mummy: { name: 'Mummy', ac: 12, hit: 5, health: 60, dice: [2, 8], speed: 6, undead: true },
+	mummy: { name: 'Mummy', ac: 12, hit: 5, health: 60, dice: [2, 8], speed: 6, undead: true, blinds: 'coughs four thousand years of dust into' },
 	surfer: { name: 'Bank robber in a president mask', ac: 13, hit: 5, health: 38, dice: [2, 6], speed: 14 },
 	crab: { name: 'Crab people', ac: 15, hit: 4, health: 30, dice: [2, 6], speed: 9, water: true },
 	thing: { name: 'Dog that is not a dog', ac: 13, hit: 6, health: 100, dice: [3, 6], speed: 13 },
@@ -169,7 +186,9 @@ export const FOES = {
 	leveler: { name: 'The Leveler', ac: 15, hit: 6, health: 170, dice: [3, 8], speed: 6, machine: true },
 	warboy: { name: 'Pale boy with silver teeth', ac: 12, hit: 5, health: 30, dice: [2, 6], speed: 14 },
 	oldjoe: { name: 'The old man with the mask', ac: 15, hit: 6, health: 110, dice: [2, 10], speed: 7 },
+	grue: { name: 'Grue', ac: 13, hit: 6, health: 70, dice: [2, 8], speed: 13 },
 	// Bosses
+	mosk: { name: 'Nazi Elon Mosk', ac: 13, hit: 6, health: 250, dice: [2, 10], speed: 5, hits: 2, boss: true, special: { name: 'Rocket science', every: 3, dice: [3, 12], all: true, fire: true } },
 	xenomorph: { name: 'Xenomorph', ac: 15, hit: 7, health: 230, dice: [2, 10], speed: 17, hits: 2, boss: true, special: { name: 'The second mouth', every: 3, dice: [5, 10] }, acid: true },
 	karen: { name: 'Kra(cked-out) Karen', ac: 14, hit: 7, health: 280, dice: [2, 8], speed: 12, hits: 3, boss: true, water: true, special: { name: 'I want to speak to your god', every: 3, dice: [2, 12], all: true } },
 	terminator: { name: 'The Terminator', ac: 16, hit: 7, health: 260, dice: [3, 10], speed: 9, hits: 1, boss: true, machine: true, special: { name: 'Shotgun', every: 2, dice: [4, 10] } },
@@ -226,6 +245,8 @@ export const FIGHTS = {
 	trumpmaga: { foes: ['trump', 'noname', 'kar'], risk: 0.25, bounty: 80, from: WALL },
 	trumpalone: { foes: ['trump', 'kar'], risk: 0.25, bounty: 100, from: WALL },
 	predator: { foes: ['predator'], risk: 0.4, bounty: 140, from: 'The hunters of Hemingway had put a price on its head, and they pay it to you.' },
+	mosk: { foes: ['mosk'], risk: 0.45, bounty: 140, from: 'The Golden Dwarves pay you for what was living under their floor.' },
+	grues: { foes: ['grue', 'grue'], risk: 0.3 },
 	dwarves: { foes: ['dwarf', 'dwarf', 'dwarf'], risk: 0.3 },
 	boys: { foes: ['vampire', 'vampire', 'vampire', 'vampire'], risk: 0.3 },
 	maxhotel: { foes: ['hotelier'], risk: 0.35 },

@@ -3,6 +3,9 @@
 // odds of dying, measured by playing the fights in this browser.
 import Keep from '../components/Keep.astro';
 import { figures, newHero } from '../lib/adventure/combat.js';
+import { SPOTS } from '../lib/adventure/story/towns.js';
+import { LOCAL } from '../lib/adventure/local-maps.js';
+import { placeById } from '../lib/adventure/world.js';
 import { CLOCKS } from '../lib/adventure/clocks.js';
 import { AMBUSHES, ARMOR, bossRisk, CLASSES, dragonRisk, FIGHTS, FOES, GEAR, ICE, ITEMS, MATES, PHONE, SODA_FIGHT, SPELLS, STATS, WEAPONS } from '../lib/adventure/rules.js';
 
@@ -11,6 +14,8 @@ const pc = (v: number) => `${Math.round(v * 100)}%`;
 const classes = Object.entries(CLASSES).map(([id, c]) => ({ ...c, id, f: figures(newHero('', id, [3, 4, 3, 4, 3, 4])) }));
 const foes = (list: string[]) =>
 	[...new Set(list)].map((x) => `${list.filter((y) => y === x).length > 1 ? `${list.filter((y) => y === x).length} × ` : ''}${FOES[x as keyof typeof FOES].name}`).join(', ');
+const named = (id: string) => ({ ...ITEMS, ...WEAPONS, ...ARMOR } as Record<string, { name: string }>)[id].name;
+const stores = Object.entries(SPOTS).flatMap(([at, spots]) => Object.entries(spots).filter(([, s]: any) => s.shop).map(([n, s]: any) => ({ town: placeById[at].name, store: String((LOCAL as any)[at].spots[Number(n) - 1][5]), shelf: s.shop.map(named).join(', ') })));
 const risks = (id: string) => (id === 'xenomorph' || id === 'karen' ? [0, 1, 2, 3, 4].map((q) => pc(bossRisk(q))).join(' / ') : id === 'dragon' ? `${pc(dragonRisk(3))} to ${pc(dragonRisk(10, 6, 5))}` : '');
 const fights = [
 	...AMBUSHES.map((a) => ({ id: a.id, who: foes(a.foes), goal: pc(a.risk), where: a.where.join(', ') })),
@@ -63,7 +68,7 @@ const fights = [
 			<h2>How risky the fights are</h2>
 			<p>
 				The game plays each fight against itself before it starts, with an average character of your class, and makes the enemies as strong as the goal needs. So lucky dice, upgrades, potions and good choices make fights
-				easier than the goal. Ordinary fights meet your big prizes halfway; required bosses and the dragon take them fully into account. Required bosses: the five numbers are for 0, 1, 2, 3 and 4 or more side quests.
+				easier than the goal. Ordinary fights meet your big prizes halfway, and further if somebody has two or all of Boomstick, shoulder laser and Mango (two thirds, three quarters); required bosses and the dragon take them fully into account. Required bosses: the five numbers are for 0, 1, 2, 3 and 4 or more side quests.
 			</p>
 			<p>
 				<label>Side quests and bosses done: <input id="level" type="number" min="0" max="12" value="3" /></label>
@@ -146,6 +151,21 @@ const fights = [
 			<h2>Items and prizes</h2>
 			<ul>{[...Object.values(ITEMS), ...Object.values(GEAR)].map((i: any) => <li><b>{i.name}</b>{i.price ? ` (${i.price} gold)` : ''}: {i.note}</li>)}</ul>
 
+			<h3>Stores</h3>
+			<p>Each store asks up to 25% more or less than the price above, the same for the whole game. The dragon’s fires make everything more expensive, and charm makes it cheaper. In a fight, potions, Jolt, antidotes, eye drops and the feather can go to anybody on your side.</p>
+			<div class="scroll">
+				<table>
+					<thead><tr><th>Town</th><th>Store</th><th>Sells</th></tr></thead>
+					<tbody>{stores.map((s) => <tr><td>{s.town}</td><td>{s.store}</td><td>{s.shelf}</td></tr>)}</tbody>
+				</table>
+			</div>
+
+			<h3>Night, and light</h3>
+			<p>From 9 pm to 6 am there are a third more ambushes on the road (walking 20 to 60 km: about 41% instead of 31% of the trips), and more than half of them are bandits. Trains and boats stay as they are. A torch or the leg lamp shows the clues in the hole under the Golden Mines: with light, one try in four or five finds the bunker, without light one in forty. Nazi Elon Mosk pays 100,000 gold. His rocket costs 3,300,000 to repair; Moskcoin (d20, from 10 up it doubles, below that it halves, one day each) takes about a month to get there, or ruins you (one in five).</p>
+
+			<h3>MacGiver</h3>
+			<p>For hire once per game, in the Citadel (spot 6), for about 1,200 gold. He fights along (2d8, health 55 + 8 per level, now and then a net that costs an enemy a turn), and the enemies are not tuned for him. Right before a hero or he would fall, he gets everybody out: it counts as running away, so there’s no gold, and it works every time. Rolls outside of fights: +1. When a boss turns up he runs, and he’s gone for good, except for a dark corner of the Champagne Supernova in Port Nakatomi.</p>
+
 			<h2>From Ye Olde Shoppe</h2>
 			<p>What the visitor carries on the site works in here, too. Sodas and the phone are not counted when the enemies are tuned; the Goat is.</p>
 			<ul>
@@ -170,7 +190,7 @@ const fights = [
 									<td>{f.health}</td>
 									<td>{f.hits > 1 ? `${f.hits} × ` : ''}{d(f.dice)}</td>
 									<td>{f.speed}</td>
-									<td>{[f.special && `${f.special.name} (${d(f.special.dice)}${f.special.all ? ' to everybody' : ''}, every ${f.special.every} turns)`, f.poison && 'poison', f.undead && 'undead', f.water && 'lives in water', f.unbeatable && 'cannot be beaten'].filter(Boolean).join(', ')}</td>
+									<td>{[f.special && `${f.special.name} (${d(f.special.dice)}${f.special.all ? ' to everybody' : ''}, every ${f.special.every} turns)`, f.poison && 'poison', f.blinds && 'blinds', f.undead && 'undead', f.water && 'lives in water', f.unbeatable && 'cannot be beaten'].filter(Boolean).join(', ')}</td>
 								</tr>
 							))
 						}

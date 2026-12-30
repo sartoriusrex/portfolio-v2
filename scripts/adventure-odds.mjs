@@ -1,5 +1,5 @@
 // Plays thousands of the adventure's fights and prints how risky they really are.
-//   node scripts/adventure-odds.mjs [fights per number, default 600] [level0|level5|bosses|dragon|rounds]
+//   node scripts/adventure-odds.mjs [fights per number, default 600] [level0|level5|bosses|dragon|rounds|loot]
 import { act, risk, sensible, startBattle, tune, yardstick } from '../src/lib/adventure/combat.js';
 import { AMBUSHES, bossRisk, CLASSES, dragonRisk, FIGHTS, WEAPONS } from '../src/lib/adventure/rules.js';
 
@@ -69,6 +69,35 @@ if (on('rounds')) {
 	for (const [f, l] of [['bandits', 0], ['bandits', 5], ['rabbit', 3], ['xenomorph', 3], ['dragon', 4]]) {
 		line(`${f}, level ${l}`, 0, (c) => rounds(c, f, l));
 		line('   strength', 0, (c) => tune(yardstick(c, l, f === 'dragon' ? 2 : 0), f, 2).toFixed(2).padStart(6));
+	}
+}
+// Boomstick, shoulder laser and Mango, alone and together (issue #118): the odds of losing, and how many rounds a fight takes.
+if (on('loot')) {
+	const four = ['thief', 'cleric', 'wizard', 'paladin'];
+	const level = Number(process.env.LEVEL ?? 8);
+	const kits = [['none', '', []], ['Boomstick', 'shotgun', []], ['laser', '', ['laser']], ['Mango', '', ['mango']], ['all three', 'shotgun', ['laser', 'mango']]];
+	const fights = [['bandits'], ['gremlins'], ['camper'], ['warboys'], ['terminator'], ['predator'], ['karen', 3]];
+	const count = Math.min(n, 200);
+	console.log(`--- lost fights and rounds at level ${level}, average of the four classes`);
+	console.log(''.padEnd(14), kits.map(([k]) => k.padStart(13)).join(' '));
+	for (const [fight, quests = 4] of fights) {
+		const cells = kits.map(([, weapon, gear]) => {
+			let lost = 0, rounds = 0;
+			for (const cls of four) {
+				const hero = yardstick(cls, level);
+				if (weapon) hero.weapon = { ...hero.weapon, id: weapon };
+				hero.gear = [...gear];
+				const k = tune(hero, fight, quests);
+				for (let i = 0; i < count; i++) {
+					const b = startBattle({ hero, fight, k, seed: 700 + i * 31 });
+					while (!b.over && b.round < 80) act(b, sensible(b));
+					lost += b.over === 'lost' ? 1 : 0;
+					rounds += b.round;
+				}
+			}
+			return `${pc(lost / count / 4).trim()} ${(rounds / count / 4).toFixed(1)}r`.padStart(13);
+		});
+		console.log(fight.padEnd(14), cells.join(' '));
 	}
 }
 console.log(Math.round((performance.now() - t0) / 1000), 's');
