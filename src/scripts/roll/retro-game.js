@@ -167,6 +167,21 @@ export function retroGame(game) {
 	let last = 0;
 	let acc = 0;
 	let time = 0;
+	/** What a picture usually takes, and how far the game is behind the clock, in seconds. */
+	let usual = STEP;
+	let behind = 0;
+	/** Browsers round their clocks, and pictures come late: steps of the same size look smoother. */
+	function evenly(/** @type {number} */ dt) {
+		if (dt > 0.05) {
+			behind = 0;
+			return dt;
+		}
+		usual += (dt - usual) * 0.05;
+		behind += dt;
+		const step = Math.max(0, usual + (behind - usual) * 0.1);
+		behind -= step;
+		return step;
+	}
 	const score = () => Math.round(s.score);
 	const clock = playClock();
 
@@ -253,7 +268,7 @@ export function retroGame(game) {
 	function frame(/** @type {number} */ now) {
 		if (state !== 'running') return;
 		const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
-		acc += dt;
+		acc += game.smooth ? evenly(dt) : dt;
 		time += dt;
 		last = now;
 		if (deusActive() || invulnerable()) s.deus = true;
@@ -495,6 +510,28 @@ export function retroGame(game) {
 	updateText();
 	renderScores();
 	render();
+
+	// How smooth is it on this screen? Only in development: ?fps
+	if (import.meta.env.DEV && new URLSearchParams(location.search).has('fps')) {
+		const meter = document.createElement('pre');
+		meter.style.cssText = 'position:fixed;z-index:99;top:8px;left:8px;margin:0;padding:8px 10px;background:#000;color:#7f7;font:14px/1.5 monospace;pointer-events:none';
+		document.body.append(meter);
+		/** @type {number[]} */
+		let gaps = [];
+		let before = 0;
+		const look = (/** @type {number} */ now) => {
+			if (before) gaps.push(now - before);
+			before = now;
+			if (gaps.reduce((a, b) => a + b, 0) > 2000) {
+				const list = [...gaps].sort((a, b) => a - b);
+				const half = list[list.length >> 1];
+				meter.textContent = `pictures per second: ${Math.round(1000 / (list.reduce((a, b) => a + b, 0) / list.length))}\nlate pictures:       ${Math.round((100 * list.filter((g) => g > half * 1.6).length) / list.length)}%\nlongest wait:        ${Math.round(list[list.length - 1])} ms\n${state === 'running' ? 'playing' : 'not playing'}`;
+				gaps = [];
+			}
+			requestAnimationFrame(look);
+		};
+		requestAnimationFrame(look);
+	}
 
 	if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) {
 		/** @type {any} */ (window).retroDebug = {
