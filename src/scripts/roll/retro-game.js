@@ -340,8 +340,8 @@ export function retroGame(game) {
 			press(game.tap);
 			held.delete(game.tap);
 		};
-		// A finger goes a little farther than it moves: phones are narrow.
-		slideAnywhere({ running: () => state === 'running', slide: (dx) => game.slide(s, { by: dx * scale() * 1.25 }), tap });
+		// A finger only needs a good half of the way: phones are narrow.
+		slideAnywhere({ running: () => state === 'running', slide: (dx) => game.slide(s, { by: dx * scale() * 1.8 }), tap });
 		document.addEventListener('pointermove', (e) => {
 			if (e.pointerType === 'mouse' && state === 'running') game.slide(s, { to: mouse((e.clientX - canvas.getBoundingClientRect().left) * scale()) });
 		});

@@ -16,7 +16,7 @@ export const PAD_Y = 192; // the trampoline
 export const LINE_Y = 126; // the clothesline, for the cat
 const R = 4; // the hedgehog
 /** Pixels per second. Keys start slowly, for small steps, and are at full speed after 0.2 seconds; most: a mouse or a finger. */
-const PAD_SPEED = { from: 230, keys: 440, most: 1500 };
+const PAD_SPEED = { from: 230, keys: 440, most: 2400 };
 const STEEP = 0.34; // never flatter than this
 export const POINTS = { row: 10, gift: 50, biscuit: 200, cat: 100, fort: 500 };
 export const GIFTS = ['wide', 'twins', 'tea', 'honey', 'biscuit', 'iron'];

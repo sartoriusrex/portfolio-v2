@@ -142,7 +142,7 @@ const THINGS = {
 	biscuit: ['..cccccccc..', '.ccccccccccc', 'cckccckccckc', 'cccccccccccc', 'cckccckccckc', 'cccccccccccc', 'cckccckccckc', '.cccccccccc.'],
 	iron: ['....kkkkk...', '...k.....k..', '...k.....k..', '..iiiiiiiii.', '.iiiiiiiiii.', 'iiiiiiiiiii.', 'ooooooooooo.', '..o..o..o...'],
 };
-const INK = { r: '#ff5a6a', s: '#f4e0c0', d: '#8a5230', f: '#ffd8a8', k: '#1a1026', w: '#ffffff', t: '#c87a3a', p: '#7ab0ff', b: '#c08040', y: '#ffc030', h: '#e08a10', c: '#e8b060', i: '#c8d0e4', o: '#ff4a1c' };
+const INK = { r: '#5ae070', s: '#f4e0c0', d: '#8a5230', f: '#ffd8a8', k: '#1a1026', w: '#ffffff', t: '#c87a3a', p: '#7ab0ff', b: '#c08040', y: '#ffc030', h: '#e08a10', c: '#e8b060', i: '#c8d0e4', o: '#ff4a1c' };
 export const drawThing = (g, what, x, y) => copy(g, what, 20, 20, x - 10, y - 10, (c) => thing(c, what, 10, 10));
 function thing(g, what, x, y) {
 	const rows = THINGS[what];
