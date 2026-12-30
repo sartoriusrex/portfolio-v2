@@ -1,7 +1,7 @@
 // Checks Hot Water: bathrooms, pipes, the water, how far a bot gets on every level, and what helps.
 // Run: node scripts/walrus-test.mjs
 import assert from 'node:assert/strict';
-import { beside, check, COLS, connected, CROSS, exit, fits, free, front, heat, inRoom, lay, LEVEL, newRun, noPipes, open, press, reach, ROWS, update, way } from '../src/scripts/roll/impatient-walrus-rules.js';
+import { beside, check, COLS, connected, CROSS, exit, fits, free, front, heat, inRoom, isHot, lay, LEVEL, newRun, noPipes, open, press, reach, ROWS, update, way } from '../src/scripts/roll/impatient-walrus-rules.js';
 import { NO_HELP } from '../src/scripts/roll/retro-rules.js';
 
 const seeded = (a) => () => {
@@ -98,6 +98,23 @@ const line = (s, n) => {
 	// Shut off by crates.
 	for (const i of [COLS + 6, COLS + 8, 7, 2 * COLS + 7]) s.tiles[i].is = 'box';
 	assert.ok(way(s, front(s).i, front(s).used) === null && !fits(s, front(s), 10));
+}
+{
+	// A detour makes the water hot, and the bathroom worth twice as much.
+	const s = quiet({}, 'medium', 2);
+	const { hot } = inRoom('medium', 1);
+	assert.equal(hot, 10);
+	// Down, along, up again and into the tub from below: 11 pipes.
+	put(s, 1, 1, 12);
+	for (const y of [2, 3, 4, 5]) put(s, 1, y, 5);
+	put(s, 1, 6, 3);
+	put(s, 2, 6, 9);
+	for (const y of [2, 3, 4, 5]) put(s, 2, y, 5);
+	assert.ok(connected(s) && !isHot(s));
+	Object.assign(s, { hurry: true, dry: 0 });
+	run(s, 2.6);
+	assert.ok(s.phase === 'done' && heat(s) === 11 && isHot(s), `${s.phase} ${heat(s)}`);
+	assert.equal(s.score, 11 * 75 + 2000);
 }
 {
 	// Why a pipe doesn't fit.

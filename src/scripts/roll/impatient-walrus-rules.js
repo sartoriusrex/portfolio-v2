@@ -15,7 +15,8 @@ const across = (/** @type {number} */ d) => (d + 2) % 4;
 export const CROSS = 15;
 /** Up-down, left-right, four bends, a crossing. */
 export const PIPES = [5, 10, 3, 6, 12, 9, CROSS];
-export const POINTS = { pipe: 50, twice: 200, room: 1000, swap: 25 };
+export const POINTS = { pipe: 50, twice: 200, room: 1000, hot: 1000, swap: 25 };
+const DETOUR = 6; // pipes more than tiles to the tub, and the water is hot
 export const SHOWN = 5; // pipes in the queue
 const SWAP = 0.7; // seconds without a wrench after taking a pipe out
 const HURRY = 0.16; // seconds per pipe once the line is connected
@@ -40,7 +41,7 @@ export const WIN_ROOM = 3; // finishing this bathroom on hard wins
 export function inRoom(level, n) {
 	const { sec, quick, wait, less, far, boxes } = LEVEL[level];
 	const k = n - 1;
-	return { sec: sec * quick ** k, wait: Math.max(3, wait * less ** k), far: Math.min(11, far + k), boxes: Math.min(14, boxes + Math.floor(k / 2)) };
+	return { sec: sec * quick ** k, wait: Math.max(3, wait * less ** k), far: Math.min(11, far + k), hot: Math.min(11, far + k) + DETOUR, boxes: Math.min(14, boxes + Math.floor(k / 2)) };
 }
 
 /** The tile next to i, or -1 outside. */
@@ -239,10 +240,11 @@ function burp(s) {
 
 function done(s) {
 	s.cleared += 1;
-	addPoints(s, POINTS.room);
+	const n = POINTS.room + (isHot(s) ? POINTS.hot : 0);
+	addPoints(s, n);
 	s.phase = 'done';
 	s.wait = 2.2;
-	s.tell('room', POINTS.room);
+	s.tell('room', n);
 }
 /** Water where it shouldn't be. */
 function flood(s) {
@@ -373,3 +375,7 @@ export function check(s, end = front(s), kind = s.queue[0].kind) {
 export const fits = (s, end = front(s), kind = s.queue[0].kind) => check(s, end, kind) === 'yes';
 /** The line goes all the way to the tub. */
 export const connected = (s, end = front(s)) => end.i >= 0 && s.tiles[end.i].is === 'tub';
+/** How many pipes the water will have been through at the end of the line. */
+export const long = (s, end = front(s)) => heat(s) + end.long + (s.phase === 'play' && s.k < 1 && s.flow.length > 1 ? 1 : 0);
+/** Enough pipes behind it: the water is hot, and worth more in the tub. */
+export const isHot = (s) => heat(s) >= inRoom(s.level, s.n).hot;

@@ -161,3 +161,5 @@ export function drawBridge(g, x, y, gold = false) {
 	box(g, 'rgb(8 14 20 / 0.75)', x + M - 10, y + M - 7, 20, 14);
 	drawPipe(g, x, y, 5, gold);
 }
+/** A small flame, 8 x 7. */
+export const drawFlame = (g, x, y, lit) => pixels(g, ['...y....', '..yy.y..', '.yoyyy..', '.yoooyy.', 'yorrooy.', 'yorrroy.', '.orrro..'], lit ? { y: '#ffe25a', o: '#ff9a2a', r: '#ff4a2a' } : { y: '#5a6c7a', o: '#44545f', r: '#33414b' }, x, y);

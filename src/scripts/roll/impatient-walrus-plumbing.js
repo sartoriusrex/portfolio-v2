@@ -2,8 +2,8 @@ import { drawPaddle } from './golden-paddle.js';
 import { drawSlowBadge } from './slow-mark.js';
 import { retroGame, tone, tune } from './retro-game.js';
 import { drawNumber } from './moonlit-larder-art.js';
-import { check, COLS, connected, CROSS, exit, front, free, goOn, heat, lay, newRun, noPipes, press, ROWS, SHOWN, update, way, WIN_ROOM } from './impatient-walrus-rules.js';
-import { C, drawBoiler, drawCrate, drawArrow, drawBridge, drawDrop, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
+import { check, COLS, connected, CROSS, exit, front, free, goOn, heat, inRoom, isHot, lay, long, newRun, noPipes, press, ROWS, SHOWN, update, way, WIN_ROOM } from './impatient-walrus-rules.js';
+import { C, drawBoiler, drawCrate, drawArrow, drawBridge, drawDrop, drawFlame, drawFloor, drawPipe, drawPuddle, drawTub, drawWater, drawWrench, waterColor } from './impatient-walrus-art.js';
 
 /*
 	Hot Water: a walrus sits in a cold bathtub, and somebody has to lay the pipes. The water has
@@ -69,7 +69,7 @@ function tell(event, x, s) {
 	}
 	if (event === 'room') {
 		s.pops.push({ n: Math.round(x * s.help.points()), left: 2 });
-		return 'Hot water, right into the tub. The walrus sings. 1,000 extra points.';
+		return isHot(s) ? 'Hot water, right into the tub. The walrus sings. 2,000 points.' : 'Warm water in the tub. The walrus will take it. 1,000 points. A longer line makes it hot, and that’s worth twice as much.';
 	}
 	if (event === 'next' || event === 'again') return `Bathroom ${s.n}: water in ${Math.ceil(s.dry)} seconds. ${coming(s)}`;
 	if (event === 'life') return 'An extra life!';
@@ -87,7 +87,7 @@ const ADVICE = {
 };
 /** What to do now, in a few words. */
 function advice(s, end, why) {
-	if (s.phase === 'done') return 'Hot water! The walrus is happy.';
+	if (s.phase === 'done') return isHot(s) ? 'HOT water! Twice the points!' : 'Warm water. The walrus will take it.';
 	if (s.phase === 'hit') return 'It leaked before it got to the tub.';
 	if (connected(s, end)) return 'Connected! Here comes the water.';
 	if (s.k >= 1) return 'The water is waiting for a pipe!';
@@ -99,7 +99,8 @@ function advice(s, end, why) {
 function draw(g, s, { running, time, still, slow }) {
 	const shown = (s.level === 'impossible' ? 3 : SHOWN) + (s.help.is('Sharp Eyes') ? 2 : 0);
 	const blink = still || time % 0.6 < 0.3;
-	const hue = (/** @type {number} */ n) => waterColor(n / 14);
+	const { hot } = inRoom(s.level, s.n);
+	const hue = (/** @type {number} */ n) => waterColor(n / hot);
 	const now = heat(s);
 	const end = front(s);
 	const why = check(s, end);
@@ -132,7 +133,7 @@ function draw(g, s, { running, time, still, slow }) {
 	const [tx, ty] = xy(tub);
 	const cold = s.phase === 'hit';
 	drawTub(g, tx, ty, { mood: s.phase === 'done' ? 'happy' : cold ? 'cold' : 'waits', up: !still && (s.phase === 'done' ? time % 0.4 < 0.2 : now > 0 && time % 1.6 < 0.2) ? 1 : 0, gold: s.help.deus() });
-	if (s.phase === 'done') {
+	if (s.phase === 'done' && isHot(s)) {
 		// Steam.
 		for (let i = 0; i < 6; i++) {
 			const k = ((still ? 0 : time * 0.6) + i / 6) % 1;
@@ -205,6 +206,12 @@ function draw(g, s, { running, time, still, slow }) {
 	g.fillStyle = s.phase !== 'done' && !good && !connected(s, end) ? '#ffb0a0' : '#c8f0b0';
 	if (running) g.fillText(advice(s, end, why), W / 2, FLOOR + 7);
 
+	// The bar: how long the line is, and how long it has to be for hot water.
+	const pipes = Math.min(hot, long(s, end));
+	g.textAlign = 'right';
+	g.fillStyle = pipes >= hot ? '#ffb04a' : '#8aa0b0';
+	g.fillText(pipes >= hot ? 'HOT! x2' : `${pipes}/${hot}`, 200, 13);
+	drawFlame(g, 203, 8, pipes >= hot);
 	// The bar: when the water comes.
 	if (running && s.phase === 'play' && s.dry <= 0 && s.plug <= 0 && s.magic <= 0 && !connected(s, end)) {
 		drawDrop(g, 6, 9, '#ff8a7a');
