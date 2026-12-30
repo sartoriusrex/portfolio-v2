@@ -106,6 +106,7 @@ export const SODA_FIGHT = {
 	'Second Wind': 'the first time you drop below a quarter of your health, you get a quarter back',
 	'Sharp Eyes': 'nobody can surprise you, and your blows in the first round land more easily',
 	'Sour Face': 'enemies hit 10% less often',
+	'Fun Size': '+1 to hit',
 	'Olde Cola': '-2 to hit, you go last, 15% less damage from you, and your stomach hurts for three rounds',
 };
 /** The brick phone from Ye Olde Shoppe: thrown once a fight, and it always comes back. */

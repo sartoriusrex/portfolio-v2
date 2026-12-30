@@ -243,6 +243,15 @@ You wake up in ${placeById[g.at]?.name ?? 'a bed'}. Somebody carried you here, w
 ${mate(g).name} is sitting next to the bed. “Don’t do that again,” says ${mate(g).name}. You’ve lost a whole day.`,
 	options: [{ t: 'Get up', to: 'town' }],
 });
+scene('flown', {
+	title: 'The red helicopter',
+	text: (g) => `There’s a noise like somebody beating a very large carpet, and then there’s a red helicopter, right over your head. Helicopters haven’t been invented here. ${g.flownFrom === 'dragon' ? 'Even the dragon stops, and looks up.' : 'Everybody stops fighting, and looks up.'}
+
+A man in a red jacket comes down on a rope. “Zurich Insurance Policy?” he shouts. You nod, because it’s the only part of you that still works. He clips you to the rope, and then he clips on ${several(g) ? 'the others' : mate(g).name}, and he asks all of you to fasten your seat belts. There are no seats.
+
+Twenty minutes later he sets you down in ${placeById[g.at]?.name ?? 'a field'}, exactly on time. You’ve still got all of your gold. He’d like a signature, though.`,
+	options: [{ t: 'Sign, and wave', to: 'town' }],
+});
 scene('died.dragon', {
 	title: 'She won',
 	text: (g) => `${['She doesn’t gloat. She watches you fall for a while, the way you’d watch the rain, and then she goes back inside.', '“You were better than the last one,” says the dragon, to nobody in particular. She sounds almost sorry about it.', '“Again?” says the dragon. It’s the last word you hear, and she means it as advice.'][Math.min(2, g.deaths % 3)]}

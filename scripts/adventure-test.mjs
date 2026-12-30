@@ -30,7 +30,7 @@ for (const cls of Object.keys(CLASSES)) {
 		hero.mp = 999;
 		for (const i of Object.keys(ITEMS)) hero.items[i] = 2;
 		// With a soda, the Goat and the phone, too.
-		hero.soda = { name: 'Moxie', buff: Object.keys(SODA_FIGHT)[fights % 13] };
+		hero.soda = { name: 'Moxie', buff: Object.keys(SODA_FIGHT)[fights % 14] };
 		const b = startBattle({ hero, fight, k: 1, seed: fights, edge: { goat: true, phone: true } });
 		const pick = { seed: fights };
 		for (let t = 0; t < 60 && !b.over; t++) {
@@ -75,7 +75,8 @@ for (const cls of Object.keys(CLASSES)) {
 {
 	const drunk = (buff, o = {}, more = {}) => start({ soda: { name: 'Moxie', buff }, ...more }, { fight: 'bandits', ...o });
 	const plain = start({}, { fight: 'bandits' }).us[0];
-	assert.equal(Object.keys(SODA_FIGHT).length, 13);
+	assert.equal(Object.keys(SODA_FIGHT).length, 14);
+	assert.equal(drunk('Fun Size').us[0].hit, plain.hit + 1);
 	assert.equal(drunk('Pep').us[0].hit, plain.hit + 2);
 	assert.equal(drunk('Olde Cola').us[0].hit, plain.hit - 2);
 	assert.equal(drunk('Toughness').us[0].takes, plain.takes * 0.85);
@@ -540,5 +541,36 @@ assert.deepEqual([...known].sort(), Object.keys(ECHOES).sort());
 	const b = startBattle({ hero, fight: 'goblins', seed: 3, edge: { first: true } });
 	delete b.us[0].spread;
 	assert.ok(act(b, { id: 'attack', target: b.them[0].id }).some((x) => / against /.test(x.t)));
+}
+// The Zurich Insurance Policy (issue #123): out of a lost boss fight, with everybody's gold; not out of an ordinary one.
+{
+	const { before, claims, letter, POLICIES } = await import('../src/lib/insurance.js');
+	const lose = (fight, heli) => {
+		const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+		Object.assign(g, { ...(heli && { heli: true }), at: 'crom', trip: null });
+		g.hero.gold = 1000;
+		g.battle = Object.assign(startBattle({ hero: g.hero, fight, seed: 1, k: 1 }), { over: 'lost' });
+		g.after = { fight, won: 'town' };
+		assert.equal(/helicopter/.test(view(g).options[0].t), heli && G.isBoss(fight), fight);
+		const was = before(g);
+		choose(g, 0);
+		return { g, claimed: claims(g, was) };
+	};
+	for (const fight of ['xenomorph', 'karen', 'terminator', 'trump', 'predator', 'dragon']) {
+		const { g } = lose(fight, true);
+		assert.deepEqual([g.scene, g.hero.gold, g.deaths, g.falls?.length ?? 0, g.heli], ['flown', 1000, 0, 0, undefined], fight);
+		assert.ok(g.hero.hp >= figures(g.hero).maxHp / 2 && !/undefined/.test(view(g).text));
+		choose(g, 0);
+		assert.equal(g.scene, 'town');
+	}
+	assert.equal(lose('bandits', true).g.deaths, 1);
+	assert.equal(lose('dragon', false).g.deaths, 1);
+	assert.deepEqual(lose('worm', false).claimed, ['worm']);
+	for (const p of POLICIES) assert.doesNotMatch(letter(p.id, { covered: 9, deductible: 6, paid: 3 }, 1), /undefined/);
+	const g = newGame({ name: 'A', cls: 'thief', rolls: [3, 3, 3, 3, 3, 3], seed: 5 });
+	g.falls = [{ by: 'dragon' }];
+	const was = before(g);
+	g.falls.push({ by: 'dragon' });
+	assert.deepEqual(claims(g, was), ['dragon']);
 }
 console.log(`ok: ${fights} fights with every action, and the special rules`);

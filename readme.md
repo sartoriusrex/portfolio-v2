@@ -293,7 +293,7 @@ wrapped in try/catch, and the site must work with storage blocked.
 | `secrets.inventory` | `[ids]` of things carried (`needle`, `d20`, `ball1`–`ball7`, `paddle`, `riches`) | `lib/inventory.js` |
 | `secrets.wish` | `{kind: 'safe'\|'paddle'\|'riches', paid?}` what the dragon granted | `lib/balls.js` |
 | `secrets.purse` | `{gold, ever, riches?, coins?}` gold for Ye Olde Shoppe (not the adventure's) | `lib/purse.js` |
-| `secrets.shop` | `{cans, day, tokens, told, walkOff?}` what was bought there | `lib/shop.js` |
+| `secrets.shop` | `{cans, day, tokens, told, walkOff?, fresh?, glasses?, lit?, policies?}` what was bought there | `lib/shop.js` |
 | `secrets.soda` | `{name, buff, left}` the open can; `left` only runs during a game | `lib/soda.js` |
 | `secrets.goatPal` | `{rage, kept, given, favorite, friend?}` | `lib/goat-pal.js` |
 | `secrets.kombat` | which finishing move plays next | `secrets/kombat.js` |
@@ -689,7 +689,14 @@ roll screen and below the inventory, show themselves with the first gold. The in
 (`components/Inventory.astro`, `scripts/inventory.js`) is on `/inventory.html` (with the blue d20 of the Roll pages in the corner, as in the shop: `components/CornerDie.astro`) and on the Critical Hit page. The page's script is
 `scripts/shop/shop.js`, the drawing `bear.js`, the little pictures `goods-art.js` (our own: a soda's colors,
 never its logo). On the big US holidays (`lib/holidays.js`) everything is 15% off; `?holiday=2027-07-04`
-tests it. The sodas work in all games: each game asks
+tests it. From two days before a US or Swiss holiday until it is over, a shelf of its own has `SPECIALS` (`lib/shop.js`),
+priced in dollars or francs at the rate of the day (`rates()`, plus a fee; never 15% off). A new holiday needs
+an entry in `holidays()` and something in `SPECIALS`; `node scripts/shop-test.mjs` checks both. Food (`SNACKS`) lives in the bag
+with the cans. The sparkler is `secrets/sparkler.js`. Insurance (`lib/insurance.js`) is against things that happen in the
+adventure, and pays less than it cost. The Zurich Insurance Policy sends a red helicopter (`secrets/helicopter.js`),
+once: `helpFor().takeExtraLife()` calls it after the mushroom, `helpFor().bailOut()` in the games without lives, and
+`flownOut()` in the adventure's `game.js` after a lost boss fight. Not on impossible.
+ The sodas work in all games: each game asks
 `soda.is('Pep')`, `soda.speed()` and so on (`helpFor()` in `roll/levels.js`), and `SODA_EFFECTS` in `lib/soda.js`
 says what each one does; change both together. The Goat drinks them, too (`roll/goat-cans.js`).
 The Walk-person (`secrets/walk-person.js`) plays only melodies that belong to nobody anymore

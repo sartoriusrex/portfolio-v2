@@ -3,7 +3,7 @@
 import { CANS_FOR_FRIENDSHIP, favoriteSoda, goatDrinks } from '../../lib/goat-pal.js';
 import { cans, sodaById, takeCan } from '../../lib/shop.js';
 import { audio, motionOff, noise, tone } from '../secrets/fx.js';
-import { canSvg } from '../shop/goods-art.js';
+import { bagSvg } from '../shop/goods-art.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -45,6 +45,11 @@ function slurp() {
 	[0.05, 0.27].forEach((at) => tone({ freq: 150, to: 330, type: 'sine', at: len + at, dur: 0.13, vol: 0.5 }));
 	return len;
 }
+/** Shells, wrapper and all. @returns {number} seconds */
+function chew() {
+	[0, 0.4, 0.8, 1.2].forEach((at) => noise({ at, dur: 0.16, vol: 0.8, type: 'bandpass', freq: 1500, to: 450, q: 1.2 }));
+	return 1.7;
+}
 /** Olde Cola comes right back out. */
 function spit() {
 	noise({ dur: 0.45, vol: 0.9, type: 'bandpass', freq: 900, to: 3200, q: 0.8 });
@@ -70,7 +75,7 @@ export function goatCans(layer, goat) {
 	if (!Object.keys(cans()).length) return null;
 	const box = document.createElement('div');
 	box.className = 'goat-cans';
-	const line = Object.assign(document.createElement('p'), { textContent: 'Or give him a can:' });
+	const line = Object.assign(document.createElement('p'), { textContent: Object.keys(cans()).some((id) => sodaById[id].snack) ? 'Or give him something:' : 'Or give him a can:' });
 	line.setAttribute('role', 'status');
 	const row = document.createElement('div');
 	row.className = 'goat-cans__row';
@@ -82,9 +87,9 @@ export function goatCans(layer, goat) {
 			...Object.entries(cans()).map(([id, n]) => {
 				const b = document.createElement('button');
 				b.type = 'button';
-				b.innerHTML = canSvg(sodaById[id].colors);
+				b.innerHTML = bagSvg(sodaById[id]);
 				b.append(`${sodaById[id].name} ×${n}`);
-				b.setAttribute('aria-label', `Give him a ${sodaById[id].name}. You have ${n}`);
+				b.setAttribute('aria-label', `Give him: ${sodaById[id].name}. You have ${n}`);
 				b.addEventListener('click', () => give(id));
 				return b;
 			}),
@@ -100,12 +105,13 @@ export function goatCans(layer, goat) {
 		const cola = id === 'olde-cola';
 		// It counts right away, even if somebody leaves in the middle of the slurp.
 		const now = cola ? null : goatDrinks(id);
-		const seconds = cola ? 0.7 : slurp();
+		const food = sodaById[id].verb === 'Eat';
+		const seconds = cola ? 0.7 : food ? chew() : slurp();
 		if (cola) setTimeout(spit, 350);
-		line.textContent = cola ? 'He takes a sip...' : 'SLUUUUUURP';
+		line.textContent = cola ? 'He takes a sip...' : food ? 'CRUNCH. CRUNCH. CRUNCH.' : 'SLUUUUUURP';
 		const can = document.createElement('div');
 		can.className = 'goat-sip';
-		can.innerHTML = canSvg(sodaById[id].colors);
+		can.innerHTML = bagSvg(sodaById[id]);
 		layer.querySelector('.goat-head').append(can);
 		if (!motionOff()) {
 			can.animate([{ transform: 'translate(-50%, 9em)', opacity: 0 }, { transform: 'translate(-50%, 0) rotate(0)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%, -0.6em) rotate(155deg)', offset: 0.45 }, { transform: 'translate(-50%, -0.6em) rotate(165deg)', opacity: 1 }], { duration: seconds * 1000 });
@@ -128,10 +134,10 @@ export function goatCans(layer, goat) {
 					}
 					const left = CANS_FOR_FRIENDSHIP - now.kept;
 					const mood = now.rage ? pick(CALMER) : now.kept ? `${pick(KEEPS)} ${left} more and you’re friends.` : 'The flames go out. He’s calm. And still thirsty.';
-					line.textContent = now.favorite ? `His eyes go wide. That’s it. THAT’S HIS SODA. ${now.rage ? 'It counts double.' : mood}` : mood + hint();
+					line.textContent = now.treat ? `Peanuts AND tangerines. He eats the bag, too. ${now.rage ? 'It counts double.' : mood}` : now.favorite ? `His eyes go wide. That’s it. THAT’S HIS SODA. ${now.rage ? 'It counts double.' : mood}` : mood + hint();
 				}
 				fill(true);
-				if (!row.childElementCount) line.textContent += ' That was your last can.';
+				if (!row.childElementCount) line.textContent += ' That was the last thing in your bag.';
 			},
 			seconds * 1000 + (cola ? 550 : 450),
 		);

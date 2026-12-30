@@ -176,7 +176,7 @@ export async function adventure(ctx) {
 				chosen = 0;
 			};
 			let opts;
-			if (b.over === 'lost' && hasExtraLife()) opts = [{ t: 'Use your extra life', note: 'the green mushroom', go: () => { if (takeExtraLife()) revive(g); writeSaves(saves, slot); } }, { t: 'Keep it. Everything goes dark', go: () => pick(0) }];
+			if (b.over === 'lost' && hasExtraLife()) opts = [{ t: 'Use your extra life', note: 'the green mushroom', go: () => { if (takeExtraLife()) revive(g); writeSaves(saves, slot); } }, { t: `Keep it. ${v.options[0].t}`, go: () => pick(0) }];
 			else if (ask) {
 				const { i, more } = ask;
 				const o = v.options[i];

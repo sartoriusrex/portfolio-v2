@@ -52,6 +52,12 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 
 				<p class="sale" id="sale" hidden></p>
 
+				<section id="holidays" hidden>
+					<h2 id="holiday-name"></h2>
+					<p class="fine" id="rate"></p>
+					<ul class="goods" id="specials"></ul>
+				</section>
+
 				<h2>Today’s four-packs</h2>
 				<p class="fine">Real sodas from all over the world. New ones every day.</p>
 				<ul class="goods" id="sodas"></ul>
@@ -211,6 +217,9 @@ const fontFace = `@font-face{font-family:'VT323';font-style:normal;font-weight:4
 			}
 			.goods .buff {
 				color: #8fe3c0;
+			}
+			.goods .rate {
+				color: #d9b48a;
 			}
 			.goods button {
 				grid-column: 1 / -1;

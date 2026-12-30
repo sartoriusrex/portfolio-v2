@@ -39,15 +39,16 @@ export function goatAppears(count) {
 	return p.friend ? p : write({ ...p, rage: Math.min(p.rage + 1, MAX_RAGE) });
 }
 
-/** He drinks a can. @param {string} id @returns {{ rage: number, kept: number, favorite: boolean, friend: boolean }} */
+/** He drinks a can. @param {string} id @returns {{ rage: number, kept: number, favorite: boolean, treat: boolean, friend: boolean }} */
 export function goatDrinks(id) {
 	const p = read() ?? goatAppears(1);
 	const favorite = p.favorite === id;
+	const treat = id === 'peanuts';
 	let { rage, kept } = p;
-	// His favorite counts double.
-	for (let i = 0; i < (favorite ? 2 : 1); i++) rage ? rage-- : kept++;
+	// His favorite counts double, and so does St. Nicholas's bag of peanuts.
+	for (let i = 0; i < (favorite || treat ? 2 : 1); i++) rage ? rage-- : kept++;
 	const friend = kept >= CANS_FOR_FRIENDSHIP;
 	write({ ...p, rage, kept: Math.min(kept, CANS_FOR_FRIENDSHIP), given: p.given + 1, ...(friend && { friend: true }) });
-	return { rage, kept, favorite, friend };
+	return { rage, kept, favorite, treat, friend };
 }
 export const favoriteSoda = () => SODAS.find((s) => s.id === read()?.favorite);

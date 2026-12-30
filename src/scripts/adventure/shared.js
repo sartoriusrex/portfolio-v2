@@ -2,7 +2,7 @@
 // and terminal mode (text.js).
 import { choose, front, names, note, party, several, view } from '../../lib/adventure/game.js';
 import { CLASSES, GEAR, ITEMS, SODA_FIGHT } from '../../lib/adventure/rules.js';
-import { figures } from '../../lib/adventure/combat.js';
+import { aSoda, figures } from '../../lib/adventure/combat.js';
 import { placeById } from '../../lib/adventure/world.js';
 import { allStones, epitaph } from '../../lib/adventure/graves.js';
 import { hearing, hello, play } from './sounds.js';
@@ -15,7 +15,8 @@ import { rolls } from '../../lib/rolls.js';
 import { hasPaddle, takeRiches } from '../../lib/balls.js';
 import { carries } from '../../lib/inventory.js';
 import { goatFriend } from '../../lib/goat-pal.js';
-import { cans, sodaById, takeCan } from '../../lib/shop.js';
+import { cans, claim, hasZurich, policies, sodaById, takeCan, useZurich } from '../../lib/shop.js';
+import { before, claims, letter } from '../../lib/insurance.js';
 import { dayShield } from '../../lib/shield.js';
 import { pauseBulletTime, resumeBulletTime } from '../../lib/bullet-time.js';
 import { pauseDeus, resumeDeus, startDeusForever } from '../../lib/deus.js';
@@ -53,6 +54,7 @@ export function tellGame(g, saves) {
 	}
 	// Ye Olde Shoppe: the brick phone, the rocks, and the Goat, once he is a friend.
 	for (const [k, v] of Object.entries({ phone: carries('brick'), rocks: carries('rocks') })) v ? (g[k] = true) : delete g[k];
+	insure(g);
 	if (!goatFriend()) delete g.pal;
 	else if (!g.pal) {
 		g.pal = true;
@@ -114,6 +116,16 @@ export function flewAway(saves, slot) {
 	return `/${list[Math.floor(Math.random() * list.length)].slug}.html`;
 }
 
+/** The Zurich Insurance Policy: a red helicopter gets everybody out of a lost boss fight (flownOut() in game.js). */
+const insure = (g) => void (hasZurich() ? (g.heli = true) : delete g.heli);
+/** Insurance from Ye Olde Shoppe: it pays into the purse for the store, after some paperwork. */
+function insured(g, old) {
+	for (const id of claims(g, old).filter((x) => policies()[x])) {
+		const c = claim(id);
+		if (c) note(g, letter(id, c, g.steps), 'good');
+	}
+}
+
 /** Picks a choice and saves. A win unlocks things. @returns {boolean} saved? */
 export function pickAndSave(saves, slot, i, more) {
 	const g = saves.slots[slot];
@@ -121,7 +133,13 @@ export function pickAndSave(saves, slot, i, more) {
 	// The dragon's other wish: a day in which nothing can finish you.
 	if (dayShield()) g.safe = true;
 	else delete g.safe;
+	insure(g);
+	const old = before(g);
 	choose(g, i, more);
+	// The helicopter came: that was the policy.
+	if (g.scene === 'flown' && old.scene !== 'flown') useZurich();
+	insured(g, old);
+	insure(g);
 	if (saves.sound) play(g, was);
 	saves.graves = allStones(saves.graves, g.falls ?? []);
 	if (view(g).ending && !g.counted) {
@@ -158,19 +176,24 @@ export function useNow(g, item) {
  */
 export const sodas = (g, then) =>
 	Object.entries(cans()).map(([id, n]) => {
-		const { name, buff } = id === 'olde-cola' ? { name: sodaById[id].name, buff: 'Olde Cola' } : sodaById[id];
+		const { name, buff, verb = 'Drink', meal = 0 } = id === 'olde-cola' ? { name: sodaById[id].name, buff: 'Olde Cola' } : sodaById[id];
+		const full = () => Boolean(meal) && g.hero.hp >= figures(g.hero).maxHp;
 		return {
-			t: `Drink: ${name} (${n})`,
-			note: `${buff === name ? '' : `${buff}. `}Next fight: ${SODA_FIGHT[buff]}`,
-			off: g.battle ? 'not in the middle of a fight' : '',
+			t: `${verb}: ${name} (${n})`,
+			note: meal ? `${meal === 1 ? 'all' : 'half'} of your health back` : `${buff === name ? '' : `${buff}. `}Next fight: ${SODA_FIGHT[buff]}`,
+			off: g.battle ? 'not in the middle of a fight' : full() ? 'you’re not hungry: your health is full' : '',
 			go: () => {
-				if (!g.battle && takeCan(id)) g.hero.soda = { name, buff };
+				if (!g.battle && !full() && takeCan(id)) {
+					const { maxHp } = figures(g.hero);
+					if (meal) g.hero.hp = Math.min(maxHp, g.hero.hp + Math.ceil(maxHp * meal));
+					else g.hero.soda = { name, buff };
+				}
 				then();
 			},
 		};
 	});
 /** What the hero in front drank, or ''. */
-export const sodaLine = (g) => (g.hero.soda ? `${several(g) ? `${g.hero.name} has` : 'You’ve'} had ${/^[AEIOU]/.test(g.hero.soda.name) ? 'an' : 'a'} ${g.hero.soda.name}. Next fight: ${SODA_FIGHT[g.hero.soda.buff]}. Another can would replace it.` : '');
+export const sodaLine = (g) => (g.hero.soda ? `${several(g) ? `${g.hero.name} has` : 'You’ve'} had ${aSoda(g.hero.soda.name)}. Next fight: ${SODA_FIGHT[g.hero.soda.buff]}. Anything else from the store would replace it.` : '');
 
 /** An item in the bag of hero h, for the list. */
 export const bagLabel = (h, i, n) => (ITEMS[i].wield ? `${ITEMS[i].name}: ${h.paddle ? 'put it away' : 'wield it'}` : `${ITEMS[i].name} (${n})`);

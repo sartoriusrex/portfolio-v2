@@ -485,7 +485,7 @@ export function view(g) {
 		const you = now(b);
 		return {
 			title: 'A fight', turn: several(g) && !b.over ? you.name : '', place: g.at, news: g.news, text: '', status: { ...status, name: you.name, cls: CLASSES[you.cls].name, hp: you.hp, maxHp: you.maxHp, mp: you.mp, maxMp: you.maxMp }, fighters: { us: b.us, them: b.them }, round: b.round,
-			options: b.over ? [{ t: b.over === 'lost' ? 'Everything goes dark' : 'Go on' }] : actions(b).map((a) => ({ t: a.label, note: a.note, off: a.off, id: a.id, aim: a.aim && b.them.filter((x) => x.hp > 0).length > 1, kinds: a.kinds })),
+			options: b.over ? [{ t: b.over !== 'lost' ? 'Go on' : g.heli && isBoss(g.after.fight) ? 'Everything goes dark. Wait, is that a helicopter?' : 'Everything goes dark' }] : actions(b).map((a) => ({ t: a.label, note: a.note, off: a.off, id: a.id, aim: a.aim && b.them.filter((x) => x.hp > 0).length > 1, kinds: a.kinds })),
 		};
 	}
 	return {
@@ -584,7 +584,7 @@ function fightOn(g, n, more) {
 	for (const h of drinkers) delete h.soda;
 	const { won, ran, fight } = g.after;
 	g.after = null;
-	if (b.over === 'lost') return void died(g, fight);
+	if (b.over === 'lost') return void (g.heli && isBoss(fight) ? flownOut(g, fight) : died(g, fight));
 	pass(g, 1);
 	if (b.over === 'ran') return void go(g, ran);
 	if (b.tamed) g.flags.tamed = true;
@@ -610,6 +610,19 @@ export function revive(g) {
 	b.turn = b.order.indexOf('you');
 	g.news = [];
 	note(g, several(g) ? 'A green mushroom rolls out of somebody’s pocket. 1UP. Everybody takes a bite, and everybody stands up again.' : 'A green mushroom rolls out of your pocket. 1UP. You stand up again.', 'big');
+}
+/** The bosses: whoever has a bounty, and the dragon. */
+export const isBoss = (fight) => fight === 'dragon' || Boolean(FIGHTS[fight]?.bounty);
+/** The Zurich Insurance Policy from Ye Olde Shoppe (g.heli, issue #123): nobody dies, and nothing is lost but the fight. */
+function flownOut(g, fight) {
+	delete g.heli;
+	rest(g, 0.5);
+	g.trip = null;
+	g.flags.rematch = { ...g.flags.rematch, [fight]: g.day + 5 };
+	g.flownFrom = fight;
+	g.at = g.inn;
+	pass(g, 3);
+	go(g, 'flown');
 }
 /** You wake somewhere safe, poorer. The dragon costs more: she burns another place, and what you used is gone. */
 function died(g, fight) {

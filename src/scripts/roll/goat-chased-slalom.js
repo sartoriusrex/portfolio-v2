@@ -873,13 +873,6 @@ function spawnGap() {
 	return Math.max(13, 34 - m / 90) * rand(0.6, 1.4) * LEVEL[level].gap;
 }
 
-/** The Goat would have you, but there is a spare life. */
-function savedByMushroom() {
-	if (!takeExtraLife()) return false;
-	toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
-	return true;
-}
-
 function crash(why) {
 	if (s.down > 0 || s.safe > 0) return;
 	if (invulnerable()) {
@@ -905,10 +898,7 @@ function crash(why) {
 	}
 	s.crashes++;
 	if (s.crashes >= crashesAllowed() && soda.once('Good Health', 'That crash is forgiven.')) s.crashes = crashesAllowed() - 1;
-	if (s.crashes >= crashesAllowed() && takeExtraLife()) {
-		s.crashes = crashesAllowed() - 1;
-		toast('Extra life! The mushroom saves you.', 2600, '#39ff14');
-	}
+	if (s.crashes >= crashesAllowed() && takeExtraLife()) s.crashes = crashesAllowed() - 1;
 	s.down = DOWN_TIME;
 	s.speed = 0;
 	s.air = 0;
@@ -1102,7 +1092,7 @@ function update(dt) {
 			bleat(0.45);
 			s.popups.push({ str: 'SWAT', x: s.x, y: s.y - 30, until: s.t + 1.4, color: PADDLE_GOLD });
 			announce('You swatted the Goat away with the Golden Paddle. It will not work twice.');
-		} else if (gap <= 4 && Math.abs(g.x - s.x) < 12 && (invulnerable() || soda.once('Big Burp', 'Even the Goat steps back.') || savedByMushroom())) {
+		} else if (gap <= 4 && Math.abs(g.x - s.x) < 12 && (invulnerable() || soda.once('Big Burp', 'Even the Goat steps back.') || takeExtraLife())) {
 			// Protected: he bounces off you, stunned, and has to start over from further back.
 			g.y = s.y - 120;
 			g.speed = Math.max(goatSpeed, g.speed * 0.75);

@@ -335,7 +335,7 @@ export function openAdventure({ onClose } = {}) {
 		const b = g.battle;
 		const side = (list, label) => el('ul', { 'aria-label': label }, list.map((x) => el('li', { cls: x.hp > 0 ? '' : 'out' }, el('span', {}, x.name), bar('', x.hp, x.maxHp, 'hp'))));
 		let list;
-		if (b.over === 'lost' && hasExtraLife()) list = [{ t: 'Use your extra life', note: 'the green mushroom. Back on your feet, in the middle of the fight', go: () => { if (takeExtraLife()) revive(g); save(); draw(); } }, { t: 'Keep it. Everything goes dark', go: () => pick(0) }];
+		if (b.over === 'lost' && hasExtraLife()) list = [{ t: 'Use your extra life', note: 'the green mushroom. Back on your feet, in the middle of the fight', go: () => { if (takeExtraLife()) revive(g); save(); draw(); } }, { t: `Keep it. ${v.options[0].t}`, go: () => pick(0) }];
 		else if (ask) {
 			const o = v.options[ask.i];
 			const more = ask.more;

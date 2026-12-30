@@ -20,7 +20,7 @@ import { hearThisPage, siteSoundOff } from "../site-sound.js";
 
 let level = "medium";
 // Every kind of help, but never on impossible.
-const { deusActive, onDeusChange, invulnerable, shieldActive, goldenPaddle, soda } = helpFor(
+const { deusActive, onDeusChange, invulnerable, shieldActive, goldenPaddle, bailOut, soda } = helpFor(
   () => level,
   "queen-spade-heartbreak",
 );
@@ -805,6 +805,13 @@ function doom() {
   caught("Wizzle waves his wand, and the Queen of spades is on your pile.", 13);
 }
 
+/** Would the game be over after a hand with these points, and not won by you? */
+function losesWith(pts) {
+  const t = g.totals.map((n, s) => n + pts[s]);
+  const low = Math.min(...t);
+  return Math.max(...t) >= LEVEL[level].to && t.filter((n) => n === low).length === 1 && t[0] !== low;
+}
+
 /** Impossible: a point, so it's over. */
 function caught(how, pts) {
   g.caught = how;
@@ -961,6 +968,8 @@ async function playHand(token) {
   }
   // The shield: no points against you, whatever you took.
   if (shieldActive()) r.pts[0] = 0;
+  // This hand would lose you the game: the helicopter takes your points along.
+  if (losesWith(r.pts) && !losesWith([0, ...r.pts.slice(1)]) && bailOut()) r.pts[0] = 0;
   // Any hand played under Zeus marks the whole game (⚡ in the best list).
   if (invulnerable()) g.deus = true;
   g.history.push({

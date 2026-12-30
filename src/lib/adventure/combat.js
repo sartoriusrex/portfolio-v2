@@ -99,7 +99,7 @@ function fighter(h, id, player) {
 	const soda = h.soda?.buff ?? '';
 	const cola = soda === 'Olde Cola';
 	return {
-		id, name: h.name, side: 'us', player, cls: h.cls, hp: Math.min(h.hp, f.maxHp), maxHp: f.maxHp, mp: Math.min(h.mp, f.maxMp), maxMp: f.maxMp, ac: f.ac, hit: f.hit + (soda === 'Pep' ? 2 : cola ? -2 : 0), plus: f.plus, dice: f.dice,
+		id, name: h.name, side: 'us', player, cls: h.cls, hp: Math.min(h.hp, f.maxHp), maxHp: f.maxHp, mp: Math.min(h.mp, f.maxMp), maxMp: f.maxMp, ac: f.ac, hit: f.hit + (soda === 'Pep' ? 2 : soda === 'Fun Size' ? 1 : cola ? -2 : 0), plus: f.plus, dice: f.dice,
 		main: f.main, dex: bonus(f.stats.dexterity), takes: f.takes * (soda === 'Toughness' ? 0.85 : 1), burn: f.burn, speed: f.speed, spells: [...h.spells], gear: [...h.gear], bursts: h.paddle ? 0 : (WEAPONS[h.weapon.id].bursts ?? 0), spread: h.paddle ? 0 : (WEAPONS[h.weapon.id].spread ?? 0), weapon: h.paddle ? ITEMS.paddle.name : WEAPONS[h.weapon.id].name, paddle: Boolean(h.paddle), weak: h.low ? 0.6 : 1, used: [], state: {}, ...(soda && { soda, boost: soda === 'Big Gulp' ? 1.15 : cola ? 0.85 : 1 }),
 	};
 }
@@ -226,9 +226,11 @@ const you_ = (b, x) => (players(b).length > 1 ? x.name : 'You');
 const who = (b, id) => [...b.us, ...b.them].find((x) => x.id === id);
 const pick = (b, list) => list[Math.floor(random(b) * list.length)];
 
+/** "a Moxie", "an Olde Cola", "peanuts and tangerines". */
+export const aSoda = (/** @type {string} */ name) => (/^(Peanuts|Fun-size)/.test(name) ? name[0].toLowerCase() + name.slice(1) : `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`);
 /** What a soda does as the fight starts. The rest is in fighter(), hurt() and foeTurn(). */
 function fizz(b, x, h) {
-	say(b, `${you_(b, x)} had ${/^[AEIOU]/.test(h.soda.name) ? 'an' : 'a'} ${h.soda.name} before this. ${x.soda === 'Olde Cola' ? 'Why?' : `${x.soda}!`}`, x.soda === 'Olde Cola' ? 'bad' : 'good');
+	say(b, `${you_(b, x)} had ${aSoda(h.soda.name)} before this. ${x.soda === 'Olde Cola' ? 'Why?' : `${x.soda}!`}`, x.soda === 'Olde Cola' ? 'bad' : 'good');
 	if (x.soda === 'Refresh') x.mp = Math.min(x.maxMp, x.mp + Math.round(x.maxMp * 0.3));
 	else if (x.soda === 'Good Health') heal(x, Math.round(x.maxHp * 0.3));
 	else if (x.soda === 'Sharp Eyes') x.state.inspired = 1;

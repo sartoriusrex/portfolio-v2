@@ -1,6 +1,6 @@
 // The five bosses, Cid and the Citadel, the three reasons for the dragon's rage,
 // Crom's Gate, the dragon herself, and what became of everybody.
-import { arrive, bard, clue, crowd, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, is, keys, mate, missed, names, NEEDED, note, onward, party, pass, pick, price, QUESTS, scene, several, size, sleep, take, VISITS } from '../game.js';
+import { arrive, bard, clue, crowd, deeds, done, ENCOUNTERS, finish, give, go, gold, has, health, hurt, is, keys, mate, missed, names, NEEDED, note, onward, party, pass, pick, price, QUESTS, scene, several, size, sleep, take, VISITS } from '../game.js';
 import { figures } from '../combat.js';
 import { CLASSES, WEAPONS } from '../rules.js';
 import { placeById } from '../world.js';
@@ -351,6 +351,9 @@ scene('citadel.first', { title: 'The Citadel', text: (g) => `A whole city is han
 Everybody here is well dressed and in a hurry, and none of them have ever been anywhere. They call the rest of the world “downstairs”.
 
 “You’re from downstairs!” says a lady, absolutely delighted, and gives ${name(g)} a coin.`, options: back });
+visit('citadel', 6, { when: (g) => !g.flags.leaned, t: 'Lean over the edge, to see how far down it goes', roll: ['dexterity', 11], do: (g) => (g.flags.leaned = true), to: 'citadel.leaned', no: 'citadel.fell' });
+scene('citadel.leaned', { title: 'The edge', text: 'It goes down very far. You can see Port Nakatomi from here, about as big as a cookie, and on the cookie there’s a crumb that must be the harbor.\n\nYou hold on to the railing with both hands, and the railing comes off, and you take one big step back and lean it nicely against the wall. Nobody saw that.', options: [{ t: 'Walk away, whistling', to: 'town' }] });
+scene('citadel.fell', { title: 'The edge', enter: (g) => { g.flags.leaned = true; g.at = 'nakatomi'; hurt(g, 20); pass(g, 2); }, text: (g) => `The railing comes off in your hands.\n\nIt’s a long way down from a flying city, so there’s time for a lot of thoughts, and yours is that you still have the railing. Then you land in a hay cart, right outside Port Nakatomi. The farmer looks at you, and then he looks up.\n\n“Third one this month,” he says.\n\n${mate(g).name} takes the airship, like a normal person, and gets there two hours later.`, options: [{ t: 'Get the hay out of your ears', to: 'town' }] });
 visit('citadel', 7, { t: 'Fly back down to Port Nakatomi', do: (g) => (pass(g, 4), (g.at = 'nakatomi')), to: 'town' });
 
 // ================================================================ why she is angry

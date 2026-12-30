@@ -14,6 +14,7 @@ import './type-box.js';
 import { hasD20 } from '../../lib/d20.js';
 import { allBalls, dragonWaits } from '../../lib/balls.js';
 import { carries } from '../../lib/inventory.js';
+import { sparkLeft } from '../../lib/shop.js';
 import { gotLost } from './fx.js';
 
 // The golden d20: only fetched for those who have won it.
@@ -23,4 +24,6 @@ if (hasD20()) import('./smart-roll.js').catch(gotLost);
 if (testing('dragon') !== null) allBalls();
 // The Walk-person from Ye Olde Shoppe: plays a tape now and then.
 if (carries('walk')) import('./walk-person.js').then(({ walkPerson }) => walkPerson(), gotLost);
+// The sparkler from the Fourth of July goes on burning on the next page.
+if (sparkLeft()) import('./sparkler.js').then(({ sparkler }) => sparkler(), gotLost);
 if (dragonWaits()) import('./scenes/dragon.js').then(({ dragon }) => dragon(1500), gotLost);

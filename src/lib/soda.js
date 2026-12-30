@@ -1,9 +1,9 @@
 // The can somebody is drinking (Ye Olde Shoppe, issue #95), and what it does in the games.
-// One can at a time, for 3 minutes of play: the time only runs while a game runs. None of it
+// One can at a time, for 3 minutes of play (fun-size candy: one): the time only runs while a game runs. None of it
 // works on impossible (helpFor() in scripts/roll/levels.js).
 //
 // localStorage "secrets.soda" = { name, buff, left: <ms> }
-//   buff: one of BUFFS in shop.js, or "Olde Cola"
+//   buff: one of BUFFS in shop.js, "Olde Cola", or "Fun Size"
 
 import { vault } from './vault.js';
 
@@ -11,6 +11,8 @@ const KEY = 'secrets.soda';
 export const SODA_MS = 3 * 60 * 1000;
 const EVENT = 'sodachange';
 export const COLA_BUFF = 'Olde Cola';
+/** A third of Pep, for a third of the time (Halloween, issue #123). */
+export const CANDY_BUFF = 'Fun Size';
 
 const NEBULA = 'nebula-swarm-gauntlet';
 const RAPTOR = 'banana-raptor-sprint';
@@ -216,6 +218,21 @@ export const SODA_EFFECTS = {
 		[SLALOM]: 'the Goat is bad at steering',
 		[HEARTS]: 'the others play a random card now and then',
 	},
+	[CANDY_BUFF]: {
+		[FEUD]: 'you aim 3% faster',
+		[CATS]: 'the clock runs 3% slower',
+		[EGGS]: 'the hen walks 3% faster',
+		[HOP]: 'you hop 3% faster',
+		[MOLE]: 'you walk and dig 3% faster',
+		[MOTHS]: 'you throw and aim 3% faster',
+		[BUNNIES]: 'you turn and fly 3% faster',
+		[CRUMBS]: 'the mouse is 3% faster',
+		[NEBULA]: 'your ship is 3% faster',
+		[RAPTOR]: 'you jump a tiny bit higher',
+		[PADDLE]: 'your paddle is 3% faster',
+		[FORT]: 'the trampoline is 3% faster',
+		[SLALOM]: 'you ski 3% faster',
+	},
 	[COLA_BUFF]: {
 		[FEUD]: 'you aim more slowly, 10% fewer points, and hiccups',
 		[CATS]: 'the clock runs faster, 10% fewer points, and hiccups',
@@ -272,7 +289,7 @@ export const sodaNow = () => now;
 export const sodaLeft = () => now?.left ?? 0;
 /** Opens a can; it replaces the one before. @param {{ name: string, buff: string }} soda */
 export function drink({ name, buff }) {
-	now = { name, buff, left: SODA_MS };
+	now = { name, buff, left: buff === CANDY_BUFF ? SODA_MS / 3 : SODA_MS };
 	save();
 	notify();
 }
@@ -326,7 +343,7 @@ export function sodaHelp(ok, usedUp, slug) {
 		},
 		/** How fast the world runs, how fast you are, what a point is worth. */
 		world: () => (is('Reflexes') ? 0.88 : 1),
-		speed: () => (is('Pep') ? 1.1 : is(COLA_BUFF) ? 0.9 : 1),
+		speed: () => (is('Pep') ? 1.1 : is(CANDY_BUFF) ? 1.03 : is(COLA_BUFF) ? 0.9 : 1),
 		score: () => (is('Refresh') ? 1.1 : is(COLA_BUFF) ? 0.9 : 1),
 		/** A new run; then run(true / false) as play goes on or stops. */
 		newRun: () => tasted.clear(),
