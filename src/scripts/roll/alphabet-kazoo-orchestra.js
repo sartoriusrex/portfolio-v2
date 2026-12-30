@@ -248,39 +248,28 @@ export function init() {
 	let playTimers = [];
 
 	const buttons = {};
-	ROWS.forEach((row, r) => {
-		const rowEl = document.createElement('div');
-		rowEl.className = `key-row row${r + 1}`;
-		rowEl.style.setProperty('--offset', String(row.offset));
-		for (const key of row.keys) {
-			const btn = document.createElement('button');
-			btn.type = 'button';
-			btn.className = 'pad';
-			btn.dataset.key = key;
-			btn.setAttribute('aria-label', `${key}: ${noteName(KEY_MIDI[key])}`);
-			btn.innerHTML = `<span class="pad-key" aria-hidden="true">${key}</span><span class="pad-name" aria-hidden="true">${noteName(KEY_MIDI[key])}</span>`;
-			// Every finger plays, also several at once: phones send no click for those.
-			// A click without a finger or mouse before it comes from Enter, Space or a screen reader.
-			let lifted = -Infinity;
-			btn.addEventListener('pointerdown', (e) => {
-				if (e.button !== 0) return;
-				lifted = Infinity;
-				hit(key, e.shiftKey || sharpLatched);
+	// The page brings the keys (ROWS); here they get their sound.
+	for (const btn of /** @type {NodeListOf<HTMLButtonElement>} */ (palette.querySelectorAll('.pad'))) {
+		const key = btn.dataset.key;
+		buttons[key] = btn;
+		// Every finger plays, also several at once: phones send no click for those.
+		// A click without a finger or mouse before it comes from Enter, Space or a screen reader.
+		let lifted = -Infinity;
+		btn.addEventListener('pointerdown', (e) => {
+			if (e.button !== 0) return;
+			lifted = Infinity;
+			hit(key, e.shiftKey || sharpLatched);
+		});
+		for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
+			btn.addEventListener(type, () => {
+				if (lifted !== Infinity) return;
+				lifted = performance.now();
+				audio(); // phones only let sound start once the finger lifts
 			});
-			for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
-				btn.addEventListener(type, () => {
-					if (lifted !== Infinity) return;
-					lifted = performance.now();
-					audio(); // phones only let sound start once the finger lifts
-				});
-			btn.addEventListener('click', (e) => {
-				if (performance.now() - lifted > 400) hit(key, e.shiftKey || sharpLatched);
-			});
-			rowEl.append(btn);
-			buttons[key] = btn;
-		}
-		palette.append(rowEl);
-	});
+		btn.addEventListener('click', (e) => {
+			if (performance.now() - lifted > 400) hit(key, e.shiftKey || sharpLatched);
+		});
+	}
 	const label = (r) => noteName(KEY_MIDI[r.k] + (r.s ? 1 : 0));
 
 	function audio() {

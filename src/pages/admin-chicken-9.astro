@@ -2,7 +2,8 @@
 // Hidden site map for Dennis: every page, indented by where it lives, with a
 // one-line description. Not linked from anywhere and kept out of search engines.
 import { bySlug, offDie, rolls } from '../lib/rolls.js';
-import { SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS } from '../lib/achievements.js';
+import { PLAY_GAMES, SECRETS, SECRETS_NEEDED, SECRET_PAGES, UPSTAIRS, WINS_NEEDED } from '../lib/achievements.js';
+import { goalText } from '../lib/games.js';
 import { ALL_CHEATS } from '../lib/cheat-log.js';
 import { SECRET_INFO } from '../lib/secret-info.js';
 import { BALLS } from '../lib/balls.js';
@@ -380,6 +381,12 @@ const tree: Item[] = [
 		href: '/inventory.html',
 		label: 'Inventory',
 		note: 'Everything the visitor carries, linked from Ye Olde Shoppe. The blue d20 in the bottom-left corner rolls, here and in Ye Olde Shoppe (src/components/CornerDie.astro). The Critical Hit page shows the same list (src/components/Inventory.astro, src/scripts/inventory.js).',
+		details: [
+			'Below it (src/components/Achieved.astro, src/scripts/achieved.js), also on the Critical Hit page: the cheat codes used (code and a few words, arrows as arrows; a click copies the code) and the secrets found (name, page and what happened, from src/lib/found-words.js; the name links to the page). Two codes that do the same are one row.',
+			'What the bear gave away and nobody has tried yet is marked "heard about", with what he said. Of everything else only the number shows ("27 more to find.").',
+			'Whoever has the Critical Hit certificate sees a small one here: title, date, its badges and a link. Before that, nothing hints at it.',
+			'Nothing new is stored: "secrets.cheats", "secrets.olympus", "secrets.shop" (told) and "roll.progress". "Reset my progress" clears it.',
+		],
 	},
 	{
 		href: '/ye-olde-shoppe.html',
@@ -524,11 +531,17 @@ const HINT_NOTES = [
 
 // Deus Mode unlock: src/lib/achievements.js (localStorage "secrets.olympus").
 const OLYMPUS = [
-	'All of these, in any order: (1) everything on the terminal (5 riddles solved, 10 questions, 10 jokes); (2) win one game of Hearts; (3) win one game of Solitaire; (4) play each of Raptor, Paddle Fury, Nebula Swarm, Slalom and Noodle Maze at least once (pressing Start counts); (5) find at least ' +
+	'All of these, in any order: (1) everything on the terminal (5 riddles solved, 10 questions, 10 jokes); (2) win one game of Hearts; (3) win one game of Solitaire; (4) play each of the ' +
+		PLAY_GAMES.length +
+		' other games at least once (pressing Start counts); (5) win ' +
+		WINS_NEEDED +
+		' of those, or reach the goal, on medium or harder, without Deus Mode or the shield; (6) find at least ' +
 		SECRETS_NEEDED +
 		' of the ' +
 		SECRETS.length +
-		' page secrets below. Cheat codes do not count as secrets, and the old ?debug hooks of the games still count (they are real wins).',
+		' page secrets below (70%, rounded down: SECRETS_NEEDED). Cheat codes do not count as secrets, and the old ?debug hooks of the games still count (they are real wins).',
+	`The goals ("goal" in src/lib/games.js, so a new game counts by itself): ${PLAY_GAMES.map((g) => `${g.title} ${goalText(g)}`).join(', ')}. A win on hard counts, too.`,
+	'Progress from before (2026-12-30) counts: runs and goals are also read from the saved scores (<slug>.scores). Whoever has unlocked it keeps it, also when new games or secrets come along.',
 	'Unlocks the moment the last one is done, on whatever page that is. Zeus waits for a calm screen: no Goat, no running game or cheat effect, tab visible, and a few seconds (longer after a Hearts / Solitaire win, the castle flag or the dial-up counter) so a Goat that is about to come shows up first. If the visitor leaves (e.g. the Goat\'s d20), Zeus comes on the next page that loads the site scripts (not the roll screen or the Critical Hit page). The 15 minutes start when Zeus appears.',
 	'On the terminal: when the terminal part is done but something else is missing, it prints "Olympus is watching, but not yet impressed. Still to do: …" and the menu repeats "Olympus still wants: …". If Zeus is still owed when the terminal loads, he comes there with the ACHIEVEMENT UNLOCKED banner.',
 	'Storage: "secrets.olympus" = {secrets: [ids], played: [slugs], won: [slugs], terminal, unlocked: <ms>, zeusPending}. The terminal also stores "deus" in "green-glass-terminal.progress"; visitors who earned it under the old rule (terminal only) keep it.',
@@ -546,6 +559,7 @@ function pageOf(id: string): { title: string; href: string } {
 
 // Things that work on every page (main site and Roll pages).
 const SITEWIDE = [
+	'Loading (issue #116, limits and measurements in readme.md): on a slow phone something shows within 1.8 s, and a click is answered within 0.2 s. "Loading…" comes up only if something takes longer than that: a button pressed before the scripts are there (src/components/Early.astro, it is pressed again by itself), a cheat, the terminal, the adventure, the bus, the gas, the next room of the labyrinth (src/scripts/loading.js). If it fails, a message says so and it can be tried again.',
 	`The seven dragon balls (src/lib/balls.js, src/scripts/secrets/ball.js): ${BALLS.map((b) => `${b.n} = ${b.title} (${b.where})`).join(' ')} Click one: blue flames, then it is in the inventory (localStorage "secrets.inventory") and gone from its page. The first one found says "His power level...!".`,
 	'The dragon (src/scripts/secrets/scenes/dragon.js): comes with the seventh ball. The screen fades, he appears, and 3 s later he asks: "Choose your prize, mortal". Esc sends him away without a wish; he is back on the next page until there is one. After the wish the balls scatter and are gone until "Reset my progress" (localStorage "secrets.wish" = {kind: safe | paddle | riches, paid}). /?dragon (on any main or Roll page) brings him right away and forgets an earlier wish; so does the button under Admin controls.',
 	'Wish 1, invincibility for 1 day: the shield (src/lib/shield.js) for 24 hours, in all games except on impossible. It is also the only shield that works in the adventure: no blow can finish you there (at least 1 health stays; the librarian still wins), and against the last dragon it saves you once and breaks.',
@@ -903,6 +917,7 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 				<li><a href="/admin-chicken-9-story.html">The adventure: every scene and choice</a> (own page)</li>
 				<li><a href="/admin-chicken-9-tools.html">The adventure: test tools</a> (own page)</li>
 				<li><a href="/admin-chicken-9-knot.html">The Digital Knot: the map, every object and secret</a> (own page)</li>
+				<li><a href="/admin-chicken-9-references.html">Every reference: movies, games, songs and so on, with the quotes</a> (own page)</li>
 				</ol>
 			</nav>
 			<a class="to-top" href="#toc-h">↑ Contents</a>

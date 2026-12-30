@@ -1,0 +1,126 @@
+---
+// Below the inventory: the certificate (not on its own page), the cheat codes the visitor has
+// used, the secrets they have found, and what the bear told them. Nothing here gives away what
+// is still missing, only how much. Filled by scripts/achieved.js.
+interface Props {
+	/** Show the certificate, once it is earned. */
+	certificate?: boolean;
+	/** The page's headings below the title: h2, unless this sits deeper. */
+	level?: 'h2' | 'h3';
+}
+const { certificate = false, level: H = 'h2' } = Astro.props;
+---
+
+{
+	certificate && (
+		<section class="mini" id="mini" hidden aria-labelledby="mini-title">
+			<p class="mini__kicker">Critical Hit!</p>
+			<H id="mini-title">Grand Wizard of Excessive Rolling</H>
+			<p id="mini-date" />
+			<ul id="mini-badges" class="mini__badges" />
+			<p><a href="/natural-20.html">See the whole certificate</a></p>
+		</section>
+	)
+}
+<section class="got" aria-labelledby="got-cheats-h">
+	<H id="got-cheats-h">Cheat codes used <span class="got__count" id="got-cheats-n"></span></H>
+	<ul class="got__list" id="got-cheats"></ul>
+	<p class="fine" id="got-cheats-rest"></p>
+</section>
+<section class="got" aria-labelledby="got-secrets-h">
+	<H id="got-secrets-h">Secrets found <span class="got__count" id="got-secrets-n"></span></H>
+	<ul class="got__list" id="got-secrets"></ul>
+	<p class="fine" id="got-secrets-rest"></p>
+</section>
+
+<script>
+	import '../scripts/achieved.js';
+</script>
+
+<style is:global>
+	.got {
+		margin-top: 3.5rem;
+		text-align: left;
+	}
+	.got > :is(h2, h3),
+	.mini > :is(h2, h3) {
+		margin: 0 0 0.75rem;
+		color: #08f7fe;
+		font-size: 1.1rem;
+	}
+	.got__count {
+		color: #f5d300;
+		font-weight: 400;
+	}
+	.got__list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.got__list li {
+		padding: 0.6rem 0.5rem;
+		border-bottom: 1px solid #222;
+		overflow-wrap: anywhere;
+	}
+	.got__list :is(code, b, a) {
+		color: #f5d300;
+		font: 700 1em/1.5 'Fira Mono', monospace;
+	}
+	.got__list .got__where {
+		color: #acacac;
+	}
+	.got__list p {
+		margin: 0.1rem 0 0;
+	}
+	/* The bear said so, but nobody has tried it yet. */
+	.got__list .got__heard {
+		display: inline-block;
+		margin-right: 0.5rem;
+		padding: 0 0.5rem;
+		border: 1px dashed #ffc928;
+		border-radius: 999px;
+		color: #ffc928;
+		font-size: 0.8rem;
+	}
+	.mini {
+		max-width: 26rem;
+		margin: 0 auto 3rem;
+		padding: 1rem 1.25rem;
+		border: 4px double #f5d300;
+		border-radius: 0.5rem;
+		background: radial-gradient(ellipse at top, #33135c, #0c0618 70%);
+	}
+	.mini[hidden] {
+		display: none;
+	}
+	.mini > :is(h2, h3) {
+		margin: 0.25rem 0;
+		color: #fe53bb;
+	}
+	.mini p {
+		margin: 0.35rem 0;
+	}
+	.mini__kicker {
+		color: #f5d300;
+		font: 400 2rem/1 'VT323', monospace;
+	}
+	.mini__badges {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.4rem;
+		margin: 0.6rem 0;
+		padding: 0;
+		list-style: none;
+	}
+	.mini__badges:empty {
+		display: none;
+	}
+	.mini__badges li {
+		padding: 0.15rem 0.7rem;
+		border: 1px solid #fe53bb;
+		border-radius: 999px;
+		background: #1a0820;
+		font-size: 0.85rem;
+	}
+</style>

@@ -159,6 +159,7 @@ const upCount = sites.filter((s) => s.url).length;
 <script>
 	import { modem, still } from '../scripts/roll/eggs/sfx.js';
 	import { gotLost, screenBusy, screenTaken, tone } from '../scripts/secrets/fx.js';
+	import { loading } from '../scripts/loading.js';
 	import { maybeGoat } from '../scripts/roll/goat.js';
 	import { noteSecret } from '../lib/achievements.js';
 
@@ -185,7 +186,7 @@ const upCount = sites.filter((s) => s.url).length;
 		}, 1000);
 		bomb.addEventListener('click', async () => {
 			try {
-				if ((await bus()).bus50()) noteSecret('dialup-bomb', { zeusAfter: 11000 });
+				if ((await loading(bus())).bus50()) noteSecret('dialup-bomb', { zeusAfter: 11000 });
 			} catch (error) {
 				gotLost(error);
 			}

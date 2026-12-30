@@ -11,6 +11,7 @@
 
 import { noteCheat } from '../../lib/cheat-log.js';
 import { enterTerminal, expectTerminal, resumeTerminal } from './terminal-mode.js';
+import { loading } from '../loading.js';
 import { screenTaken, toast } from './fx.js';
 
 // The effects in cheat-effects.js (scripts/check-cheats.mjs compares the two).
@@ -54,10 +55,10 @@ const CODES = [...NAMES, ...Object.keys(DOORS)];
 const BADGE_NAME = { motherlode: 'money', showmethemoney: 'money', whosyourdaddy: 'deus', poweroverwhelming: 'deus', whiterabbit: 'terminal', dejavu: 'terminal', iwillkillyourmother: 'iwkym', youcannotpass: 'youshallnotpass' };
 
 /** Fetches the effects; if that fails, the next code tries again. */
-let loading = null;
+let effects = null;
 const load = () =>
-	(loading ??= import('./cheat-effects.js').catch((error) => {
-		loading = null;
+	(effects ??= import('./cheat-effects.js').catch((error) => {
+		effects = null;
 		throw error;
 	}));
 const SOON = 3; // letters of a code, and its files are on their way
@@ -104,7 +105,7 @@ async function run(code) {
 	if (starting) return false;
 	starting = true;
 	try {
-		const ran = (DOORS[code] ?? (await load()).EFFECTS[code])() === true;
+		const ran = (DOORS[code] ?? (await loading(load())).EFFECTS[code])() === true;
 		if (ran) {
 			noteCheat(BADGE_NAME[code] ?? code);
 			// Some codes also do something in a game (retro-game.js, codes).

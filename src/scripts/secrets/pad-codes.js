@@ -7,6 +7,7 @@ import { noteCheat } from '../../lib/cheat-log.js';
 import { fire } from '../konami.js';
 import { sayCheat } from './cheats.js';
 import { screenTaken, toast } from './fx.js';
+import { loading } from '../loading.js';
 
 // Roll pages that use the arrow keys themselves (the games, the paint page, the
 // keyboard): the short Lost Woods code would go off there by accident, so it is off.
@@ -35,8 +36,8 @@ const arrowsTaken = () => ARROW_PAGES.has(/** @type {any} */ (window).__ROLL_SLU
 /** @type {{ steps: string, run: () => boolean | Promise<boolean>, off?: () => boolean }[]} run: false if something else has the screen; off: not on this page */
 const CODES = [
 	{ steps: 'up up down down left right left right b a', run: () => fire() },
-	{ steps: 'b a b a up down b a left right b a', run: async () => (await import('./scenes/turtles.js')).turtles() && (noteCheat('turtles'), true) },
-	{ steps: 'up left down left', run: async () => (await import('./scenes/woods.js')).woods() && (noteCheat('lostwoods'), true), off: arrowsTaken },
+	{ steps: 'b a b a up down b a left right b a', run: async () => (await loading(import('./scenes/turtles.js'))).turtles() && (noteCheat('turtles'), true) },
+	{ steps: 'up left down left', run: async () => (await loading(import('./scenes/woods.js'))).woods() && (noteCheat('lostwoods'), true), off: arrowsTaken },
 ];
 // Letters only, so cheats.js already knows it from the keyboard: just for the pad's C.
 const PAD_CODES = [...CODES, { steps: 'a b a c a b b', run: async () => (await sayCheat('abacabb')) === 'ran' }];

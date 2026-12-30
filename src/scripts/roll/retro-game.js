@@ -3,6 +3,7 @@
 // module without a page, so a bot can test it) and its drawing; the page is RetroGame.astro.
 
 import { vault } from '../../lib/vault.js';
+import { noteGameEnded, noteGamePlayed } from '../../lib/achievements.js';
 import { summonGoat } from './goat.js';
 import { goatComes, playClock } from './goat-time.js';
 import { bestOn, helpFor, keepPerLevel, levelMark, levelPicker, toShow } from './levels.js';
@@ -201,6 +202,7 @@ export function retroGame(game) {
 		soda.newRun();
 		s = game.newRun(level, { help, tell, held, lives: lifeLost() ? -1 : 0, paddle: goldenPaddle() });
 		s.deus = s.slowed = false;
+		noteGamePlayed(slug);
 		state = 'running';
 		busy(true);
 		show('');
@@ -242,6 +244,7 @@ export function retroGame(game) {
 		const before = bestOn(loadScores(), level)?.score ?? 0;
 		recordScore();
 		runEnded(level, clock.ms(), s.won || (clock.ms() >= 60000 && (game.worth?.(s) ?? true)));
+		noteGameEnded(slug, { level, won: s.won, deus: s.deus });
 		const points = `${score().toLocaleString('en-US')} points`;
 		const best = score() > before ? 'New best!' : `Best: ${before.toLocaleString('en-US')}`;
 		$('over-title').textContent = game.title(s);

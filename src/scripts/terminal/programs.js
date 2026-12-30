@@ -24,6 +24,7 @@ import {
 } from '../roll/alphabet-kazoo-orchestra.js';
 import { chirp, dunDunDunn, hiss } from '../roll/eggs/sfx.js';
 import { audio, noise, playFile, tone } from '../secrets/fx.js';
+import { loading } from '../loading.js';
 import { artOf, C, line, page, pixelsOf, runs, seg } from './text.js';
 
 const url = (slug) => `/${slug}.html`;
@@ -362,7 +363,10 @@ export async function dos(ctx) {
 
 /** The adventure (issue #48), in letters. Loaded when somebody starts it. */
 export async function quest(ctx) {
-	const { adventure } = await import('../adventure/text.js');
+	const { adventure } = await loading(import('../adventure/text.js'), () => {
+		ctx.out(line('Loading...', C.dim));
+		return () => {};
+	});
 	await adventure(ctx);
 }
 

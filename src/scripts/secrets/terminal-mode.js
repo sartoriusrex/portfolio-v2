@@ -5,6 +5,7 @@
 // "secrets.terminal" remembers it, so a reload (or another page in the same tab)
 // opens it again without the show.
 
+import { loading } from '../loading.js';
 import { claimCheat, motionOff, toast } from './fx.js';
 
 const KEY = 'secrets.terminal';
@@ -44,7 +45,7 @@ export function expectTerminal() {
 export function enterTerminal({ show = true, isCode = () => false } = {}) {
 	const release = claimCheat({ quiet: true });
 	if (!release) return false;
-	fetchTerminal(show).then(
+	loading(fetchTerminal(show)).then(
 		([{ openTerminal }, falling]) => {
 			// A page in full screen would hide us.
 			if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

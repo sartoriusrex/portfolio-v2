@@ -2,11 +2,14 @@
 // The surprise: after a visitor has found all 20 Roll pages, their next roll
 // is a natural 20 and lands here. Direct visitors who haven't earned it get a
 // polite "no peeking" and their progress so far.
+import { games } from '../lib/games.js';
 import { rolls } from '../lib/rolls.js';
+import Achieved from '../components/Achieved.astro';
 import Inventory from '../components/Inventory.astro';
 import '../styles/fonts.scss';
 
 const pages = rolls.map((r) => ({ n: r.n, slug: r.slug, title: r.title }));
+import Early from '../components/Early.astro';
 import Keep from '../components/Keep.astro';
 import AudioUnlock from '../components/AudioUnlock.astro';
 ---
@@ -15,6 +18,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 <html lang="en">
 	<head>
 		<Keep />
+		<Early />
 		<AudioUnlock />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -74,6 +78,14 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					Keep <a href="/roll.html">rolling</a>.
 				</p>
 			</section>
+			{/* One of the two right away, so the page doesn't move when the script arrives (it checks again). */}
+			<script is:inline>
+				(function () {
+					var p = null;
+					try { p = JSON.parse(localStorage.getItem('roll.progress')); } catch (e) {}
+					document.getElementById(p && p.nat20 ? 'earned' : 'peeking').hidden = false;
+				})();
+			</script>
 
 			<p class="badge" id="cheater" hidden>
 				<span class="badge__icon" aria-hidden="true">🚨</span>
@@ -86,12 +98,13 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				<thead>
 					<tr><th scope="col">Game</th><th scope="col">Best</th><th scope="col">When</th></tr>
 				</thead>
-				<tbody id="fame"></tbody>
+				<tbody id="fame">{games.map(() => <tr><th scope="row" class="missing">???</th><td>–</td><td>not played</td></tr>)}</tbody>
 			</table>
 			<p class="fame-extra" id="fame-extra"></p>
 
 			<h2>Inventory</h2>
 			<Inventory />
+			<Achieved />
 
 			<h2>Your collection</h2>
 			<ol id="list" class="list"></ol>
@@ -147,8 +160,8 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			import { forget } from '../lib/reset.js';
 			import { ALL_CHEATS, usedCheats } from '../lib/cheat-log.js';
 			import { CLASSES } from '../lib/adventure/rules.js';
-			import { readWins, rocketFlown } from '../lib/adventure/wins.js';
-			import { finished } from '../lib/knot/token.js';
+			import { readWins } from '../lib/adventure/wins.js';
+			import { BADGES } from '../lib/badges.js';
 			import { goatFriend } from '../lib/goat-pal.js';
 			import { goatSightings } from '../scripts/roll/goat.js';
 
@@ -164,13 +177,13 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			const day = (iso: string) =>
 				iso ? new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '–';
 
+			$('earned').hidden = !earned;
+			$('peeking').hidden = earned;
 			if (earned) {
-				$('earned').hidden = false;
 				$('s-rolls').textContent = String(p.rolls);
 				$('s-first').textContent = day(p.first);
 				$('s-done').textContent = day(p.nat20 || new Date().toISOString());
 			} else {
-				$('peeking').hidden = false;
 				$('p-count').textContent = String(found.length);
 			}
 
@@ -206,23 +219,14 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 					{ rootMargin: '600px' },
 				).observe($('feedback'));
 
-			// Combo badge: every cheat code used (only on the earned certificate).
+			// The badges (lib/badges.js), only on the earned certificate. The dragon's says as whom.
 			const cheats = usedCheats();
-			if (earned && cheats.length === ALL_CHEATS.length) $('combo').hidden = false;
-
-			// Dragon badge: won the adventure on the terminal page, and as whom.
+			if (earned) for (const b of BADGES) $(b.id).hidden = !b.earned();
 			const heroes = Object.keys(readWins());
-			if (earned && heroes.length) {
+			if (heroes.length) {
 				const names = new Intl.ListFormat('en-US').format(heroes.map((c) => CLASSES[c as keyof typeof CLASSES].name));
 				$('dragon-as').textContent = `Beat the Black Dragon as the ${names}.`;
-				$('dragon').hidden = false;
 			}
-
-			// Rocket badge: repaired Elon Mosk's rocket in the adventure, and flew it.
-			if (earned && rocketFlown()) $('rocket').hidden = false;
-
-			// Knot badge: got out of the labyrinth of film scenes.
-			if (earned && finished()) $('knot').hidden = false;
 
 			// Cheater badge: caught changing something by hand (earned certificate or not).
 			if (cheaterTitle()) {
@@ -283,6 +287,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 				}
 			};
 			const fame = $('fame');
+			fame.replaceChildren();
 			for (const g of GAMES) {
 				const top = best(g.slug, g.low);
 				const tr = document.createElement('tr');

@@ -4,6 +4,7 @@ import { SCENES, LEVELS, FRONT, OUT, EXIT, KINDS } from '../../lib/knot/scenes.j
 import { addToken, coinIn, enter, finish, finished, leave, moveTo, takeCoin, tokens, whereAmI } from '../../lib/knot/token.js';
 import { CHEAT_INFO } from '../../lib/cheat-info.js';
 import { SECRET_INFO } from '../../lib/secret-info.js';
+import { loading } from '../loading.js';
 import { codeButton } from '../secrets/copy-code.js';
 import { W, H, Layer, across, bakeScene, paint } from './pixel.js';
 
@@ -165,11 +166,35 @@ function showLevel(level) {
 	if (levelEl.textContent !== text) levelEl.textContent = text;
 }
 
+/** Words in the middle of the screen, over the last picture. @param {(Node | string)[]} words */
+function wait(...words) {
+	const box = document.createElement('div');
+	box.className = 'wait';
+	box.setAttribute('role', 'status');
+	main.append(box);
+	// A frame later, or screen readers miss it.
+	requestAnimationFrame(() => box.append(...words));
+	return () => box.remove();
+}
+/** The next pictures didn't come. The tab remembers the scene, so loading the page again goes on there. */
+function lost() {
+	const again = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Try again' });
+	again.onclick = () => location.reload();
+	wait('The next room got lost on the way here.', document.createElement('br'), again);
+	requestAnimationFrame(() => again.focus());
+}
+
 async function show(next) {
 	busy = true;
 	const level = parseInt(next, 10);
 	const load = ART[`./art/level-${level}.js`];
-	const make = load ? /** @type {any} */ (await load()).default[next] : null;
+	let make = null;
+	try {
+		if (load) make = /** @type {any} */ (await loading(load(), () => wait('Loading…'))).default[next];
+	} catch (error) {
+		console.error(error);
+		return void lost();
+	}
 	id = next;
 	showLevel(level);
 	const scene = SCENES[id];

@@ -12,7 +12,7 @@ import { bulletTimePaused } from '../../lib/bullet-time.js';
 import { drawSlowBadge, slowBadgeWidth, slowMark } from './slow-mark.js';
 import { PADDLE_GOLD, paddleMark } from './golden-paddle.js';
 import { COLA_BUFF } from '../../lib/soda.js';
-import { noteGamePlayed } from '../../lib/achievements.js';
+import { noteGameEnded, noteGamePlayed } from '../../lib/achievements.js';
 import { hearThisPage, siteSoundOff } from '../site-sound.js';
 
 // The level of this run (between runs: the one picked). On impossible, no help works.
@@ -806,6 +806,7 @@ function gameOver() {
 	const prevBest = bestOn(scores, level);
 	const now = recordScore(s.deus, s.slow);
 	runEnded(level, clock.ms(), s.won);
+	noteGameEnded('paddle-fury-twentyone', { level, won: s.won, deus: s.deus });
 	const isBest = !prevBest || byRank(now, prevBest) < 0;
 	const tally = level === 'impossible' ? `${lastScore} point${lastScore === 1 ? '' : 's'}, ${s.t.toFixed(0)} s.` : `Games ${s.gp}–${s.gc} (${s.games.join(', ')}).`;
 	if (s.won) {

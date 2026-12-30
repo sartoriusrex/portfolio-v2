@@ -48,7 +48,7 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			<div class="die" id="die"><Fragment set:html={d20} /><b id="face">?</b></div>
 			<div class="table" aria-hidden="true"><div class="shadow" id="shadow"></div></div>
 			<p id="label">Rolling the d20…</p>
-			<p class="stats" id="stats" hidden></p>
+			<p class="stats" id="stats">&nbsp;</p>
 			<a class="shoppe" id="shoppe" href="/ye-olde-shoppe.html" title="To Ye Olde Shoppe" aria-label="To Ye Olde Shoppe" hidden set:html={sign} />
 			<noscript>
 				<p>Rolling needs JavaScript. Pick a number instead:</p>
@@ -85,7 +85,6 @@ import AudioUnlock from '../components/AudioUnlock.astro';
 			const stats = document.getElementById('stats') as HTMLElement;
 			const found = p.seen.length;
 			stats.innerHTML = `Roll <span>#${p.rolls}</span> · <span>${found}</span> of 20 pages found`;
-			stats.hidden = false;
 
 			// The die waits while somebody is on their way to the store: the pointer or the focus is on
 			// the sign, or it has been clicked.

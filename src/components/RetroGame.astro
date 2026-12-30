@@ -126,6 +126,8 @@ const look = `--rg-main:${colors.main};--rg-light:${colors.light};--rg-dark:${co
 	.rg-controls {
 		margin: 0 0 0.8em;
 		color: #acacac;
+		/* VT323 joins f and i, its stand-in doesn't: the lines would break elsewhere. */
+		font-variant-ligatures: none;
 	}
 
 	.rg-controls :global(kbd) {
