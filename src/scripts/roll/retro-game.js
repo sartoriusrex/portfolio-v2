@@ -346,7 +346,7 @@ export function retroGame(game) {
 			if (e.pointerType === 'mouse' && state === 'running') game.slide(s, { to: mouse((e.clientX - canvas.getBoundingClientRect().left) * scale()) });
 		});
 		box.addEventListener('pointerdown', (e) => {
-			if (e.pointerType === 'mouse' && !e.button && state === 'running') tap();
+			if (e.pointerType === 'mouse' && !e.button && state === 'running' && !/** @type {Element} */ (e.target).closest('button')) tap();
 		});
 	}
 
