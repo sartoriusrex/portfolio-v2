@@ -12,7 +12,7 @@ const AARGH = '“Aagghhuuurrrha!”';
  * @returns {{ how: 'safe' | 'needle' | 'spare' | 'lost', cry: string, then: string }}
  */
 export function breatheIn() {
-	if (invulnerable()) return { how: 'safe', cry: AARGH, then: 'You would have lost a life. But not today.' };
+	if (invulnerable()) return { how: 'safe', cry: AARGH, then: 'What do we say to death? Not today. (No life lost.)' };
 	if (useUp('needle')) return { how: 'needle', cry: '“Stab me, damnit!”', then: 'You saved yourself with the hypodermic needle.' };
 	if (loseLife()) return { how: 'lost', cry: AARGH, then: 'You lost a life.' };
 	return { how: 'spare', cry: AARGH, then: 'Your spare life took the hit.' };

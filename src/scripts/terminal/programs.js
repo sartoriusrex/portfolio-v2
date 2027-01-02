@@ -381,7 +381,7 @@ export async function moon(ctx) {
 	tone({ freq: 90, to: 40, type: 'sawtooth', dur: 1.4, vol: 0.3 });
 	const fire = ['#8f0f07', '#c71f07', '#df4f07', '#ef971f', '#f7bf27'];
 	const sky = (c, cls) => (cls === 'sky' ? pickOne(fire) : cls === 'moon' ? '#b00000' : c);
-	ctx.out(pixelsOf(await ranger(), sky), 'You touched the moon. The sky is on fire, and something with black wings roars past.', 'It said not to.');
+	ctx.out(pixelsOf(await ranger(), sky), 'You touched the moon. The sky is on fire, and a Nazgûl roars past on something with black wings.', 'It said not to.');
 }
 
 // ---------------------------------------------------------------- 9 Donut

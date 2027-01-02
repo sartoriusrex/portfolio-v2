@@ -8,7 +8,7 @@ export const FOUND_WORDS = {
 	'almanac-fly': ['One fly fewer', 'You swatted a fly. The pile had something to say about it.'],
 	'paint-goat-gray': ['Goat gray', 'You picked the one color with an owner.'],
 	'wizard-flag': ['Capture the flag', 'You touched the flag on the tallest tower, and somebody with horns came down.'],
-	'strider-moon': ['Bad moon', 'You touched the moon. The sky caught fire, and there was a dragon.'],
+	'strider-moon': ['Bad moon', 'You touched the moon. The sky caught fire, and a Nazgûl flew by.'],
 	'cat-face': ['Do not pet', 'You poked Donut. She has told everybody.'],
 	'cat-saver-kaboom': ['Kaboom', 'You poked all six cats, and off they went.'],
 	'terminal-rtfm': ['The manual', 'You asked for the manual. Nobody ever does.'],

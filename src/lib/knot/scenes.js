@@ -38,11 +38,12 @@ export const LEVELS = [
 /** @type {Record<string, Scene>} */
 export const SCENES = {
 	'1A': {
-		films: ['Last Action Hero', 'Team America'],
+		films: ['Last Action Hero', 'Team America', 'Armageddon'],
 		setting: 'An empty movie theater. The screen is ripped open, and puppet strings hang from the ceiling.',
 		quotes: [
 			['Last Action Hero', 'To be or not to be. Not to be.'],
 			['Team America', 'Matt Damon.'],
+			['Armageddon', 'The United States government just asked us to save the world. Anybody wanna say no?'],
 		],
 		things: [
 			['Golden ticket stub', '1B', 'The magic ticket that takes the boy into the movie. You got in with something golden, so trust gold.'],

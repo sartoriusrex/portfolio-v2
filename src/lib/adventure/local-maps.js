@@ -215,7 +215,7 @@ export const LOCAL = {
 			[2, 11, 6, 4, 'gate', 'The west gate', 'Speak, friend, and wipe your feet.'],
 			[12, 10, 6, 5, 'cart', 'Main shaft', 'It carries sound very well.'],
 			[14, 2, 7, 4, 'beds', 'Dwarf barracks', 'Short beds, in long rows.'],
-			[14, 20, 7, 4, 'vent', 'Air vents', 'You could crawl. You could also not.'],
+			[14, 20, 7, 4, 'vent', 'Air vents', 'You could crawl, with a flamethrower. Somebody did. Once.'],
 			[26, 8, 6, 5, 'eggs', 'The hatchery', 'They open when you look.'],
 			[35, 9, 7, 7, 'nest', 'The nest', 'Game over, man.'],
 			[27, 20, 5, 4, 'chest', 'Paymaster’s office', 'Locked from the inside.'],

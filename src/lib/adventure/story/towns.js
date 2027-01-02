@@ -162,7 +162,7 @@ export const SPOTS = {
 	},
 	'black-mines': {
 		1: { look: (g) => `SPEAK, FRIEND, says the door, AND WIPE YOUR FEET. ${g.bosses.xenomorph ? 'The dwarves have moved back in. Just getting the wardrobe down there took them a week.' : 'The dwarves are camping out in the snow, with all of their furniture.'}`, gossip: true, inn: 12, shop: ['potion', 'soda', 'torch'] },
-		2: { look: (g) => 'The main shaft. You drop a stone and count to nine. ' + (g.bosses.xenomorph ? 'Then a dwarf yells at you.' : 'Then something throws it back up.') },
+		2: { look: (g) => 'The main shaft. You drop a stone and count to nine. ' + (g.bosses.xenomorph ? 'Then a dwarf yells at you.' : 'Then something throws it back up, and then, from very far down, there are drums.') },
 		3: { look: 'Eighty beds, all of them made, because dwarves always make their beds. One of them has a hole burned through it, and through the floor, and through the floor below that.' },
 		4: { look: 'The air vents are just wide enough for one person, on their stomach, who has made a number of bad decisions.' },
 		7: { look: (g) => (g.bosses.xenomorph ? 'The paymaster is still locked in. “Is it gone?” It’s gone. “That’s exactly what it would say,” says the paymaster.' + (g.seen['black-mines.7.paid'] ? '' : ' He pushes a purse under the door, just in case it takes money.') : 'The paymaster has locked himself in. “Is it gone?” It isn’t. “Then I’m not here.” ' + (g.seen['black-mines.7.paid'] ? 'He pushes a note under the door. It says NO.' : 'He pushes a purse under the door so that you’ll go away.')), gold: 70 },

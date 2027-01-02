@@ -147,19 +147,19 @@ export const MAP = ART.map((row, y) =>
 		.join(''),
 );
 
-// The black dragon that crosses the burning sky when you click the moon
+// The Nazgûl on a fell beast that crosses the burning sky when you click the moon
 // (flying right to left). K black, k dark highlight, r burning eye.
 // Two frames: wings up and wings down. Same size, 34x18.
 export const DRAGON_UP = [
 	'....................K.......K.....',
-	'...................KK......KK.....',
-	'..................KkK.....KkK.....',
-	'.................KkKK....KkKK.....',
-	'................KkKKK...KkKKK.....',
-	'...............KkKKKK..KkKKKK.....',
-	'..............KkKKKKKKKkKKKKK.....',
-	'.K..K........KKKKKKKKKKKKKKK......',
-	'.KKKK.......KKKKKKKKKKKKKKK.......',
+	'.k.................KK......KK.....',
+	'..k.....KK........KkK.....KkK.....',
+	'...k...KKKK......KkKK....KkKK.....',
+	'....k..KKKK.....KkKKK...KkKKK.....',
+	'.....k.KKKK....KkKKKK..KkKKKK.....',
+	'.....KKKKKKK..KkKKKKKKKkKKKKK.....',
+	'.K..K..KKKKK.KKKKKKKKKKKKKKK......',
+	'.KKKK..KKKKKKKKKKKKKKKKKKKK.......',
 	'KKrKKKKKKKKKKKKKKKKKKKKKKKKK......',
 	'.KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...',
 	'KK..K.....KKKKKKKKKK.....KKKKKKK..',
@@ -173,14 +173,14 @@ export const DRAGON_UP = [
 
 export const DRAGON_DOWN = [
 	'..................................',
-	'..................................',
-	'..................................',
-	'..................................',
-	'..................................',
-	'..................................',
-	'..................................',
-	'.K..K.............................',
-	'.KKKK.............................',
+	'.k................................',
+	'..k.....KK........................',
+	'...k...KKKK.......................',
+	'....k..KKKK.......................',
+	'.....k.KKKK.......................',
+	'.....KKKKKKK......................',
+	'.K..K..KKKKK......................',
+	'.KKKK..KKKKK......................',
 	'KKrKKKKKKKKKKKKKKKKKKKKKKKKK......',
 	'.KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...',
 	'KK..K......KKKKKKKKKKKKKKK.KKKKK..',

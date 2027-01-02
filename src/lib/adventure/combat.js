@@ -596,7 +596,7 @@ function use(b, x, id, target, kind, friend) {
 		say(b, 'You throw the smoke bomb on the floor. POOF. When the smoke is gone, so are you. You can still hear them coughing from the next valley.', 'big');
 		b.over = 'ran';
 	} else if (id === 'growler') {
-		say(b, 'You throw the boom growler and look away, because cool people do.', 'big');
+		say(b, 'You throw the boom growler and walk away, and you don’t look back, because cool people don’t look at explosions.', 'big');
 		alive(b.them).forEach((t) => hurt(b, t, roll(b, item.blast), { from: `${t.name}:` }));
 	} else if (id === 'vial') {
 		if (kind === 'drink') {
@@ -609,7 +609,7 @@ function use(b, x, id, target, kind, friend) {
 	} else if (id === 'delta') {
 		b.us.push(...[1, 2, 3, 4].map((n) => ({ ...fighter(mateFor('thief', 0), `delta${n}`, false), name: `Operator ${n}`, hp: 14, maxHp: 14, hit: 9, dice: [3, 8], plus: 4, spells: [], gear: [], state: { leaves: 3 } })));
 		b.order.push('delta1', 'delta2', 'delta3', 'delta4');
-		say(b, 'You blow the whistle. Four people who were never here arrive.', 'big');
+		say(b, 'You blow the whistle. Four people who were never here arrive. One of them has a red beard, and his roundhouse kick gets there before he does.', 'big');
 	} else if (id === 'grenade') {
 		const rabbit = b.them.find((t) => t.kind === 'rabbit');
 		say(b, '“One... two... five!” “Three, sir.” “Three!”', 'big');
