@@ -4,7 +4,7 @@
 
 /** @type {{ id: string, name: string, text: string }[]} */
 export const POLICIES = [
-	{ id: 'worm', name: 'Worm insurance', text: 'Pays if you’re eaten by a worm the size of a train, in the desert or anywhere else.' },
+	{ id: 'worm', name: 'Worm insurance', text: 'Pays if you’re eaten by a worm the size of a train, in the desert or anywhere else. Not if you walked with rhythm.' },
 	{ id: 'piano', name: 'Piano insurance', text: 'Pays if you have to carry a piano up a staircase for somebody.' },
 	{ id: 'presidents', name: 'President insurance', text: 'Pays if you’re robbed on the road by four former presidents.' },
 	{ id: 'goat', name: 'Unusual goat insurance', text: 'Pays if a goat attacks you, but only if it’s an unusual color.' },

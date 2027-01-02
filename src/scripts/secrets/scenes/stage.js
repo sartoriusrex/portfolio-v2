@@ -99,7 +99,7 @@ export function cover(g, { W, H }, a, color = '0,0,0') {
 
 /** A monster got you: says what happened to your lives. */
 export function bite() {
-	if (invulnerable()) return toast('You would have lost a life. But not today.', 3000, '#ff9be8');
+	if (invulnerable()) return toast('What do we say to death? Not today. (No life lost.)', 3000, '#ff9be8');
 	const hurt = loseLife();
 	toast(hurt ? 'You lost a life.' : 'Your spare life took the hit.', 3000, '#ff8a8a');
 }

@@ -9,7 +9,7 @@ export const VIRUS = [
 	'Worm.Fondue.B is melting your hard drive.',
 	'Your files are being encrypted. Please insert 3 floppy disks.',
 	'Spyware found in C:\\Windows\\Desktop\\totally_normal_folder.',
-	'Hard drive temperature: 9,000°F. Please stand back.',
+	'Hard drive temperature: it’s over 9,000! Please stand back.',
 	'WARNING: RAM is leaking onto the desk.',
 	'Uploading your browser history to your mom... 47% complete.',
 ];

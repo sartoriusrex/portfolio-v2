@@ -105,7 +105,7 @@ const EXTRA: Record<string, string[]> = {
 	],
 	'strider-pixel-ranger': [
 		'Original 64 × 80 pixel art (no film stills). The campfire flickers.',
-		'SECRET: click the moon → the sky bursts into pixel fire, the moon turns blood red, a black pixel dragon flaps across with a roar; the night returns after ~11 s. (Animations paused: still burning sky, click the moon again to restore.)',
+		'SECRET: click the moon → the sky bursts into pixel fire, the moon turns blood red, a Nazgûl (hood, raised sword) flaps across on a black fell beast with a roar; the night returns after ~11 s. (Animations paused: still burning sky, click the moon again to restore.)',
 		'HINT (myprecious): once the moon was clicked, a red dot glows on a faint mountain on the right. Click it → the burning eye, the same as the code (costs a life, does not count as using the code).',
 	],
 	'outraged-velvet-pasha': [
@@ -151,7 +151,7 @@ const EXTRA: Record<string, string[]> = {
 	'woodgrain-channel-three': [
 		'A living room with a wooden console. The cartridges are games (src/lib/games.js, "on"): Paddle Fury, Dust Bunnies and Pillow Fort, which have no side of the die of their own. They are links: the first one is in the console, the others are stacked next to the TV. Pointing at one puts it on the TV (src/scripts/roll/woodgrain-channel-three.js).',
 		'Space Cousin and Tax Return ’79 are only jokes, three lines each. Power turns the TV off and on, TV Type makes it black and white.',
-		'Secret "channel-13": the dial on the TV can be turned, one channel per click (3 to 13, then 2). Most channels are static, a few say something. Channel 13 shows this very room from behind, with somebody in front of the TV, who turns around. After 9 seconds the dial jumps back to 3.',
+		'Secret "channel-13": the dial on the TV can be turned, one channel per click (3 to 13, then 2). Five channels have something on (src/scripts/roll/channel-three-tv.js): 4 NBC News on December 31, 1999 (Y2K), 5 Nickelodeon (Hey Arnold!), 6 Discovery (Shark Week), 9 Cartoon Network (Dragon Ball Z, Kaioken), 10 HBO (The Sopranos; after 9 seconds it cuts to black). 2 is a test card, the rest is static. Channel 13 shows this very room from behind, with somebody in front of the TV, who turns around. After 9 seconds the dial jumps back to 3.',
 	],
 	'dusty-cartridge-breath': [
 		'A kid\'s desk with a gray box (src/scripts/roll/dusty-cartridge-breath.js). Moth Season is in the box, Rotten Eggs stands next to the TV; neither has a side of the die of its own (src/lib/games.js, "on"). One click opens them, whatever the TV shows.',
@@ -370,7 +370,7 @@ const tree: Item[] = [
 		label: 'Contact',
 		note: 'E-mail, the squiggles, the business card and the egg (scrolls so the egg sits at the bottom of the screen).',
 	},
-	{ href: '/changelog.html', label: 'Change log', note: 'Every version of the site, newest first. Winter 2026 hints that there are secrets and cheat codes.' },
+	{ href: '/changelog.html', label: 'Change log', note: 'Every version of the site, newest first. Winter 2026 hints that there are secrets, and nothing more specific (#137).' },
 	{ href: '/faq.html', label: 'FAQ', note: 'Nine questions about the site, linked in the footer. Says that secrets exist and gives one gentle hint, but no codes, no film or game names, and no secret of its own.' },
 	{
 		href: '/roll.html',
@@ -932,12 +932,17 @@ const anchor = (href: string) => 'p-' + (href.replace(/\.html$/, '').replace(/[^
 					<li><a href="#olympus">Deus Mode: what Olympus wants</a></li>
 					<li><a href="#everywhere">Everywhere</a></li>
 					<li><a href="#roll-only">Roll pages only</a></li>
-					<li><a href="/admin-chicken-9-world.html">The adventure: the world and its maps</a> (own page)</li>
-					<li><a href="/admin-chicken-9-rules.html">The adventure: rules, gear, monsters and odds</a> (own page)</li>
-				<li><a href="/admin-chicken-9-story.html">The adventure: every scene and choice</a> (own page)</li>
-				<li><a href="/admin-chicken-9-tools.html">The adventure: test tools</a> (own page)</li>
-				<li><a href="/admin-chicken-9-knot.html">The Digital Knot: the map, every object and secret</a> (own page)</li>
-				<li><a href="/admin-chicken-9-references.html">Every reference: movies, games, songs and so on, with the quotes</a> (own page)</li>
+					<li>
+						The adventure
+						<ul>
+							<li><a href="/admin-chicken-9-world.html">The world and its maps</a> (own page)</li>
+							<li><a href="/admin-chicken-9-rules.html">Rules, gear, monsters and odds</a> (own page)</li>
+							<li><a href="/admin-chicken-9-story.html">Every scene and choice</a> (own page)</li>
+							<li><a href="/admin-chicken-9-tools.html">Test tools</a> (own page)</li>
+						</ul>
+					</li>
+					<li><a href="/admin-chicken-9-knot.html">The Digital Knot: the map, every object and secret</a> (own page)</li>
+					<li><a href="/admin-chicken-9-references.html">Every reference: movies, games, songs and so on, with the quotes</a> (own page)</li>
 				</ol>
 			</nav>
 			<a class="to-top" href="#toc-h">↑ Contents</a>

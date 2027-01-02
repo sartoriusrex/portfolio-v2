@@ -163,8 +163,8 @@ scene('rocket.ready', { title: 'Hall of Engineers', text: 'It takes them one nig
 // Later: a 50% chance to come down in a new part of the world.
 scene('rocket.fly', { title: 'Up', text: (g) => `Somebody counts backwards, and then somebody sits down on your chest, and then the sky turns from blue to black, and it’s completely quiet.
 
-You can see all of it from up here: the coast, the plains, the Horns, and a thin line of smoke. It’s so small. ${name(g)} holds up a thumb, and the whole country is behind it.
+You can see all of it from up here: the coast, the plains, the Horns, and a thin line of smoke. It’s so small. ${name(g)} closes one eye and holds up a thumb, and the whole country is behind it.
 
 There’s something else out there, too, on the other side of all that water, and you’ve never seen it on any map. Then the tank is empty, and the rocket turns around by itself, because it only knows one address.
 
-You land exactly where you started. The engineers are standing on the tables. The oldest one pins something to your chest: ROCKET SCIENTIST. “It’s real,” she says. “You didn’t buy it.”`, options: [{ t: 'Walk down the ladder in slow motion', to: 'town' }] });
+You land exactly where you started. The engineers are standing on the tables. The oldest one pins something to your chest: ROCKET SCIENTIST. “It’s real,” she says. “You didn’t buy it.”`, options: [{ t: 'Walk down the ladder in slow motion, in an orange suit, to a power ballad', to: 'town' }] });

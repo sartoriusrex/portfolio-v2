@@ -249,8 +249,8 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 	import { DRAGON_UP, DRAGON_DOWN } from '../scripts/roll/strider-pixel-ranger-sprite.js';
 
 	// The secret: click the moon. The sky catches fire (the classic "rising
-	// fire" cellular automaton, one cell per pixel), a black dragon flies
-	// across it, roaring, and then the night slowly comes back.
+	// fire" cellular automaton, one cell per pixel), a Nazgûl on a fell
+	// beast flies across it, roaring, and then the night slowly comes back.
 	const art = document.querySelector<HTMLElement>('.art');
 	const canvas = document.querySelector<HTMLCanvasElement>('.inferno');
 	const moon = document.querySelector<HTMLButtonElement>('.moon-hit');
@@ -451,7 +451,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 				paint({ x: 36, y: 1, frame: 0 });
 				art.classList.add('burning');
 				roar();
-				status.textContent = 'The sky bursts into flames and a huge black dragon hangs in the burning sky. Click the moon again to put it out.';
+				status.textContent = 'The sky bursts into flames and a Nazgûl on a huge black fell beast hangs in the burning sky. Click the moon again to put it out.';
 				return;
 			}
 			if (state === 'burning') return;
@@ -459,7 +459,7 @@ const fontFace = `@font-face { font-family: 'VT323'; font-display: swap; src: ur
 			heat.fill(0);
 			source = LEVELS - 1;
 			art.classList.add('burning');
-			status.textContent = 'You touched the moon. The sky bursts into flames, and a huge black dragon flies across it, roaring.';
+			status.textContent = 'You touched the moon. The sky bursts into flames, and a Nazgûl flies across it on a huge black fell beast, roaring.';
 			const t0 = performance.now();
 			let lastStep = 0;
 			let lastFrame = -1;

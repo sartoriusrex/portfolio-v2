@@ -73,7 +73,7 @@ const kinds = Object.entries(REFERENCE_KINDS).map(([id, name]) => ({ id, name, n
 							<ul class="refs">
 								{all.filter((r) => r.page === page).map((r) => (
 									<li data-kind={r.kind} data-page={page} data-title={plain(r.title)}>
-										<p class="head"><b>{r.title}</b> <span class="kind">{[r.kind !== 'other' && r.kind, r.year].filter(Boolean).join(', ')}</span></p>
+										<p class="head"><b>{r.link ? <a href={r.link} target="_blank" rel="noopener noreferrer">{r.title}</a> : r.title}</b> <span class="kind">{[r.kind !== 'other' && r.kind, r.year].filter(Boolean).join(', ')}</span></p>
 										<p><a class="on" href={urlOf(page)}>{nameOf(page)}</a> {r.where}{r.when && <span class="when">. When: {r.when}</span>}</p>
 										<p>{r.how}</p>
 										{r.quote && <blockquote>“{r.quote}”{r.by && <cite> {r.by}</cite>}</blockquote>}

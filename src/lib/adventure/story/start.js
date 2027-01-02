@@ -184,7 +184,7 @@ scene('start.kapa.surf', {
 The man with the sun-white hair is riding right there next to you. “Bodhi,” he says afterwards, putting a hand on your shoulder. “You’re one of us now. If you ever need a boat, no questions. One time.”
 
 Somewhere behind him the burned ship goes under, and you realize that you never even looked at it. It was a really good wave.`,
-	options: [{ t: 'Say “whoa”', to: 'town' }],
+	options: [{ t: 'Say “whoa”, and play a little air guitar', to: 'town' }],
 });
 scene('start.kapa.wipeout', {
 	enter: (g) => health(g, -10),
@@ -231,12 +231,12 @@ const LAST = {
 	predator: 'The last thing you see is yourself, upside down, in a mask.',
 	goat: 'He doesn’t even look back. He has a list, and you were on it.',
 	thing: 'It’s not a dog. You had one job.',
-	worm: 'You did not walk softly.',
+	worm: 'You did not walk softly. You walked with rhythm, too, and that’s exactly what it listens for.',
 	quiet: 'You picked the quiet one. It’s always the quiet one.',
 };
 scene('died', {
 	title: 'You died',
-	text: (g) => `${LAST[g.lostTo] ?? pick(g, ['Everything goes dark, and then, for quite a while, there’s elevator music.', 'You have died of dysentery. No, wait, sorry, you’ve died of being hit. It’s easy to mix those two up.', 'A tall man with a scythe looks at his list, looks at you, and sighs. “Not today,” he says. “Paperwork.”', 'You see a light, so you walk toward it, and it’s the innkeeper with a candle, wanting to know who’s going to pay for the bed.'])}
+	text: (g) => `${LAST[g.lostTo] ?? pick(g, ['Everything goes dark, and then, for quite a while, there’s elevator music.', 'You have died of dysentery. No, wait, sorry, you’ve died of being hit. It’s easy to mix those two up.', 'A tall man with a scythe looks at his list, looks at you, and sighs. “NOT TODAY,” he says. “PAPERWORK.”', 'You see a light, so you walk toward it, and it’s the innkeeper with a candle, wanting to know who’s going to pay for the bed.'])}
 
 You wake up in ${placeById[g.at]?.name ?? 'a bed'}. Somebody carried you here, washed you, and then went through your pockets for their trouble.
 
@@ -245,7 +245,7 @@ ${mate(g).name} is sitting next to the bed. “Don’t do that again,” says ${
 });
 scene('flown', {
 	title: 'The red helicopter',
-	text: (g) => `There’s a noise like somebody beating a very large carpet, and then there’s a red helicopter, right over your head. Helicopters haven’t been invented here. ${g.flownFrom === 'dragon' ? 'Even the dragon stops, and looks up.' : 'Everybody stops fighting, and looks up.'}
+	text: (g) => `There’s a noise like somebody beating a very large carpet, and then there’s a red helicopter, right over your head, with a white cross and the number 1414 on its side. Helicopters haven’t been invented here. ${g.flownFrom === 'dragon' ? 'Even the dragon stops, and looks up.' : 'Everybody stops fighting, and looks up.'}
 
 A man in a red jacket comes down on a rope. “Zurich Insurance Policy?” he shouts. You nod, because it’s the only part of you that still works. He clips you to the rope, and then he clips on ${crowd(g) ? 'the others' : mate(g).name}, and he asks all of you to fasten your seat belts. There are no seats.
 

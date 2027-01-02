@@ -162,7 +162,7 @@ export const SPOTS = {
 	},
 	'black-mines': {
 		1: { look: (g) => `SPEAK, FRIEND, says the door, AND WIPE YOUR FEET. ${g.bosses.xenomorph ? 'The dwarves have moved back in. Just getting the wardrobe down there took them a week.' : 'The dwarves are camping out in the snow, with all of their furniture.'}`, gossip: true, inn: 12, shop: ['potion', 'soda', 'torch'] },
-		2: { look: (g) => 'The main shaft. You drop a stone and count to nine. ' + (g.bosses.xenomorph ? 'Then a dwarf yells at you.' : 'Then something throws it back up.') },
+		2: { look: (g) => 'The main shaft. You drop a stone and count to nine. ' + (g.bosses.xenomorph ? 'Then a dwarf yells at you.' : 'Then something throws it back up, and then, from very far down, there are drums.') },
 		3: { look: 'Eighty beds, all of them made, because dwarves always make their beds. One of them has a hole burned through it, and through the floor, and through the floor below that.' },
 		4: { look: 'The air vents are just wide enough for one person, on their stomach, who has made a number of bad decisions.' },
 		7: { look: (g) => (g.bosses.xenomorph ? 'The paymaster is still locked in. “Is it gone?” It’s gone. “That’s exactly what it would say,” says the paymaster.' + (g.seen['black-mines.7.paid'] ? '' : ' He pushes a purse under the door, just in case it takes money.') : 'The paymaster has locked himself in. “Is it gone?” It isn’t. “Then I’m not here.” ' + (g.seen['black-mines.7.paid'] ? 'He pushes a note under the door. It says NO.' : 'He pushes a purse under the door so that you’ll go away.')), gold: 70 },
@@ -227,6 +227,12 @@ const GOSSIP = [
 	() => 'There was a man here with a saxophone, and then my wife left. Not with him. She just realized some things.',
 	() => 'You know what they call a potion up in the Citadel? A Royale with health.',
 	() => 'I used to be an adventurer like you. Then I took a job at a bank.',
+	// New ones go at the end: a saved game remembers the ones it has heard by their place in this list.
+	() => 'I went to school with a boy called Kevin. He ate a whole box of crayons, and he got sick, and the next day he ate another one. He runs a kitchen now. Good for Kevin.',
+	() => 'We went around the table once: who’d you spend one more night with, if you could pick anybody? One man said his wife. She’d passed away. It got very quiet. And then a voice in the back says, ‘I also choose this guy’s dead wife.’',
+	() => 'I had some brownies before dinner with my wife’s parents. Special ones. I thought they weren’t working, so I had the rest. Her father asked me a question. I think that was an hour ago. They’re both still looking at me.',
+	() => 'My sister’s a nurse. They opened a man up once, and she says it smelled like the swamps of Dagobah. They all put peppermint oil in their masks. Now she can’t eat peppermint, either.',
+	() => 'I was twenty-two when I found out that not every family has a poop knife. Ours hung in the laundry room. I asked a friend if I could borrow his. We don’t talk anymore.',
 ];
 
 // ---------------------------------------------------------------- the town screen

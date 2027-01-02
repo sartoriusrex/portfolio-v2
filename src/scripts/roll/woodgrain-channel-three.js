@@ -5,6 +5,7 @@
 import { drawNumber } from './moonlit-larder-art.js';
 import { drawBunny, drawSock, drawVacuum } from './cosmic-dustbunny-art.js';
 import { drawHog, drawPillow, drawTrampoline, drawWall } from './prickly-pillow-art.js';
+import { saysOn, showOn } from './channel-three-tv.js';
 import { noteSecret } from '../../lib/achievements.js';
 import { beep, bounce, fill, g, H, say, still, tvSet, W, words } from './tv-set.js';
 
@@ -68,11 +69,10 @@ const DUDS = {
 
 // ---------- the dial ----------
 
-/** What the channels say. The others are only static. @type {Record<number, string>} */
+/** What the channels without a show say (shows: channel-three-tv.js). The others are only static. @type {Record<number, string>} */
 const CHANNELS = {
 	2: 'Channel 2. A test card. It has been testing since 1974.',
 	3: 'Channel 3. The game is still here.',
-	5: 'Channel 5. Static. A good one, though.',
 	7: 'Channel 7. Static. Somebody is talking, very far away.',
 	8: 'Channel 8. The weather: indoors.',
 	11: 'Channel 11. Static. For a moment it sounded like your name.',
@@ -130,7 +130,7 @@ const tv = tvSet({
 			['#c8c8c8', '#c8c832', '#32c8c8', '#32c832', '#c832c8', '#c83232', '#3232c8'].forEach((c, i) => fill(c, i * 18.3, 0, 19, 70));
 			fill('#101010', 0, 70, W, 26);
 			words('PLEASE STAND BY', 87);
-		} else snowy();
+		} else if (!showOn(channel, (performance.now() - since) / 1000)) snowy();
 		return true;
 	},
 	switched: () => tune(3),
@@ -150,7 +150,7 @@ dial.addEventListener('click', () => {
 	if (!tv.isOn()) return say('Click. The TV is off, but the dial is fun.');
 	tune(channel === 13 ? 2 : channel + 1);
 	tv.draw();
-	if (channel !== ODD) return say(CHANNELS[channel] ?? `Channel ${channel}. Static.`);
+	if (channel !== ODD) return say(saysOn(channel) ?? CHANNELS[channel] ?? `Channel ${channel}. Static.`);
 	say('Channel 13. It’s this room. That’s you, from behind. So who is holding the camera?');
 	beep(98, 1.6, 0.1);
 	beep(104, 1.6, 0.1);

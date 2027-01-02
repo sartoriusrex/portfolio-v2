@@ -11,7 +11,7 @@ export const SECRET_INFO = {
 	'almanac-fly': 'Poop almanac: swat a fly (fart, wobble).',
 	'paint-goat-gray': 'Paint: pick the "Goat gray" swatch.',
 	'wizard-flag': 'Wizard vs dragon: the flag on the tallest tower (goat descends).',
-	'strider-moon': 'Ranger: click the moon (burning sky, dragon).',
+	'strider-moon': 'Ranger: click the moon (burning sky, a Nazgûl on a fell beast).',
 	'cat-face': 'Outraged cat: poke Donut (the third poke brings Mongo).',
 	'cat-saver-kaboom': 'Cat saver: poke all six cats → KABOOM.',
 	'terminal-rtfm': 'Terminal: type RTFM or MAN.',
