@@ -202,7 +202,7 @@ The slots are `src/lib/rolls.js`:
 | 7 | green-glass-terminal | C:\> | DOS terminal: riddles, questions, jokes |
 | 8 | strider-pixel-ranger | Strider | pixel art |
 | 9 | outraged-velvet-pasha | This is an outrage | Donut, a grumpy Persian cat in ASCII |
-| 10 | woodgrain-channel-three | Channel 3 | an old console: Paddle Fury, Dust Bunnies and Pillow Fort |
+| 10 | woodgrain-channel-three | Channel 3 | an old console: Paddle Fury, Dust Bunnies and Pillow Fort; the dial on the TV finds five channels from the nineties |
 | 11 | velvet-thunder-trumpet | Exclusive footage | rickroll |
 | 12 | dial-up-time-capsule | The web, circa 2003 | old-web link list |
 | 13 | alphabet-kazoo-orchestra | Alphabet orchestra | keyboard synth |

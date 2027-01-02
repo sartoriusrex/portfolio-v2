@@ -3,6 +3,7 @@
 //
 //   where, when, how: the place on the page, what makes it show, and what the connection is
 //   quote, by: the words on the site (not always those of the original), and whose they are
+//   link: the original, if it is a post somewhere
 //   ask: not sure. The question for Dennis; once it is answered, take it out (or the row)
 //
 // The labyrinth's movies and quotes are not in here: labyrinth() reads them from knot/scenes.js.
@@ -11,7 +12,7 @@
 import { SCENES } from './knot/scenes.js';
 
 /** @typedef {'movie' | 'series' | 'book' | 'game' | 'music' | 'comic' | 'person' | 'meme' | 'software' | 'other'} Kind */
-/** @typedef {{ title: string, year?: number, kind: Kind, page: string, where: string, when?: string, how: string, quote?: string, by?: string, ask?: string }} Reference */
+/** @typedef {{ title: string, year?: number, kind: Kind, page: string, where: string, when?: string, how: string, quote?: string, by?: string, link?: string, ask?: string }} Reference */
 
 /** What the filter calls them. @type {Record<Kind, string>} */
 export const REFERENCE_KINDS = {
@@ -410,6 +411,11 @@ export const REFERENCES = [
 	{ title: 'Betamax', year: 1975, kind: 'other', page: 'woodgrain-channel-three', where: 'the video tapes next to the TV', when: 'always', how: 'the tapes are the small kind that lost against VHS' },
 	{ title: 'Moon landing (Apollo 11)', year: 1969, kind: 'other', page: 'woodgrain-channel-three', where: 'the video tapes next to the TV', when: 'always', how: 'somebody recorded over the Moon landing', quote: 'Moon landing' },
 	{ title: 'Atari video game burial', year: 1983, kind: 'other', page: 'woodgrain-channel-three', where: 'the cartridge "Space Cousin"', when: 'clicking it', how: 'unsold E.T. cartridges were buried in the desert of New Mexico and dug up in 2014', quote: "They buried this one in the desert. Somebody dug it up. It still isn't good." },
+	{ title: 'Y2K and NBC News', year: 1999, kind: 'other', page: 'woodgrain-channel-three', where: 'the TV, channel 4', when: 'turning the dial to 4', how: 'the news on the last night of 1999, when computers were expected to think it was 1900', quote: 'TONIGHT: WILL THE COMPUTERS WORK TOMORROW?' },
+	{ title: 'Hey Arnold!', year: 1996, kind: 'series', page: 'woodgrain-channel-three', where: 'the TV, channel 5', when: 'turning the dial to 5', how: 'on Nickelodeon, a girl with a pink bow and one eyebrow yells at a boy with a very wide head and a tiny hat', quote: 'Hey, Footballhead!' },
+	{ title: 'Shark Week', year: 1988, kind: 'series', page: 'woodgrain-channel-three', where: 'the TV, channel 6', when: 'turning the dial to 6', how: 'on the Discovery Channel, a fin goes by, and then the whole shark comes up', quote: 'It’s always Shark Week.' },
+	{ title: 'Dragon Ball Z', year: 1989, kind: 'series', page: 'woodgrain-channel-three', where: 'the TV, channel 9', when: 'turning the dial to 9', how: 'on Cartoon Network, a fighter in orange with spiky hair glows red and yells the name of his attack', quote: 'KAIOKEN!!!' },
+	{ title: 'The Sopranos', year: 1999, kind: 'series', page: 'woodgrain-channel-three', where: 'the TV, channel 10', when: 'turning the dial to 10', how: 'on HBO, a big man in a bathrobe stands in his pool with the ducks, and after 9 seconds it cuts to black, in the middle of a sentence', quote: 'THE DUCKS CAME BACK' },
 	{ title: 'Atari 2600', year: 1977, kind: 'other', page: 'woodgrain-channel-three', where: 'the TV Type switch', when: 'switching to color', how: 'the console could show 128 colors', quote: 'Color! All 128 of them.' },
 
 	// ---------------- ye-olde-shoppe
@@ -1148,6 +1154,11 @@ export const REFERENCES = [
 	{ title: 'Snow White and the Seven Dwarfs', year: 1937, kind: 'movie', page: 'adventure', where: 'Mines of the Golden Dwarves, the Heigh-Ho Inn', when: 'in the notes next to the map', how: "the dwarves' song", quote: 'It is off to work they go.', by: 'the seven dwarfs' },
 	{ title: 'Elon Musk', kind: 'person', page: 'adventure', where: 'Mines of the Golden Dwarves; also in gossip', when: 'asking around in a tavern', how: 'a very rich man gives speeches in a bunker; his name in the game is Elon Mosk' },
 	{ title: 'Donald Trump', kind: 'person', page: 'adventure', where: 'The Shermanless Plains', when: "on the region's map", how: 'a "beautiful" wall', quote: 'A wall somebody insists is beautiful.', by: 'Donald Trump' },
+	{ title: 'Kevin (Reddit)', kind: 'meme', page: 'adventure', where: 'gossip in the taverns', when: 'asking around', how: 'the student from a teacher’s story on AskReddit, who turned out fine', quote: 'I went to school with a boy called Kevin.', link: 'https://www.reddit.com/r/AskReddit/s/rFKFAsZ9Hx' },
+	{ title: 'This guy’s dead wife (Reddit)', kind: 'meme', page: 'adventure', where: 'gossip in the taverns', when: 'asking around', how: 'the famous answer to a sad answer on AskReddit', quote: 'I also choose this guy’s dead wife.', link: 'https://www.reddit.com/r/AskReddit/s/VvE4C6fXjW' },
+	{ title: 'Edibles with the in-laws (Reddit)', kind: 'meme', page: 'adventure', where: 'gossip in the taverns', when: 'asking around', how: 'a story from TIFU: far too many edibles, right before dinner with the wife’s parents', quote: 'They’re both still looking at me.', link: 'https://www.reddit.com/r/tifu/s/MZbV3qGaK2' },
+	{ title: 'The swamps of Dagobah (Reddit)', kind: 'meme', page: 'adventure', where: 'gossip in the taverns', when: 'asking around', how: 'a nurse’s story about a smell in the operating room', quote: 'it smelled like the swamps of Dagobah', link: 'https://www.reddit.com/r/copypasta/s/sqtbUPpepo' },
+	{ title: 'The poop knife (Reddit)', year: 2018, kind: 'meme', page: 'adventure', where: 'gossip in the taverns', when: 'asking around', how: 'somebody finds out at 22 that other families don’t have one', quote: 'not every family has a poop knife', link: 'https://www.reddit.com/r/MuseumOfReddit/s/rPWKgECy7i' },
 	{ title: 'Creed (band)', kind: 'music', page: 'adventure', where: 'gossip in the taverns', when: 'asking around', how: 'the band is recommended as a weapon against the dragon', quote: 'Play her a song by Creed. No living thing can stand it.' },
 	{ title: 'The Hobbit', year: 1937, kind: 'book', page: 'adventure', where: 'gossip in the taverns', when: 'asking around', how: 'a dragon with one scale missing on the left side, like Smaug', quote: 'The dragon has one scale missing, on the left side.' },
 	{ title: 'Monty Python and the Holy Grail', year: 1975, kind: 'movie', page: 'adventure', where: 'gossip in the taverns', when: 'asking around, or from the fortune teller', how: 'a warning about the killer rabbit', quote: 'Never laugh at a rabbit.' },

@@ -226,6 +226,11 @@ const GOSSIP = [
 	() => 'I ate an entire wheel of cheese once. It has nothing to do with the dragon. I’m just really proud of it.',
 	() => 'There was a man here with a saxophone, and then my wife left. Not with him. She just realized some things.',
 	() => 'You know what they call a potion up in the Citadel? A Royale with health.',
+	() => 'I went to school with a boy called Kevin. He ate a whole box of crayons, and he got sick, and the next day he ate another one. He runs a kitchen now. Good for Kevin.',
+	() => 'We went around the table once: who’d you spend one more night with, if you could pick anybody? One man said his wife. She’d passed away. It got very quiet. And then a voice in the back says, “I also choose this guy’s dead wife.”',
+	() => 'I had some brownies before dinner with my wife’s parents. Special ones. I thought they weren’t working, so I had the rest. Her father asked me a question. I think that was an hour ago. They’re both still looking at me.',
+	() => 'My sister’s a nurse. They opened a man up once, and she says it smelled like the swamps of Dagobah. They all put peppermint oil in their masks. Now she can’t eat peppermint, either.',
+	() => 'I was twenty-two when I found out that not every family has a poop knife. Ours hung in the laundry room. I asked a friend if I could borrow his. We don’t talk anymore.',
 	() => 'I used to be an adventurer like you. Then I took a job at a bank.',
 ];
 
