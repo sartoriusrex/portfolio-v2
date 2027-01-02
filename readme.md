@@ -1077,8 +1077,10 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 - Credit third-party media on the page that uses it (cats by Vecteezy; sounds via Wikimedia Commons).
 - The FAQ is `src/pages/faq.astro`: no codes, no names of films or games. Its answers on tracking,
   how long progress is kept, sound and resetting must stay true, so update it when those change.
-- The visitor-facing change log is `src/pages/changelog.astro` (keep it vague about
-  secrets: "Hid a few secrets").
+- The visitor-facing change log is `src/pages/changelog.astro`. Only high-level changes, and
+  vague hints that there is something new: never a specific change to a game or page, and no
+  games, places, characters, codes or trophies by name. New work gets at most one line, and
+  often none.
 
 ## When you change X, also update Y
 
@@ -1098,7 +1100,7 @@ The terminal has **no** debug hook on purpose (it would skip Deus Mode). Seed
 | add something that plays sound | Web Audio via `fx.js`/`sfx.js`; files in `public/sounds/` with credit; test on iOS if timing matters |
 | add something pinned to a screen edge | safe-area insets; don't cover the corner d20 + T box, the Home link (bottom middle) or the golden d20 (bottom right) (`--roll-escape-y`) |
 | change the main pages | the admin `tree` entry; the home console lines if they mention it |
-| ship anything | `npm run build`, `npm run check`, commit; push only when asked |
+| ship anything | `npm run build`, `npm run check`, commit; push only when asked. Change log: at most one vague line, often none |
 
 ## Change log
 

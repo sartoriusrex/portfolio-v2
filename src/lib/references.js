@@ -176,7 +176,6 @@ export const REFERENCES = [
 	// ---------------- changelog
 	{ title: 'Dragon Ball', year: 1984, kind: 'comic', page: 'changelog', where: 'the title', when: 'find it and click it', how: 'the "o" in Log is the one-star dragon ball' },
 	{ title: 'Back to the Future', year: 1985, kind: 'movie', page: 'changelog', where: 'a small road sign', when: 'when you point at it with hints shown, or click it', how: 'the sign starts the last line of the movie, a hint to a cheat code', quote: "Roads? Where we're going...", by: 'Doc Brown' },
-	{ title: 'MacGyver', year: 1985, kind: 'series', page: 'changelog', where: 'the Winter 2026 entry', when: 'always', how: 'somebody with a mullet looks for work: MacGiver, who can be hired in the adventure', quote: 'Somebody with a mullet is looking for work.' },
 	{ title: 'Pokémon', year: 1997, kind: 'series', page: 'changelog', where: 'developer console', when: 'opening the console', how: "the show's slogan", quote: "Gotta catch'em all!", by: 'the theme song' },
 
 	// ---------------- roll
