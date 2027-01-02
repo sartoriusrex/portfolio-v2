@@ -226,9 +226,9 @@ const ON = {
 	10: { say: 'Channel 10. HBO. A man in a bathrobe is talking to ducks. He should talk to somebody. It all works out in the end, when', draw: hbo },
 };
 export const saysOn = (/** @type {number} */ channel) => ON[channel]?.say;
-/** Draws it, if something is on. With animations paused: one still picture. */
+/** Draws it, if something is on. With animations paused: one still picture, from a moment when every show is at its best. */
 export function showOn(/** @type {number} */ channel, /** @type {number} */ seconds) {
 	if (!ON[channel]) return false;
-	ON[channel].draw(still() ? 5.6 : seconds);
+	ON[channel].draw(still() ? 6.5 : seconds);
 	return true;
 }
