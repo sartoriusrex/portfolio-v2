@@ -219,11 +219,11 @@ function hbo(/** @type {number} */ s) {
 
 /** @type {Record<number, { say: string, draw: (s: number) => void }>} */
 const ON = {
-	4: { say: 'Channel 4. NBC News, December 31, 1999. At midnight, every computer will think it’s 1900. Buy beans.', draw: news },
-	5: { say: 'Channel 5. Nickelodeon. “Hey, Footballhead!” She likes him. Don’t tell anybody.', draw: nick },
-	6: { say: 'Channel 6. The Discovery Channel. It’s Shark Week. It’s always Shark Week.', draw: discovery },
-	9: { say: 'Channel 9. Cartoon Network. “Kaio... KEN!” He’ll be yelling for three more episodes.', draw: cartoons },
-	10: { say: 'Channel 10. HBO. A man in a bathrobe is talking to ducks. He should talk to somebody. It all works out in the end, when', draw: hbo },
+	4: { say: 'Channel 4. NBC News. At midnight it’s 1900 again. Buy beans.', draw: news },
+	5: { say: 'Channel 5. Nickelodeon. “Hey, Footballhead!” She likes him.', draw: nick },
+	6: { say: 'Channel 6. Discovery. It’s Shark Week. It’s always Shark Week.', draw: discovery },
+	9: { say: 'Channel 9. Cartoon Network. He’ll yell for three more episodes.', draw: cartoons },
+	10: { say: 'Channel 10. HBO. He tells the ducks everything. It ends when', draw: hbo },
 };
 export const saysOn = (/** @type {number} */ channel) => ON[channel]?.say;
 /** Draws it, if something is on. With animations paused: one still picture, from a moment when every show is at its best. */
