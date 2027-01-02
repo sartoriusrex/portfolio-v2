@@ -320,7 +320,6 @@ export const REFERENCES = [
 
 	// ---------------- moonlit-larder-scamper
 	{ title: 'Pac-Man', year: 1980, kind: 'game', page: 'moonlit-larder-scamper', where: 'the game', when: 'playing', how: 'a mouse eats all crumbs in a maze while four cats with their own habits chase it, until a cheese turns the tables' },
-	{ title: 'The Aristocats', year: 1970, kind: 'movie', page: 'moonlit-larder-scamper', where: 'the four cats', when: 'playing', how: 'the white cat is called Duchess, like the white cat in the movie', quote: 'Duchess', ask: 'Is the white cat Duchess named after The Aristocats?' },
 
 	// ---------------- natural-20
 	{ title: 'Dungeons & Dragons', year: 1974, kind: 'game', page: 'natural-20', where: 'the certificate', when: 'find all 20 pages, then roll again', how: 'a natural 20 is a critical hit', quote: 'Critical Hit!' },
@@ -835,8 +834,6 @@ export const REFERENCES = [
 	{ title: 'Labyrinth', year: 1986, kind: 'movie', page: 'adventure', where: 'The Labyrinth', when: 'at the goblin throne', how: 'the throne room with goblins, chickens, and a baby in striped pajamas (Toby)' },
 	{ title: 'Magic Dance (David Bowie)', year: 1986, kind: 'music', page: 'adventure', where: 'The Labyrinth', when: 'after dancing at the goblin throne, if the roll works', how: 'you dance to it, and the game quotes its words', quote: 'You remind him of the babe. (What babe?)', by: 'Jareth and the goblins' },
 	{ title: 'Labyrinth', year: 1986, kind: 'movie', page: 'adventure', where: 'The Labyrinth', when: 'after dancing at the goblin throne, if the roll works', how: "the Goblin King's speech to Sarah, now about your dance with a chicken", quote: '"I have reordered time," says the Goblin King. "I have turned the world upside down.', by: 'Jareth' },
-	{ title: 'Labyrinth', year: 1986, kind: 'movie', page: 'adventure', where: 'The Labyrinth, the room of stairs', when: 'in the notes next to the map', how: 'the room where the stairs go in every direction' },
-	{ title: 'M. C. Escher', kind: 'person', page: 'adventure', where: 'The Labyrinth', when: 'in the room of stairs', how: 'the stairs with people walking on the ceiling come from his picture "Relativity"', quote: 'Somebody walks past you on the ceiling and tips his hat, and the hat stays on.' },
 	{ title: 'Labyrinth', year: 1986, kind: 'movie', page: 'adventure', where: 'The Labyrinth', when: 'after choosing "Down"', how: 'the hole full of helping hands that make a face', quote: '"DOWN?" says one of the hands. "Nobody ever says down!"', by: 'the Helping Hands ("She chose down!")' },
 	{ title: 'Labyrinth', year: 1986, kind: 'movie', page: 'adventure', where: 'The Labyrinth', when: 'after choosing "Down"', how: 'the oubliette, with a broom closet door as the way out', quote: 'A place you put people to forget about them.', by: 'Hoggle' },
 	{ title: 'Labyrinth', year: 1986, kind: 'movie', page: 'adventure', where: 'The Labyrinth', when: 'at the Bog of Eternal Stench', how: 'the Bog of Eternal Stench, explained by a dwarf with a bag of jewels (Hoggle)', quote: '"If you so much as set a foot in it," says a dwarf with a bag of jewels, "you\'ll smell like it for the rest of your life. It never washes off."', by: 'Hoggle' },
